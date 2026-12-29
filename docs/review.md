@@ -16,10 +16,18 @@ The critical path starts with reading and ends with retrieving an idea. Check ea
 
 ## Running the checks
 
-Run `npx playwright test` from the project root. The runner starts a separate Vite process on 127.0.0.1 port 4180 and stops it after the suite. It uses system Chromium at `/usr/bin/chromium` when present. A different executable can be set with `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH`, or install the Playwright browser with `npx playwright install chromium`.
+Run `npm run e2e` from the project root. The runner builds an isolated production copy in `.cache/reviewer/`, serves it on 127.0.0.1 port 4180, and stops it after the suite. This keeps hot reloads out of test results. It uses system Chromium at `/usr/bin/chromium` when present. A different executable can be set with `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH`, or install the Playwright browser with `npx playwright install chromium`.
 
-Use `npx playwright test --workers=1` to isolate timing problems. Failure screenshots and traces are written to `test-results/`. Use synthetic test data, since those files may contain any text displayed during a failed test. The `.pw.ts` suffix keeps browser tests separate from unit tests.
+Tests run serially by default. For a targeted rerun, use a command such as `npx playwright test storage.pw`. Failure screenshots and traces are written to `test-results/`. Use synthetic test data, since those files may contain any text displayed during a failed test. The `.pw.ts` suffix keeps browser tests separate from unit tests.
 
-## Status
+## Review findings
 
-Test harness prepared. Implementation review and browser verification are pending.
+- The new-note shortcut typed the letter N into the title field. The new-item menu also highlighted a second option while activating the first. Both paths now have keyboard checks.
+- A second tab could have a conflicting view of the same library. The storage tests verify a conflict warning, recovery export, and that the first tab keeps its saved edits.
+- Flow could write a blank identifier after switching back to “No second note”. The regression test downloads and parses an actual session backup after this sequence.
+- A backlink could reappear as a suggested connection. Both manual Atlas connections and inline wiki links exercise this edge.
+- The map preview had a visible label that differed from its accessible name. The automated checks cover the eight principal study screens.
+
+## Verification scope
+
+Browser checks use a fresh Chromium context and synthetic materials. The responsive checks use emulated widths. Automated accessibility tests cover serious and critical issues detected by axe’s WCAG 2.0 and 2.1 A/AA rules on the scanned pages. Physical touch devices, assistive technology and cross-browser compatibility still need manual evaluation.

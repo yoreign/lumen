@@ -1,0 +1,142 @@
+import { AxeBuilder } from '@axe-core/playwright'
+import type { Page } from '@playwright/test'
+import { expect, goToDesk, test } from './harness'
+
+test('global search focuses immediately, scopes keys to the dialog, and navigates results', async ({
+  page,
+}) => {
+  await goToDesk(page)
+  await page.keyboard.press('Control+k')
+  const palette = page.getByRole('dialog')
+  const input = palette.getByRole('textbox', { name: 'Search workspace' })
+  await expect(input).toBeFocused()
+  await input.pressSequentially('Feedback loops')
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('heading', { name: 'Feedback loops' })).toBeVisible()
+  await page.keyboard.press('?')
+  await expect(palette.getByRole('heading', { name: 'Keyboard shortcuts' })).toBeVisible()
+  await page.keyboard.press('a')
+  await expect(palette.getByRole('heading', { name: 'Keyboard shortcuts' })).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(palette).toHaveCount(0)
+  await page.getByRole('button', { name: 'New', exact: true }).click()
+  await page.keyboard.press('ArrowDown')
+  await page.keyboard.press('Enter')
+  await expect(palette.getByRole('heading', { name: 'Add card' })).toBeVisible()
+  await expect(palette.getByLabel('Front', { exact: true })).toBeFocused()
+  await page.keyboard.press('Escape')
+  await expect(palette).toHaveCount(0)
+})
+
+test('keyboard routes and browser history preserve the selected workspace', async ({ page }) => {
+  await goToDesk(page)
+  const mode = page.getByRole('navigation', { name: 'Study modes' })
+  for (const [letter, label] of [
+    ['m', 'Atlas'],
+    ['f', 'Flow'],
+    ['d', 'Desk'],
+  ]) {
+    await page.keyboard.press('g')
+    await page.keyboard.press(letter)
+    await expect(mode.getByRole('button', { name: label })).toHaveAttribute('aria-pressed', 'true')
+    await expect(page).toHaveURL(new RegExp('#' + label.toLowerCase() + '$'))
+  }
+  await page.goBack()
+  await expect(mode.getByRole('button', { name: 'Flow' })).toHaveAttribute('aria-pressed', 'true')
+  await page.goBack()
+  await expect(mode.getByRole('button', { name: 'Atlas' })).toHaveAttribute('aria-pressed', 'true')
+  await page.goForward()
+  await expect(mode.getByRole('button', { name: 'Flow' })).toHaveAttribute('aria-pressed', 'true')
+})
+
+async function checkWidth(page: Page) {
+  await page.evaluate(() => document.fonts.ready)
+  for (const container of [page.locator('html'), page.getByRole('main'), page.locator('.app-top')]) {
+    const overflow = await container.evaluate((element) => element.scrollWidth - element.clientWidth)
+    expect
+      .soft(overflow, 'Unexpected horizontal scroll on ' + page.url() + ' in ' + container)
+      .toBeLessThanOrEqual(1)
+  }
+}
+
+for (const [width, height] of [
+  [360, 760],
+  [768, 1024],
+  [1024, 720],
+]) {
+  test(`main study surfaces fit a ${width}px viewport`, async ({ page }) => {
+    await page.setViewportSize({ width, height })
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await goToDesk(page)
+    await checkWidth(page)
+    const rail = page.getByRole('navigation', { name: 'Workspace' })
+    async function open(name: RegExp) {
+      if (width <= 900) await page.getByRole('button', { name: 'Toggle sidebar' }).click()
+      await rail.getByRole('button', { name }).click()
+      await expect(page.getByRole('heading', { name }).first()).toBeVisible()
+      await checkWidth(page)
+    }
+    const modes = page.getByRole('navigation', { name: 'Study modes' })
+    await modes.getByRole('button', { name: 'Atlas' }).click()
+    await expect(page.getByRole('textbox', { name: 'Find in map' })).toBeVisible()
+    await checkWidth(page)
+    await modes.getByRole('button', { name: 'Flow' }).click()
+    await page.getByRole('button', { name: /Start session/ }).click()
+    await page.getByRole('button', { name: /Hide note/ }).click()
+    await expect(page.getByRole('textbox', { name: 'Your explanation' })).toBeVisible()
+    await checkWidth(page)
+    await open(/^Library$/)
+    await open(/^Notes$/)
+    await page
+      .getByRole('button', { name: /^Retrieval practice/ })
+      .first()
+      .click()
+    await expect(page.getByRole('heading', { name: 'Retrieval practice' })).toBeVisible()
+    await checkWidth(page)
+    await open(/^Flashcards/)
+    await page.getByRole('button', { name: /Review now/ }).click()
+    await page.getByRole('button', { name: 'Show answer' }).click()
+    await checkWidth(page)
+    const grade = page.getByRole('button', { name: /Good/ })
+    await expect(grade).toBeInViewport()
+    await grade.click()
+    await expect(page.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '1')
+  })
+}
+
+test('critical study paths have no serious automated accessibility violations', async ({ page }) => {
+  test.setTimeout(120_000)
+  for (const [path, locator] of [
+    ['desk', 'Today'],
+    ['notes', 'Notes'],
+    ['library', 'Library'],
+    ['cards', 'Flashcards'],
+    ['review', 'Show answer'],
+    ['atlas', 'Connected notes'],
+    ['flow', 'Starting note'],
+    ['reader/guide-0', 'Fluency and familiarity'],
+  ]) {
+    await page.goto('/#' + path)
+    await expect(
+      page
+        .getByRole('main')
+        .getByText(locator, { exact: path !== 'review' })
+        .first(),
+    ).toBeVisible()
+    if (path === 'review') {
+      await page.getByRole('button', { name: 'Show answer' }).click()
+      await expect(page.getByRole('button', { name: /^Good/ })).toBeVisible()
+    }
+    await page.evaluate(() => document.fonts.ready)
+    const report = await new AxeBuilder({ page })
+      .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+      .analyze()
+    const serious = report.violations
+      .filter((item) => item.impact === 'critical' || item.impact === 'serious')
+      .map((item) => ({
+        rule: item.id,
+        examples: item.nodes.slice(0, 4).map((n) => [n.target, n.failureSummary]),
+      }))
+    expect.soft(serious, 'Accessibility issues on ' + path).toEqual([])
+  }
+})
