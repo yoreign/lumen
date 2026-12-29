@@ -1,3 +1,4 @@
+import { useStudyKeys } from '../navigation/useStudyKeys'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { ArrowLeft, Check, Lightbulb, Search, Waypoints, Tags, Undo2, X } from 'lucide-react'
 import { color, useWorkspace } from '../context'
@@ -95,57 +96,44 @@ function Explore({ start }: { start: Note }) {
   }
   const explain = () => hit && show({ kind: 'connection', left: start.id, right: hit.n.id })
   const describe = () => added && show({ kind: 'describe', ...added, directed: true })
-  useEffect(() => {
-    if (!active) return
-    function key(e: KeyboardEvent) {
-      if (
-        e.isComposing ||
-        e.defaultPrevented ||
-        e.ctrlKey ||
-        e.metaKey ||
-        e.altKey ||
-        editable(e.target)
-      )
-        return
-      if (e.key === 'j' || e.key === 'k') {
-        e.preventDefault()
-        move(e.key === 'j' ? 1 : -1)
-        return
-      }
-      if (e.repeat) return
-      switch (e.key) {
-        case '/':
-          search.current?.focus()
-          break
-        case 'd':
-          reverse()
-          break
-        case 'l':
-          link()
-          break
-        case 'x':
-          explain()
-          break
-        case 'z':
-          undo()
-          break
-        case 'y':
-          describe()
-          break
-        case 'Enter':
-          if (!hit || e.target instanceof HTMLButtonElement) return
-          openNote(hit.n.id)
-          break
-        case 'Escape':
-          back('atlas')
-          break
-        default:
-          return
-      }
+  useStudyKeys(active, (e) => {
+    if (e.ctrlKey || e.metaKey || e.altKey || editable(e.target)) return
+    if (e.key === 'j' || e.key === 'k') {
       e.preventDefault()
+      move(e.key === 'j' ? 1 : -1)
+      return
     }
-    window.addEventListener('keydown', key)
-    return () => window.removeEventListener('keydown', key)
+    if (e.repeat) return
+    switch (e.key) {
+      case '/':
+        search.current?.focus()
+        break
+      case 'd':
+        reverse()
+        break
+      case 'l':
+        link()
+        break
+      case 'x':
+        explain()
+        break
+      case 'z':
+        undo()
+        break
+      case 'y':
+        describe()
+        break
+      case 'Enter':
+        if (!hit || e.target instanceof HTMLButtonElement) return
+        openNote(hit.n.id)
+        break
+      case 'Escape':
+        back('atlas')
+        break
+      default:
+        return
+    }
+    e.preventDefault()
   })
   return (
     <div className="page discovery stack">

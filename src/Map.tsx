@@ -1,3 +1,4 @@
+import { useStudyKeys } from './navigation/useStudyKeys'
 import { LinkLabel, DescribeButton } from './LinkLabel'
 import { searchDescriptions } from './descriptions'
 import {
@@ -266,78 +267,74 @@ export default function Atlas() {
     el.addEventListener('wheel', scroll, { passive: false })
     return () => el.removeEventListener('wheel', scroll)
   }, [minZoom])
-  useEffect(() => {
-    const key = (e: KeyboardEvent) => {
-      if (!active || editable(e.target) || e.ctrlKey || e.metaKey || e.altKey) return
-      if (e.key === '/') {
-        e.preventDefault()
-        document.querySelector<HTMLInputElement>('#atlas-search')?.focus()
-      }
-      if (e.key === 'Escape') {
-        setMode(null)
-        setPath([])
-        search('')
-        setPanel(false)
-      }
-      if (e.key === '=' || e.key === '+') zoom(1.2)
-      if (e.key === '-') zoom(1 / 1.2)
-      if (e.key === '0') fit()
-      if (!current) return
-      if (!mode && e.key.startsWith('Arrow')) {
-        e.preventDefault()
-        const target = stepToward(list, points, current, e.key, e.shiftKey ? neighbors : undefined)
-        if (target) {
-          if (e.target instanceof HTMLButtonElement) e.target.blur()
-          choose(target, true)
-        }
-      }
-      if (e.key === 'j' || e.key === 'k') {
-        e.preventDefault()
-        if (e.target instanceof HTMLButtonElement) e.target.blur()
-        const order = tree || list.length < 2 ? notes : list
-        const next =
-          order[(order.indexOf(current) + (e.key === 'j' ? 1 : -1) + order.length) % order.length]
-        choose(next, true)
-      }
-      if (e.key === 'Enter' && !(e.target instanceof HTMLButtonElement)) openNote(current.id)
-      if (e.key === 'b') {
-        e.preventDefault()
-        if (!e.repeat) edit({ links: [current.id], tags: current.tags })
-      }
-      if (e.key === 'u') {
-        e.preventDefault()
-        if (!e.repeat) go('discover', current.id)
-      }
-      if (e.key === 'y') {
-        e.preventDefault()
-        if (neighbors.size) show({ kind: 'describe', from: current.id })
-        else toast('Connect this idea to another note first.')
-      }
-      if (e.key === 'p') {
-        e.preventDefault()
-        show({ kind: 'pin', material: { noteId: current.id } })
-      }
-      if (e.key === 'c') {
-        e.preventDefault()
-        card(noteCard(current))
-      }
-      if (e.key === 'i' && !e.repeat) {
-        e.preventDefault()
-        if (neighbors.size) show({ kind: 'mapCard', id: current.id })
-        else toast('Connect this idea to another note first.')
-      }
-      if (e.key === 'q' && neighbors.size) {
-        e.preventDefault()
-        show({ kind: 'recallMap', id: current.id })
-      }
-      if (e.key === 'x') {
-        e.preventDefault()
-        challenge()
-      }
-      if (e.key === 'l' && notes.length > 1) arm('link')
+  useStudyKeys(active, (e) => {
+    if (editable(e.target) || e.ctrlKey || e.metaKey || e.altKey) return
+    if (e.key === '/') {
+      e.preventDefault()
+      document.querySelector<HTMLInputElement>('#atlas-search')?.focus()
     }
-    window.addEventListener('keydown', key)
-    return () => window.removeEventListener('keydown', key)
+    if (e.key === 'Escape') {
+      setMode(null)
+      setPath([])
+      search('')
+      setPanel(false)
+    }
+    if (e.key === '=' || e.key === '+') zoom(1.2)
+    if (e.key === '-') zoom(1 / 1.2)
+    if (e.key === '0') fit()
+    if (!current) return
+    if (!mode && e.key.startsWith('Arrow')) {
+      e.preventDefault()
+      const target = stepToward(list, points, current, e.key, e.shiftKey ? neighbors : undefined)
+      if (target) {
+        if (e.target instanceof HTMLButtonElement) e.target.blur()
+        choose(target, true)
+      }
+    }
+    if (e.key === 'j' || e.key === 'k') {
+      e.preventDefault()
+      if (e.target instanceof HTMLButtonElement) e.target.blur()
+      const order = tree || list.length < 2 ? notes : list
+      const next =
+        order[(order.indexOf(current) + (e.key === 'j' ? 1 : -1) + order.length) % order.length]
+      choose(next, true)
+    }
+    if (e.key === 'Enter' && !(e.target instanceof HTMLButtonElement)) openNote(current.id)
+    if (e.key === 'b') {
+      e.preventDefault()
+      if (!e.repeat) edit({ links: [current.id], tags: current.tags })
+    }
+    if (e.key === 'u') {
+      e.preventDefault()
+      if (!e.repeat) go('discover', current.id)
+    }
+    if (e.key === 'y') {
+      e.preventDefault()
+      if (neighbors.size) show({ kind: 'describe', from: current.id })
+      else toast('Connect this idea to another note first.')
+    }
+    if (e.key === 'p') {
+      e.preventDefault()
+      show({ kind: 'pin', material: { noteId: current.id } })
+    }
+    if (e.key === 'c') {
+      e.preventDefault()
+      card(noteCard(current))
+    }
+    if (e.key === 'i' && !e.repeat) {
+      e.preventDefault()
+      if (neighbors.size) show({ kind: 'mapCard', id: current.id })
+      else toast('Connect this idea to another note first.')
+    }
+    if (e.key === 'q' && neighbors.size) {
+      e.preventDefault()
+      show({ kind: 'recallMap', id: current.id })
+    }
+    if (e.key === 'x') {
+      e.preventDefault()
+      challenge()
+    }
+    if (e.key === 'l' && notes.length > 1) arm('link')
   })
   const tap = useRef<{ id?: string } | null>(null)
   function begin(e: PointerEvent<HTMLDivElement>) {

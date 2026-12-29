@@ -1,4 +1,5 @@
-import { useEffect, useEffectEvent, useState } from 'react'
+import { useStudyKeys } from '../navigation/useStudyKeys'
+import { useEffect, useState } from 'react'
 import { BookOpen, FileText } from 'lucide-react'
 import type { Flashcard, Grade, ReviewProps } from './types'
 import { editable } from '../utils'
@@ -26,29 +27,23 @@ export function useClock() {
 }
 
 export function useMotions(active: boolean, handle: (key: string) => void | boolean) {
-  const invoke = useEffectEvent(handle)
-  useEffect(() => {
-    if (!active) return
-    function keydown(event: KeyboardEvent) {
-      if (event.defaultPrevented || event.isComposing || event.altKey || editable(event.target)) return
-      const key = event.key.toLowerCase()
-      if ((event.ctrlKey || event.metaKey) && (key !== 'z' || event.shiftKey)) return
-      if (event.repeat && [' ', 'enter'].includes(key)) {
-        event.preventDefault()
-        return
-      }
-      if (event.repeat && !['j', 'k', 'arrowup', 'arrowdown'].includes(key)) return
-      if (
-        (key === ' ' || key === 'enter') &&
-        event.target instanceof HTMLElement &&
-        event.target.closest('button, a, summary')
-      )
-        return
-      if (invoke(key)) event.preventDefault()
+  useStudyKeys(active, (event) => {
+    if (event.altKey || editable(event.target)) return
+    const key = event.key.toLowerCase()
+    if ((event.ctrlKey || event.metaKey) && (key !== 'z' || event.shiftKey)) return
+    if (event.repeat && [' ', 'enter'].includes(key)) {
+      event.preventDefault()
+      return
     }
-    window.addEventListener('keydown', keydown)
-    return () => window.removeEventListener('keydown', keydown)
-  }, [active])
+    if (event.repeat && !['j', 'k', 'arrowup', 'arrowdown'].includes(key)) return
+    if (
+      (key === ' ' || key === 'enter') &&
+      event.target instanceof HTMLElement &&
+      event.target.closest('button, a, summary')
+    )
+      return
+    if (handle(key)) event.preventDefault()
+  })
 }
 
 type ReferenceProps = Pick<ReviewProps, 'books' | 'notes' | 'openSource' | 'openNote'> & {

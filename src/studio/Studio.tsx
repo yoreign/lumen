@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState, type DragEvent } from 'react'
+import { useStudyKeys } from '../navigation/useStudyKeys'
+import { useRef, useState, type DragEvent } from 'react'
 import {
   ArrowUpRight,
   BookOpen,
@@ -157,70 +158,54 @@ function StudioBoard({ board }: { board: Board }) {
     target?.focus({ preventScroll: true })
     target?.scrollIntoView({ block: 'nearest' })
   }
-  useEffect(() => {
-    if (!active) return
-    const key = (e: KeyboardEvent) => {
-      if (
-        e.defaultPrevented ||
-        e.ctrlKey ||
-        e.metaKey ||
-        e.altKey ||
-        e.isComposing ||
-        editable(e.target)
-      )
-        return
-      const k = e.key
-      if (k === 'w') {
-        e.preventDefault()
-        writeNow()
-        return
-      }
-      if (
-        k === ' ' &&
-        (!(e.target instanceof HTMLButtonElement) || !!e.target.closest('.studio-item'))
-      ) {
-        e.preventDefault()
-        if (!e.repeat) toggle()
-        return
-      }
-      if (board.hidden) return
-      if (k === '/') {
-        e.preventDefault()
-        show({ kind: 'collect', boardId, lane: 'support' })
-        return
-      }
-      if (!board.items.length) return
-      if (k === 'j' || k === 'k') {
-        e.preventDefault()
-        const items = groups.flatMap((g) => g.items)
-        const i = items.findIndex((i) => i.id === lastItem.current)
-        const next =
-          i < 0
-            ? k === 'j'
-              ? 0
-              : items.length - 1
-            : (i + (k === 'j' ? 1 : -1) + items.length) % items.length
-        focus(items[next].id)
-      }
-      if (
-        e.shiftKey &&
-        k.startsWith('Arrow') &&
-        e.target instanceof HTMLElement &&
-        e.target.closest('.studio-item')
-      ) {
-        e.preventDefault()
-        const item = board.items.find((i) => i.id === lastItem.current)
-        if (item) {
-          const changed = shift(board, item, k)
-          if (changed !== board) {
-            save(changed)
-            requestAnimationFrame(() => focus(item.id))
-          }
+  useStudyKeys(active, (e) => {
+    if (e.ctrlKey || e.metaKey || e.altKey || editable(e.target)) return
+    const k = e.key
+    if (k === 'w') {
+      e.preventDefault()
+      writeNow()
+      return
+    }
+    if (k === ' ' && (!(e.target instanceof HTMLButtonElement) || !!e.target.closest('.studio-item'))) {
+      e.preventDefault()
+      if (!e.repeat) toggle()
+      return
+    }
+    if (board.hidden) return
+    if (k === '/') {
+      e.preventDefault()
+      show({ kind: 'collect', boardId, lane: 'support' })
+      return
+    }
+    if (!board.items.length) return
+    if (k === 'j' || k === 'k') {
+      e.preventDefault()
+      const items = groups.flatMap((g) => g.items)
+      const i = items.findIndex((i) => i.id === lastItem.current)
+      const next =
+        i < 0
+          ? k === 'j'
+            ? 0
+            : items.length - 1
+          : (i + (k === 'j' ? 1 : -1) + items.length) % items.length
+      focus(items[next].id)
+    }
+    if (
+      e.shiftKey &&
+      k.startsWith('Arrow') &&
+      e.target instanceof HTMLElement &&
+      e.target.closest('.studio-item')
+    ) {
+      e.preventDefault()
+      const item = board.items.find((i) => i.id === lastItem.current)
+      if (item) {
+        const changed = shift(board, item, k)
+        if (changed !== board) {
+          save(changed)
+          requestAnimationFrame(() => focus(item.id))
         }
       }
     }
-    window.addEventListener('keydown', key)
-    return () => window.removeEventListener('keydown', key)
   })
 
   function drop(e: DragEvent, lane: EvidenceLane, before?: string) {

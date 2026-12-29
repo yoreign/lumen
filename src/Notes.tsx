@@ -1,3 +1,4 @@
+import { useStudyKeys } from './navigation/useStudyKeys'
 import { LinkLabel, DescribeButton } from './LinkLabel'
 import { searchDescriptions } from './descriptions'
 import { modifierKey } from './utils'
@@ -679,43 +680,38 @@ export default function Notes() {
       setBrowse({ id, page: next })
     else pick(list[next * size].id)
   }
-  useEffect(() => {
-    const key = (e: KeyboardEvent) => {
-      if (!active || editable(e.target) || e.ctrlKey || e.metaKey || e.altKey) return
-      if (e.key === '/') {
-        e.preventDefault()
-        const input = document.querySelector<HTMLInputElement>('#notes-query')
-        if (input && !input.clientHeight) {
-          toList()
-          requestAnimationFrame(() => input.focus())
-        } else input?.focus()
-      }
-      if (!current) return
-      if (e.key === 'j' || e.key === 'k') {
-        e.preventDefault()
-        const next =
-          list[Math.min(list.length - 1, Math.max(0, list.indexOf(current) + (e.key === 'j' ? 1 : -1)))]
-        if (next) pick(next.id)
-      } else if (e.key === 'u') {
-        e.preventDefault()
-        if (!e.repeat) go('discover', current.id)
-      } else if (e.key === 'p') {
-        e.preventDefault()
-        show({ kind: 'pin', material: { noteId: current.id } })
-      } else if (e.key === 'e') {
-        e.preventDefault()
-        edit(current)
-      } else if (e.key === 'c') {
-        e.preventDefault()
-        card(noteCard(current))
-      } else if (e.key === 'Escape' && id) {
-        if (compact()) toList()
-        else go('notes')
-      }
+  useStudyKeys(active, (e) => {
+    if (editable(e.target) || e.ctrlKey || e.metaKey || e.altKey) return
+    if (e.key === '/') {
+      e.preventDefault()
+      const input = document.querySelector<HTMLInputElement>('#notes-query')
+      if (input && !input.clientHeight) {
+        toList()
+        requestAnimationFrame(() => input.focus())
+      } else input?.focus()
     }
-    window.addEventListener('keydown', key)
-
-    return () => window.removeEventListener('keydown', key)
+    if (!current) return
+    if (e.key === 'j' || e.key === 'k') {
+      e.preventDefault()
+      const next =
+        list[Math.min(list.length - 1, Math.max(0, list.indexOf(current) + (e.key === 'j' ? 1 : -1)))]
+      if (next) pick(next.id)
+    } else if (e.key === 'u') {
+      e.preventDefault()
+      if (!e.repeat) go('discover', current.id)
+    } else if (e.key === 'p') {
+      e.preventDefault()
+      show({ kind: 'pin', material: { noteId: current.id } })
+    } else if (e.key === 'e') {
+      e.preventDefault()
+      edit(current)
+    } else if (e.key === 'c') {
+      e.preventDefault()
+      card(noteCard(current))
+    } else if (e.key === 'Escape' && id) {
+      if (compact()) toList()
+      else go('notes')
+    }
   })
   useEffect(() => {
     document.querySelector('.notes-list [aria-current]')?.scrollIntoView({ block: 'nearest' })

@@ -1,3 +1,4 @@
+import { useStudyKeys } from './navigation/useStudyKeys'
 import { modifierKey } from './utils'
 import { useMemo, useEffect, useState, useRef } from 'react'
 import {
@@ -177,27 +178,23 @@ export default function Flow() {
     )
       document.activeElement.blur()
   }, [step])
-  useEffect(() => {
-    const key = (e: KeyboardEvent) => {
-      if (!active || e.isComposing || e.repeat || e.altKey || !current) return
-      if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
-        e.preventDefault()
-        next()
-        return
-      }
-      if (editable(e.target) || e.metaKey || e.ctrlKey) return
-      if (step === -1 && (e.key === 'j' || e.key === 'k')) {
-        e.preventDefault()
-        move(e.key === 'j' ? 1 : -1)
-      }
-      if (e.key === ' ' && !(e.target instanceof HTMLButtonElement)) {
-        e.preventDefault()
-        next()
-      }
-      if (e.key === 'ArrowLeft' && step > 0 && step < 4) patch({ step: step - 1 })
+  useStudyKeys(active, (e) => {
+    if (e.repeat || e.altKey || !current) return
+    if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
+      e.preventDefault()
+      next()
+      return
     }
-    window.addEventListener('keydown', key)
-    return () => window.removeEventListener('keydown', key)
+    if (editable(e.target) || e.metaKey || e.ctrlKey) return
+    if (step === -1 && (e.key === 'j' || e.key === 'k')) {
+      e.preventDefault()
+      move(e.key === 'j' ? 1 : -1)
+    }
+    if (e.key === ' ' && !(e.target instanceof HTMLButtonElement)) {
+      e.preventDefault()
+      next()
+    }
+    if (e.key === 'ArrowLeft' && step > 0 && step < 4) patch({ step: step - 1 })
   })
   return (
     <div className="flow">

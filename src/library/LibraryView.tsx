@@ -1,5 +1,6 @@
+import { useStudyKeys } from '../navigation/useStudyKeys'
 import { afterSave } from '../drafts'
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import {
   ArrowDownWideNarrow,
   BookOpen,
@@ -139,38 +140,25 @@ export default function LibraryView() {
     afterSave(store, () => toast(book.pinned ? 'Book unpinned' : 'Pinned to Desk'))
   }
 
-  useEffect(() => {
-    function key(e: KeyboardEvent) {
-      if (
-        !active ||
-        editable(e.target) ||
-        e.ctrlKey ||
-        e.metaKey ||
-        e.altKey ||
-        e.defaultPrevented ||
-        e.isComposing
-      )
-        return
-      if (e.key === 'j' || e.key === 'k') {
-        const from = selectedIndex < 0 ? start - 1 : selectedIndex
-        const next = list[Math.max(0, Math.min(list.length - 1, from + (e.key === 'j' ? 1 : -1)))]
-        if (next) focus(next)
-      } else if (e.repeat) return
-      else if (e.key === '/') search.current?.focus()
-      else if (e.key === 'Enter' && selected && !(e.target instanceof HTMLButtonElement)) read(selected)
-      else if (e.key === 'b' && selected) show({ kind: 'bookNotebook', id: selected.id })
-      else if (e.key === 'e' && selected) show({ kind: 'bookDetails', id: selected.id })
-      else if (e.key === 'p' && selected && !selected.finished) pin(selected)
-      else if (e.key.toLowerCase() === 's' && books.length) {
-        if (!e.shiftKey) organize()
-        else if (chosen) organize(chosen.name)
-      } else if (e.key === 'i') show({ kind: 'import' })
-      else if (e.key === 'r' || e.key === 'R') study(e.shiftKey)
-      else return
-      e.preventDefault()
-    }
-    window.addEventListener('keydown', key)
-    return () => window.removeEventListener('keydown', key)
+  useStudyKeys(active, (e) => {
+    if (editable(e.target) || e.ctrlKey || e.metaKey || e.altKey) return
+    if (e.key === 'j' || e.key === 'k') {
+      const from = selectedIndex < 0 ? start - 1 : selectedIndex
+      const next = list[Math.max(0, Math.min(list.length - 1, from + (e.key === 'j' ? 1 : -1)))]
+      if (next) focus(next)
+    } else if (e.repeat) return
+    else if (e.key === '/') search.current?.focus()
+    else if (e.key === 'Enter' && selected && !(e.target instanceof HTMLButtonElement)) read(selected)
+    else if (e.key === 'b' && selected) show({ kind: 'bookNotebook', id: selected.id })
+    else if (e.key === 'e' && selected) show({ kind: 'bookDetails', id: selected.id })
+    else if (e.key === 'p' && selected && !selected.finished) pin(selected)
+    else if (e.key.toLowerCase() === 's' && books.length) {
+      if (!e.shiftKey) organize()
+      else if (chosen) organize(chosen.name)
+    } else if (e.key === 'i') show({ kind: 'import' })
+    else if (e.key === 'r' || e.key === 'R') study(e.shiftKey)
+    else return
+    e.preventDefault()
   })
 
   function remove(book: Book) {
