@@ -159,11 +159,14 @@ export default function Shell({ children }: { children: ReactNode }) {
   const variant =
     page === 'tour' || page === 'compare'
       ? undefined
-      : page === 'atlas' || page === 'flow' || page === 'studio'
-        ? page
-        : 'desk'
+      : page === 'discover'
+        ? 'atlas'
+        : page === 'atlas' || page === 'flow' || page === 'studio'
+          ? page
+          : 'desk'
   const status = store.snapshot().status
-  const chosen = page === 'reader' ? 'library' : page === 'review' ? 'cards' : page
+  const chosen =
+    page === 'discover' ? 'atlas' : page === 'reader' ? 'library' : page === 'review' ? 'cards' : page
   const tags = useMemo(() => tagsOf(data.notes), [data.notes])
   useEffect(() => {
     setMobile(false)

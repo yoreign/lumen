@@ -56,6 +56,7 @@ When you move from the preview to the portable app, finish any half-written edit
 
 ## More to try
 
+- In Notes or Atlas, press **U** to [discover connections](discovery.md) from the current note. Choose **Across topics**, step through pairs with **J/K** and press **X** to explain a connection. **L** saves a direct link in the direction shown.
 - Press **G P** for the [two-week comparison](comparison.md). Choose **Try a sample** to practice any routine now. Only the full comparison delays each check by 48 hours.
 - Choose **Library → Import book → Try the field guide**. Page 2 has a feedback diagram. Press **I** to capture a region, **F** for the full page, then **Enter**. Mask the third step and test what happens when less sunlight is reflected.
 - In the Library press **B** on a selected book to find its saved material and rehearse associated questions.

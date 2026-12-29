@@ -216,6 +216,12 @@ function Palette({ create = false }: { create?: boolean }) {
     { label: 'Start review', icon: Layers, run: () => (due.length ? review() : go('cards')) },
     { label: 'Library', icon: LibraryBig, run: () => go('library') },
     { label: 'Studio', icon: PanelsTopLeft, detail: 'Boards & synthesis', run: () => go('studio') },
+    {
+      label: 'Discover connections',
+      icon: Lightbulb,
+      detail: 'Atlas · Find unlinked mentions',
+      run: () => go('discover'),
+    },
     { label: 'Mind map', icon: Waypoints, detail: 'Atlas', run: () => go('atlas') },
     { label: 'Study session', icon: Moon, detail: 'Flow', run: () => go('flow') },
     { label: 'Keyboard shortcuts', icon: Keyboard, run: () => show({ kind: 'help' }) },
@@ -545,19 +551,34 @@ function Settings() {
     setStatus('Gathering your books…')
     setRecover(false)
     try {
-      const file = await store.prepareBackup(data, async () => {
-        const { exportBackup, recoveryBackup } = await import('./backup')
-        if (recovery) return recoveryBackup(data, store.getBlob)
-        return exportBackup(data, store.getBlob, (fraction) =>
-          setStatus('Preparing backup · ' + Math.floor(100 * fraction) + '%'),
-        )
-      })
+      const { exportBackup, recoveryBackup } = await import('./backup')
+      let memoryOnly = false
+      const file = await store.prepareBackup(
+        data,
+        () => {
+          if (recovery) return recoveryBackup(data, store.getBlob)
+          return exportBackup(data, store.getBlob, (fraction) =>
+            setStatus('Preparing backup · ' + Math.floor(100 * fraction) + '%'),
+          )
+        },
+        recovery
+          ? (read) => {
+              memoryOnly = true
+              return recoveryBackup(data, read)
+            }
+          : undefined,
+      )
       if (!file) {
         setStatus(
           store.snapshot().status === 'saved'
             ? 'The library changed. Reload this tab, then export again.'
             : 'The library changed. Keep this tab open and try exporting again.',
         )
+        return
+      }
+      if (memoryOnly) {
+        download(file, 'Lumen-tab-recovery.lumen')
+        setStatus('Recovered this tab’s work. Books and diagrams stored only on disk were left out.')
         return
       }
       const name = recovery ? 'recovery' : new Date().toISOString().slice(0, 10)
@@ -791,6 +812,7 @@ function Help() {
       ['Desk, Atlas, Flow or Studio', 'G D', 'G M', 'G F', 'G S'],
       ['Study guide', 'G T'],
       ['Personal comparison', 'G P'],
+      ['Discover connections', 'G U'],
       ['Open library, notes or cards', 'G L', 'G N', 'G C'],
       ['New note or card', 'N', 'A'],
       ['Start review on Desk', 'Space'],
@@ -812,6 +834,7 @@ function Help() {
       ['Select a passage and move', 'S', '↑ / ↓'],
       ['Write in the margin', 'M'],
       ['Capture a diagram', 'I'],
+      ['Read PDF text in the crop', 'I then T'],
       ['Study selection in Flow', 'Shift + F'],
       ['Extend the selection', 'Shift + ↑ / ↓'],
       ['Highlight, note or card from selection', 'H', 'N', 'C'],
@@ -829,8 +852,18 @@ function Help() {
       ['Short review in Flashcards', 'S'],
     ],
     [
+      'Discover',
+      ['Compare previous or next', 'K / J'],
+      ['Search current list', '/'],
+      ['Reverse link direction', 'D'],
+      ['Link notes or undo', 'L', 'Z'],
+      ['Describe new link', 'Y'],
+      ['Explain in a note', 'X'],
+    ],
+    [
       'Atlas & Flow',
       ['Find a note in Atlas', '/'],
+      ['Discover from Atlas or Notes', 'U'],
       ['Move between ideas', 'J / K', 'Arrows'],
       ['Follow connected ideas', 'Shift + Arrows'],
       ['Zoom or fit map', '+ / −', '0'],

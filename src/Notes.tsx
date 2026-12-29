@@ -30,7 +30,9 @@ import {
 } from 'lucide-react'
 import { byDate, color, noteCard, relative, replace, useWorkspace } from './context'
 import { editable, uid } from './utils'
-import { indexNotes, normalize, recommendationPass, suggestions, wiki, type Suggestion } from './links'
+import { indexNotes, normalize, wiki } from './links'
+import { useSuggestions } from './discovery/useSuggestions'
+import { clue } from './discovery/rank'
 import { saveNote, deleteNote, setNoteLink } from './versions'
 import { rankedMatches, titleMatches } from './search'
 import { Paged, PageButtons } from './Paged'
@@ -348,35 +350,6 @@ export function NoteForm({
   )
 }
 
-// A large collection should not have to finish a text comparison before a
-// note opens. Yield between batches, and cancel as soon as the reader moves.
-function useSuggestions(note: Note, notes: Note[]) {
-  const immediate = useMemo(
-    () => (notes.length <= 300 ? suggestions(note, notes) : undefined),
-    [note, notes],
-  )
-  const [later, setLater] = useState<{ note: Note; notes: Note[]; items: Suggestion[] }>()
-  useEffect(() => {
-    if (immediate) return
-    const pass = recommendationPass(note, notes)
-    let job: number
-    function batch() {
-      const end = performance.now() + 6
-      do {
-        const next = pass.next()
-        if (next.done) {
-          setLater({ note, notes, items: next.value })
-          return
-        }
-      } while (performance.now() < end)
-      job = requestAnimationFrame(batch)
-    }
-    job = requestAnimationFrame(batch)
-    return () => cancelAnimationFrame(job)
-  }, [note, notes, immediate])
-  return immediate ?? (later?.note === note && later.notes === notes ? later.items : [])
-}
-
 function Destination({
   here,
   there,
@@ -410,7 +383,7 @@ export function NoteDetail({ n, toList }: { n: Note; toList: () => void }) {
   )
   const forward = index.outgoing.get(n.id) ?? []
   const back = index.incoming.get(n.id) ?? []
-  const recommended = useSuggestions(n, data.notes)
+  const recommended = useSuggestions(n, data.notes) ?? []
   const cards = data.cards.filter((c) => c.noteId === n.id)
   const playable = cards.filter((c) => canPractice(c))
   function update(partial: Partial<Note>) {
@@ -549,31 +522,43 @@ export function NoteDetail({ n, toList }: { n: Note; toList: () => void }) {
             </div>
           )}
         </Paged>
-        {recommended.length > 0 && (
+        {data.notes.length > index.adjacent.get(n.id)!.size + 1 && (
           <>
-            <h3 className="row">
-              <Lightbulb size={16} />
-              Possible connections
-            </h3>
-            {recommended.map(({ n: m, shared }) => (
-              <div className="between" key={m.id}>
-                <button className="related-line" onClick={() => openNote(m.id)}>
-                  {m.title}
-                </button>
-                <span className="muted truncate">{shared.slice(0, 2).join(', ') || 'Same topic'}</span>
-                <button
-                  title="Connect"
-                  className="btn small-btn"
-                  onClick={() => {
-                    write((d) => setNoteLink(d, n.id, m.id))
-                    toast('Connection added')
-                  }}
-                >
-                  <Plus size={14} />
-                  Link
-                </button>
-              </div>
-            ))}
+            <div className="between wrap">
+              <h3 className="row">
+                <Lightbulb size={16} />
+                Possible connections
+              </h3>
+              <button
+                className="inline-action"
+                title="Discover connections (U)"
+                onClick={() => go('discover', n.id)}
+              >
+                Discover <ArrowUpRight size={15} />
+              </button>
+            </div>
+            {recommended.map((hit) => {
+              const m = hit.n
+              return (
+                <div className="between" key={m.id}>
+                  <button className="related-line" onClick={() => openNote(m.id)}>
+                    {m.title}
+                  </button>
+                  <span className="muted truncate">{clue(hit)}</span>
+                  <button
+                    title={'Connect ' + n.title + ' to ' + m.title}
+                    className="btn small-btn"
+                    onClick={() => {
+                      write((d) => setNoteLink(d, n.id, m.id))
+                      toast('Connection added')
+                    }}
+                  >
+                    <Plus size={14} />
+                    Link
+                  </button>
+                </div>
+              )
+            })}
           </>
         )}
         {cards.length > 0 && (
@@ -676,6 +661,9 @@ export default function Notes() {
         const next =
           list[Math.min(list.length - 1, Math.max(0, list.indexOf(current) + (e.key === 'j' ? 1 : -1)))]
         if (next) pick(next.id)
+      } else if (e.key === 'u') {
+        e.preventDefault()
+        if (!e.repeat) go('discover', current.id)
       } else if (e.key === 'p') {
         e.preventDefault()
         show({ kind: 'pin', material: { noteId: current.id } })

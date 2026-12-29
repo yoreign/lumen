@@ -146,17 +146,26 @@
 
 - [x] Validate generated archives with the same schema used for import
 - [x] Round-trip work after resuming a diagram draft from an older library
-- [ ] Confirm that retry after a failed save clears only the unchanged draft
+- [x] Confirm that retry after a failed save clears only the unchanged draft
 
 ### Finding overlooked connections
 
-- [ ] Surface unlinked title mentions and quote the matching passage
-- [ ] Explain shared vocabulary, topics and indirect paths in plain language
-- [ ] Compare notes with J and K, filter by clue and search within suggestions
-- [ ] Connect in a chosen direction, undo it, label it or create a bridge note and card
-- [ ] Check performance on a large collection and test small screens, keyboards and both themes
+- [x] Surface unlinked title mentions and quote the matching passage
+- [x] Explain shared vocabulary, topics and indirect paths in plain language
+- [x] Compare notes with J and K, filter by clue and search within suggestions
+- [x] Connect in a chosen direction, undo it, label it or create a bridge note and card
+- [x] Check performance on a large collection and test small screens, keyboards and both themes
 
 ### Reading scanned pages
 
-- [ ] Check feasibility of local recognition with a compact model
-- [ ] Verify cancellation, corrections, citations, privacy and real offline behavior if supported
+- [x] Check feasibility of local recognition with a compact model
+- [x] Verify cancellation, corrections, citations, privacy and real offline behavior if supported
+
+### First-use review
+
+- [x] Place the verified comparison, discovery and OCR build on the private preview
+- [x] Have an independent tester try a reading workflow without prior instructions
+- [ ] Offer a direct route from a saved passage to its note and an ungraded card practice option
+- [ ] Let learners choose between their own explanation and a source quotation in the card editor
+- [ ] Check clean keyboard navigation through titles, note text, questions and answers
+- [ ] Resolve further reproducible blockers identified by the first-use tester

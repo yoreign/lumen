@@ -1,3 +1,4 @@
+import { rank } from './discovery/rank'
 import type { Note, Library, LinkDescription } from './types'
 export const normalize = (s: string) => s.trim().toLowerCase()
 export const wiki = /\[\[([^\[\]\n]+)\]\]/g
@@ -77,44 +78,11 @@ export function removeNote(d: Library, id: string) {
     flow: d.flow?.noteId === id ? undefined : d.flow,
   }
 }
-const ignored = new Set(
-  'which should would where other there their these about could after before check while using might those because through every being between'.split(
-    ' ',
-  ),
-)
-const vocab = new WeakMap<Note, Set<string>>()
-function terms(n: Note) {
-  let result = vocab.get(n)
-  if (!result) {
-    result = new Set((n.title + ' ' + n.body.slice(0, 8192)).toLowerCase().match(/[\p{L}]{5,}/gu) ?? [])
-    for (const word of ignored) result.delete(word)
-    vocab.set(n, result)
-  }
-  return result
+export function recommendationPass(note: Note, notes: Note[], all = false) {
+  return rank(note, notes, indexNotes(notes), all)
 }
-export type Suggestion = { n: Note; shared: string[]; score: number }
-export function* recommendationPass(note: Note, notes: Note[]): Generator<void, Suggestion[]> {
-  const base = terms(note)
-  const skip = indexNotes(notes).adjacent.get(note.id)
-  const best: Suggestion[] = []
-  for (let i = 0; i < notes.length; i++) {
-    if (i && i % 100 === 0) yield
-    const n = notes[i]
-    if (n === note || skip?.has(n.id)) continue
-    const candidate = terms(n)
-    const shared: string[] = []
-    const [small, large] = base.size < candidate.size ? [base, candidate] : [candidate, base]
-    for (const w of small) if (large.has(w)) shared.push(w)
-    const score = shared.length + Number(n.tags.some((t) => note.tags.includes(t)))
-    if (!score || (best.length === 3 && score <= best[2].score)) continue
-    best.push({ n, shared, score })
-    best.sort((a, b) => b.score - a.score)
-    if (best.length > 3) best.pop()
-  }
-  return best
-}
-export function suggestions(note: Note, notes: Note[]) {
-  const pass = recommendationPass(note, notes)
+export function suggestions(note: Note, notes: Note[], all = false) {
+  const pass = recommendationPass(note, notes, all)
   let step = pass.next()
   while (!step.done) step = pass.next()
   return step.value

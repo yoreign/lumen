@@ -1,0 +1,164 @@
+import { useEffect, useMemo, useState } from 'react'
+import type { Note } from '../types'
+import { indexNotes, recommendationPass, suggestions } from '../links'
+import { textLimit, visible, type Suggestion, type Filter } from './rank'
+import type { ScanMessage, Scored } from './scanner.worker'
+
+// Copy only the bounded text needed for discovery. Links in this private
+// message are adjacency lists, including incoming and wiki references.
+function row(n: Note, links: Set<string>): Note {
+  const { id, title, body, tags, created, updated, source } = n
+  return {
+    id,
+    title: title.slice(0, textLimit + 1),
+    body: body.slice(0, textLimit),
+    tags,
+    created,
+    updated,
+    source: source ? { ...source, quote: source.quote.slice(0, textLimit) } : undefined,
+    links: [...links],
+  }
+}
+function compare(note: Note, notes: Note[], all: boolean, done: (items: Suggestion[]) => void) {
+  const { byId, adjacent } = indexNotes(notes)
+  let worker: Worker | undefined
+  let timer: number
+  let frame: number
+  let stopped = false
+  function stop() {
+    stopped = true
+    worker?.terminate()
+    clearTimeout(timer)
+    cancelAnimationFrame(frame)
+  }
+  function finish(result: Suggestion[]) {
+    if (stopped) return
+    stop()
+    done(result)
+  }
+  // A restrictive browser or an earlier, incomplete offline installation
+  // may disallow workers. Yield between batches in that case.
+  function fallback() {
+    if (stopped) return
+    worker?.terminate()
+    clearTimeout(timer)
+    const pass = recommendationPass(note, notes, all)
+    function batch() {
+      const end = performance.now() + 6
+      do {
+        const next = pass.next()
+        if (next.done) {
+          finish(next.value)
+          return
+        }
+      } while (performance.now() < end)
+      frame = requestAnimationFrame(batch)
+    }
+    frame = requestAnimationFrame(batch)
+  }
+  function begin() {
+    try {
+      const task = new Worker(new URL('./scanner.worker.ts', import.meta.url), { type: 'module' })
+      worker = task
+      task.onmessage = ({ data }: MessageEvent<Scored[]>) => {
+        finish(
+          data.map(({ n, via, ...values }) => ({
+            ...values,
+            n: byId.get(n)!,
+            via: via ? byId.get(via) : undefined,
+          })),
+        )
+      }
+      task.onerror = (e) => {
+        e.preventDefault()
+        fallback()
+      }
+      task.onmessageerror = fallback
+      let index = 0
+      function send() {
+        if (stopped) return
+        const rows: Note[] = []
+        let bytes = 0
+        while (index < notes.length && rows.length < 256 && bytes < 512 * 1024) {
+          const original = notes[index++]
+          const entry = row(original, adjacent.get(original.id)!)
+          bytes += 2 * (entry.body.length + entry.title.length + (entry.source?.quote.length ?? 0))
+          rows.push(entry)
+        }
+        try {
+          task.postMessage({ rows } satisfies ScanMessage)
+          if (index === notes.length) task.postMessage({ start: note.id, all } satisfies ScanMessage)
+          else timer = window.setTimeout(send, 0)
+        } catch {
+          fallback()
+        }
+      }
+      send()
+    } catch {
+      fallback()
+    }
+  }
+  // Avoid starting a library scan for each note passed with J/K.
+  timer = window.setTimeout(begin, 90)
+  return stop
+}
+export function useSuggestions(note: Note, notes: Note[], all = false) {
+  const immediate = useMemo(
+    () =>
+      notes.length <= 120 &&
+      notes.reduce((size, n) => size + n.body.length + (n.source?.quote.length ?? 0), 0) < 90000
+        ? suggestions(note, notes, all)
+        : undefined,
+    [note, notes, all],
+  )
+  const [later, setLater] = useState<{ note: Note; notes: Note[]; all: boolean; items: Suggestion[] }>()
+  useEffect(() => {
+    if (immediate) return
+    return compare(note, notes, all, (items) => setLater({ note, notes, all, items }))
+  }, [note, notes, all, immediate])
+  return (
+    immediate ??
+    (later?.note === note && later.notes === notes && later.all === all ? later.items : undefined)
+  )
+}
+
+const empty: Suggestion[] = []
+export function useFiltered(found: Suggestion[] | undefined, filter: Filter, query: string) {
+  const [result, setResult] = useState<{
+    found: Suggestion[]
+    filter: Filter
+    query: string
+    list: Suggestion[]
+  }>()
+  const immediate = useMemo(() => {
+    if (!found) return
+    if (query && found.length > 150) return
+    return visible(found, filter, query)
+  }, [found, filter, query])
+  useEffect(() => {
+    if (!found || immediate) return
+    const list: Suggestion[] = []
+    let next = 0
+    let frame: number
+    function search(items: Suggestion[]) {
+      const end = performance.now() + 6
+      do {
+        list.push(...visible(items.slice(next, next + 32), filter, query))
+        next += 32
+      } while (next < items.length && performance.now() < end)
+      if (next < items.length) frame = requestAnimationFrame(() => search(items))
+      else setResult({ found: items, filter, query, list })
+    }
+    const key = window.setTimeout(() => search(found), 75)
+    return () => {
+      clearTimeout(key)
+      cancelAnimationFrame(frame)
+    }
+  }, [found, immediate, filter, query])
+  const list =
+    immediate ??
+    (result && result.found === found && result.filter === filter && result.query === query
+      ? result.list
+      : undefined)
+  return { list: list ?? empty, busy: list === undefined }
+}

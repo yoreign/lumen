@@ -2,9 +2,9 @@
 
 A personal, local-first study library with four ways to work. Desk starts with reading and due reviews. Atlas explores connections spatially. Flow guides an explanation from memory, comparison and revision. Studio gathers evidence across books and notes for a written synthesis.
 
-[Try all four in ten minutes](docs/try-lumen.md) · [Reading and margin notes](docs/reading.md) · [Learning science](docs/science.md) · [Flashcards](docs/cards.md) · [Verification](docs/review.md)
+[Try all four in ten minutes](docs/try-lumen.md) · [Reading and margin notes](docs/reading.md) · [Learning science](docs/science.md) · [Flashcards](docs/cards.md) · [Verification](docs/review.md) · [Data recovery](docs/durability-review.md)
 
-[Personal comparison](docs/comparison.md) · [Studio](docs/studio.md) · [Book notebooks](docs/book-notebook.md) · [Try the PDF workbook](docs/workbook.md) · [Math](docs/math.md) · [Note history](docs/history.md) · [Anki packages](docs/anki.md) · [Markdown transfer](docs/markdown.md) · [Evidence review](docs/evidence-review.md)
+[Personal comparison](docs/comparison.md) · [Discover connections](docs/discovery.md) · [Studio](docs/studio.md) · [Book notebooks](docs/book-notebook.md) · [Try the PDF workbook](docs/workbook.md) · [Math](docs/math.md) · [Note history](docs/history.md) · [Anki packages](docs/anki.md) · [Markdown transfer](docs/markdown.md) · [Evidence review](docs/evidence-review.md)
 
 ## Run the portable edition
 
@@ -20,7 +20,7 @@ Use the same hostname, port and browser profile on each visit. The hosted previe
 
 ## Build from source
 
-Node.js 22.18+ and npm are required. The project was developed with Node 24. The install step copies local PDF fonts, character maps, color profiles and WebAssembly codecs into the ignored public/pdfjs directory.
+Node.js 22.18+ and npm are required. The project was developed with Node 24. The install step copies PDF.js assets into public/pdfjs and the recognition engine and English model into public/ocr. Both generated directories are ignored by Git.
 
 ```sh
 npm ci
@@ -43,7 +43,7 @@ For browser tests, run `npx playwright install chromium` when your system lacks 
 
 ## Format limits
 
-- One unlocked PDF or EPUB per import, up to 256 MiB. EPUB content is reconstructed from a safe subset. Complex publisher layouts, multimedia and scripts may be omitted. Scans support page notes without OCR. A text layer is required for selecting words.
+- One unlocked PDF or EPUB per import, up to 256 MiB. EPUB content is reconstructed from a safe subset. Complex publisher layouts, multimedia and scripts may be omitted. A text layer is required for ordinary text selection. For scanned pages, [recognize a printed English passage](docs/ocr.md), check its transcription and create a cited note or card.
 - Markdown import uses file stems as titles, skips duplicate titles, and resolves simple `[[Title]]` links. It does not import an entire vault’s plug-ins, folders or attachments. Unzip exported Markdown before reimporting. A .lumen backup preserves the full study data.
 - Exchange plain-text questions and answers with Anki, or preview a trusted .apkg of up to 16 MiB and 10,000 card rows. Supported stock English Basic variants and simple Cloze cards start with fresh schedules. Media-dependent cards, custom templates and scheduling history are excluded. Read the [compatibility notes](docs/anki.md) before transferring a deck.
 - The example guides are short original teaching texts. Their reading percentages and relative note ages simulate a populated desk and can be removed from Settings.

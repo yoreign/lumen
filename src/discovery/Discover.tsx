@@ -1,0 +1,359 @@
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { ArrowLeft, Check, Lightbulb, Search, Waypoints, Tags, Undo2, X } from 'lucide-react'
+import { color, useWorkspace } from '../context'
+import { NoteSelect } from '../NoteSelect'
+import { PageButtons } from '../Paged'
+import { editable } from '../utils'
+import { indexNotes } from '../links'
+import { setNoteLink } from '../versions'
+import type { Note } from '../types'
+import { useFiltered, useSuggestions } from './useSuggestions'
+import { clue, type Filter } from './rank'
+import { Pair } from './Pair'
+import './discover.css'
+
+const pageSize = 7
+const filters: { key: Filter; name: string }[] = [
+  { key: 'suggestions', name: 'Suggested pairs' },
+  { key: 'mentions', name: 'Unlinked mentions' },
+  { key: 'across', name: 'Across topics' },
+  { key: 'path', name: 'Shared connections' },
+  { key: 'all', name: 'All unconnected notes' },
+]
+function Explore({ start }: { start: Note }) {
+  const { data, active, openNote, show, go, write, back } = useWorkspace()
+  const { notes } = data
+  const found = useSuggestions(start, notes, true)
+  const [filter, setFilter] = useState<Filter>('suggestions')
+  const [query, setQuery] = useState('')
+  const [chosen, choose] = useState('')
+  const [swapped, swap] = useState('')
+  const [last, remember] = useState<{ from: string; to: string }>()
+  const [position, setPosition] = useState(0)
+  const search = useRef<HTMLInputElement>(null)
+  const details = useRef<HTMLDivElement>(null)
+  const confirmation = useRef<HTMLDivElement>(null)
+  const network = indexNotes(notes)
+  const added =
+    last && network.byId.get(last.from)?.links.includes(last.to) && network.byId.has(last.to)
+      ? last
+      : undefined
+  useEffect(() => {
+    if (added) confirmation.current?.scrollIntoView({ block: 'nearest' })
+  }, [added])
+  const label = added ? network.labels.get(added.from + '/' + added.to) : undefined
+  const { list, busy } = useFiltered(found, filter, query)
+  const index = useMemo(() => {
+    const selected = chosen ? list.findIndex((x) => x.n.id === chosen) : -1
+    return selected >= 0 ? selected : Math.max(0, Math.min(list.length - 1, position))
+  }, [chosen, position, list])
+  const hit = list[index]
+  const page = Math.floor(index / pageSize)
+  const direction = hit && (hit.mention === 'to') !== (swapped === hit.n.id)
+  const from = direction ? hit?.n : start
+  const to = direction ? start : hit?.n
+  function select(next: number, scroll = false) {
+    if (!list[next]) return
+    choose(list[next].n.id)
+    setPosition(next)
+    swap('')
+    if (scroll && details.current) {
+      const panel = details.current
+      if (panel.clientWidth === panel.parentElement?.clientWidth)
+        panel.scrollIntoView({ block: 'start' })
+    }
+  }
+  const move = (delta: number) => select(index + delta, true)
+  function changeFilter(next: Filter) {
+    setFilter(next)
+    choose('')
+    setPosition(0)
+    swap('')
+  }
+  function reverse() {
+    if (hit) swap(swapped === hit.n.id ? '' : hit.n.id)
+  }
+  function link() {
+    if (!from || !to || busy) return
+    const a = from.id,
+      b = to.id
+    write((d) => (indexNotes(d.notes).adjacent.get(a)?.has(b) ? d : setNoteLink(d, a, b)))
+    remember({ from: a, to: b })
+    setPosition(index)
+    choose('')
+    swap('')
+  }
+  function undo() {
+    if (!added || label) return
+    write((d) =>
+      indexNotes(d.notes).labels.has(added.from + '/' + added.to)
+        ? d
+        : setNoteLink(d, added.from, added.to, false),
+    )
+    choose(start.id === added.from ? added.to : added.from)
+    remember(undefined)
+  }
+  const explain = () => hit && show({ kind: 'connection', left: start.id, right: hit.n.id })
+  const describe = () => added && show({ kind: 'describe', ...added, directed: true })
+  useEffect(() => {
+    if (!active) return
+    function key(e: KeyboardEvent) {
+      if (
+        e.isComposing ||
+        e.defaultPrevented ||
+        e.ctrlKey ||
+        e.metaKey ||
+        e.altKey ||
+        editable(e.target)
+      )
+        return
+      if (e.key === 'j' || e.key === 'k') {
+        e.preventDefault()
+        move(e.key === 'j' ? 1 : -1)
+        return
+      }
+      if (e.repeat) return
+      switch (e.key) {
+        case '/':
+          search.current?.focus()
+          break
+        case 'd':
+          reverse()
+          break
+        case 'l':
+          link()
+          break
+        case 'x':
+          explain()
+          break
+        case 'z':
+          undo()
+          break
+        case 'y':
+          describe()
+          break
+        case 'Enter':
+          if (!hit || e.target instanceof HTMLButtonElement) return
+          openNote(hit.n.id)
+          break
+        case 'Escape':
+          back('atlas')
+          break
+        default:
+          return
+      }
+      e.preventDefault()
+    }
+    window.addEventListener('keydown', key)
+    return () => window.removeEventListener('keydown', key)
+  })
+  return (
+    <div className="page discovery stack">
+      <header className="find-intro">
+        <button className="inline-action" onClick={() => go('atlas', start.id)}>
+          <ArrowLeft size={15} /> Atlas
+        </button>
+        <h1>Discover connections</h1>
+        <p>Look for a mention, a shared idea or a mutual link.</p>
+      </header>
+      <div className="find-source">
+        <span className="eyebrow">
+          <Waypoints size={16} />
+          Starting note
+        </span>
+        <NoteSelect
+          items={notes}
+          value={start}
+          label="Starting note"
+          choose={(id) => go('discover', id)}
+        />
+        <button className="inline-action" onClick={() => openNote(start.id)}>
+          Open note
+        </button>
+      </div>
+      {added && (
+        <div className="find-recent between wrap" ref={confirmation}>
+          <span role="status">
+            <Check size={16} /> Linked {network.byId.get(added.from)!.title} →{' '}
+            {network.byId.get(added.to)!.title}
+          </span>
+          <div className="row wrap">
+            <button className="inline-action" onClick={describe}>
+              <Tags size={15} /> {label ? 'Edit description' : 'Describe link'}
+              <kbd>Y</kbd>
+            </button>
+            {!label && (
+              <button className="inline-action" onClick={undo}>
+                <Undo2 size={15} /> Undo <kbd>Z</kbd>
+              </button>
+            )}
+            <button
+              aria-label="Dismiss link details"
+              className="icon-btn"
+              onClick={() => remember(undefined)}
+            >
+              <X size={16} />
+            </button>
+          </div>
+        </div>
+      )}
+      <div className="find-layout">
+        <aside className="find-list stack" aria-label="Other notes">
+          <select
+            onKeyDown={(e) => {
+              if (e.key === 'Escape') {
+                e.preventDefault()
+                e.currentTarget.blur()
+              }
+            }}
+            aria-label="Filter connections"
+            value={filter}
+            onChange={(e) => changeFilter(e.target.value as Filter)}
+          >
+            {filters.map((f) => (
+              <option key={f.key} value={f.key}>
+                {f.name}
+              </option>
+            ))}
+          </select>
+          <div className="find-search">
+            <Search size={16} />
+            <input
+              ref={search}
+              placeholder="Find in this list…"
+              aria-label="Find in this list"
+              value={query}
+              onChange={(e) => {
+                setQuery(e.target.value)
+                choose('')
+                setPosition(0)
+                swap('')
+              }}
+              onKeyDown={(e) => {
+                if (e.nativeEvent.isComposing) return
+                if (e.key === 'Escape') {
+                  e.preventDefault()
+                  if (query) setQuery('')
+                  else e.currentTarget.blur()
+                }
+                if (e.key === 'Enter') {
+                  e.preventDefault()
+                  e.currentTarget.blur()
+                  select(0, true)
+                }
+              }}
+            />
+            <kbd aria-hidden="true">/</kbd>
+          </div>
+          <div className="between">
+            <span className="muted" role="status">
+              {busy ? 'Comparing notes…' : list.length + ' ' + (list.length === 1 ? 'pair' : 'pairs')}
+            </span>
+            <PageButtons
+              label="connection suggestions"
+              page={page}
+              total={Math.ceil(list.length / pageSize)}
+              jump={(p) => select(pageSize * p)}
+            />
+          </div>
+          <div className="find-options" role="group" aria-label="Compare with">
+            {list.slice(page * pageSize, page * pageSize + pageSize).map(({ n, ...reason }, i) => (
+              <button
+                type="button"
+                key={n.id}
+                aria-pressed={hit?.n.id === n.id}
+                onClick={() => select(page * pageSize + i, true)}
+              >
+                <span aria-hidden="true" className="dot" style={{ background: color(n.tags[0]) }} />
+                <span className="grow">
+                  <strong>{n.title}</strong>
+                  <small>{clue({ n, ...reason })}</small>
+                </span>
+              </button>
+            ))}
+          </div>
+          <details className="find-method">
+            <summary>How are pairs chosen?</summary>
+            <p>
+              Lumen looks for title mentions in note text and quoted passages, distinctive shared words,
+              topics and mutual links. It scans up to 24,576 characters per passage, with vocabulary
+              drawn from the first 8,192. The comparison runs on this device.
+            </p>
+            <p>
+              Direct links in either direction are excluded. Across topics shows notes with different
+              topic tags. Choose All unconnected notes to browse beyond the suggestions. Only you decide
+              which links to keep.
+            </p>
+          </details>
+        </aside>
+        <div className="find-detail" ref={details}>
+          {hit ? (
+            <Pair
+              start={start}
+              hit={hit}
+              from={from}
+              to={to}
+              position={index}
+              query={query}
+              total={list.length}
+              move={move}
+              reverse={reverse}
+              link={link}
+              explain={explain}
+            />
+          ) : (
+            <div className="panel stack find-blank">
+              <Lightbulb size={26} />
+              {busy ? (
+                <h2>Comparing your notes…</h2>
+              ) : found?.length ? (
+                <>
+                  <h2>No pairs match this view</h2>
+                  <p>Look through all unconnected notes to find a connection of your own.</p>
+                  <button
+                    className="btn"
+                    onClick={() => {
+                      setQuery('')
+                      changeFilter('all')
+                    }}
+                  >
+                    Show all unconnected
+                  </button>
+                </>
+              ) : (
+                <>
+                  <h2>All notes already connected</h2>
+                  <p>This note has a direct link with every other note in the library.</p>
+                  <button className="btn" onClick={() => go('atlas', start.id)}>
+                    Explore Atlas
+                  </button>
+                </>
+              )}
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  )
+}
+
+export default function Discover() {
+  const { data, id, edit, go } = useWorkspace()
+  const start = indexNotes(data.notes).byId.get(id) ?? data.notes[0]
+  return start && data.notes.length > 1 ? (
+    <Explore key={start.id} start={start} />
+  ) : (
+    <div className="page discovery stack">
+      <header className="find-intro">
+        <button className="inline-action" onClick={() => go('atlas')}>
+          <ArrowLeft size={15} /> Atlas
+        </button>
+        <h1>Discover connections</h1>
+        <p>Add two notes to compare their words, topics and links.</p>
+      </header>
+      <button className="btn primary" style={{ alignSelf: 'start' }} onClick={() => edit()}>
+        New note
+      </button>
+    </div>
+  )
+}

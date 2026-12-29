@@ -10,6 +10,7 @@ import {
   GitBranch,
   Layers,
   Link2,
+  Lightbulb,
   Maximize2,
   Minus,
   Moon,
@@ -273,6 +274,10 @@ export default function Atlas() {
       if (e.key === 'b') {
         e.preventDefault()
         if (!e.repeat) edit({ links: [current.id], tags: current.tags })
+      }
+      if (e.key === 'u') {
+        e.preventDefault()
+        if (!e.repeat) go('discover', current.id)
       }
       if (e.key === 'y') {
         e.preventDefault()
@@ -690,9 +695,21 @@ export default function Atlas() {
           </div>
           <h1 aria-live="polite">{current.title}</h1>
           <p>{(current.body || current.source?.quote || '').replaceAll('**', '')}</p>
-          <button className="inline-action" onClick={() => openNote(current.id)}>
-            Open note <ArrowRight size={15} />
-          </button>
+          <div className="between wrap">
+            <button className="inline-action" onClick={() => openNote(current.id)}>
+              Open note <ArrowRight size={15} />
+            </button>
+            {notes.length > 1 && (
+              <button
+                className="inline-action"
+                title="Discover connections (U)"
+                onClick={() => go('discover', current.id)}
+              >
+                <Lightbulb size={15} />
+                Discover
+              </button>
+            )}
+          </div>
           <div className="atlas-actions">
             <button
               className="btn"

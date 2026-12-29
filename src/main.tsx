@@ -31,6 +31,7 @@ const Review = lazy(() => import('./recall/Review'))
 const Notes = lazy(() => import('./Notes'))
 const Atlas = lazy(() => import('./Map'))
 const Studio = lazy(() => import('./studio/Studio'))
+const Discover = lazy(() => import('./discovery/Discover'))
 const Compare = lazy(() => import('./lab/Compare'))
 const StudyGuide = lazy(() => import('./tour/StudyGuide'))
 const Flow = lazy(() => import('./Flow'))
@@ -47,6 +48,7 @@ const pages: Page[] = [
   'review',
   'tour',
   'compare',
+  'discover',
 ]
 function getRoute() {
   const [name, ref] = location.hash.slice(1).split('/')
@@ -264,6 +266,7 @@ function App({ store }: { store: Store }) {
           d: 'desk',
           t: 'tour',
           p: 'compare',
+          u: 'discover',
           l: 'library',
           n: 'notes',
           m: 'atlas',
@@ -293,7 +296,10 @@ function App({ store }: { store: Store }) {
         card()
         return
       }
-      if (e.key === '/' && !['notes', 'library', 'cards', 'atlas', 'studio'].includes(page)) {
+      if (
+        e.key === '/' &&
+        !['notes', 'library', 'cards', 'atlas', 'studio', 'discover'].includes(page)
+      ) {
         e.preventDefault()
         show({ kind: 'search' })
         return
@@ -331,6 +337,8 @@ function App({ store }: { store: Store }) {
   const book = data.books.find((b) => b.id === id)
   function content() {
     switch (page) {
+      case 'discover':
+        return <Discover />
       case 'compare':
         return <Compare />
       case 'tour':

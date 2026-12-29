@@ -100,3 +100,7 @@ Keep the four main modes. Add a dedicated discovery view to Atlas with direct ac
 ## Scanned reading
 
 The reader specialist is testing whether an optional recognition step can turn scanned material into editable text for cited notes and cards. Keep processing local and explicit. Check cancellation, model size, language limits, accuracy on a generated raster example and disconnected use before including the result. Preserve ordinary text selection and image masking as independent features.
+
+## A learner’s first session
+
+An independent tester is working from the built interface without being led through its controls. The first passage exercise exposed two gaps. Saving from a book gave no direct route to the new note, and a new card copied the quotation ahead of the learner’s own explanation. Add deliberate open and practice actions without interrupting the reading position. Prefer the note text on cards made from notes and retain a clear quotation option. Check the keyboard paths, the tablet layout and a direct start with no examples. Use fresh profile tests to validate the actual saved source, note and schedule.

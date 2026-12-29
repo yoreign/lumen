@@ -16,6 +16,7 @@ export type Page =
   | 'studio'
   | 'tour'
   | 'compare'
+  | 'discover'
 export type Overlay =
   | StudioAction
   | { kind: 'plan' }
