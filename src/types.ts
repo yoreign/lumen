@@ -97,6 +97,8 @@ export interface Board {
   hidden?: boolean
 }
 export interface Library {
+  /** New cards across every deck per local day. Null removes the limit. */
+  dailyNew?: number | null
   noteHistory?: NoteVersion[]
   boards?: Board[]
 

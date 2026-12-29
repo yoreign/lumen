@@ -1,7 +1,9 @@
+import { TourRibbon } from './tour/run'
 import { modifierKey } from './utils'
 import { useMemo, useEffect, useState, type ReactNode } from 'react'
 import {
   Home,
+  Compass,
   PanelLeft,
   Plus,
   Settings2,
@@ -139,11 +141,25 @@ function TimerButton() {
 }
 
 export default function Shell({ children }: { children: ReactNode }) {
-  const { go, page, id, data, due, show, store, active } = useWorkspace()
+  const {
+    go,
+    page,
+    id,
+    data,
+    plan: { cards: due },
+    show,
+    store,
+    active,
+  } = useWorkspace()
   const [collapsed, setCollapsed] = useState(false)
   const [mobile, setMobile] = useState(false)
   const [expand, setExpand] = useState(false)
-  const variant = page === 'atlas' || page === 'flow' || page === 'studio' ? page : 'desk'
+  const variant =
+    page === 'tour'
+      ? undefined
+      : page === 'atlas' || page === 'flow' || page === 'studio'
+        ? page
+        : 'desk'
   const status = store.snapshot().status
   const chosen = page === 'reader' ? 'library' : page === 'review' ? 'cards' : page
   const tags = useMemo(() => tagsOf(data.notes), [data.notes])
@@ -262,6 +278,16 @@ export default function Shell({ children }: { children: ReactNode }) {
           )}
         </div>
         <div className="rail-foot rail-nav">
+          <button
+            onClick={() => {
+              setMobile(false)
+              go('tour')
+            }}
+            aria-current={page === 'tour' ? 'page' : undefined}
+            title="Study guide (G T)"
+          >
+            <Compass size={18} /> Study guide
+          </button>
           <button onClick={() => modal('help')}>
             <Keyboard size={18} />
             Shortcuts<kbd>?</kbd>
@@ -313,6 +339,7 @@ export default function Shell({ children }: { children: ReactNode }) {
             </button>
           </div>
         </header>
+        <TourRibbon />
         {status === 'conflict' || status === 'failed' ? (
           <div role="alert" className="storage-error row">
             <TriangleAlert size={17} />

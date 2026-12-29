@@ -121,6 +121,7 @@ for (const theme of ['day', 'night'])
       }
       for (const [path, locator] of [
         ['desk', 'Today'],
+        ['tour', 'Study guide'],
         ['notes', 'Notes'],
         ['library', 'Library'],
         ['cards', 'Flashcards'],

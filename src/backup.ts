@@ -104,6 +104,7 @@ const log = z.object({
   at: time,
   grade: z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4)]),
   elapsed: z.number().nonnegative(),
+  introduced: z.boolean().optional(),
 })
 const point = z.object({ x: z.number(), y: z.number() })
 const noteVersion = z.object({
@@ -148,6 +149,7 @@ const manifest = z.object({
     logs: z.array(log),
     highlights: z.array(source.extend({ id, color: z.enum(['yellow', 'mint', 'rose']) })),
     positions: z.record(id, point),
+    dailyNew: num.max(999).nullable().optional(),
     noteHistory: z.array(noteVersion).max(50).optional(),
     boards: z.array(board).optional(),
     flow: z
@@ -223,7 +225,11 @@ export async function exportBackup(
 ) {
   const images = imageList(data)
   const version =
-    images.length || data.noteHistory || data.boards || data.notes.some((n) => n.descriptions?.length)
+    images.length ||
+    data.dailyNew !== undefined ||
+    data.noteHistory ||
+    data.boards ||
+    data.notes.some((n) => n.descriptions?.length)
       ? 3
       : 2
   const blobs: Blob[] = []

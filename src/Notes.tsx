@@ -2,7 +2,7 @@ import { LinkLabel, DescribeButton } from './LinkLabel'
 import { searchDescriptions } from './descriptions'
 import { modifierKey } from './utils'
 import { ArrowLeftRight } from 'lucide-react'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, useId } from 'react'
 import Markdown from 'react-markdown'
 import gfm from 'remark-gfm'
 import { remarkStudyMath, mathComponents } from './math/markdown'
@@ -377,6 +377,30 @@ function useSuggestions(note: Note, notes: Note[]) {
   return immediate ?? (later?.note === note && later.notes === notes ? later.items : [])
 }
 
+function Destination({
+  here,
+  there,
+  incoming = false,
+}: {
+  here: Note
+  there: Note
+  incoming?: boolean
+}) {
+  const id = useId()
+  const { openNote } = useWorkspace()
+  const Icon = incoming ? ArrowUpRight : Link2
+  return (
+    <div className="note-destination grow">
+      <button className="related-line" aria-describedby={id} onClick={() => openNote(there.id)}>
+        <Icon size={15} /> {there.title}
+      </button>
+      <div id={id}>
+        <LinkLabel here={here} there={there} reason direction={incoming ? 'in' : 'out'} />
+      </div>
+    </div>
+  )
+}
+
 export function NoteDetail({ n, toList }: { n: Note; toList: () => void }) {
   const { data, edit, openNote, card, write, show, go, review, toast } = useWorkspace()
   const index = indexNotes(data.notes)
@@ -501,13 +525,7 @@ export function NoteDetail({ n, toList }: { n: Note; toList: () => void }) {
         <Paged label="linked notes" items={forward}>
           {(m) => (
             <div className="row note-related" key={m.id}>
-              <button className="related-line grow" aria-label={m.title} onClick={() => openNote(m.id)}>
-                <Link2 size={15} />
-                <span>
-                  {m.title}
-                  <LinkLabel here={n} there={m} reason direction="out" />
-                </span>
-              </button>
+              <Destination here={n} there={m} />
               <DescribeButton here={n} there={m} direction="out" />
               {n.links.includes(m.id) && !wikiTitles.has(normalize(m.title)) && (
                 <button
@@ -526,13 +544,7 @@ export function NoteDetail({ n, toList }: { n: Note; toList: () => void }) {
         <Paged label="backlinks" items={back}>
           {(m) => (
             <div className="row note-related" key={m.id}>
-              <button className="related-line grow" aria-label={m.title} onClick={() => openNote(m.id)}>
-                <ArrowUpRight size={15} />
-                <span>
-                  {m.title}
-                  <LinkLabel here={n} there={m} reason direction="in" />
-                </span>
-              </button>
+              <Destination here={n} there={m} incoming />
               <DescribeButton here={n} there={m} direction="in" />
             </div>
           )}

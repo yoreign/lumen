@@ -30,7 +30,7 @@ test('Atlas descriptions stay directed, searchable and available as cards across
   await question.press('Control+Enter')
   await expect(panel(page).getByText('→ can close')).toBeVisible()
   await expect(page.locator('.atlas-node').filter({ hasText: noun })).toContainText('→ can close')
-  await panel(page).getByRole('button', { name: noun, exact: true }).click()
+  await panel(page).getByRole('button', { name: 'Feedback loops → can close', exact: true }).click()
   await expect(panel(page).getByText('← can close')).toBeVisible()
   await button(page, 'Open note').click()
   await expect(page.locator('.note-related').getByText(text).first()).toBeVisible()
@@ -99,6 +99,9 @@ test('a reciprocal backlink uses its own label, reason and editor direction', as
   const related = page.locator('.note-related').filter({ has: button(page, title) })
   await expect(related).toHaveCount(2)
   await expect(related.first()).toContainText('pairs with')
+  await expect(
+    related.first().getByRole('button', { name: title, exact: true }),
+  ).toHaveAccessibleDescription(/pairs with/)
   await expect(related.last()).not.toContainText('pairs with')
   await related
     .last()

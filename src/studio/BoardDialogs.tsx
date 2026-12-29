@@ -169,7 +169,7 @@ function NameBoard({ board }: { board?: Board }) {
   )
 }
 function PinToBoard({ material }: { material: Pin }) {
-  const { data, show, write, go, toast, store } = useWorkspace()
+  const { data, show, write, go, toast, store, page } = useWorkspace()
   const boards = (data.boards ?? []).slice().sort(byDate)
   const [id, setId] = useState(boards[0]?.id || '')
   const existing = boards.find((b) => b.id === id)
@@ -177,7 +177,7 @@ function PinToBoard({ material }: { material: Pin }) {
   const [lane, place] = useState<EvidenceLane>('support')
   const [memo, comment] = useState('')
   const duplicate = !!existing && hasPin(existing, material)
-  const [visit, open] = useState(false)
+  const [visit, open] = useState(page === 'tour')
   return (
     <form
       className="board-panel stack"

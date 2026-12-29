@@ -315,7 +315,12 @@
 }
 @container (max-width: 560px) {
   .map-recall-launch span {
-    display: none;
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+    overflow: hidden;
+    white-space: nowrap;
   }
   .atlas-bottom-actions .btn {
     width: 38px;

@@ -573,7 +573,6 @@ export default function Atlas() {
                 key={n.id}
                 className={'atlas-node ' + (pathIndex.has(n.id) ? 'on-path' : '')}
                 aria-pressed={current === n}
-                aria-label={n.title}
                 data-node={n.id}
                 style={{
                   background:
@@ -647,25 +646,23 @@ export default function Atlas() {
                 <button
                   className="btn map-recall-launch"
                   title="Make a map card (I)"
-                  aria-label="Map card"
                   aria-keyshortcuts="I"
                   onClick={() => show({ kind: 'mapCard', id: current.id })}
                 >
                   <Image size={17} /> <span>Map card</span>
-                  <kbd>I</kbd>
+                  <kbd aria-hidden="true">I</kbd>
                 </button>
               )}
               {!!neighbors.size && (
                 <button
                   className="btn map-recall-launch"
                   title="Recall map (Q)"
-                  aria-label="Recall map"
                   aria-keyshortcuts="Q"
                   onClick={() => show({ kind: 'recallMap', id: current.id })}
                 >
                   <Brain size={17} />
                   <span>Recall map</span>
-                  <kbd>Q</kbd>
+                  <kbd aria-hidden="true">Q</kbd>
                 </button>
               )}
               <button
@@ -754,7 +751,7 @@ export default function Atlas() {
             >
               {(m) => (
                 <div className="row atlas-relation" key={m.id}>
-                  <button className="grow" aria-label={m.title} onClick={() => choose(m, true)}>
+                  <button className="grow" onClick={() => choose(m, true)}>
                     <i className="dot" style={{ background: color(m.tags[0]) }} />
                     <span className="grow">
                       <span className="truncate">{m.title}</span>

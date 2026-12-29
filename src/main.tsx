@@ -18,8 +18,9 @@ import { openLibrary, type Store } from './store'
 import { Context, replace, type Page, type Overlay, type Workspace } from './context'
 import type { Source } from './types'
 import type { ReviewOptions, Flashcard } from './recall/types'
-import { dueCards } from './recall/scheduler'
+import { dailyPlan } from './recall/daily'
 import Shell from './Shell'
+import { TourProvider } from './tour/run'
 import Desk, { LibraryView } from './Desk'
 import { editable } from './utils'
 import { detachChangedEdits } from './drafts'
@@ -30,6 +31,7 @@ const Review = lazy(() => import('./recall/Review'))
 const Notes = lazy(() => import('./Notes'))
 const Atlas = lazy(() => import('./Map'))
 const Studio = lazy(() => import('./studio/Studio'))
+const StudyGuide = lazy(() => import('./tour/StudyGuide'))
 const Flow = lazy(() => import('./Flow'))
 
 const pages: Page[] = [
@@ -42,6 +44,7 @@ const pages: Page[] = [
   'studio',
   'cards',
   'review',
+  'tour',
 ]
 function getRoute() {
   const [name, ref] = location.hash.slice(1).split('/')
@@ -107,7 +110,11 @@ function App({ store }: { store: Store }) {
   const toastTimer = useRef<number>(0)
   const prefix = useRef(0)
   const active = !overlay
-  const due = useMemo(() => dueCards(data.cards, Math.max(now, Date.now())), [data.cards, now])
+  const plan = useMemo(
+    () => dailyPlan(data.cards, data.logs, data.dailyNew, Math.max(now, Date.now())),
+    [data.cards, data.logs, data.dailyNew, now],
+  )
+  const due = plan.cards
   function toast(msg: string) {
     setNotice(msg)
     clearTimeout(toastTimer.current)
@@ -194,7 +201,7 @@ function App({ store }: { store: Store }) {
     write,
     page,
     id,
-    due,
+    plan,
     go,
     openNote,
     openSource,
@@ -212,10 +219,13 @@ function App({ store }: { store: Store }) {
       setRoute(getRoute())
       show(null)
     }
-    const tick = setInterval(() => setTime(Date.now()), 15000)
+    const refresh = () => setTime(Date.now())
+    const tick = setInterval(refresh, 15000)
+    document.addEventListener('visibilitychange', refresh)
     window.addEventListener('popstate', pop)
     return () => {
       clearInterval(tick)
+      document.removeEventListener('visibilitychange', refresh)
       window.removeEventListener('popstate', pop)
     }
   }, [])
@@ -249,6 +259,7 @@ function App({ store }: { store: Store }) {
         prefix.current = 0
         const nav: Record<string, Page> = {
           d: 'desk',
+          t: 'tour',
           l: 'library',
           n: 'notes',
           m: 'atlas',
@@ -283,7 +294,12 @@ function App({ store }: { store: Store }) {
         show({ kind: 'search' })
         return
       }
-      if (e.key === 'r' && page !== 'flow') {
+      if (e.key === 'd' && page === 'desk') {
+        e.preventDefault()
+        show({ kind: 'plan' })
+        return
+      }
+      if (e.key === 'r' && page !== 'flow' && page !== 'cards') {
         due.length ? review() : go('cards')
         return
       }
@@ -311,6 +327,8 @@ function App({ store }: { store: Store }) {
   const book = data.books.find((b) => b.id === id)
   function content() {
     switch (page) {
+      case 'tour':
+        return <StudyGuide />
       case 'desk':
         return <Desk />
       case 'atlas':
@@ -411,11 +429,13 @@ function App({ store }: { store: Store }) {
   }
   return (
     <Context.Provider value={ctx}>
-      <Shell>
-        <Boundary key={page === 'notes' ? page : page + id}>
-          <Suspense fallback={<div className="empty-state">Opening…</div>}>{content()}</Suspense>
-        </Boundary>
-      </Shell>
+      <TourProvider>
+        <Shell>
+          <Boundary key={page === 'notes' ? page : page + id}>
+            <Suspense fallback={<div className="empty-state">Opening…</div>}>{content()}</Suspense>
+          </Boundary>
+        </Shell>
+      </TourProvider>
       {overlay && (
         <Suspense fallback={null}>
           <Dialogs key={overlay.kind} overlay={overlay} />

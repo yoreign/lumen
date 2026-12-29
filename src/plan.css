@@ -1,0 +1,132 @@
+dialog.modal-plan {
+  width: min(94vw, 570px);
+}
+.review-plan {
+  gap: 17px;
+}
+.review-plan > .eyebrow {
+  color: light-dark(#9d3d1d, #ffc39e);
+  margin-right: 36px;
+}
+.review-plan h2 {
+  font: 520 32px/1.12 var(--serif);
+  letter-spacing: -0.025em;
+}
+.plan-stats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  background: light-dark(#fbf1df, #382e26);
+  border-radius: 14px;
+  border: 1px solid light-dark(#f2e2c9, #5f4934);
+}
+.plan-stats > div {
+  padding: 18px 14px;
+  min-width: 0;
+}
+.plan-stats > div + div {
+  border-left: 1px solid light-dark(#ebd8be, #5f4934);
+}
+.plan-stats .row {
+  gap: 6px;
+}
+.plan-today svg {
+  color: light-dark(#ab461e, #ffc094);
+}
+.plan-next svg {
+  color: light-dark(#256555, #9cddc3);
+}
+.plan-stats strong {
+  font: 620 15px/1.25 var(--display);
+}
+.plan-stats p {
+  margin-top: 6px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: light-dark(#5e4c36, #f4dcc3);
+}
+.plan-control {
+  gap: 11px;
+}
+.plan-control > h3 {
+  font-size: 15px;
+  font-weight: 600;
+}
+.plan-control p,
+.plan-info {
+  font-size: 13px;
+  line-height: 1.55;
+}
+.plan-control p:not(.danger-text),
+.plan-info p {
+  color: var(--muted);
+}
+.plan-control label {
+  font-size: 13px;
+  font-weight: 550;
+}
+.plan-control input {
+  width: 92px;
+  padding: 7px 10px;
+  text-align: center;
+}
+.plan-presets {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 6px;
+}
+.plan-presets button {
+  border: 1px solid var(--line);
+  padding: 9px 2px;
+  min-height: 38px;
+  font-size: 13px;
+  border-radius: 10px;
+  font-weight: 550;
+}
+.plan-presets button:hover {
+  background: var(--soft);
+}
+.plan-presets button[aria-pressed='true'] {
+  background: var(--ink);
+  color: var(--paper);
+  border-color: var(--ink);
+}
+.plan-info {
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+.plan-info strong {
+  font-weight: 600;
+}
+.plan-info p {
+  margin-top: 4px;
+}
+.review-plan .modal-actions {
+  margin-top: 0;
+}
+@media (max-width: 540px) {
+  .plan-stats {
+    grid-template-columns: 1fr;
+  }
+  .plan-stats > div + div {
+    border: 0;
+    border-top: 1px solid light-dark(#ebd8be, #5f4934);
+  }
+  .plan-stats > div {
+    padding: 12px 14px;
+  }
+  .plan-stats p {
+    margin-top: 4px;
+  }
+  .review-plan kbd {
+    display: none;
+  }
+  .review-plan {
+    gap: 14px;
+  }
+  .plan-presets {
+    gap: 3px;
+  }
+  .plan-presets button {
+    font-size: 12px;
+  }
+}

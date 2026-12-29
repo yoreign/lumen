@@ -51,7 +51,7 @@
 - [x] Keep idle browser tabs in step and preserve work when concurrent edits collide
 - [x] Make the ten-minute trial guide available inside the app
 - [x] Reconstruct neighboring ideas in Atlas and practise missed cards
-- [ ] Recheck the trial with compact screen widths and keyboard-only controls
+- [x] Recheck the trial with compact screen widths and keyboard-only controls
 
 ### Appearance and accessibility
 - [x] Apply day, night and system appearance across each workspace
@@ -74,15 +74,61 @@
 - [x] Check recovery integrity and provide permanent removal
 - [x] Build the Studio evidence board with multiple sources and guided writing
 - [x] Connect Studio to search, notes, reading, review and portable backups
-- [ ] Check pointer, keyboard, mobile and both themes on a sample and a fresh board
-- [ ] Validate recovery after interruption, missing material and imported libraries
+- [x] Check pointer, keyboard, mobile and both themes on a sample and a fresh board
+- [x] Validate recovery after interruption, missing material and imported libraries
 - [x] Make a realistic, self-contained study example for the morning trial
 
 ### Books, equations and independent review
 - [x] Publish a diagram-rich six-page PDF exercise with a separate answer key
 - [x] Verify exact PDF, crop, schedule, bookmark, source and progress recovery in a fresh profile
 - [x] Add a local, keyboard-driven equation preview to cards and mathematical notation to Markdown
-- [ ] Verify notes and cards with matrices and errors in multiple engines
-- [ ] Gather a book’s highlights, bookmarks, notes and cards into one searchable notebook
-- [ ] Test board navigation, unsaved comments and a two-tab reader workflow
-- [ ] Verify that large board collections write only changed records
+- [x] Verify notes and cards with matrices and errors in multiple engines
+- [x] Gather a book’s highlights, bookmarks, notes and cards into one searchable notebook
+- [x] Test board navigation, unsaved comments and a two-tab reader workflow
+- [x] Verify that large board collections write only changed records
+
+### Connections and transition from another tool
+
+- [x] Prefer exact title matches in Flow, Atlas comparisons, link pickers and search
+- [x] Check repeated bookmarks and note citations on the same page
+- [x] Check Studio, its forms and the main surfaces in both themes
+- [x] Label a directed relationship and explain the reasoning from Atlas or Notes
+- [x] Let a learner turn a relationship into a review question
+- [x] Preserve labels through renames, history, source deletion, backups and Markdown
+- [x] Improve keyboard navigation and new branches in mind maps
+- [x] Generate original test decks using Anki and check the archive formats
+- [x] Evaluate bounded, local package conversion, preview and supported types
+- [x] Independently review learning claims and provide a way to compare the four approaches
+
+### Visual recall and offline access
+
+- [x] Verify the live build on initial caching, upgrades and manual repairs
+- [x] Reject stale assets with a successful HTTP response across three browser engines
+- [x] Check and repair a damaged offline copy, then disable it without deleting study data
+- [x] Create a card from a central idea, missing branch or link label
+- [x] Carry a missed branch straight from map recall to card creation
+- [x] Check visible clues, screen reader descriptions, review, backup and a portable PNG
+- [x] Check these controls in both color schemes on compact screens
+
+### Returning to a study session
+
+- [x] Reproduce the first day and next morning with 10,000 imported cards
+- [x] Verify reading position after source jumps within a long chapter
+- [x] Keep the keyboard selection near the viewport in long paragraphs
+- [x] Make new-card limits optional, editable and portable in backups
+- [x] Verify scheduled cards remain available with introductions paused
+- [x] Check new allowances at local midnight
+- [x] Check due learning steps between prompts, undo and filtered practice
+- [x] Follow a source from practice and return without affecting the grade history
+- [x] Browse long EPUB search results and follow anchors within one section
+- [ ] Verify all additions together across Chromium, Firefox and WebKit
+
+### First use and delayed comparison
+
+- [x] Provide a visual study guide with artwork for each mode
+- [x] Navigate between all modes with G T and 1–4
+- [ ] Check the guide on a fresh profile, personal notes, empty library and both themes
+- [ ] Verify the matched readings, worked examples and unfamiliar applications
+- [ ] Keep an immediate demo separate from the delayed records
+- [ ] Test a full simulated two-week sequence, reloads, feedback and recovery
+- [ ] Test transferring checked work to normal notes and cards

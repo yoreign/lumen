@@ -1,12 +1,14 @@
 import { createContext, useContext } from 'react'
 import type { Library, Note, Source, Write } from './types'
-import type { Flashcard, ReviewOptions, CardDraft } from './recall/types'
+import type { dailyPlan } from './recall/daily'
+import type { ReviewOptions, CardDraft } from './recall/types'
 import type { Store } from './store'
 import type { StudioAction } from './studio/model'
 export type Page =
-  'desk' | 'atlas' | 'flow' | 'notes' | 'library' | 'reader' | 'cards' | 'review' | 'studio'
+  'desk' | 'atlas' | 'flow' | 'notes' | 'library' | 'reader' | 'cards' | 'review' | 'studio' | 'tour'
 export type Overlay =
   | StudioAction
+  | { kind: 'plan' }
   | { kind: 'bookNotebook'; id: string }
   | { kind: 'mapCard'; id: string; hide?: string }
   | { kind: 'describe'; from: string; to?: string; directed?: boolean }
@@ -21,7 +23,7 @@ export interface Workspace {
   data: Library
   write: Write
   store: Store
-  due: Flashcard[]
+  plan: ReturnType<typeof dailyPlan>
   active: boolean
   page: Page
   id: string

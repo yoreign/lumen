@@ -64,3 +64,27 @@ Use independent fresh-browser tests for large and empty workspaces, upgrade and 
 ## Reader to research
 
 Give learners a short illustrated science workbook to test diagram practice, citations, bookmarks and the ability to recover their work on a new browser. Add equation support in notes and cards with local fonts, bounded rendering, no trusted commands and safe fallback to source. Give every book a notebook connecting source passages with related cards and practice. The integration review identified risks in two-tab research, comment dismissal and testing oneself from an existing draft. Keep the writing area responsive at scale. Track the original recall attempt separately from any synthesis written with the material visible.
+
+## Make relationships explainable
+
+Test whether a learner can say how and why a note connects to a second one. Offer an editable phrase on a directed link with room for the reason. Show that phrase from both ends, keep ordinary links simple and let a useful explanation become a card. Exercise direction, text references, renames, deleted targets, history, backups and library export. Improve fast branching and moving between ideas in a mind map.
+
+The recall engineer will also evaluate local conversion of common Anki deck exports against fixtures made independently with Anki. Keep TSV exchange and honest conversion previews. Reject unsafe or unsupported data. The reviewer will independently check the evidence and provide a short method for comparing the workspaces in everyday study.
+
+## Recall the map and protect offline access
+
+Turn an Atlas neighborhood or a missed branch into a visual retrieval question. Let learners mask a concept or its relationship, edit the question and rehearse it on the existing schedule. Keep the underlying image available as a local export. Make visible clues and the full answer available separately to a screen reader. Test the map controls with arrows and with touch.
+
+Keep an explicit offline copy under the learner’s control. Check the contents of each build before activating it. Preserve a valid previous copy if an update is incomplete. Provide tools to check, repair and remove offline files independently of study data. Simulate a stale server response, a damaged asset, a successful upgrade and a disconnected restart.
+
+## Long sessions and returning learners
+
+Reproduce daily workflows with a large, imported collection and real elapsed time in browser tests. A collection of 10,000 new cards exposed an unmanageable first session. Separate scheduled work from an adjustable daily allowance for new cards. Show the remaining reserve and the next time a review becomes due. Test the boundary at midnight in local time. Keep exercises separate from graded work even when following a citation and coming back partway through a review. Preserve filters and typed work while navigating within the tab.
+
+A phone-size trial of a long EPUB exposed three problems. Correct inaccurate page-note jumps, ignore stale offscreen selections when writing a note and make every match accessible even when the query appears more than a hundred times. Distinguish links to several headings within one EPUB section. Exercise importing, changing, restoring and comparing data across the workspaces.
+
+## Guide and personal comparison
+
+The study guide at `#tour` carries one note into the four workspaces. Keep the quick path separate from deliberate practice. Show the action in the workspace, support keys 1–4 and a fast return with G T. Check actual grade logs and the empty-library path. Retain the ten-minute written guide.
+
+Offer a second, opt-in check of learning after a delay. The reviewer prepares original readings and answer keys. Use a separate demo for learning the controls. In the real comparison assign two distinct lessons to each study routine, balance the order, record time and keep the delayed application prompt hidden until recall is submitted. Keep study material out of the ordinary queue, preserve in-progress work in local backups, and let the learner choose whether to copy checked ideas into Notes. Describe the limits of comparing a few self-rated activities explicitly. No automated messages or efficacy claims.

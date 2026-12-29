@@ -236,21 +236,15 @@
     margin-top: 20px;
   }
 }
-.note-related > .related-line {
+.note-destination .related-line {
   text-align: left;
+  width: 100%;
 }
-.note-related > .related-line > span {
-  min-width: 0;
-}
-.note-related > .related-line:has(.link-label) {
+.note-destination:has(.link-label) {
   padding-block: 4px;
-  align-items: flex-start;
 }
-.note-related .related-line:has(.link-label) > svg {
-  margin-top: 3px;
-}
-.note-related .link-label {
-  margin-top: 3px;
+.note-destination .link-label {
+  margin: 0 0 2px 24px;
 }
 .note-related.row {
   gap: 4px;

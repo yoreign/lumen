@@ -12,7 +12,7 @@ An annotated reading list and a practical guide to the study loop. The studies b
 
 ## Check an idea in a different setting
 
-Try a different example from the one you read. After learning about albedo in the lake field guide, predict how changing a roof from dark to light might affect absorbed sunlight. Which assumptions still hold? Which other variables matter? [Pan and Rickard (2018)](https://doi.org/10.1037/bul0000151) reviewed how well testing transfers to new questions and tasks. The amount of transfer varies. Asking for the same label from a familiar diagram can rehearse recall of that label. A new example can help check whether you can use the underlying relationship.
+Try a different example from the one you read. After the lake exercise, imagine two opaque camping tarps of equal area in the same sunlight. One reflects 30% of the incident sunlight, the other 70%. Which absorbs more solar power? Does reflectance alone tell you their final temperatures? [Pan and Rickard (2018)](https://doi.org/10.1037/bul0000151) reviewed how well testing transfers to new questions and tasks. The amount of transfer varies. Asking for the same label from a familiar diagram can rehearse recall of that label. A new example can help check whether you can use the underlying relationship.
 
 Studio separates an unaided attempt from a draft written with sources visible. The three columns encourage you to look for complications and unanswered questions. Treat the columns, diagram masks and the writing prompts as design hypotheses. For a personal check, choose a new question before studying, answer it after a delay and compare your reasoning with a source or answer key. No score in Lumen certifies understanding.
 
@@ -45,7 +45,7 @@ Use **Again** for a miss. **Hard** still signals a successful retrieval. When yo
 
 Lumen uses the [Free Spaced Repetition Scheduler](https://open-spaced-repetition.github.io/ts-fsrs/guide/scheduler/) with the FSRS-6 model and its preset weights. It updates the card's estimated stability and difficulty after each scheduled review. The model aims for 90% recall at review time. Actual recall can differ across people, topics and cards.
 
-The learning steps are 1 and 10 minutes. On a new card, **Again** schedules one minute, **Hard** schedules five and a half minutes, **Good** schedules ten minutes and **Easy** graduates the card. A missed review returns to a ten-minute relearning step. The exact review intervals then depend on each card's history. The app shows rounded intervals, stores precise due times and uses no random interval adjustment.
+The learning steps are 1 and 10 minutes. On a new card, **Again** schedules one minute, **Hard** schedules five and a half minutes, **Good** schedules ten minutes and **Easy** graduates the card. Rating a review-stage card **Again** starts a ten-minute relearning step. Passing the due time alone does not count as a miss. The exact review intervals then depend on each card's history. The app shows rounded intervals, stores precise due times and uses no random interval adjustment.
 
 Due learning steps come first, followed by due reviews and unseen cards. Burying hides a card until the next local midnight. Suspending keeps it out of the queue until you resume it. Practice is a separate pass that leaves the schedule and review log unchanged.
 

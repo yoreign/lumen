@@ -1,6 +1,7 @@
 import {
   ArrowRight,
   CalendarDays,
+  ChevronDown,
   ChevronRight,
   FileText,
   Layers,
@@ -13,7 +14,8 @@ import {
   Search,
   PenLine,
 } from 'lucide-react'
-import { useState, useEffect } from 'react'
+import { laterToday, shortTime, minutes } from './planning'
+import { useMemo, useState, useEffect } from 'react'
 import type { Book, Note } from './types'
 import { byDate, color, relative, useWorkspace, replace } from './context'
 import { editable } from './utils'
@@ -85,10 +87,19 @@ export function NoteRow({ n }: { n: Note }) {
 }
 
 export default function Desk() {
-  const { data, go, review, due, show, edit, now } = useWorkspace()
+  const {
+    data,
+    go,
+    review,
+    plan: { cards: due, reserve },
+    show,
+    edit,
+    now,
+  } = useWorkspace()
   const books = data.books.slice().sort(byDate).slice(0, 3)
   const notes = data.notes.slice().sort(byDate).slice(0, 5)
   const count = due.length
+  const later = useMemo(() => (!count ? laterToday(data.cards, now) : null), [data.cards, count, now])
   const decks = new Set(due.map((c) => c.deck)).size
   const date = new Date(now)
   return (
@@ -101,25 +112,49 @@ export default function Desk() {
         </span>
       </div>
       <section className="hero">
-        <div className="eyebrow">
+        <button
+          className="eyebrow desk-plan"
+          title="Daily review plan (D)"
+          aria-label="Daily review plan"
+          aria-keyshortcuts="D"
+          onClick={() => show({ kind: 'plan' })}
+        >
           <Layers size={17} />
-          Daily review
-        </div>
+          Daily review <ChevronDown size={15} />
+        </button>
         <h2>
           {count
             ? count + ' ' + (count === 1 ? 'card' : 'cards') + ' to review'
             : data.cards.length
-              ? 'All caught up'
+              ? later?.count
+                ? 'Caught up for now'
+                : reserve
+                  ? 'Daily plan complete'
+                  : 'All caught up'
               : 'Build your first deck'}
         </h2>
         <p>
           {count ? (
             <>
-              {decks} {decks === 1 ? 'deck' : 'decks'} <i /> About {Math.max(1, Math.ceil(count / 3))}{' '}
-              min
+              {decks} {decks === 1 ? 'deck' : 'decks'} <i /> About {minutes(count)}
+              {!!reserve && (
+                <button className="desk-reserve" onClick={() => show({ kind: 'plan' })}>
+                  {reserve.toLocaleString()} in reserve
+                </button>
+              )}
             </>
           ) : data.cards.length ? (
-            'No cards due right now.'
+            later?.count ? (
+              <>
+                {later.count} due later today <i /> Next at {shortTime(later.first)}
+              </>
+            ) : reserve ? (
+              <button className="desk-reserve" onClick={() => show({ kind: 'plan' })}>
+                {reserve.toLocaleString()} new {reserve === 1 ? 'card' : 'cards'} in reserve
+              </button>
+            ) : (
+              'No cards due right now.'
+            )
           ) : (
             'Turn an idea into a question.'
           )}

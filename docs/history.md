@@ -6,13 +6,15 @@ Open **Note history** from the note toolbar to see its earlier versions. For the
 - **All changes** shows recent edits and deletions across the library, newest first.
 - **Deleted notes** shows the final saved version of each note that is still deleted. To recover an earlier version, look in **All changes**.
 
-Press **/** to search by title, body, tag or quoted passage. From search, press **Enter** or **↓** to focus the first match. Use **J** and **K** to browse the results. Press **Tab** to reach the scrollable preview and its actions. The preview shows saved text, including Markdown and wiki links, along with the source quote and manual connections.
+Press **/** to search by title, body, tag, quoted passage or link explanation. From search, press **Enter** or **↓** to focus the first match. Use **J** and **K** to browse the results. Press **Tab** to reach the scrollable preview and its actions. The preview shows saved text, including Markdown and wiki links, along with the source quote and manual connections.
 
 ## Choose what to recover
 
 **Restore version** replaces the open note’s contents and saves the current version in history. The note keeps its pin, creation date and identity. If another note has taken the old title, Lumen keeps the current title. Review the proposed name before confirming. You can undo the restore by restoring the version it just replaced.
 
-**Restore note** recovers a deleted note with its original identity, pin and map position. It reconnects surviving manual links in either direction and any of its cards that are still unlinked. Cards keep their current review schedules. If the old title is in use, Lumen adds “(restored)” or a numbered suffix. Wiki links follow titles, so links to a title now in use continue to point to its current owner.
+**Restore note** recovers a deleted note with its original identity, pin and map position. It reconnects surviving manual links in either direction and any of its cards that are still unlinked. Cards keep their current review schedules. If the old title is in use, Lumen adds “(restored)” or a numbered suffix. Live wiki links follow titles. A new snapshot also records which note each wiki link pointed to. When you recover that snapshot after a rename, links follow the same note to its new title. If the target is gone and a replacement took the old title, the original reference appears as plain text. Older snapshots without that information resolve by title.
+
+If you deleted several linked notes, restore them in reverse deletion order. A target must exist for its manual link and explanation to be recovered. Reapply the earlier version after restoring the target if a link was missing.
 
 **Save copy** leaves the original and its cards in place. The new note receives a unique title, the saved contents and any outgoing manual connections to notes still present. It starts unpinned.
 

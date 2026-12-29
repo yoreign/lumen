@@ -298,7 +298,8 @@ test('a version-one IndexedDB library upgrades without losing a source or cards 
     page.getByRole('region', { name: 'Reading area' }).getByText('Another chance to remember.'),
   ).toBeVisible()
   await page.getByRole('navigation', { name: 'Workspace' }).getByRole('button', { name: 'Home' }).click()
-  await expect(page.getByRole('heading', { name: '257 cards to review' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: '20 cards to review' })).toBeVisible()
+  await expect(page.getByRole('button', { name: '237 in reserve' })).toBeVisible()
   await page.reload()
   await page.getByRole('button', { name: 'Settings', exact: true }).click()
   const { data } = await downloadBackup(page)

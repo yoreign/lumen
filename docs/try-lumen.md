@@ -2,17 +2,21 @@
 
 Try the four modes in one browser profile. Spend two minutes on each exercise and save the optional activities for later. Your reading position, notes, links and review history follow you. The example library contains three short original field guides, 15 notes, a Studio board and 12 cards. Initial progress markers and note times are illustrative. Your actual review history starts empty.
 
+Use **Study guide** or press **G T** to compare the same note across the four modes. Choose your starting note and use **1–4** to open a mode. **Guide** takes you back. **Try practice** in the Desk tip lets you test up to three linked cards without recording a grade. Writing notes, editing boards and choosing **Start review** affect the real library.
+
 Choose **Day**, **Night** or **System** in Settings. In the reader, press **A** to pick a page color independently.
 
 ## 1. Desk • two minutes
 
 Press **Space** to begin. Try answering before you press **Space** again. Compare your answer with the reference. Press **1** for Again, **2** for Hard, **3** for Good or **4** for Easy. If you graded by mistake, press **Z**. Try **T** for written recall, then **Enter** to reveal. End the session with **Esc**. A partial session keeps the grades you gave.
 
+On Desk, press **D** to set the daily number of new cards. The default is 20 across all decks. **Pause** leaves scheduled work available and holds back new introductions. You can override the plan with **All due** in Flashcards.
+
 On **Flashcards**, press **S** to choose a short scheduled review. Try five cards and cap how many can be new. Open **Insights** to see what changed. Practice from a note or a group on the map is a rehearsal. Only scheduled reviews change intervals and history.
 
 ## 2. Read and capture • two minutes
 
-On Desk open **Living Systems**. Press **Z** to focus. Select a sentence, press **H**, then **R** to cover the highlighted words. Reconstruct them and press **Space** to check. **B** saves the current position. Press **Shift+B** to see your bookmarks.
+On Desk open **Living Systems**. Press **Z** to focus. Select a sentence and press **H** to highlight it. In browsers with CSS Custom Highlights, press **R** to cover the highlighted words on a page with text. Reconstruct them and press **Space** to check. **B** toggles a bookmark at the current position. Press **Shift+B** to see your bookmarks.
 
 For a keyboard-only selection press **S**, move with **↑/↓** and extend with **Shift+↑/↓**. This uses the book’s text layer, so try pointer selection if a PDF groups words in the wrong order. Select a sentence and press **N**. Give the note a unique title such as “Why a late signal leads to overshoot”. Write an explanation in your own words. Type **[[Feed** and choose **Feedback loops** to make a wiki link. Add the topic “Systems” and save with **Ctrl/⌘ + Enter**. The citation stays with the note. Press **Z** to leave focus mode.
 
@@ -24,12 +28,14 @@ Press **Ctrl/⌘ + K** and find the note by title. Open its source citation to c
 
 ## 3. Atlas • two minutes
 
-From a note, choose **Show in Atlas**. Drag a node, pan the background or zoom with a wheel or pinch. **0** fits the map. **Mind map** arranges two levels around the selected note. Select another note to change the center. **Network** restores the overview and saved positions.
+From a note, choose **Show in Atlas**. Drag a node, pan the background or zoom with a wheel or pinch. **0** fits the map. Use the arrow keys to move between nearby ideas and **Shift + arrows** to follow connected ideas. **Mind map** arranges two levels around the selected note. Select another note to change the center. **Network** restores the overview and saved positions.
 
-- **Branch** creates a new note linked to this one. **Connect** links to an existing note. **Isolate** shows just immediate neighbors.
+- **Branch** or **B** creates a new note linked to this one. **Connect** links to an existing note. **Isolate** shows just immediate neighbors.
+- Press **Y** to label a connection. Choose a phrase such as “depends on” and explain what you mean. You can turn the explanation into a review card.
 - **Find path** traces a shortest route through links and backlinks. Select a second note on the map or search for it. Having a path does not mean the ideas share a cause.
 - Press **X** to explain a relationship before seeing the path. Compare the two original notes, adjust your explanation, and save it as a linked note. Leave the checkbox selected to add a card to the Connections deck.
-- Press **Q** to hide neighboring note titles. Write one idea per line, then **Ctrl/⌘ + Enter** to compare. Use **1–6** to mark ideas that you phrased differently. **Practice missed** rehearses available cards without changing their schedule. **Refine as a note** opens your writing with links to the ideas you checked.
+- Press **Q** to hide neighboring note titles. Atlas samples up to 12, in groups of six. Write one idea per line, then **Ctrl/⌘ + Enter** to compare. Use **1–6** to mark ideas that you phrased differently. **Practice missed** rehearses available cards without changing their schedule. **Refine as a note** opens your writing with links to the ideas you checked.
+- Press **I** or choose **Map card**. Press **1**, **2** or **3** to hide the center, a branch or a labeled relationship. Use **J/K** to change the target. **Open card editor** lets you check or adjust the question, answer and mask before saving. This creates a snapshot. Later map edits leave it unchanged.
 - **Practice group** rehearses available cards for the selected note and its neighbors. To study one idea in depth, choose **Study in Flow**.
 
 ## 4. Flow • two minutes
@@ -53,7 +59,7 @@ Choose **Hide sources**, write a short answer and use **Ctrl/⌘ + Enter** to co
 ## Start your own library
 
 1. In **Settings**, export a backup if you want to keep the examples and edits. **Remove examples** removes the original starter material, including any edits to the sample board. Your own boards, notes and cards remain. Source jumps to removed books stop working.
-2. Use **Library → Import book** for PDFs and DRM-free EPUBs. Use **Notes → Import or export Markdown** to bring in .md files and **Flashcards → Import or export cards** for tab-separated plain text.
+2. Use **Library → Import book** for PDFs and DRM-free EPUBs. Use **Notes → Import or export Markdown** to bring in .md files and **Flashcards → Import or export cards** for tab-separated plain text or supported cards in trusted .apkg decks. Check the import preview. Media and scheduling history stay in the original package.
 3. **Settings → Enable offline access** saves the app and reader assets on supported browsers. Wait for the ready message before disconnecting. Offline access and an external backup serve different purposes.
 4. **Settings → Export backup** produces an unencrypted .lumen file containing your books, annotations, notes, positions, note history, Studio boards, saved Flow response, card images, cards and review log. Keep it private. Restore replaces the current library after confirmation. The app has no account or automatic cross-device sync.
 

@@ -1,3 +1,4 @@
+import { ReviewPlan, PlanSetting } from './ReviewPlan'
 import MapCard from './mapStudy/MapCard'
 import EditGuard from './EditGuard'
 import { DescribeLink } from './DescribeLink'
@@ -36,6 +37,8 @@ import {
 import {
   ArrowRight,
   PanelsTopLeft,
+  CalendarDays,
+  Compass,
   BookOpen,
   Download,
   FileText,
@@ -80,7 +83,18 @@ type Action = {
   key?: string
 }
 function Palette({ create = false }: { create?: boolean }) {
-  const { go, data, show, edit, card, openNote, openSource, due, review, store } = useWorkspace()
+  const {
+    go,
+    data,
+    show,
+    edit,
+    card,
+    openNote,
+    openSource,
+    plan: { cards: due },
+    review,
+    store,
+  } = useWorkspace()
   const [q, setQ] = useState('')
   const [index, setIndex] = useState(0)
   const term = q.toLowerCase().trim()
@@ -185,6 +199,13 @@ function Palette({ create = false }: { create?: boolean }) {
   }, [data, term, create, !!scan])
   const commands: Action[] = [
     ...actions,
+    { label: 'Study guide', detail: 'Try the four modes', icon: Compass, run: () => go('tour') },
+    {
+      label: 'Daily review plan',
+      detail: 'Limit new cards',
+      icon: CalendarDays,
+      run: () => show({ kind: 'plan' }),
+    },
     { label: 'Start review', icon: Layers, run: () => (due.length ? review() : go('cards')) },
     { label: 'Library', icon: LibraryBig, run: () => go('library') },
     { label: 'Studio', icon: PanelsTopLeft, detail: 'Boards & synthesis', run: () => go('studio') },
@@ -632,6 +653,7 @@ function Settings() {
     <div className="settings stack">
       <h2>Settings</h2>
       <AppearanceSetting />
+      <PlanSetting />
       <div className="stack">
         <h3 className="row">
           <HardDrive size={18} />
@@ -736,9 +758,12 @@ function Help() {
       ['Search everything', '⌘ / Ctrl + K'],
       ['Search inside books from search', '⌘ / Ctrl + Enter'],
       ['Desk, Atlas, Flow or Studio', 'G D', 'G M', 'G F', 'G S'],
+      ['Study guide', 'G T'],
       ['Open library, notes or cards', 'G L', 'G N', 'G C'],
       ['New note or card', 'N', 'A'],
       ['Start review on Desk', 'Space'],
+      ['Set the daily plan on Desk', 'D'],
+      ['Review current cards', 'R'],
       ['Keep note or card draft in this tab', 'Esc'],
       ['Shortcuts', '?'],
     ],
@@ -900,6 +925,12 @@ export default function Dialogs({ overlay }: { overlay: Overlay }) {
         return (
           <EditGuard ref={editGuard}>
             <BoardDialogs action={o} />
+          </EditGuard>
+        )
+      case 'plan':
+        return (
+          <EditGuard ref={editGuard}>
+            <ReviewPlan />
           </EditGuard>
         )
       case 'mapCard':
