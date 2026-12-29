@@ -141,6 +141,8 @@ test('an empty library stays empty after refresh and still accepts new work', as
   await page.keyboard.press('g')
   await page.keyboard.press('n')
   await createNote(page, 'First idea', 'Starting from a clean slate.')
+  // The heading renders optimistically. Reload only after IndexedDB commits.
+  await expect(page.getByText('Note saved', { exact: true })).toBeVisible()
   await page.reload()
   await expect(page.getByRole('heading', { name: 'First idea' })).toBeVisible()
 })
