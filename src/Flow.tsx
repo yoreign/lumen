@@ -67,6 +67,7 @@ export default function Flow() {
   const panel = useRef<HTMLDivElement>(null)
   const response = useRef<HTMLTextAreaElement>(null)
   const connect = useRef<HTMLHeadingElement>(null)
+  const cue = useRef<HTMLTextAreaElement>(null)
   const step = session?.step ?? -1
   const { status, disconnected } = store.snapshot()
   const waiting = status === 'saving' || (status === 'failed' && !disconnected)
@@ -477,6 +478,26 @@ export default function Flow() {
                         aria-describedby="flow-title-hint"
                         placeholder={fallbackTitle}
                         value={session?.title ?? ''}
+                        onKeyDown={(e) => {
+                          if (
+                            e.key !== 'Tab' ||
+                            e.shiftKey ||
+                            e.altKey ||
+                            e.ctrlKey ||
+                            e.metaKey ||
+                            e.nativeEvent.isComposing ||
+                            !suggestion ||
+                            prompt === 'custom' ||
+                            !cue.current
+                          )
+                            return
+                          // WebKit collapses a textarea selection after native Tab focus.
+                          // Complete this one keyboard move synchronously. A later select
+                          // could overwrite a tap, a caret move or the learner’s first word.
+                          e.preventDefault()
+                          cue.current.focus()
+                          cue.current.select()
+                        }}
                         onChange={(e) => patch({ title: e.target.value })}
                       />
                     </div>
@@ -486,6 +507,7 @@ export default function Flow() {
                         <small id="flow-later-use">Cards · One-day checks</small>
                       </div>
                       <textarea
+                        ref={cue}
                         id="flow-later"
                         aria-describedby={
                           suggestion === '' ? 'flow-later-use flow-later-hint' : 'flow-later-use'
@@ -494,10 +516,6 @@ export default function Flow() {
                         maxLength={4000}
                         placeholder="Ask about one idea or leave blank"
                         value={laterQuestion}
-                        onFocus={(e) => {
-                          if (suggestion && prompt !== 'custom' && !e.currentTarget.matches(':active'))
-                            e.currentTarget.select()
-                        }}
                         onChange={(e) => patch({ laterQuestion: e.target.value })}
                       />
                       {suggestion === '' && (

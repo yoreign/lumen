@@ -2,6 +2,48 @@ import { downloadBackup } from './download'
 import { withBlockedWrite } from './blocked'
 import { expect, test } from './harness'
 
+test.describe('Flow question selection', () => {
+  test.use({ hasTouch: true })
+
+  test('Tab selects a suggestion immediately while tap, click and returning to an edit keep a caret', async ({
+    page,
+  }) => {
+    await page.goto('/#flow/idea-0')
+    await page.getByRole('button', { name: /Start session/ }).click()
+    await page.getByRole('button', { name: /Hide note/ }).click()
+    const answer = page.getByRole('textbox', { name: 'Your explanation' })
+    await answer.fill('Try recalling the idea before checking.')
+    await answer.press('Control+Enter')
+    await page.getByRole('button', { name: /Connect ideas/ }).click()
+    const title = page.getByRole('textbox', { name: 'Reflection title' })
+    const cue = page.getByRole('textbox', { name: 'Question for later' })
+    const range = () => cue.evaluate((el: HTMLTextAreaElement) => [el.selectionStart, el.selectionEnd])
+    await title.fill('Retrieving a memory')
+    const suggested = await cue.inputValue()
+    expect(suggested).toMatch(/^Retrieving a memory/)
+    await cue.tap({ position: { x: 60, y: 22 } })
+    const [tapStart, tapEnd] = await range()
+    expect(tapStart).toBe(tapEnd)
+    await title.focus()
+    await cue.click({ position: { x: 80, y: 22 } })
+    const [clickStart, clickEnd] = await range()
+    expect(clickStart).toBe(clickEnd)
+    await cue.press('Shift+Tab')
+    await expect(title).toBeFocused()
+    // Type before releasing Tab. A deferred selection must never take the first word.
+    await page.keyboard.down('Tab')
+    expect(await range()).toEqual([0, suggested.length])
+    await page.keyboard.insertText('How')
+    await page.keyboard.up('Tab')
+    await page.keyboard.insertText(' do I check?')
+    await expect(cue).toHaveValue('How do I check?')
+    await title.press('Tab')
+    await expect(cue).toBeFocused()
+    const [start, end] = await range()
+    expect(start).toBe(end)
+  })
+})
+
 test('two passages on one page yield distinct questions on cards and one-day checks', async ({
   page,
 }) => {
