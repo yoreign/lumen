@@ -152,6 +152,13 @@ const board = z.object({
   recall: z.string().optional(),
   last: z.string().optional(),
   resultId: id.optional(),
+  publication: z
+    .object({
+      response: z.string().max(40),
+      material: z.string().max(40),
+      includeOutline: z.boolean(),
+    })
+    .optional(),
   hidden: z.boolean().optional(),
 })
 const manifest = z.object({

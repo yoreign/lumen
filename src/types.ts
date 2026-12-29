@@ -99,6 +99,7 @@ export interface Board {
   recall?: string
   last?: string
   resultId?: string
+  publication?: { response: string; material: string; includeOutline: boolean }
   hidden?: boolean
 }
 export interface Library {
