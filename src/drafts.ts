@@ -70,6 +70,9 @@ export function transientOnly() {
 // Resolve both the Edit button and New → Resume through one path. Only the
 // fields in the editor come from a draft. An intervening pin, grade or flag
 // belongs to the current library, and a deleted record resumes as a new one.
+type EditorRequest = Extract<Overlay, { kind: 'note' | 'card' }>
+export function reopenDraft(request: EditorRequest, data: Library): EditorRequest
+export function reopenDraft(request: Overlay, data: Library): Overlay
 export function reopenDraft(request: Overlay, data: Library): Overlay {
   if (request.kind !== 'note' && request.kind !== 'card') return request
   const held = drafts().find(

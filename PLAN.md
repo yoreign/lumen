@@ -173,3 +173,13 @@ A Flow reflection and any ordinary note can carry an optional recall question. K
 ## Capture without waiting for an editor download
 
 Holding back the editor and Markdown files reproduced lost first letters for both N and A. Make the fields available with the app shell, keep expensive previews optional, and share native dialog controls. Keep existing editor drafts, keyboard behavior, math, extraction and guard behavior. Compare the first-load bundle before and after the change. Run the next production gates from one snapshot of both product and test code.
+
+## Input and browser baseline
+
+A frozen development build now starts with the search, creation and editor fields ready. The first JavaScript bundle grew from 130.1 kB to 142.7 kB compressed. The Markdown renderer, math engine, form previews, full secondary dialogs and PDF parser remain separate. First-launch note and card typing plus Tab, Escape, reload and resume pass with delayed modules.
+
+The first long Chromium run passed 195 of 199 cases. Two failures exposed initial keyboard input and daily allowance persistence, both passing on targeted retests. One Studio check picked up a new accessibility assertion after the app was built. The revised Studio passes the new check. Another Studio case caught text appearing while a PDF was still rendering. Keep initial selection input with the page it belongs to. Check older builds against matching test files, since ongoing work changes both expected behavior and test cases.
+
+## A one-day recall experiment
+
+Use the [design and evidence review](docs/forecast-review.md) for a modest optional experiment. Capture one checkable question and a prediction on a note or Flow reflection. Show the question in isolation at least 24 hours later. Commit the response before revealing the reference and commit the self-grade before showing the prediction. Keep late or aided responses separate. Never grade a flashcard, change the daily allowance or enroll someone in the personal comparison as a side effect. Minimize stored data and provide controls to discard the experiment.

@@ -1,11 +1,10 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { ArrowRight, NotebookPen, Search, Split } from 'lucide-react'
+import { ArrowRight, Search, Split } from 'lucide-react'
 import { useWorkspace } from '../context'
 import { editable } from '../utils'
 import { PageButtons } from '../Paged'
-import { drafts } from '../drafts'
 import type { Note } from '../types'
-import { passages, prepareIdea, selectedPassage, type Extraction } from './passages'
+import { passages, prepareIdea, selectedPassage } from './passages'
 import './extract.css'
 
 function selectedInArticle(button: HTMLElement | null): string {
@@ -177,92 +176,6 @@ export function PassagePicker({ id }: { id: string }) {
         <kbd>J</kbd> <kbd>K</kbd> to move · <kbd>Enter</kbd> to choose. For a shorter excerpt, select
         text in the note and press <kbd>X</kbd>.
       </p>
-    </div>
-  )
-}
-
-export function hasOpenEdit(id: string) {
-  return drafts().some((d) => d.kind === 'note' && d.draft.id === id)
-}
-
-export function ExtractionSummary({
-  origin,
-  title,
-  move,
-  setMove,
-  keepSource,
-  setKeepSource,
-}: {
-  origin: Extraction
-  title: string
-  move: boolean
-  setMove: (value: boolean) => void
-  keepSource: boolean
-  setKeepSource: (value: boolean) => void
-}) {
-  const { parent, passage } = origin
-  const { data } = useWorkspace()
-  const book = data.books.find((b) => b.id === parent.source?.bookId)
-  const locked = useMemo(() => hasOpenEdit(parent.id), [parent.id])
-  const span = passage.span
-  return (
-    <div className="extraction-summary stack">
-      <div className="row">
-        <NotebookPen size={16} />
-        <span className="truncate">
-          Linked to <b>{parent.title}</b>
-        </span>
-      </div>
-      <details>
-        <summary>Original passage</summary>
-        <p>{passage.text}</p>
-      </details>
-      {parent.source && (
-        <label>
-          <input
-            type="checkbox"
-            checked={keepSource}
-            onChange={(e) => setKeepSource(e.target.checked)}
-          />{' '}
-          <span className="truncate">
-            Keep book citation{' '}
-            <small>
-              ·{' '}
-              {book
-                ? book.title + (book.format === 'pdf' ? ' · p. ' : ' · § ') + parent.source.page
-                : 'Source removed'}
-            </small>
-          </span>
-        </label>
-      )}
-      {span && !locked ? (
-        <label>
-          <input type="checkbox" checked={move} onChange={(e) => setMove(e.target.checked)} /> Replace
-          the original passage with a link
-        </label>
-      ) : (
-        <small>
-          {locked
-            ? 'The original has an unfinished edit. This creates a separate linked note.'
-            : 'The original stays intact. Only complete, unambiguous passages can be replaced.'}
-        </small>
-      )}
-      {span && move && (
-        <div className="replacement-preview">
-          <strong>After saving</strong>
-          <p>
-            {span.start > 64 && '…'}
-            {parent.body.slice(Math.max(0, span.start - 64), span.start)}
-            <mark>[[{title.trim() || 'New title'}]]</mark>
-            {parent.body.slice(span.end, span.end + 64)}
-            {span.end + 64 < parent.body.length && '…'}
-          </p>
-          <small>
-            Use the original note’s history to recover its previous text. Resuming a draft keeps the
-            original intact.
-          </small>
-        </div>
-      )}
     </div>
   )
 }

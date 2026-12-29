@@ -1,9 +1,8 @@
 import { useStudyKeys } from './navigation/useStudyKeys'
 import { LinkLabel, DescribeButton } from './LinkLabel'
 import { searchDescriptions } from './descriptions'
-import { modifierKey } from './utils'
 import { ArrowLeftRight } from 'lucide-react'
-import { useEffect, useMemo, useRef, useState, useId } from 'react'
+import { useEffect, useMemo, useState, useId } from 'react'
 import Markdown from 'react-markdown'
 import gfm from 'remark-gfm'
 import { remarkStudyMath, mathComponents } from './math/markdown'
@@ -14,7 +13,6 @@ import {
   BookOpen,
   History,
   ChevronRight,
-  FileText,
   Layers,
   Link2,
   Plus,
@@ -31,19 +29,18 @@ import {
   Moon,
 } from 'lucide-react'
 import { byDate, color, noteCard, relative, replace, useWorkspace } from './context'
-import { editable, uid } from './utils'
+import { editable } from './utils'
 import { indexNotes, normalize, wiki } from './links'
 import { useSuggestions } from './discovery/useSuggestions'
 import { clue } from './discovery/rank'
-import { saveNote, deleteNote, setNoteLink } from './versions'
-import { rankedMatches, titleMatches } from './search'
+import { deleteNote, setNoteLink } from './versions'
+import { rankedMatches } from './search'
 import { Paged, PageButtons } from './Paged'
 import type { Note, Source } from './types'
 import { canPractice } from './recall/scheduler'
 import { Tag } from './Desk'
 import './notes.css'
-import { ExtractAction, ExtractionSummary, hasOpenEdit } from './zettel/Extract'
-import { saveIdea, type Extraction } from './zettel/passages'
+import { ExtractAction } from './zettel/Extract'
 
 export function Body({ text, preview = false }: { text: string; preview?: boolean }) {
   const { data, openNote, edit } = useWorkspace()
@@ -118,322 +115,6 @@ export function Citation({ source: s }: { source: Source }) {
         <span className="muted">Source removed</span>
       )}
     </div>
-  )
-}
-
-export function NoteForm({
-  draft,
-  extraction,
-  onDraft,
-  onFinish,
-}: {
-  draft: Partial<Note>
-  extraction?: Extraction
-  onDraft: (draft: Partial<Note>) => void
-  onFinish: (savedId?: string) => void
-}) {
-  const { data, write, page, openNote } = useWorkspace()
-  const [move, setMove] = useState(false)
-  const [keepSource, setKeepSource] = useState(true)
-  const source = keepSource ? draft.source : undefined
-  const [title, setTitle] = useState(draft.title ?? '')
-  const [body, setBody] = useState(draft.body ?? '')
-  const [question, setQuestion] = useState(draft.question ?? '')
-  const [asking, setAsking] = useState(!!draft.question)
-  const cue = useRef<HTMLTextAreaElement>(null)
-  const [tags, setTags] = useState(draft.tags?.join(', ') ?? '')
-  const [links, setLinks] = useState(draft.links ?? [])
-  const [query, setQuery] = useState('')
-  const [list, setList] = useState(false)
-  const [preview, setPreview] = useState(false)
-  const [error, setError] = useState('')
-  const [cursor, setCursor] = useState(0)
-  const [idx, setIdx] = useState(0)
-  const area = useRef<HTMLTextAreaElement>(null)
-  const initial = useRef(true)
-  useEffect(() => {
-    if (initial.current) {
-      initial.current = false
-      return
-    }
-    onDraft({
-      ...draft,
-      title,
-      body,
-      question,
-      source,
-      tags: tags.split(',').map((t) => t.trim()),
-      links,
-    })
-  }, [title, body, question, tags, links, source])
-  const old = data.notes.find((n) => n.id === draft.id)
-  const options = useMemo(
-    () => data.notes.filter((n) => n.id !== draft.id).sort(byDate),
-    [data.notes, draft.id],
-  )
-  const match = body.slice(0, cursor).match(/\[\[([^\[\]\n]*)$/)
-  const choices = match ? titleMatches(options, match[1], 5) : []
-  const linked = useMemo(() => new Set(links), [links])
-  const linkedNotes = useMemo(() => options.filter((n) => linked.has(n.id)), [linked, options])
-  function insert(n: Note) {
-    if (!match) return
-    const start = cursor - match[0].length
-    const text = '[[' + n.title + ']]'
-    setBody(body.slice(0, start) + text + body.slice(cursor).replace(/^\]\]/, ''))
-    setCursor(0)
-    requestAnimationFrame(() => {
-      area.current?.focus()
-      area.current?.setSelectionRange(start + text.length, start + text.length)
-    })
-  }
-  function save() {
-    const label =
-      title.trim() ||
-      body
-        .trim()
-        .split('\n')[0]
-        .replace(/^#+\s*/, '')
-        .slice(0, 85)
-    if (!label) return setError('Give your idea a title or write a note first.')
-    if (/[\[\]\n]/.test(label))
-      return setError('Use a title without square brackets so you can link to it.')
-    if (options.some((n) => normalize(n.title) === normalize(label)))
-      return setError('A note already uses this title. Give this idea a unique name.')
-    if (extraction) {
-      if (move && !title.trim()) return setError('Give the link a title before replacing the passage.')
-      if (!body.trim()) return setError('Write the idea in the note before saving.')
-      if (!data.notes.includes(extraction.parent))
-        return setError('The original note has changed. Reopen it before extracting this passage.')
-      if (move && (!extraction.passage.span || hasOpenEdit(extraction.parent.id)))
-        return setError(
-          'The original cannot be changed right now. Uncheck replacement to save a separate idea.',
-        )
-    }
-    const note: Note = {
-      ...draft,
-      source,
-      id: draft.id ?? uid(),
-      title: label,
-      body: body.trim(),
-      question: question.trim() || undefined,
-      links,
-      tags: [
-        ...new Set(
-          tags
-            .split(',')
-            .map((t) => t.trim().replace(/^#/, ''))
-            .filter(Boolean),
-        ),
-      ],
-      created: draft.created ?? Date.now(),
-      updated: Date.now(),
-    }
-    write((d) => (extraction ? saveIdea(d, extraction, note, move) : saveNote(d, old, note)))
-    onFinish(note.id)
-    if (page === 'notes') openNote(note.id)
-  }
-  return (
-    <form
-      className={extraction ? 'note-form stack extracting' : 'note-form stack'}
-      onSubmit={(e) => {
-        e.preventDefault()
-        save()
-      }}
-      onKeyDown={(e) => {
-        if ((e.metaKey || e.ctrlKey) && e.key === 'Enter' && !e.nativeEvent.isComposing) {
-          e.preventDefault()
-          if (!e.repeat) save()
-        }
-      }}
-    >
-      <h2>{extraction ? 'Extract an idea' : draft.id ? 'Edit note' : 'New note'}</h2>
-      <input
-        className="note-title-input"
-        autoFocus
-        value={title}
-        placeholder="Give this idea a title"
-        aria-label="Note title"
-        onChange={(e) => setTitle(e.target.value)}
-      />
-      {extraction && (
-        <ExtractionSummary
-          origin={extraction}
-          title={title}
-          move={move}
-          setMove={setMove}
-          keepSource={keepSource}
-          setKeepSource={setKeepSource}
-        />
-      )}
-      {draft.source && !extraction && (
-        <div className="source-quote">
-          {draft.source.quote ||
-            (data.books.find((b) => b.id === draft.source?.bookId)?.title ?? 'Source') +
-              ' · ' +
-              draft.source.page}
-        </div>
-      )}
-      {asking && (
-        <div className="note-question stack">
-          <div className="between">
-            <label htmlFor="note-question">Recall question</label>
-            <button
-              type="button"
-              className="icon-btn"
-              title="Remove question"
-              aria-label="Remove recall question"
-              onClick={() => {
-                setQuestion('')
-                setAsking(false)
-              }}
-            >
-              <X size={15} />
-            </button>
-          </div>
-          <textarea
-            id="note-question"
-            ref={cue}
-            rows={2}
-            value={question}
-            maxLength={4000}
-            placeholder="What would you like to remember about this idea?"
-            onChange={(event) => setQuestion(event.target.value)}
-          />
-          <small>Used in Flow and on the front of new cards. Existing cards stay as written.</small>
-        </div>
-      )}
-      <div className="composer">
-        <label htmlFor="note-text">Note</label>
-        {preview ? (
-          <Body preview text={body || 'Nothing to preview yet.'} />
-        ) : (
-          <textarea
-            ref={area}
-            id="note-text"
-            rows={7}
-            value={body}
-            placeholder="Explain one idea in your own words. Type [[ to link notes."
-            onSelect={(e) => setCursor(e.currentTarget.selectionStart)}
-            onChange={(e) => {
-              setBody(e.target.value)
-              setCursor(e.target.selectionStart)
-              setIdx(0)
-            }}
-            onKeyDown={(e) => {
-              if (!choices.length || e.metaKey || e.ctrlKey) return
-              if (['ArrowUp', 'ArrowDown', 'Enter', 'Escape'].includes(e.key)) {
-                e.preventDefault()
-                e.stopPropagation()
-                if (e.key === 'Escape') setCursor(0)
-                else if (e.key === 'Enter') insert(choices[idx] ?? choices[0])
-                else setIdx((idx + (e.key === 'ArrowDown' ? 1 : -1) + choices.length) % choices.length)
-              }
-            }}
-          />
-        )}
-        <button
-          type="button"
-          className="inline-action preview-toggle"
-          onClick={() => setPreview(!preview)}
-        >
-          {preview ? 'Write' : 'Preview'}
-        </button>
-        {!preview && choices.length > 0 && (
-          <div className="wikichoices panel">
-            {choices.map((n, i) => (
-              <button
-                key={n.id}
-                type="button"
-                className={idx === i ? 'selected' : ''}
-                onClick={() => insert(n)}
-              >
-                <FileText size={15} />
-                {n.title}
-              </button>
-            ))}
-          </div>
-        )}
-      </div>
-      <label className="stack">
-        Topics
-        <input value={tags} placeholder="Memory, Psychology" onChange={(e) => setTags(e.target.value)} />
-      </label>
-      <div className="row wrap">
-        {linkedNotes
-          .filter((n) => n.id !== extraction?.parent.id)
-          .map((n) => (
-            <button
-              type="button"
-              key={n.id}
-              className="btn small-btn"
-              onClick={() => setLinks(links.filter((k) => k !== n.id))}
-            >
-              <span className="truncate">{n.title}</span>
-              <X size={14} />
-            </button>
-          ))}
-        <button className="inline-action" type="button" onClick={() => setList(!list)}>
-          <Link2 size={16} />
-          Link note
-        </button>
-        {!asking && (
-          <button
-            className="inline-action"
-            type="button"
-            onClick={() => {
-              setAsking(true)
-              requestAnimationFrame(() => cue.current?.focus())
-            }}
-          >
-            <CircleHelp size={16} /> Add question
-          </button>
-        )}
-      </div>
-      {list && (
-        <div className="link-picker">
-          <input
-            autoFocus
-            aria-label="Search links"
-            placeholder="Find a note…"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter') {
-                e.preventDefault()
-                e.currentTarget.parentElement?.querySelector('button')?.click()
-              }
-            }}
-          />
-          {titleMatches(options, query, 8, linked).map((n) => (
-            <button
-              type="button"
-              key={n.id}
-              onClick={() => {
-                setLinks([...links, n.id])
-                setList(false)
-                setQuery('')
-              }}
-            >
-              <Plus size={14} />
-              {n.title}
-            </button>
-          ))}
-        </div>
-      )}
-      {error && (
-        <p role="alert" className="danger-text">
-          {error}
-        </p>
-      )}
-      <div className="modal-actions">
-        <button className="btn" type="button" onClick={() => onFinish()}>
-          Cancel
-        </button>
-        <button className="btn primary">
-          Save note<kbd aria-hidden="true">{modifierKey} ↵</kbd>
-        </button>
-      </div>
-    </form>
   )
 }
 

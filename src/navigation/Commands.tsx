@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import KeyGuide from './KeyGuide'
 import { searchDescriptions } from '../descriptions'
 import { chooseAppearance } from '../appearance'
@@ -19,7 +19,6 @@ import {
   HardDrive,
   Search,
   Upload,
-  X,
   Waypoints,
   Moon,
   Timer,
@@ -31,41 +30,16 @@ import {
   History,
   NotebookPen,
 } from 'lucide-react'
-import '../dialogs.css'
+import Modal from '../Modal'
 
-// Search must accept text on the same key stroke that requests it. Keeping
-// these controls in the initial bundle makes them independent of the slower
-// editor, PDF parser, Markdown renderer and backup dialogs.
+// Search and capture need to accept input before the larger secondary
+// dialogs, Markdown renderer and book parsers have arrived.
 export default function Commands({ kind }: { kind: 'search' | 'create' | 'help' }) {
   const { show } = useWorkspace()
-  const ref = useRef<HTMLDialogElement>(null)
-  useLayoutEffect(() => {
-    const dialog = ref.current!
-    dialog.showModal()
-    const target = kind === 'create' ? '.palette-row' : 'input'
-    dialog.querySelector<HTMLElement>(target)?.focus()
-    return () => dialog.close()
-  }, [kind])
   return (
-    <dialog
-      ref={ref}
-      aria-label={kind}
-      className={'modal modal-' + kind}
-      onCancel={(e) => {
-        e.preventDefault()
-        show(null)
-      }}
-      onClick={(e) => {
-        if (e.target === ref.current) show(null)
-      }}
-    >
-      <div className="modal-inner">
-        <button className="icon-btn dismiss" title="Close" aria-label="Close" onClick={() => show(null)}>
-          <X size={19} />
-        </button>
-        {kind === 'help' ? <KeyGuide /> : <Palette create={kind === 'create'} />}
-      </div>
-    </dialog>
+    <Modal kind={kind} dismiss={() => show(null)}>
+      {kind === 'help' ? <KeyGuide /> : <Palette create={kind === 'create'} />}
+    </Modal>
   )
 }
 

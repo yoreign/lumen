@@ -11,25 +11,15 @@ import MapRecall from './MapRecall'
 import NoteHistory from './NoteHistory'
 import { chooseAppearance, getAppearance, watchAppearance } from './appearance'
 import { Connection } from './Connection'
-import { hold, discard, isDraftHeld, transientOnly, reopenDraft, finishDraft } from './drafts'
-import { uid } from './utils'
+import Modal from './Modal'
 import { Offline } from './Offline'
-import {
-  useSyncExternalStore,
-  useCallback,
-  useState,
-  useEffect,
-  useRef,
-  useLayoutEffect,
-  type ReactNode,
-} from 'react'
+import { useSyncExternalStore, useState, useEffect, useRef, type ReactNode } from 'react'
 import {
   ArrowRight,
   BookOpen,
   Download,
   FileText,
   HardDrive,
-  X,
   RotateCcw,
   Moon,
   Sun,
@@ -40,18 +30,15 @@ import {
   History,
   Trash2,
 } from 'lucide-react'
-import { useWorkspace, replace, collectionActions, type Overlay } from './context'
+import { useWorkspace, collectionActions, type Overlay } from './context'
 import { BookDetails, ShelfForm } from './library/Organizers'
 import { MarkdownTransfer } from './MarkdownTransfer'
-import { decodeFigure } from './figures'
-import CardForm from './recall/CardForm'
-import { NoteForm, Body } from './Notes'
+import { Body } from './Notes'
 import { PassagePicker } from './zettel/Extract'
 import { download } from './utils'
 import { hasExamples } from './seed'
 import science from '../docs/science.md?raw'
 import guide from '../docs/try-lumen.md?raw'
-import './dialogs.css'
 
 function AppearanceSetting() {
   const current = useSyncExternalStore(watchAppearance, getAppearance)
@@ -306,60 +293,15 @@ function Settings() {
   )
 }
 
-export default function Dialogs({ overlay }: { overlay: Overlay }) {
-  const { data, show, write, toast, store, page } = useWorkspace()
-  const [o] = useState(() => reopenDraft(overlay, data))
+export default function Dialogs({ overlay: o }: { overlay: Overlay }) {
+  const { show, store } = useWorkspace()
   const close = () => show(null)
-  const ref = useRef<HTMLDialogElement>(null)
-  const [key] = useState(
-    () => ('resume' in o && o.resume) || ('draft' in o ? o.kind + '-' + (o.draft.id ?? uid()) : ''),
-  )
-  const finish = (savedId?: string) => {
-    if (savedId && (o.kind === 'note' || o.kind === 'card')) {
-      const kind = o.kind
-      const offer = !o.draft.id && page !== 'review'
-      finishDraft(store, key, () =>
-        toast(kind === 'note' ? 'Note saved' : 'Card saved', offer ? { kind, id: savedId } : undefined),
-      )
-    } else discard(key)
-    close()
-  }
   const editGuard = useRef<{ cancel: () => void }>(null)
   const dismiss = () => {
     if (store.snapshot().status === 'restoring') return
     if (editGuard.current) return editGuard.current.cancel()
-    if (key && isDraftHeld(key))
-      toast(
-        transientOnly()
-          ? 'Draft kept until reload. Reopen from New.'
-          : 'Draft kept in this tab. Reopen from New.',
-      )
     close()
   }
-  const holdNote = useCallback(
-    (draft: Partial<import('./types').Note>) => {
-      const original = draft.id ? data.notes.find((n) => n.id === draft.id) : undefined
-      hold({ key, kind: 'note', draft, baseLinks: original?.links }, original)
-    },
-    [key],
-  )
-  const holdCard = useCallback(
-    (draft: import('./recall/types').CardDraft) =>
-      hold(
-        { key, kind: 'card', draft },
-        draft.id ? data.cards.find((c) => c.id === draft.id) : undefined,
-      ),
-    [key],
-  )
-  useLayoutEffect(() => {
-    const el = ref.current!
-    el.showModal()
-    const target =
-      el.querySelector<HTMLInputElement>('[data-initial-focus]') ??
-      el.querySelector<HTMLInputElement>('input:not([type=file]),textarea')
-    if (target) target.focus()
-    return () => el.close()
-  }, [])
   function body(): ReactNode {
     switch (o.kind) {
       case 'boards':
@@ -390,10 +332,6 @@ export default function Dialogs({ overlay }: { overlay: Overlay }) {
         )
       case 'extract':
         return <PassagePicker id={o.id} />
-      case 'note':
-        return (
-          <NoteForm draft={o.draft} extraction={o.extraction} onDraft={holdNote} onFinish={finish} />
-        )
       case 'bookDetails':
         return <BookDetails id={o.id} />
       case 'shelf':
@@ -406,22 +344,6 @@ export default function Dialogs({ overlay }: { overlay: Overlay }) {
         return <MapRecall id={o.id} />
       case 'connection':
         return <Connection left={o.left} right={o.right} />
-      case 'card':
-        return (
-          <CardForm
-            draft={o.draft}
-            {...data}
-            onDraft={holdCard}
-            getBlob={store.getBlob}
-            onSave={(c, imageData) => {
-              const files =
-                c.figure && imageData ? { [c.figure.id]: decodeFigure(imageData) } : undefined
-              write((d) => ({ ...d, cards: replace(d.cards, c) }), files)
-              finish(c.id)
-            }}
-            onClose={() => finish()}
-          />
-        )
       case 'markdown':
         return <MarkdownTransfer />
       case 'restoreFailure':
@@ -501,35 +423,8 @@ export default function Dialogs({ overlay }: { overlay: Overlay }) {
     }
   }
   return (
-    <dialog
-      ref={ref}
-      aria-label={o.kind === 'timer' ? 'Focus timer' : o.kind}
-      className={'modal modal-' + o.kind}
-      onKeyDown={(e) => {
-        // A repeated native cancel can become noncancelable while a
-        // nested confirmation keeps the board editor open.
-        if (!editGuard.current || e.key !== 'Escape' || e.defaultPrevented || e.nativeEvent.isComposing)
-          return
-        e.preventDefault()
-        if (!e.repeat) dismiss()
-      }}
-      onCancel={(e) => {
-        e.preventDefault()
-        dismiss()
-      }}
-      onClick={(e) => {
-        if (e.target === ref.current && !['note', 'card'].includes(o.kind)) dismiss()
-      }}
-    >
-      <div className="modal-inner">
-        <button className="icon-btn dismiss" title="Close" aria-label="Close" onClick={dismiss}>
-          <X size={19} />
-        </button>
-        {'resume' in o && o.resume && o.draft.id && (
-          <p className="resume-message">Resumed your unfinished edit. Cancel discards it.</p>
-        )}
-        {body()}
-      </div>
-    </dialog>
+    <Modal kind={o.kind} dismiss={dismiss} guard={editGuard}>
+      {body()}
+    </Modal>
   )
 }

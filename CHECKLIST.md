@@ -255,7 +255,16 @@
 
 ### First-keystroke capture
 - [x] Demonstrate that N and A lose input when the editor files have not arrived
-- [ ] Show the writing fields in the original page load
-- [ ] Keep heavy rendering and parsing deferred
-- [ ] Verify rapid typing, Tab and draft recovery, then exercise math, archive transfer and extraction
-- [ ] Run matching product and test code from a frozen snapshot
+- [x] Show the writing fields in the original page load
+- [x] Keep heavy rendering and parsing deferred
+- [x] Verify rapid typing, Tab and draft recovery, then exercise math, archive transfer and extraction
+- [x] Run matching product and test code from a frozen snapshot
+
+### One-day recall experiment
+- [x] Evaluate actual scheduled grades, adding a prediction to comparison, and an independent check
+- [ ] Add a bounded record with backup and recovery validation, without changing the card scheduler
+- [ ] Opt in from a note or reflection, choose a prompt and freeze a reference
+- [ ] Offer a neutral reminder on Desk and protect the prompt from answer leakage
+- [ ] Commit attempts before feedback and self-grades before showing predictions
+- [ ] Separate on-time unaided counts, later answers and extra study
+- [ ] Exercise exact timing, reload, deletion, rollback, conflicts, keyboard, phone and accessible presentation

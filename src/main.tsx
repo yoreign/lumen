@@ -29,6 +29,7 @@ import {
 } from './context'
 import { Notice, type NoticeValue } from './Notice'
 import { canPractice } from './recall/scheduler'
+import { prepareFigure } from './figures'
 import type { Source, Library } from './types'
 import { toggleExamples } from './seed'
 import type { ReviewOptions, Flashcard } from './recall/types'
@@ -36,6 +37,7 @@ import { dailyPlan } from './recall/daily'
 import Shell from './Shell'
 import Jump from './navigation/Jump'
 import Commands from './navigation/Commands'
+import DraftEditor from './DraftEditor'
 import { opening, remember, type Landing } from './navigation/start'
 import { TourProvider, useTour, practiceFor } from './tour/run'
 import Desk from './Desk'
@@ -550,7 +552,6 @@ function App({ store }: { store: Store }) {
             onStudy={(source) => enterFlow(undefined, source)}
             onPin={(source) => show({ kind: 'pin', material: { source } })}
             onFigure={async (source, image) => {
-              const { prepareFigure } = await import('./figures')
               const asset = await prepareFigure(image)
               card({ source, deck: book.title, ...asset })
             }}
@@ -580,6 +581,8 @@ function App({ store }: { store: Store }) {
         {overlay &&
           (overlay.kind === 'create' || overlay.kind === 'search' || overlay.kind === 'help' ? (
             <Commands key={overlay.kind} kind={overlay.kind} />
+          ) : overlay.kind === 'note' || overlay.kind === 'card' ? (
+            <DraftEditor key={overlay.kind} overlay={overlay} />
           ) : (
             <Suspense fallback={null}>
               <Dialogs key={overlay.kind} overlay={overlay} />

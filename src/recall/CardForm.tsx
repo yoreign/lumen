@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
+import { useLayoutEffect, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
 import { ArrowDownUp, BookOpen, Brackets, ImagePlus, Undo2, X } from 'lucide-react'
 import { prepareFigure } from '../figures'
 import { NoteSelect } from '../NoteSelect'
@@ -63,7 +63,7 @@ export default function CardForm({
   const rememberDraft = useEffectEvent(() => {
     onDraft?.({ ...initial, ...fields, noteId: noteId || undefined })
   })
-  useEffect(() => {
+  useLayoutEffect(() => {
     const prev = previousEdit.current
     if (
       prev &&
