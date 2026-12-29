@@ -169,6 +169,7 @@ const flow = z
     prompt: z.enum(['explain', 'apply', 'challenge']).optional(),
     first: z.string().optional(),
     title: z.string().optional(),
+    laterQuestion: z.string().max(4000).optional(),
     step: num.max(4),
     draft: z.string(),
     started: time,

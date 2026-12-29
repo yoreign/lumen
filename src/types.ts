@@ -123,6 +123,7 @@ export interface Library {
     prompt?: 'explain' | 'apply' | 'challenge'
     first?: string
     title?: string
+    laterQuestion?: string
     step: number
     draft: string
     started: number
