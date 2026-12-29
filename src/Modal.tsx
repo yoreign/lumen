@@ -32,7 +32,7 @@ export default function Modal({
   return (
     <dialog
       ref={root}
-      aria-label={kind === 'timer' ? 'Focus timer' : kind}
+      aria-label={kind === 'timer' ? 'Focus timer' : kind === 'forecast' ? 'One-day check' : kind}
       className={'modal modal-' + kind}
       onKeyDown={(e) => {
         // Repeated native cancellation can otherwise close the parent of

@@ -262,9 +262,24 @@
 
 ### One-day recall experiment
 - [x] Evaluate actual scheduled grades, adding a prediction to comparison, and an independent check
-- [ ] Add a bounded record with backup and recovery validation, without changing the card scheduler
-- [ ] Opt in from a note or reflection, choose a prompt and freeze a reference
-- [ ] Offer a neutral reminder on Desk and protect the prompt from answer leakage
-- [ ] Commit attempts before feedback and self-grades before showing predictions
-- [ ] Separate on-time unaided counts, later answers and extra study
-- [ ] Exercise exact timing, reload, deletion, rollback, conflicts, keyboard, phone and accessible presentation
+- [x] Add a bounded record with backup and recovery validation, without changing the card scheduler
+- [x] Opt in from a note or reflection, choose a prompt and freeze a reference
+- [x] Offer a neutral reminder on Desk and protect the prompt from answer leakage
+- [x] Commit attempts before feedback and self-grades before showing predictions
+- [x] Separate on-time unaided counts, later answers and extra study
+- [x] Exercise exact timing, reload, deletion, rollback, conflicts, keyboard, phone and accessible presentation
+
+### Durability across releases
+- [x] Independently reproduce loss in older backup readers
+- [x] Export shelves, note questions, publications, check stages and scores with a version older readers reject
+- [x] Exercise version one and two database upgrades, stale tabs, closed connections and refusal of future data
+- [x] Protect held diagram mask and cue edits through restore, quota failure and a reused attachment ID
+- [x] Name private data and omitted drafts by the export control
+- [ ] Address accumulated metadata beyond the single manifest limit
+- [ ] Verify a local update from both previously delivered editions including offline caches
+
+### Cross-browser follow-up
+- [x] Test a passage picker and a first-span S shortcut in all three browser engines
+- [x] Recheck Studio on Firefox using matching tests and build
+- [x] Diagnose rapid G C immediately after importing 110 notes on WebKit
+- [ ] Full regression pass and new portable, source, tour and personal preview releases

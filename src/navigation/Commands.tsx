@@ -23,6 +23,7 @@ import {
   Moon,
   Timer,
   Sun,
+  Sunrise,
   Keyboard,
   Lightbulb,
   Plus,
@@ -175,6 +176,12 @@ function Palette({ create = false }: { create?: boolean }) {
       run: () => go('compare'),
     },
     { label: 'Study guide', detail: 'Try the four modes', icon: Compass, run: () => go('tour') },
+    {
+      label: 'One-day check',
+      detail: data.forecast?.active ? 'Resume your check' : 'Predict tomorrow’s recall',
+      icon: Sunrise,
+      run: () => show({ kind: 'forecast' }),
+    },
     {
       label: 'Daily review plan',
       detail: 'Limit new cards',

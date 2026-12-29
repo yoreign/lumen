@@ -183,3 +183,9 @@ The first long Chromium run passed 195 of 199 cases. Two failures exposed initia
 ## A one-day recall experiment
 
 Use the [design and evidence review](docs/forecast-review.md) for a modest optional experiment. Capture one checkable question and a prediction on a note or Flow reflection. Show the question in isolation at least 24 hours later. Commit the response before revealing the reference and commit the self-grade before showing the prediction. Keep late or aided responses separate. Never grade a flashcard, change the daily allowance or enroll someone in the personal comparison as a side effect. Minimize stored data and provide controls to discard the experiment.
+
+## A library that survives a new release
+
+Take the [portability review](docs/portability-review.md) into the next release. Keep older archives readable. Make incompatible writers fail closed when records require new fields. Test upgrades on real local stores, including an older tab, a held draft with an edited image and a computer without a network connection. Put private export scope beside the actual button. Investigate whether splitting large archives safely can remove a cumulative size limit without sacrificing support for current files.
+
+The reader has now passed 320px and 360px touch trials in three engines. The one-day check has passed its model and backup tests. Next, try it with blocked writes and simulated elapsed time. Use one frozen source and test snapshot per complete browser pass, and keep the earlier preview available while storage migration is in test.

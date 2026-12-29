@@ -13,6 +13,7 @@ import {
   type ReactNode,
 } from 'react'
 import { createRoot } from 'react-dom/client'
+import { flushSync } from 'react-dom'
 import './base.css'
 import './appearance'
 import { openLibrary, type Store } from './store'
@@ -42,7 +43,7 @@ import { opening, remember, type Landing } from './navigation/start'
 import { TourProvider, useTour, practiceFor } from './tour/run'
 import Desk from './Desk'
 import { editable } from './utils'
-import { afterSave, detachChangedEdits, detachDrafts } from './drafts'
+import { afterSave, detachChangedEdits, detachDrafts, protectDraftFigures } from './drafts'
 const LibraryView = lazy(() => import('./library/LibraryView'))
 const Dialogs = lazy(() => import('./Dialogs'))
 const Reader = lazy(() => import('./reader/Reader'))
@@ -119,6 +120,7 @@ function App({ store }: { store: Store }) {
     if (!route.checkingSource) remember(page, id)
   }, [page, id, route.checkingSource])
   const [jump, setJump] = useState(false)
+  const [operation, setOperation] = useState<CollectionUpdate>()
   const [overlay, setOverlay] = useState<Overlay | null>(null)
   // A same-tab rename can also rewrite the text of another note. Check
   // before presenting resume actions or matching an edit by record ID.
@@ -142,7 +144,7 @@ function App({ store }: { store: Store }) {
   const recent = useRef<SavedItem | undefined>(undefined)
   const hideNotice = useCallback(() => setNotice(undefined), [])
   const [now, setTime] = useState(Date.now)
-  const active = !jump && !overlay && status !== 'restoring'
+  const active = !jump && !overlay && !operation && status !== 'restoring'
   const plan = useMemo(
     () => dailyPlan(data.cards, data.logs, data.dailyNew, Math.max(now, Date.now())),
     [data.cards, data.logs, data.dailyNew, now],
@@ -273,15 +275,26 @@ function App({ store }: { store: Store }) {
     if (history.state?.internal) history.back()
     else go(fallback)
   }
-  const operation = useRef<CollectionUpdate>('backup')
   async function updateCollection(
     kind: CollectionUpdate,
     next: { data: Library; files: Record<string, Blob> },
     open = '',
   ) {
     hideNotice()
-    operation.current = kind
+    // The external store publishes the new data before this continuation
+    // can route to it. Hold the progress screen through both steps. Otherwise
+    // the previous import dialog briefly reopens over the new library.
+    flushSync(() => setOperation(kind))
+    if (kind === 'backup' || kind === 'examples') {
+      const safe = await protectDraftFigures(store.getBlob).catch(() => false)
+      if (!safe) {
+        setOperation(undefined)
+        show({ kind: 'protectFigures' })
+        return
+      }
+    }
     const outcome = await store.restore(data, next.data, next.files)
+    setOperation(undefined)
     if (outcome !== 'saved') {
       show({ kind: 'restoreFailure', operation: kind, changed: outcome === 'changed' })
       return
@@ -362,11 +375,11 @@ function App({ store }: { store: Store }) {
     }
   }, [])
   useLayoutEffect(() => {
-    if (status === 'saved') return
+    if (status === 'saved' && !operation) return
     const block = (e: BeforeUnloadEvent) => e.preventDefault()
     window.addEventListener('beforeunload', block)
     return () => window.removeEventListener('beforeunload', block)
-  }, [status])
+  }, [status, operation])
   useLayoutEffect(() => {
     document.title =
       (page === 'cards' ? 'Flashcards' : page[0].toUpperCase() + page.slice(1)) + ' · Lumen'
@@ -417,6 +430,11 @@ function App({ store }: { store: Store }) {
         show({ kind: 'plan' })
         return
       }
+      if (e.key === 'q' && page === 'desk') {
+        e.preventDefault()
+        if (!e.repeat) show({ kind: 'forecast' })
+        return
+      }
       if (
         (e.key === 'r' && page !== 'flow' && page !== 'cards' && page !== 'library') ||
         (e.key === ' ' && page === 'desk' && !(e.target instanceof HTMLButtonElement))
@@ -428,12 +446,11 @@ function App({ store }: { store: Store }) {
     window.addEventListener('keydown', key, true)
     return () => window.removeEventListener('keydown', key, true)
   })
-  // Saving a plan changes a single setting. Leave its dialog and any study
-  // session underneath mounted while the same strict transaction completes.
-  if (status === 'restoring' && overlay?.kind !== 'plan')
+  // Saving a single setting or check leaves the study session mounted.
+  if (operation)
     return (
       <main className="restore-progress" role="status" aria-live="polite">
-        <h1>{collectionActions[operation.current].busy}</h1>
+        <h1>{collectionActions[operation].busy}</h1>
         <progress aria-label="Saving books and study records" />
         <p>Keep this tab open until saving finishes.</p>
       </main>
@@ -614,11 +631,16 @@ openLibrary(() =>
     )
   })
   .catch((error) => {
-    console.error(error)
+    const newer = error?.name === 'VersionError'
+    if (!newer) console.error(error)
     root.render(
       <div className="empty-state">
-        <h1>Couldn’t open your library</h1>
-        <p>Lumen needs IndexedDB storage. Allow site data in your browser and try again.</p>
+        <h1>{newer ? 'Your library uses a newer Lumen version' : 'Couldn’t open your library'}</h1>
+        <p>
+          {newer
+            ? 'Your saved work is intact. Close old tabs and open the latest release on this address. Keep your browser’s site data.'
+            : 'Lumen needs IndexedDB storage. Allow site data in your browser and try again.'}
+        </p>
         <button className="btn" onClick={() => location.reload()}>
           Try again
         </button>

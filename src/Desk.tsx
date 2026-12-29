@@ -17,6 +17,7 @@ import type { Book, Note } from './types'
 import { byDate, color, relative, useWorkspace } from './context'
 import { deskBooks, progress } from './library/shelves'
 import './desk.css'
+import { Reminder } from './forecast/Reminder'
 import { MiniMap } from './MiniMap'
 
 export function BookCover({ book }: { book: Book }) {
@@ -95,7 +96,15 @@ export default function Desk({ start }: { start: () => void }) {
     now,
   } = useWorkspace()
   const books = deskBooks(data.books)
-  const notes = data.notes.slice().sort(byDate).slice(0, 5)
+  // A pending question may use the title or body as its answer. Keep
+  // that note out of incidental Desk previews until after submission.
+  const c = data.forecast?.active
+  const hidden = c && (c.phase === 'waiting' || c.phase === 'answering') ? c.noteId : undefined
+  const visible = useMemo(
+    () => (hidden ? data.notes.filter((n) => n.id !== hidden) : data.notes),
+    [data.notes, hidden],
+  )
+  const notes = visible.slice().sort(byDate).slice(0, 5)
   const count = due.length
   const later = useMemo(() => (!count ? laterToday(data.cards, now) : null), [data.cards, count, now])
   const decks = new Set(due.map((c) => c.deck)).size
@@ -121,6 +130,7 @@ export default function Desk({ start }: { start: () => void }) {
           {date.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}
         </span>
       </div>
+      <Reminder />
       {guidePractice ? (
         <section className="hero">
           <div className="eyebrow row">
@@ -249,7 +259,7 @@ export default function Desk({ start }: { start: () => void }) {
             </button>
           </div>
           <div className="panel map-preview">
-            <MiniMap notes={data.notes} />
+            <MiniMap notes={visible} />
             <button
               style={{ position: 'absolute', inset: 0 }}
               aria-label="Explore mind map"

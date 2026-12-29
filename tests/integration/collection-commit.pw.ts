@@ -211,8 +211,26 @@ for (const group of ['notes', 'cards'] as const) {
       expect((await snapshot(page)).data).toEqual(before.data)
 
       await prepare()
+      const recapture = await page.evaluateHandle(() => {
+        // Watch for even a single frame where the import dialog captures
+        // keys meant for a newly imported item. A retrying assertion on
+        // the final view alone cannot see it.
+        let saving = false
+        let reopened = false
+        const observer = new MutationObserver(() => {
+          if (document.querySelector('.restore-progress')) saving = true
+          else if (saving && document.querySelector('dialog[open]')) reopened = true
+        })
+        observer.observe(document.body, { childList: true, subtree: true })
+        return () => {
+          observer.disconnect()
+          return { saving, reopened }
+        }
+      })
       await commitCollection(page, action, notes ? 'Saving your notes' : 'Saving your cards', success)
       await expect(page.getByText(success, { exact: true })).toBeVisible()
+      expect(await recapture.evaluate((read) => read())).toEqual({ saving: true, reopened: false })
+      await recapture.dispose()
       await page.reload()
       const after = await snapshot(page)
       if (notes)

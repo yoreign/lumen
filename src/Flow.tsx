@@ -10,6 +10,7 @@ import {
   Moon,
   NotebookPen,
   Play,
+  Sunrise,
   Waypoints,
   X,
 } from 'lucide-react'
@@ -450,6 +451,15 @@ export default function Flow() {
                             <Layers size={17} />
                             Make card
                           </button>
+                          {(!data.forecast?.active || data.forecast.active.noteId === result.id) && (
+                            <button
+                              className="flow-link"
+                              onClick={() => show({ kind: 'forecast', noteId: result.id })}
+                            >
+                              <Sunrise size={17} />
+                              {data.forecast?.active ? 'Open one-day check' : 'Predict recall'}
+                            </button>
+                          )}
                           {practice && (
                             <button
                               className="flow-link"

@@ -579,3 +579,32 @@
     display: none;
   }
 }
+
+.check-reminder {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  text-align: left;
+  gap: 12px;
+  margin: 0 0 16px;
+  border: 1px solid var(--line);
+  background: var(--paper);
+  box-shadow: var(--shadow);
+  border-radius: 13px;
+  padding: 12px 16px;
+}
+.check-reminder > svg:first-child {
+  color: var(--accent);
+}
+.check-reminder > span {
+  display: flex;
+  flex-wrap: wrap;
+  flex: 1;
+  gap: 2px 12px;
+}
+.check-reminder span span {
+  color: var(--muted);
+}
+.check-reminder:hover {
+  border-color: var(--ring);
+}

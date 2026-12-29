@@ -165,6 +165,9 @@ export function NoteDetail({ n, toList }: { n: Note; toList: () => void }) {
         '“' +
         n.title +
         '” and its map links will be removed. Your cards and books will stay. You can recover recent deletions from Note history in Settings. History is included in backups.' +
+        (data.forecast?.active?.noteId === n.id
+          ? ' This also closes your one-day check. Only scores you have already saved will remain.'
+          : '') +
         (data.flow?.noteId === n.id && data.flow.step < 4
           ? ' This also ends the open Flow session and removes its response.'
           : ''),
@@ -261,6 +264,15 @@ export function NoteDetail({ n, toList }: { n: Note; toList: () => void }) {
             Recall question
           </div>
           <p>{n.question}</p>
+          {(!data.forecast?.active || data.forecast.active.noteId === n.id) && (
+            <button
+              className="inline-action"
+              aria-keyshortcuts="Q"
+              onClick={() => show({ kind: 'forecast', noteId: n.id })}
+            >
+              {data.forecast?.active ? 'Open one-day check' : 'Predict tomorrow’s recall'} <kbd>Q</kbd>
+            </button>
+          )}
         </div>
       )}
       {n.source && <Citation source={n.source} />}
@@ -440,6 +452,9 @@ export default function Notes() {
       const next =
         list[Math.min(list.length - 1, Math.max(0, list.indexOf(current) + (e.key === 'j' ? 1 : -1)))]
       if (next) pick(next.id)
+    } else if (e.key === 'q') {
+      e.preventDefault()
+      if (!e.repeat) show({ kind: 'forecast', noteId: current.id })
     } else if (e.key === 'u') {
       e.preventDefault()
       if (!e.repeat) go('discover', current.id)

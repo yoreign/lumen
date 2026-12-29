@@ -161,7 +161,7 @@ test('a disconnected tab can download its unsaved text as a restorable recovery 
   await page.evaluate(
     () =>
       new Promise<void>((resolve, reject) => {
-        const opening = indexedDB.open('lumen-library', 3)
+        const opening = indexedDB.open('lumen-library', 4)
         opening.onsuccess = () => {
           opening.result.close()
           resolve()

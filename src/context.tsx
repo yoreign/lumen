@@ -28,7 +28,9 @@ export type CollectionUpdate = keyof typeof collectionActions
 export type Overlay =
   | StudioAction
   | { kind: 'plan' }
+  | { kind: 'forecast'; noteId?: string }
   | { kind: 'timer' }
+  | { kind: 'protectFigures' }
   | { kind: 'restoreFailure'; changed: boolean; operation: CollectionUpdate }
   | { kind: 'bookDetails'; id: string }
   | { kind: 'shelf'; name: string; onSave: (key: string) => void }

@@ -62,7 +62,7 @@ export default function Shell({ children }: { children: ReactNode }) {
         : page === 'atlas' || page === 'flow' || page === 'studio'
           ? page
           : 'desk'
-  const status = store.snapshot().status
+  const { status, disconnected } = store.snapshot()
   const chosen =
     page === 'discover' ? 'atlas' : page === 'reader' ? 'library' : page === 'review' ? 'cards' : page
   const tags = useMemo(() => tagsOf(data.notes), [data.notes])
@@ -253,13 +253,15 @@ export default function Shell({ children }: { children: ReactNode }) {
         {status === 'conflict' || status === 'failed' ? (
           <div role="alert" className="storage-error row">
             <TriangleAlert size={17} />
-            {status === 'conflict'
-              ? 'Another tab saved changes. Export your unsaved work before reloading.'
-              : 'Couldn’t save. Check browser storage or export a backup.'}
+            {disconnected
+              ? 'This tab lost its library connection. Export unsaved work before reopening the latest version.'
+              : status === 'conflict'
+                ? 'Another tab saved changes. Export your unsaved work before reloading.'
+                : 'Couldn’t save. Check browser storage or export a backup.'}
             <button className="btn small-btn" onClick={() => modal('settings')}>
               Backup
             </button>
-            {status === 'failed' && (
+            {status === 'failed' && !disconnected && (
               <button className="btn small-btn" onClick={store.retry}>
                 Retry
               </button>

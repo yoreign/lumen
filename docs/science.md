@@ -49,6 +49,14 @@ The learning steps are 1 and 10 minutes. On a new card, **Again** schedules one 
 
 Due learning steps come first, followed by due reviews and unseen cards. Burying hides a card until the next local midnight. Suspending keeps it out of the queue until you resume it. Practice is a separate pass that leaves the schedule and review log unchanged.
 
+## Compare a prediction with recall
+
+Press **Q** on Desk or in Notes. Predict whether you’ll answer one question without help tomorrow. After 24 hours try it, commit your answer and compare it with the saved reference. Grade your response before you look at your prediction. If it felt obvious while reading but proved hard to retrieve, practice with the material out of sight.
+
+[Roediger and Karpicke (2006)](https://europepmc.org/article/MED/16507066) found that extra study could increase confidence even when retrieval produced better delayed recall. [Rhodes and Tauber (2011)](https://europepmc.org/article/MED/21219059) studied the benefits of delaying a **prediction**. Lumen collects an immediate prediction and delays the **test**. Neither finding validates the specific 24–48 hour window.
+
+Look for patterns within your self-graded questions. This small, self-selected set gives you no estimate of how a different person or a different topic would fare. The totals are independent of the scheduler’s target.
+
 ## Limits
 
 - Zettelkasten, keyboard shortcuts, visual layouts and the exact combination of these features are workflow choices. Research on retrieval and spacing does not establish the superiority of this particular interface.

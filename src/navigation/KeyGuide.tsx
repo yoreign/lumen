@@ -32,6 +32,7 @@ const shortcuts: Record<Page, Section> = {
     keys: [
       ['Start the daily review', 'Space', 'R'],
       ['Set the daily plan', 'D'],
+      ['One-day recall check', 'Q'],
       ['Search the workspace', '/'],
     ],
   },
@@ -82,6 +83,7 @@ const shortcuts: Record<Page, Section> = {
       ['Search notes', '/'],
       ['Edit note', 'E'],
       ['Make a card from this note', 'C'],
+      ['One-day recall check', 'Q'],
       ['Extract a linked idea', 'X'],
       ['Discover connections', 'U'],
       ['Send note to Studio', 'P'],

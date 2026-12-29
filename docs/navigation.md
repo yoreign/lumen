@@ -15,6 +15,8 @@ Press **G** once and take your time. The destination menu stays open until you c
 
 The single-letter commands pause while you’re writing. Use **Tab** and **Shift + Tab** to move through controls. In a [book](reading.md), try **J/K** to move, **S** to select a passage, then **N** for a note or **C** for a card. During a [review](cards.md), try to recall an answer, press **Space** to check, then **1–4** to grade it. A second **Space** means Good.
 
+In **Notes** or on **Desk**, **Q** opens a [one-day check](forecast.md). In Atlas, **Q** starts a different exercise, recalling the neighbors of a note.
+
 ## Pick a starting point
 
 Use **Settings → Open Lumen to** to choose a preferred workspace. It applies to the plain app address, including an installed app that starts there. A bookmark with a specific destination such as `/#studio` always opens that destination.

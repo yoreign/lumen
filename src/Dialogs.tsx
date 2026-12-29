@@ -1,4 +1,5 @@
 import { Opening } from './navigation/Opening'
+import ForecastDialog from './forecast/ForecastDialog'
 import { TimerPanel } from './FocusClock'
 import { ReviewPlan, PlanSetting } from './ReviewPlan'
 import MapCard from './mapStudy/MapCard'
@@ -164,6 +165,11 @@ function Settings() {
             : data.comparison
               ? ' This backup has no study comparison, so your current comparison will be removed.'
               : '') +
+          (next.data.forecast
+            ? ' This also restores your one-day check data.'
+            : data.forecast
+              ? ' Your current one-day check and its scores will be removed.'
+              : '') +
           ' Export your current library first if you want to keep it. Unfinished note and card edits will remain as separate drafts in this tab.' +
           (!store.nativeBookFiles && file.size > 128 * 1024 ** 2
             ? ' This browser needs extra memory to restore a large collection. For best results, use a regular browser window with enough free storage.'
@@ -185,6 +191,9 @@ function Settings() {
       title: samples ? 'Remove example library?' : 'Add example library?',
       description: samples
         ? 'This removes the starter books, highlights inside them, starter notes, the sample board, cards and their history, including your edits to those examples. Your own notes, books and cards stay.' +
+          (data.forecast?.active?.noteId.startsWith('idea-')
+            ? ' This closes the current one-day check. Any saved scores will remain.'
+            : '') +
           (data.flow?.noteId?.startsWith('idea-') && data.flow.step < 4
             ? ' This also ends the open Flow session and removes its response.'
             : '')
@@ -219,6 +228,10 @@ function Settings() {
             library behind. Export regularly to keep a copy of your books and study history.
           </p>
         )}
+        <p className="muted">
+          Backups are unencrypted. They include your books, saved responses and recent note history, even
+          deleted text. Finish note and card drafts first. Those drafts stay in this tab.
+        </p>
         <div className="row wrap">
           <button
             disabled={busy || saveState === 'saving'}
@@ -316,6 +329,12 @@ export default function Dialogs({ overlay: o }: { overlay: Overlay }) {
             <BoardDialogs action={o} />
           </EditGuard>
         )
+      case 'forecast':
+        return (
+          <EditGuard ref={editGuard}>
+            <ForecastDialog noteId={o.noteId} />
+          </EditGuard>
+        )
       case 'plan':
         return (
           <EditGuard ref={editGuard}>
@@ -346,6 +365,25 @@ export default function Dialogs({ overlay: o }: { overlay: Overlay }) {
         return <Connection left={o.left} right={o.right} />
       case 'markdown':
         return <MarkdownTransfer />
+      case 'protectFigures':
+        return (
+          <div className="stack">
+            <h2>Finish your diagram draft first</h2>
+            <p role="alert">
+              Lumen couldn’t keep a separate copy of an image you’re editing. Your library is unchanged.
+              Resume the card under New, then save or discard the draft before trying again.
+            </p>
+            <div className="modal-actions">
+              <button
+                data-initial-focus
+                className="btn primary"
+                onClick={() => show({ kind: 'create' })}
+              >
+                Open drafts
+              </button>
+            </div>
+          </div>
+        )
       case 'restoreFailure':
         if (o.operation !== 'backup')
           return (

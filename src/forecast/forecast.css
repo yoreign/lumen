@@ -1,0 +1,271 @@
+dialog.modal-forecast {
+  width: min(94vw, 590px);
+}
+.modal-forecast::backdrop {
+  background: var(--bg);
+  backdrop-filter: none;
+}
+.forecast {
+  --sun: light-dark(#9d3d1d, #ffc39e);
+  --glow: light-dark(#fbf2e6, #392e28);
+  gap: 15px;
+}
+.forecast .eyebrow {
+  color: var(--sun);
+  padding-right: 36px;
+}
+.forecast .stack {
+  gap: 14px;
+}
+.forecast h2 {
+  font: 520 31px/1.15 var(--serif);
+  letter-spacing: -0.024em;
+  white-space: pre-wrap;
+}
+.forecast h2:focus {
+  outline: none;
+}
+.forecast header.stack {
+  gap: 6px;
+}
+.forecast [role='alert'] {
+  color: light-dark(#a32c1c, #ffad9c);
+  font-size: 13px;
+}
+.forecast .muted,
+.forecast small {
+  font-size: 13px;
+}
+.check-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.check-field > span,
+.check-choices legend {
+  display: block;
+  font-weight: 650;
+  font-size: 13px;
+}
+.check-field textarea {
+  width: 100%;
+  font-size: 15px;
+  line-height: 1.46;
+}
+.check-choices {
+  min-inline-size: 0;
+  padding: 0;
+  margin: 0;
+  border: 0;
+}
+.check-choices legend {
+  padding: 0;
+  margin: 0 0 8px;
+}
+.check-choices > div {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+.check-choices label {
+  min-height: 43px;
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  font-weight: 550;
+  cursor: pointer;
+  padding: 8px 5px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.check-choices input {
+  accent-color: var(--ring);
+  margin: 0;
+  flex-shrink: 0;
+}
+.check-choices label:has(:checked) {
+  color: var(--sun);
+  border-color: var(--ring);
+  background: var(--glow);
+}
+.check-choices label:has(:focus-visible) {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+.check-choices input:focus-visible {
+  outline: 0;
+}
+.check-choices label:hover {
+  border-color: var(--ring);
+}
+.check-exposure > div {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.check-exposure label {
+  justify-content: start;
+  padding: 9px 12px;
+}
+.check-sky {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 22px;
+  border-radius: 13px;
+  min-height: 115px;
+  color: #352518;
+  background:
+    #fbeed8 linear-gradient(90deg, #fff6e8 0%, #fff6e8e6 46%, #fff6e800 95%),
+    url(/valley.webp) center 53% / cover;
+}
+[data-appearance='night'] .check-sky {
+  color: #fff7f0;
+  background:
+    #132036 linear-gradient(90deg, #132036 0%, #132036df 46%, #13203600 92%),
+    url(/night.webp) center 56% / cover;
+}
+.check-sky time {
+  max-width: 62%;
+  font: 540 23px/1.2 var(--serif);
+  margin-top: 4px;
+}
+.check-cue {
+  white-space: pre-wrap;
+  font: 510 19px/1.35 var(--serif);
+}
+.check-pair.stack {
+  gap: 0;
+}
+.check-pair section {
+  background: var(--soft);
+  padding: 14px 16px;
+  border-radius: 12px 12px 0 0;
+}
+.check-pair section + section {
+  background: var(--glow);
+  border-radius: 0 0 12px 12px;
+}
+.check-pair section + section h3 {
+  color: var(--sun);
+}
+.check-pair h3 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+  font:
+    600 12px/1.5 'Inter Variable',
+    sans-serif;
+  letter-spacing: 0;
+  margin-bottom: 5px;
+}
+.check-pair p {
+  white-space: pre-wrap;
+}
+.check-summary {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  background: var(--glow);
+  border-radius: 12px;
+  padding: 14px 18px;
+}
+.check-summary div {
+  display: flex;
+  flex-direction: column;
+}
+.check-summary div + div {
+  padding-left: 16px;
+  border-left: 1px solid color-mix(in srgb, var(--sun) 24%, transparent);
+}
+.check-summary span {
+  font-size: 13px;
+  color: var(--sun);
+}
+.check-summary strong {
+  font: 540 26px/1.4 var(--serif);
+}
+.check-forget,
+.check-scores {
+  border-top: 1px solid var(--line);
+  font-size: 13px;
+}
+.check-scores summary,
+.check-forget summary {
+  cursor: pointer;
+  padding: 12px 0 4px;
+  font-weight: 580;
+  min-height: 36px;
+}
+.check-forget summary,
+.check-forget p,
+.check-scores p {
+  color: var(--muted);
+}
+.check-scores p,
+.check-forget p {
+  margin: 6px 0 10px;
+}
+.check-scores table {
+  width: 100%;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  border-collapse: collapse;
+}
+.check-scores caption {
+  text-align: left;
+  padding: 6px 0 10px;
+}
+.check-scores th:first-child {
+  text-align: left;
+}
+.check-scores th,
+.check-scores td {
+  padding: 6px 2px;
+  border-bottom: 1px solid var(--line);
+}
+@media (max-width: 540px) {
+  .modal-forecast .modal-inner {
+    padding: 21px 16px;
+  }
+  .forecast h2 {
+    font-size: 26px;
+  }
+  .forecast .modal-actions {
+    gap: 8px;
+  }
+  .check-sky {
+    padding: 18px;
+  }
+  .check-sky time {
+    font-size: 21px;
+  }
+  .check-field textarea {
+    font-size: 16px;
+  }
+  .check-exposure > div {
+    grid-template-columns: auto;
+  }
+  .check-choices label {
+    font-size: 12px;
+  }
+  .check-scores table {
+    font-size: 11px;
+  }
+  .check-summary {
+    padding: 12px;
+  }
+  .check-summary strong {
+    font-size: 23px;
+  }
+}
+@media (max-width: 390px) {
+  .check-choices:not(.check-exposure) label {
+    flex-direction: column;
+    gap: 4px;
+  }
+  .check-scores table {
+    font-size: 10px;
+  }
+}
