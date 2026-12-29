@@ -1,7 +1,8 @@
 import type { CSSProperties } from 'react'
 import { ArrowRight, Layers } from 'lucide-react'
 import { color } from '../context'
-import { isDue, reviewQueue } from './scheduler'
+import { dueCards, reviewQueue } from './scheduler'
+import { planDue } from './daily'
 import type { Flashcard, ReviewOptions } from './types'
 
 /** Each deck has a stable line drawing and uses the same color as its topic. */
@@ -50,12 +51,23 @@ interface DeckTileProps {
   name: string
   cards: Flashcard[]
   now: number
+  introduced: number
+  dailyNew: number | null
   open: () => void
   review: (options: ReviewOptions) => void
 }
 
-export default function DeckTile({ name, cards, now, open, review }: DeckTileProps) {
-  const due = cards.filter((card) => isDue(card, now)).length
+export default function DeckTile({
+  name,
+  cards,
+  now,
+  open,
+  review,
+  introduced,
+  dailyNew,
+}: DeckTileProps) {
+  const plan = planDue(dueCards(cards, now), introduced, dailyNew)
+  const due = plan.cards.length
   const available = reviewQueue(cards, { practice: true }, now).length
   return (
     <article className="lc-deck panel" style={{ '--tone': color(name) } as CSSProperties}>
@@ -70,7 +82,13 @@ export default function DeckTile({ name, cards, now, open, review }: DeckTilePro
         <LineArt name={name} />
       </button>
       <div className="lc-deck-actions">
-        <span>{due ? due + ' due' : 'None due'}</span>
+        <span>
+          {due
+            ? due + (plan.reserve ? ' ready' : ' due')
+            : plan.reserve
+              ? plan.reserve + ' new'
+              : 'None due'}
+        </span>
         {available > 0 && (
           <button className="inline-action" onClick={() => review({ deck: name, practice: true })}>
             Practice
@@ -81,7 +99,7 @@ export default function DeckTile({ name, cards, now, open, review }: DeckTilePro
             Review <ArrowRight size={15} />
           </button>
         )}
-        {!available && (
+        {(!available || (!due && plan.reserve > 0)) && (
           <button className="inline-action" onClick={open}>
             Manage <ArrowRight size={15} />
           </button>

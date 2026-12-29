@@ -23,6 +23,7 @@ import {
   tomorrow,
 } from './scheduler'
 import { RatingCounts, ratings, References, useClock, useMotions } from './shared'
+import { advanceQueue, introducedToday, newSlots, planDue } from './daily'
 import FigureView from './FigureView'
 import { MathText } from '../math/MathText'
 import type { Flashcard, Grade, ReviewLog, ReviewOptions, ReviewProps } from './types'
@@ -42,11 +43,18 @@ interface Entry {
   log?: ReviewLog
 }
 
-function startPass(cards: Flashcard[], options: ReviewOptions) {
+function startPass({ cards, logs, dailyNew }: ReviewProps, options: ReviewOptions) {
+  const now = Date.now()
+  const available = reviewQueue(cards, options, now)
+  const queue =
+    options.practice || options.allDue
+      ? available
+      : planDue(available, introducedToday(logs, now), dailyNew).cards
   return {
-    ids: reviewQueue(cards, options).map((card) => card.id),
+    ids: queue.map((card) => card.id),
     history: [] as Entry[],
     practice: !!options.practice,
+    options,
   }
 }
 
@@ -54,24 +62,75 @@ function freshAttempt(typing = false): Attempt {
   return { started: Date.now(), answer: '', typing }
 }
 
-function changedImage(before: Flashcard, after: Flashcard) {
-  return before.figure !== after.figure && JSON.stringify(before.figure) !== JSON.stringify(after.figure)
+function changedPrompt(before: Flashcard, after: Flashcard) {
+  return (
+    before.front !== after.front ||
+    before.back !== after.back ||
+    (before.figure !== after.figure && JSON.stringify(before.figure) !== JSON.stringify(after.figure))
+  )
+}
+
+type Session = { pass: ReturnType<typeof startPass>; attempt: Attempt }
+
+// A note or book detour can unmount the review. Keep the attempt in this tab
+// only while this exact card list and log are current. An edit, sync or restore
+// invalidates the snapshot, even if another collection happens to reuse IDs.
+const paused = new WeakMap<
+  Flashcard[],
+  {
+    key: unknown
+    logs: ReviewLog[]
+    dailyNew?: number | null
+    session: Session
+    left: number
+  }
+>()
+
+function enter(props: ReviewProps): Session {
+  const saved = paused.get(props.cards)
+  if (
+    saved &&
+    saved.key === history.state?.key &&
+    saved.logs === props.logs &&
+    saved.dailyNew === props.dailyNew &&
+    saved.session.pass.practice === !!props.options.practice &&
+    Date.now() < tomorrow(saved.left)
+  ) {
+    const { pass, attempt } = saved.session
+    if (attempt.revealed !== undefined) return saved.session
+    const away = Math.max(0, Date.now() - saved.left)
+    return { pass, attempt: { ...attempt, started: attempt.started + away } }
+  }
+  return { pass: startPass(props, props.options), attempt: freshAttempt() }
 }
 
 export default function Review(props: ReviewProps) {
-  const { cards, options, active, onEdit, onChange, onGrade, onUndo, onClose } = props
-  const [pass, setPass] = useState(() => startPass(cards, options))
-  const [attempt, setAttempt] = useState(() => freshAttempt())
+  const { cards, logs, dailyNew, active, onEdit, onChange, onGrade, onUndo } = props
+  const [session, setSession] = useState(() => enter(props))
+  const { pass, attempt } = session
+  const { options } = pass
+  const ending = useRef(false)
+  useLayoutEffect(() => {
+    const key = history.state?.key
+    return () => {
+      if (!ending.current) paused.set(cards, { key, logs, dailyNew, session, left: Date.now() })
+    }
+  }, [cards, logs, dailyNew, session])
+  function onClose() {
+    ending.current = true
+    paused.delete(cards)
+    props.onClose()
+  }
+  function setAttempt(next: Attempt) {
+    setSession({ pass, attempt: next })
+  }
   const now = useClock()
   const byId = useMemo(() => new Map(cards.map((card) => [card.id, card])), [cards])
   const completed = pass.history.length
-  const remaining = useMemo(() => {
-    const done = new Set(pass.history.map((entry) => entry.before.id))
-    return pass.ids.filter((id) => !done.has(id) && byId.has(id))
-  }, [pass, byId])
-  const card = byId.get(remaining[0])
+  const card = byId.get(pass.ids[0])
   const previousCard = useRef(card)
-  const total = completed + remaining.length
+  const previousLimit = useRef(dailyNew)
+  const total = completed + pass.ids.length
   const last = pass.history.at(-1)
   const previous = last && byId.get(last.before.id)
   const canUndo = previous && (!last.log || last.log.at === previous.schedule?.lastReviewAt)
@@ -89,12 +148,34 @@ export default function Review(props: ReviewProps) {
     if (stage.current) stage.current.scrollTop = 0
   }, [pass])
 
-  // A different image or set of masks is a different prompt, even on the same card.
+  // Settings can open while the learner is still in a review. A lower
+  // allowance applies before another introduction. Never add extra cards
+  // to a short session or remove an already scheduled step.
+  useLayoutEffect(() => {
+    const oldLimit = previousLimit.current
+    previousLimit.current = dailyNew
+    if (dailyNew === oldLimit || pass.practice || options.allDue) return
+    let slots = newSlots(introducedToday(logs, Date.now()), dailyNew)
+    const ids = pass.ids.filter((id) => {
+      const item = byId.get(id)
+      if (!item || (!item.schedule && !slots)) return false
+      if (!item.schedule) slots--
+      return true
+    })
+    if (ids.length < pass.ids.length) {
+      setSession({
+        pass: { ...pass, ids },
+        attempt: ids[0] === card?.id ? attempt : freshAttempt(attempt.typing),
+      })
+    }
+  }, [dailyNew, pass, logs, byId, card, attempt, options])
+
+  // Changing the question, answer, image or masks starts a different attempt.
   useLayoutEffect(() => {
     const before = previousCard.current
     previousCard.current = card
-    if (card && before?.id === card.id && changedImage(before, card)) {
-      setAttempt((old) => freshAttempt(old.typing))
+    if (card && before?.id === card.id && changedPrompt(before, card)) {
+      setAttempt(freshAttempt(attempt.typing))
       if (stage.current) stage.current.scrollTop = 0
     }
   }, [card])
@@ -136,8 +217,11 @@ export default function Review(props: ReviewProps) {
         onChange({ ...card, buriedUntil: tomorrow(at), updated: at })
       }
     }
-    setPass({ ...pass, history: [...pass.history, entry] })
-    setAttempt(freshAttempt(attempt.typing))
+    const ids = advanceQueue(pass.ids, cards, options, at)
+    setSession({
+      pass: { ...pass, ids, history: [...pass.history, entry] },
+      attempt: freshAttempt(attempt.typing),
+    })
   }
 
   function undo() {
@@ -155,8 +239,12 @@ export default function Review(props: ReviewProps) {
       if (last.log) onUndo(restored, last.log.id)
       else onChange(restored)
     }
-    setPass({ ...pass, history: pass.history.slice(0, -1) })
-    setAttempt(changedImage(last.before, previous) ? freshAttempt(last.attempt.typing) : last.attempt)
+    // A newly elapsed learning step may have reinserted this ID already.
+    const ids = [previous.id, ...pass.ids.filter((id) => id !== previous.id)]
+    setSession({
+      pass: { ...pass, ids, history: pass.history.slice(0, -1) },
+      attempt: changedPrompt(last.before, previous) ? freshAttempt(last.attempt.typing) : last.attempt,
+    })
   }
 
   function flag() {
@@ -188,23 +276,36 @@ export default function Review(props: ReviewProps) {
   })
 
   function restart(settings: ReviewOptions) {
-    setPass(startPass(cards, settings))
-    setAttempt(freshAttempt(attempt.typing))
+    // A reload must never turn a practice pass into a scheduled review.
+    if (settings.practice) history.replaceState({ ...history.state, options: settings }, '')
+    setSession({ pass: startPass(props, settings), attempt: freshAttempt(attempt.typing) })
   }
 
   if (!card) {
     const grades = pass.history.flatMap((entry) => (entry.grade ? [entry.grade] : []))
-    const misses = pass.history.filter((entry) => entry.grade === 1).map((entry) => entry.before.id)
+    const distinct = new Set(pass.history.filter((entry) => entry.grade).map((entry) => entry.before.id))
+      .size
+    const misses = [
+      ...new Set(pass.history.filter((entry) => entry.grade === 1).map((entry) => entry.before.id)),
+    ]
     const skipped = pass.history.length - grades.length
     const batch = pass.practice ? undefined : options.batch
     const upcoming = pass.practice ? [] : reviewScope(cards, options)
-    const queue = batch ? dueCards(upcoming, now) : []
+    const plan = planDue(
+      dueCards(upcoming, now),
+      introducedToday(logs, now),
+      options.allDue ? null : dailyNew,
+    )
+    const queue = plan.cards
     const nextSize = batch ? planBatch(queue, batch).cards.length : 0
     const due = upcoming.reduce(
-      (min, item) => (batch?.newLimit === 0 && !item.schedule ? min : Math.min(min, nextDue(item))),
+      (min, item) =>
+        (batch?.newLimit === 0 || plan.reserve > 0) && !item.schedule
+          ? min
+          : Math.min(min, nextDue(item)),
       Infinity,
     )
-    const ready = due <= now
+    const ready = batch ? nextSize > 0 : queue.length > 0
     const title = pass.practice
       ? 'Practice complete'
       : batch
@@ -218,8 +319,8 @@ export default function Review(props: ReviewProps) {
           </div>
           <h1>{completed ? title : 'No cards left'}</h1>
           <p>
-            {grades.length} {grades.length === 1 ? 'card' : 'cards'}{' '}
-            {pass.practice ? 'practiced' : 'reviewed'}
+            {distinct} {distinct === 1 ? 'card' : 'cards'} {pass.practice ? 'practiced' : 'reviewed'}
+            {distinct < grades.length && ' · ' + grades.length + ' attempts'}
             {skipped > 0 && ' · ' + skipped + (pass.practice ? ' skipped' : ' buried until tomorrow')}
           </p>
           {grades.length > 0 && <RatingCounts grades={grades} />}
@@ -232,6 +333,11 @@ export default function Review(props: ReviewProps) {
             </p>
           )}
           {pass.practice && <p>Your review schedule is unchanged.</p>}
+          {plan.reserve > 0 && (
+            <p>
+              {plan.reserve} new {plan.reserve === 1 ? 'card' : 'cards'} in reserve.
+            </p>
+          )}
           {!batch && ready && <p>More cards are ready to review.</p>}
           {!ready && Number.isFinite(due) && <p>Next review in {intervalLabel(due - now)}.</p>}
           <div className="lc-summary-actions">
@@ -266,7 +372,13 @@ export default function Review(props: ReviewProps) {
       <span className="sr-only" aria-live="polite" aria-atomic="true">
         {reveal
           ? 'Answer. ' + card.back + (card.figure?.description ? '. ' + card.figure.description : '')
-          : 'Question ' + (completed + 1) + ' of ' + total + '. ' + card.front}
+          : 'Question ' +
+            (completed + 1) +
+            ' of ' +
+            total +
+            '. ' +
+            card.front +
+            (card.figure?.masks.length && card.figure.cue ? '. ' + card.figure.cue : '')}
       </span>
       <div className="lc-review-top">
         <button className="lc-exit" title="End session (Esc)" onClick={onClose}>

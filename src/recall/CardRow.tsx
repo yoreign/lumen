@@ -19,6 +19,7 @@ interface CardRowProps extends FlashcardsProps {
   card: Flashcard
   now: number
   expanded: boolean
+  extra: boolean
   toggle: () => void
 }
 
@@ -78,10 +79,10 @@ export default function CardRow(props: CardRowProps) {
             {!card.suspended && !buried && (
               <button
                 className="btn small-btn"
-                onClick={() => onReview({ ids: [card.id], practice: !due })}
+                onClick={() => onReview({ ids: [card.id], practice: !due, allDue: props.extra })}
               >
                 <Play size={14} />
-                {due ? 'Review card' : 'Practice'}
+                {due ? (props.extra ? 'Review extra card' : 'Review card') : 'Practice'}
               </button>
             )}
             <button onClick={() => onEdit(card)}>

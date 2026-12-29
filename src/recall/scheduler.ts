@@ -79,7 +79,15 @@ export function gradeCard(
       due: dueAt.getTime(),
       buriedUntil: undefined,
     },
-    log: { id: uid(), cardId: card.id, deck: card.deck, at: now, grade, elapsed: Math.max(0, elapsed) },
+    log: {
+      id: uid(),
+      cardId: card.id,
+      deck: card.deck,
+      at: now,
+      grade,
+      elapsed: Math.max(0, elapsed),
+      introduced: !card.schedule,
+    },
   }
 }
 
@@ -108,6 +116,7 @@ export function canPractice(card: Flashcard, now = Date.now()) {
 }
 
 export function reviewScope(cards: Flashcard[], options: ReviewOptions) {
+  if (!options.deck && !options.ids) return cards
   const ids = options.ids && new Set(options.ids)
   return cards.filter(
     (card) => (!options.deck || card.deck === options.deck) && (!ids || ids.has(card.id)),

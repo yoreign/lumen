@@ -1,23 +1,38 @@
 import { useState, type ReactNode, type Ref } from 'react'
 import { ArrowRight, X } from 'lucide-react'
 import { planBatch } from './scheduler'
+import { planDue } from './daily'
 import type { Flashcard, ReviewBatch } from './types'
 
 interface ShortReviewProps {
   formRef: Ref<HTMLFormElement>
   due: Flashcard[]
+  introduced: number
+  dailyNew: number | null
   /** In Cards, the existing deck and status pickers already constrain the queue. */
   deckPicker?: ReactNode
-  onStart: (batch: ReviewBatch) => void
+  onStart: (batch: ReviewBatch, includeReserve: boolean) => void
   onClose: () => void
 }
 
-export default function ShortReview({ formRef, due, deckPicker, onStart, onClose }: ShortReviewProps) {
+export default function ShortReview({
+  formRef,
+  due,
+  deckPicker,
+  onStart,
+  onClose,
+  introduced,
+  dailyNew,
+}: ShortReviewProps) {
   const [limit, setLimit] = useState<ReviewBatch['limit']>(5)
   const [cap, setCap] = useState<number>()
+  const [extra, setExtra] = useState(false)
+  const plan = planDue(due, introduced, dailyNew)
+  const includeReserve = extra && plan.reserve > 0
+  const queue = includeReserve ? due : plan.cards
   const newLimit = Math.min(limit, cap ?? limit)
-  const { cards, reviews, newCards } = planBatch(due, { limit, newLimit })
-  const remaining = due.length - cards.length
+  const { cards, reviews, newCards } = planBatch(queue, { limit, newLimit })
+  const remaining = queue.length - cards.length
 
   return (
     <form
@@ -27,7 +42,7 @@ export default function ShortReview({ formRef, due, deckPicker, onStart, onClose
       className="lc-short panel"
       onSubmit={(event) => {
         event.preventDefault()
-        if (cards.length) onStart({ limit, newLimit })
+        if (cards.length) onStart({ limit, newLimit }, includeReserve)
       }}
       onKeyDown={(event) => {
         if (event.key === 'Escape') {
@@ -75,6 +90,12 @@ export default function ShortReview({ formRef, due, deckPicker, onStart, onClose
         </label>
         {deckPicker && <label className="lc-short-deck">Deck {deckPicker}</label>}
       </div>
+      {plan.reserve > 0 && (
+        <label className="lc-short-extra">
+          <input type="checkbox" checked={extra} onChange={(event) => setExtra(event.target.checked)} />
+          Include new cards beyond today's limit ({plan.reserve} in reserve)
+        </label>
+      )}
       <div className="between lc-short-plan">
         <p role="status" aria-atomic="true">
           {cards.length ? (
@@ -82,12 +103,20 @@ export default function ShortReview({ formRef, due, deckPicker, onStart, onClose
               <strong>
                 {reviews} {reviews === 1 ? 'review' : 'reviews'} · {newCards} new
               </strong>{' '}
-              <span>{remaining ? remaining + ' more ready' : 'All due cards'}</span>
+              <span>
+                {remaining
+                  ? remaining + ' more ready'
+                  : !includeReserve && plan.reserve
+                    ? 'All in plan'
+                    : 'All due cards'}
+              </span>
             </>
-          ) : due.length ? (
+          ) : queue.length ? (
             'No reviews due. ' +
-            due.length +
-            (due.length === 1 ? ' new card is ready.' : ' new cards are ready.')
+            queue.length +
+            (queue.length === 1 ? ' new card is ready.' : ' new cards are ready.')
+          ) : plan.reserve ? (
+            'Nothing else in today’s plan.'
           ) : (
             'No cards are due in this selection.'
           )}

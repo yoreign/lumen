@@ -1,6 +1,7 @@
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
 import { ArrowDownUp, BookOpen, Brackets, ImagePlus, Undo2, X } from 'lucide-react'
 import { prepareFigure } from '../figures'
+import { NoteSelect } from '../NoteSelect'
 import FigureEditor from './FigureEditor'
 import EquationField from './EquationField'
 import { createCard } from './scheduler'
@@ -39,6 +40,7 @@ export default function CardForm({
   const [previous, setPrevious] = useState<{ front: string; back: string } | null>(null)
   const [error, setError] = useState('')
   const decks = useMemo(() => [...new Set(cards.map((card) => card.deck))].sort(), [cards])
+  const linkedNote = useMemo(() => notes.find((note) => note.id === noteId), [notes, noteId])
   const fields = { front, back, deck, noteId, source, figure, imageData }
   // A crop arriving from the reader is already an edit, even before the first keystroke.
   const previousEdit = useRef<typeof fields | null>(incoming ? null : fields)
@@ -69,11 +71,15 @@ export default function CardForm({
   )
   const book = books.find((item) => item.id === source?.bookId)
   const prompt = front.trim().toLowerCase()
-  const duplicate =
-    prompt &&
-    cards.some(
-      (card) => card.id !== draft.id && card.deck === deck.trim() && card.front.toLowerCase() === prompt,
-    )
+  const prompts = useMemo(() => {
+    const names = new Set<string>()
+    const selected = deck.trim() || 'General'
+    for (const card of cards) {
+      if (card.id !== draft.id && card.deck === selected) names.add(card.front.toLowerCase())
+    }
+    return names
+  }, [cards, deck, draft.id])
+  const duplicate = prompt && prompts.has(prompt)
 
   function save() {
     if (preparing) return
@@ -92,7 +98,7 @@ export default function CardForm({
         deck,
         source,
         figure,
-        noteId: noteId || undefined,
+        noteId: linkedNote?.id,
         updated: Date.now(),
       }),
       figure ? imageData : undefined,
@@ -215,17 +221,18 @@ export default function CardForm({
                 ))}
               </datalist>
             </label>
-            <label>
-              Linked note
-              <select value={noteId} onChange={(e) => setNoteId(e.target.value)}>
-                <option value="">None</option>
-                {notes.map((note) => (
-                  <option key={note.id} value={note.id}>
-                    {note.title || 'Untitled note'}
-                  </option>
-                ))}
-              </select>
-            </label>
+            <div className="lc-note-field">
+              <span>Linked note</span>
+              <NoteSelect
+                items={notes}
+                value={linkedNote}
+                choose={setNoteId}
+                label="Linked note"
+                optional
+                emptyLabel="None"
+                placeholder="Find title…"
+              />
+            </div>
           </div>
           <EquationField
             label="Front"

@@ -23,6 +23,7 @@ export type Figure = {
   height: number
   masks: Mask[]
   description?: string
+  cue?: string
 }
 /** Unsaved images live in the tab. Only figure metadata belongs in the card block. */
 export type CardDraft = Partial<Flashcard> & { imageData?: string }
@@ -50,6 +51,8 @@ export interface ReviewLog {
   at: number
   grade: Grade
   elapsed: number
+  /** True only on the first scheduled grade. Older logs omit this property. */
+  introduced?: boolean
 }
 
 /** Session limits are local to this review. They never change a card's schedule. */
@@ -63,6 +66,8 @@ export interface ReviewOptions {
   deck?: string
   /** A separate, untracked practice pass through the selected cards. */
   practice?: boolean
+  /** Explicitly include unseen cards beyond today's allowance. */
+  allDue?: boolean
   ids?: string[]
   batch?: ReviewBatch
 }
@@ -75,6 +80,7 @@ interface Library {
 }
 
 interface BrowserActions extends Library {
+  dailyNew?: number | null
   active: boolean
   onEdit: (draft: CardDraft) => void
   onChange: (card: Flashcard) => void
@@ -90,6 +96,7 @@ export interface FlashcardsProps extends BrowserActions {
 }
 
 export interface ReviewProps extends BrowserActions {
+  logs: ReviewLog[]
   options: ReviewOptions
   onClose: () => void
   onGrade: (card: Flashcard, log: ReviewLog) => void

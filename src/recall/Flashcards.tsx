@@ -3,6 +3,7 @@ import {
   ArrowLeft,
   ArrowRight,
   ArrowRightLeft,
+  CalendarDays,
   Layers,
   Plus,
   Search,
@@ -10,6 +11,7 @@ import {
   X,
 } from 'lucide-react'
 import { dueCards, isDue, nextDue, reviewQueue } from './scheduler'
+import { DEFAULT_DAILY_NEW, introducedToday, planDue } from './daily'
 import { recentReviews, type RecentReviews } from './statistics'
 import { useClock, useMotions } from './shared'
 import CardRow from './CardRow'
@@ -37,6 +39,23 @@ const states = [
 type Tab = (typeof tabs)[number]
 type Filter = (typeof states)[number]
 const pageSize = 40
+
+// Only the history entry that launched a review or reference can reclaim
+// these filters. Keep searches and reading positions out of storage.
+type View = {
+  key: unknown
+  tab: Tab
+  search: string
+  filter: Filter
+  deck: string
+  page: number
+  visibleDecks: number
+  expanded: string
+  scroll: number
+}
+// Grading changes cards and logs. A detour can also edit notes or advance
+// book positions. Replacing the library changes all of these collections.
+const previousViews = new WeakMap<object, View>()
 
 function matches(card: Flashcard, filter: Filter, now: number, history: RecentReviews) {
   switch (filter) {
@@ -66,24 +85,33 @@ function matches(card: Flashcard, filter: Filter, now: number, history: RecentRe
 }
 
 export default function Flashcards(props: FlashcardsProps) {
-  const { cards, logs, active, onReview, onEdit, onImport } = props
+  const { cards, logs, active, dailyNew = DEFAULT_DAILY_NEW, onEdit, onImport } = props
   const now = useClock()
-  const [tab, setTab] = useState<Tab>('Decks')
-  const [search, setSearch] = useState('')
-  const [filter, setFilter] = useState<Filter>('All cards')
-  const [deck, setDeck] = useState('')
-  const [page, setPage] = useState(0)
-  const [visibleDecks, setVisibleDecks] = useState(12)
+  const [view] = useState(() => {
+    const previous = previousViews.get(props.notes) ?? previousViews.get(props.books)
+    return previous?.key === window.history.state?.key ? previous : undefined
+  })
+  const [tab, setTab] = useState<Tab>(view?.tab ?? 'Decks')
+  const [search, setSearch] = useState(view?.search ?? '')
+  const [filter, setFilter] = useState<Filter>(view?.filter ?? 'All cards')
+  const [deck, setDeck] = useState(view?.deck ?? '')
+  const [page, setPage] = useState(view?.page ?? 0)
+  const [visibleDecks, setVisibleDecks] = useState(view?.visibleDecks ?? 12)
   const [transfer, setTransfer] = useState(false)
   const toggleTransfer = useRef<HTMLButtonElement>(null)
   const [short, setShort] = useState(false)
   const toggleShort = useRef<HTMLButtonElement>(null)
   const shortForm = useRef<HTMLFormElement>(null)
-  const [expanded, setExpanded] = useState('')
+  const [expanded, setExpanded] = useState(view?.expanded ?? '')
   const container = useRef<HTMLDivElement>(null)
   const searchBox = useRef<HTMLInputElement>(null)
   const start = new Date(now).setHours(0, 0, 0, 0)
   const history = useMemo(() => recentReviews(logs, start), [logs, start])
+  const introduced = useMemo(() => introducedToday(logs, start), [logs, start])
+  const noteTitles = useMemo(
+    () => new Map(props.notes.map((note) => [note.id, note.title])),
+    [props.notes],
+  )
   const groups = useMemo(() => {
     const result = new Map<string, Flashcard[]>()
     for (const card of cards) {
@@ -106,23 +134,62 @@ export default function Flashcards(props: FlashcardsProps) {
             (!deckFilter || card.deck === deckFilter) &&
             matches(card, filter, now, history) &&
             (!query ||
-              [card.front, card.back, card.deck, card.source?.quote, card.figure?.description].some(
-                (value) => value?.toLowerCase().includes(query),
-              )),
+              [
+                card.front,
+                card.back,
+                card.deck,
+                card.noteId && noteTitles.get(card.noteId),
+                card.source?.quote,
+                card.figure?.cue,
+                card.figure?.description,
+              ].some((value) => value?.toLowerCase().includes(query))),
         )
       : cards
-  const due = dueCards(results, now)
+  const allDue = dueCards(results, now)
+  const plan = planDue(allDue, introduced, dailyNew)
+  const due = plan.cards
   const available = reviewQueue(results, { practice: true }, now)
   const upcoming =
-    tab === 'Decks' && !due.length
+    tab === 'Decks' && !allDue.length
       ? results.filter((card) => !card.suspended).sort((a, b) => nextDue(a) - nextDue(b))
       : []
   const pages = Math.max(1, Math.ceil(results.length / pageSize))
   const currentPage = Math.min(page, pages - 1)
   const rows =
     tab === 'Decks'
-      ? (due.length ? due : upcoming).slice(0, 5)
+      ? (allDue.length ? allDue : upcoming).slice(0, 5)
       : results.slice(currentPage * pageSize, (currentPage + 1) * pageSize)
+
+  useLayoutEffect(() => {
+    previousViews.delete(props.notes)
+    previousViews.delete(props.books)
+    if (!view) return
+    const main = container.current?.closest('main')
+    if (main) main.scrollTop = view.scroll
+    container.current
+      ?.querySelector<HTMLButtonElement>('.lc-prompt[aria-expanded="true"]')
+      ?.focus({ preventScroll: true })
+  }, [view])
+
+  function leaving<T>(action: (arg: T) => void) {
+    return (arg: T) => {
+      const saved = {
+        key: window.history.state?.key,
+        tab,
+        search,
+        filter,
+        deck: deckFilter,
+        page: currentPage,
+        visibleDecks,
+        expanded,
+        scroll: container.current?.closest('main')?.scrollTop ?? 0,
+      }
+      previousViews.set(props.notes, saved)
+      previousViews.set(props.books, saved)
+      action(arg)
+    }
+  }
+  const onReview = leaving(props.onReview)
 
   function resetList() {
     setPage(0)
@@ -138,11 +205,12 @@ export default function Flashcards(props: FlashcardsProps) {
     setFilter(nextFilter)
   }
 
-  function startSession(practice = !due.length, batch?: ReviewBatch) {
+  function startSession(practice = !due.length, batch?: ReviewBatch, includeReserve = false) {
     if (!available.length) return
     const filtered = tab === 'Cards' && (query || filter !== 'All cards')
     onReview({
       practice,
+      allDue: includeReserve || undefined,
       deck: (batch ? selectedDeck : deckFilter) || undefined,
       ids: filtered ? results.map((card) => card.id) : undefined,
       batch,
@@ -184,10 +252,10 @@ export default function Flashcards(props: FlashcardsProps) {
       searchBox.current?.focus()
       searchBox.current?.select()
     } else if (key === 'k' || key === 'j') focusEntry(key === 'j' ? 1 : -1)
-    else if (short && (key === 'enter' || key === ' ')) shortForm.current?.requestSubmit()
+    else if (short && (key === 'enter' || key === ' ' || key === 'r')) shortForm.current?.requestSubmit()
     else if (key === 'enter')
       container.current?.querySelector<HTMLButtonElement>('[data-lc-entry]')?.click()
-    else if (key === ' ') startSession()
+    else if (key === ' ' || key === 'r') startSession()
     else return false
     return true
   })
@@ -241,7 +309,7 @@ export default function Flashcards(props: FlashcardsProps) {
             Add card
           </button>
           {available.length > 0 && (
-            <button className="btn primary" onClick={() => startSession()}>
+            <button className="btn primary" aria-keyshortcuts="R" onClick={() => startSession()}>
               {due.length ? 'Review now' : 'Practice'} <span>{due.length || available.length}</span>
             </button>
           )}
@@ -363,15 +431,45 @@ export default function Flashcards(props: FlashcardsProps) {
               At least two Again ratings in the last seven days. Try narrowing each question to one idea.
             </p>
           )}
+          {plan.reserve > 0 && !short && (
+            <section className="lc-daily" aria-label="Daily plan">
+              <CalendarDays size={17} aria-hidden="true" />
+              <div>
+                <strong>
+                  {plan.reviews} {plan.reviews === 1 ? 'review' : 'reviews'} ·{' '}
+                  {dailyNew === 0 ? 'New cards paused' : plan.newCards + ' new in plan'}
+                </strong>
+                <span>
+                  {dailyNew !== 0 && (
+                    <>
+                      {introduced} introduced today · Limit {dailyNew} ·{' '}
+                    </>
+                  )}
+                  <span className="lc-reserve">{plan.reserve.toLocaleString()} in reserve</span>
+                </span>
+              </div>
+              <button
+                className="inline-action"
+                onClick={() => startSession(false, undefined, true)}
+                title="Include all new cards in this selection, beyond today's limit."
+              >
+                All due {allDue.length.toLocaleString()} <ArrowRight size={15} />
+              </button>
+            </section>
+          )}
           {short && (
             <ShortReview
               formRef={shortForm}
               due={
-                tab !== 'Cards' && selectedDeck ? due.filter((card) => card.deck === selectedDeck) : due
+                tab !== 'Cards' && selectedDeck
+                  ? allDue.filter((card) => card.deck === selectedDeck)
+                  : allDue
               }
+              introduced={introduced}
+              dailyNew={dailyNew}
               deckPicker={tab === 'Cards' ? undefined : deckPicker}
               onClose={toggleShortReview}
-              onStart={(batch) => startSession(false, batch)}
+              onStart={(batch, includeReserve) => startSession(false, batch, includeReserve)}
             />
           )}
           {tab === 'Insights' ? (
@@ -392,6 +490,8 @@ export default function Flashcards(props: FlashcardsProps) {
                         name={name}
                         cards={items}
                         now={now}
+                        introduced={introduced}
+                        dailyNew={dailyNew}
                         open={() => navigate('Cards', name)}
                         review={onReview}
                       />
@@ -406,10 +506,10 @@ export default function Flashcards(props: FlashcardsProps) {
                     </button>
                   )}
                   <div className="between lc-list-heading">
-                    <h2>{due.length ? 'Due now' : 'Coming up'}</h2>
+                    <h2>{plan.reserve ? 'Ready to study' : allDue.length ? 'Due now' : 'Coming up'}</h2>
                     <button
                       className="inline-action"
-                      onClick={() => navigate('Cards', '', due.length ? 'Due now' : 'All cards')}
+                      onClick={() => navigate('Cards', '', allDue.length ? 'Due now' : 'All cards')}
                     >
                       View all <ArrowRight size={15} />
                     </button>
@@ -421,6 +521,10 @@ export default function Flashcards(props: FlashcardsProps) {
                   {rows.map((card) => (
                     <CardRow
                       {...props}
+                      openNote={leaving(props.openNote)}
+                      openSource={leaving(props.openSource)}
+                      onReview={onReview}
+                      extra={!card.schedule && !plan.newCards && !!plan.reserve}
                       key={card.id}
                       card={card}
                       expanded={expanded === card.id}

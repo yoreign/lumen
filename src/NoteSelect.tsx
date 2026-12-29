@@ -10,12 +10,16 @@ export const NoteSelect = memo(function NoteSelect({
   label,
   choose,
   optional = false,
+  emptyLabel = 'No second note',
+  placeholder = 'Find a note by title…',
 }: {
   items: Note[]
   value?: Note
   label: string
   choose: (id: string) => void
   optional?: boolean
+  emptyLabel?: string
+  placeholder?: string
 }) {
   const [term, setTerm] = useState('')
   const filter = items.length > 100
@@ -32,7 +36,7 @@ export const NoteSelect = memo(function NoteSelect({
         <>
           <input
             aria-label={'Filter notes for ' + label}
-            placeholder="Find a note by title…"
+            placeholder={placeholder}
             value={term}
             onChange={(e) => setTerm(e.target.value)}
             onKeyDown={(e) => {
@@ -58,11 +62,13 @@ export const NoteSelect = memo(function NoteSelect({
         </>
       )}
       <select aria-label={label} value={value?.id ?? ''} onChange={(e) => chooseNote(e.target.value)}>
-        {optional && <option value="">No second note</option>}
-        {value && !list.includes(value) && <option value={value.id}>{value.title}</option>}
+        {optional && <option value="">{emptyLabel}</option>}
+        {value && !list.includes(value) && (
+          <option value={value.id}>{value.title || 'Untitled note'}</option>
+        )}
         {list.map((n) => (
           <option value={n.id} key={n.id}>
-            {n.title}
+            {n.title || 'Untitled note'}
           </option>
         ))}
       </select>
