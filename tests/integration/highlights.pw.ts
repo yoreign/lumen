@@ -228,6 +228,72 @@ test('cancel, drafts and detached cards cannot advance a passage, and a linked s
   await expect(quote(p)).toContainText('Long passage')
 })
 
+async function citedCard(p: Page) {
+  await library(p, 1)
+  await btn(p, 'Highlights 1').click()
+  await p.keyboard.press('c')
+  await p.getByLabel('Front', { exact: true }).fill('Which season?')
+  await p.getByLabel('Back', { exact: true }).fill('Summer')
+  await p.keyboard.press('Control+Enter')
+  await btn(p, 'Dismiss confirmation').click()
+  await btn(p, 'Show all highlights').click()
+  const edit = btn(p, 'Edit card Which season?')
+  await expect(edit).toBeVisible()
+  return edit
+}
+
+test('editing a citation twice keeps pending changes and never revives an unlinked source', async ({
+  page: p,
+}) => {
+  const edit = await citedCard(p)
+  const back = p.getByLabel('Back', { exact: true })
+  const deck = p.getByLabel('Deck', { exact: true })
+  await edit.click()
+  await back.fill('Winter')
+  await withBlockedWrite(p, async () => {
+    await p.keyboard.press('Control+Enter')
+    await edit.click()
+    await expect(back).toHaveValue('Winter')
+    await deck.fill('Seasons')
+    await p.keyboard.press('Control+Enter')
+    await expect(modal(p)).toHaveCount(0)
+  })
+  await expect(p.getByText('Card saved', { exact: true })).toBeVisible()
+  await p.reload()
+  await btn(p, 'Highlights 1').click()
+  await btn(p, 'Show all highlights').click()
+  await edit.click()
+  await expect(back).toHaveValue('Winter')
+  await expect(deck).toHaveValue('Seasons')
+  await btn(p, 'Unlink source').click()
+  await rejectWrite(p, 'cards')
+  await p.keyboard.press('Control+Enter')
+  await expect(btn(p, 'Retry')).toBeVisible()
+  await expect(edit).toHaveCount(0)
+  await expect(btn(p, 'No note or card 0')).toBeVisible()
+  await btn(p, 'Retry').click()
+  await expect(btn(p, 'No note or card 1')).toBeVisible()
+})
+
+test('deleting a cited card then going back cannot reopen the missing card', async ({ page: p }) => {
+  const edit = await citedCard(p)
+  await p.keyboard.press('g')
+  await p.keyboard.press('c')
+  await btn(p, 'Cards').click()
+  await p.getByRole('button', { name: /Which season/ }).click()
+  await btn(p, 'Delete').click()
+  await withBlockedWrite(p, async () => {
+    await btn(p, 'Delete card').click()
+    await expect(modal(p)).toHaveCount(0)
+    await p.goBack()
+    await expect(btn(p, 'All highlights 1')).toHaveAttribute('aria-pressed', 'true')
+    await expect(quote(p)).toBeVisible()
+    await expect(btn(p, 'No note or card 0')).toBeVisible()
+    await expect(edit).toHaveCount(0)
+  })
+  await expect(btn(p, 'No note or card 1')).toBeVisible()
+})
+
 test('night at phone width handles all result pages, quote scrolling and filtered books', async ({
   page: p,
 }) => {

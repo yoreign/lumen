@@ -64,6 +64,15 @@ export function Highlights({
     () => readingOrder(books, highlights, citationIndex({ highlights, notes, cards, boards })),
     [books, highlights, notes, cards, boards],
   )
+  // Queue advancement waits for disk. Editing a reference must instead open
+  // the latest version, even if the previous save is still awaiting a retry.
+  const pending = useMemo(
+    () =>
+      notes === data.notes && cards === data.cards && boards === data.boards
+        ? undefined
+        : citationIndex(data),
+    [highlights, notes, cards, boards, data.notes, data.cards, data.boards],
+  )
   const { matches, uncited } = useMemo(
     () => matchingPassages(ordered, view.query),
     [ordered, view.query],
@@ -343,7 +352,11 @@ export function Highlights({
                 </button>
                 <span>{item.cited ? 'Cited in your library' : 'No note or card yet'}</span>
               </div>
-              <References item={item} key={'links-' + item.mark.id} />
+              <References
+                key={'links-' + item.mark.id}
+                saved={item.citations}
+                pending={pending?.get(item.mark.id)}
+              />
             </article>
           </>
         ) : (
@@ -428,25 +441,32 @@ function Quote({ text }: { text: string }) {
   )
 }
 
-function References({ item }: { item: Passage }) {
+// Do not activate a deleted record or a citation already removed in this tab.
+function linked<T extends { id: string }>(saved: T[], pending?: T[]) {
+  if (!pending) return saved
+  const ids = new Set(saved.map((item) => item.id))
+  return pending.filter((item) => ids.has(item.id))
+}
+
+type Citations = Passage['citations']
+function References({ saved, pending }: { saved: Citations; pending?: Citations }) {
   const { openNote, card, go } = useWorkspace()
-  const { notes, cards, boards } = item.citations
   const entries = [
-    ...notes.map((n) => ({
+    ...linked(saved.notes, pending?.notes).map((n) => ({
       id: 'note-' + n.id,
       label: n.title || 'Untitled note',
       type: 'Open note',
       icon: FileText,
       run: () => openNote(n.id),
     })),
-    ...cards.map((c) => ({
+    ...linked(saved.cards, pending?.cards).map((c) => ({
       id: 'card-' + c.id,
       label: c.front,
       type: 'Edit card',
       icon: Layers,
       run: () => card(c),
     })),
-    ...boards
+    ...linked(saved.boards, pending?.boards)
       .filter((b) => !b.hidden)
       .map((b) => ({
         id: 'board-' + b.id,
