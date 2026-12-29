@@ -315,3 +315,20 @@
   .reader-toggle { border-color: transparent }
   .reader-actions > button { padding: 0 5px }
 }
+.reader ::highlight(reader-mask) { background-color: #b9c5bc; color: transparent; text-shadow: none }
+.reader [data-recall=true] { user-select: none }
+.reader [data-recall=true] .reader-body { user-select: none }
+.reader-mask {
+  position: absolute; left: 18px; color: var(--muted); min-height: 34px; min-width: 34px;
+  padding: 0 8px; border-radius: 7px; font-size: 13px; font-weight: 500;
+}
+.reader-mask:hover, .reader-mask[aria-pressed=true] { background: var(--soft); color: var(--ink) }
+@container reading (width < 675px) {
+  .reader-mask { left: 5px }
+  .reader-mask span { display: none }
+}
+@container reading (width < 470px) {
+  .reader-bottom:has(.reader-mask) { justify-content: center }
+  .reader-bottom:has(.reader-mask) .reader-finish { width: 30px; overflow: hidden; font-size: 0; right: 5px; gap: 0 }
+  .reader-bottom:has(.reader-mask) .reader-picker span:first-child { display: none }
+}

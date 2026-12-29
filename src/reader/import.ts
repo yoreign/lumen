@@ -13,6 +13,9 @@ export async function inspectBook(file: File): Promise<Book> {
     : file.type === 'application/epub+zip' ? 'epub' : null
   if (!format) throw new Error('Choose a PDF or EPUB file.')
   if (file.size > 256 * 1024 * 1024) throw new Error('This file exceeds the 256 MB limit.')
+  const header = await file.slice(0, 1024).text()
+  if (format === 'pdf' && !header.includes('%PDF-')) throw new Error('Could not read this PDF. Try a different copy.')
+  if (format === 'epub' && !header.startsWith('PK')) throw new Error('Could not open this EPUB. Try an unencrypted copy.')
   const doc = await loadDocument(file, format)
   try {
     return {

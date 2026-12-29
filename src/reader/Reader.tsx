@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
-import { ArrowLeft, BookOpen, Check, ChevronLeft, ChevronRight, List, NotebookPen, Search } from 'lucide-react'
+import { ArrowLeft, BookOpen, Check, ChevronLeft, ChevronRight, Eye, EyeOff, List, NotebookPen, Search } from 'lucide-react'
 import type { ReaderProps, Source } from '../types'
 import { editable, uid } from '../utils'
 import { DisplayMenu, PagePicker, PassageActions, readDisplay, type Clip } from './Controls'
@@ -24,6 +24,7 @@ function OpenBook(props: ReaderProps) {
   const [preferences, setPreferences] = useState(false)
   const [display, setDisplay] = useState(readDisplay)
   const [clip, setClip] = useState<Clip>()
+  const [hidden, setHidden] = useState<Set<string>>(new Set())
   const [query, setQuery] = useState('')
   const [notice, setNotice] = useState('')
   const root = useRef<HTMLDivElement>(null)
@@ -42,7 +43,7 @@ function OpenBook(props: ReaderProps) {
   const related = useMemo(() => notes.filter(note => note.source?.bookId === book.id), [book.id, notes])
   const { scroll, record } = usePosition({
     loaded, location, marks: pageMarks, query: panel === 'search' ? query : '', viewport,
-    fraction: initial ? 0 : book.fraction, onPosition,
+    fraction: initial ? 0 : book.fraction, onPosition, hidden,
   })
 
   useEffect(() => {
@@ -61,6 +62,7 @@ function OpenBook(props: ReaderProps) {
     if (next < 1 || next > pages) return
     clearClip()
     if (narrow) setPanel(undefined)
+    if (hidden.size) setHidden(new Set())
     setPreferences(false)
     locate({ page: next, focus, anchor })
     record(next, fraction, true)
@@ -128,8 +130,25 @@ function OpenBook(props: ReaderProps) {
     else box.scrollBy({ top: direction * Math.max(75, box.clientHeight * amount) })
   }
 
+  const canMask = !!pageMarks.length && 'highlights' in CSS && typeof Highlight === 'function'
+  const recallLabel = hidden.size ? 'Reveal highlights' : 'Hide highlights'
+  function recall() {
+    if (!canMask) return
+    clearClip()
+    setPanel(undefined)
+    setPreferences(false)
+    if (hidden.size) {
+      setHidden(new Set())
+      setNotice('')
+    } else {
+      setHidden(new Set(pageMarks.map(mark => mark.id)))
+      setNotice('Tap a gap or press Space to reveal')
+    }
+  }
+
   function toggle(name: Panel) {
     setPreferences(false)
+    if (hidden.size) setHidden(new Set())
     setPanel(current => current === name ? undefined : name)
   }
 
@@ -148,8 +167,10 @@ function OpenBook(props: ReaderProps) {
         if (clip) clearClip()
         else if (preferences) setPreferences(false)
         else if (panel) setPanel(undefined)
+        else if (hidden.size) recall()
         else onClose()
       })
+      else if ((key === 'r' && canMask) || (key === ' ' && hidden.size)) press(recall)
       else if (key === 'f') press(() => toggle('search'))
       else if (key === 'a') press(() => setPreferences(prev => !prev))
       else if (key === 'arrowleft' || key === '[') press(() => visit(page - 1))
@@ -188,12 +209,17 @@ function OpenBook(props: ReaderProps) {
         <div className="reader-scroll" ref={viewport} tabIndex={0} aria-label="Reading area" role="region"
           onScroll={() => { scroll(); if (clip) setClip(undefined) }}>
           <div className="reader-surface" ref={surface}
-            data-serif={display.serif} style={{ '--reader-size': display.fontSize + 'px' } as CSSProperties}
+            data-recall={!!hidden.size} data-serif={display.serif} style={{ '--reader-size': display.fontSize + 'px' } as CSSProperties}
             onClick={event => {
               const button = event.target instanceof Element && event.target.closest<HTMLElement>('.reader-ref')
               if (button) return visit(Number(button.dataset.page), undefined, button.dataset.anchor)
               if (!loaded || !window.getSelection()?.isCollapsed) return
               const mark = loaded.index.hitTest(pageMarks, event.clientX, event.clientY)
+              if (mark && hidden.has(mark.id)) {
+                setHidden(new Set([...hidden].filter(id => id !== mark.id)))
+                setNotice('')
+                return
+              }
               const rect = mark && loaded.index.locate(mark)?.getBoundingClientRect()
               if (mark && rect) setClip({ source: { bookId: book.id, page, quote: mark.quote, start: mark.start, end: mark.end, highlightId: mark.id }, rect })
             }} />
@@ -207,6 +233,10 @@ function OpenBook(props: ReaderProps) {
           <div className="reader-progress" aria-hidden="true">
             <i style={{ width: Math.min(100, Math.max(0, (page - 1 + (page === book.page ? book.fraction : 0)) / pages * 100)) + '%' }} />
           </div>
+          {canMask && <button className="reader-mask" title={recallLabel + ' (R)'} aria-label={recallLabel}
+            aria-pressed={!!hidden.size} onClick={recall}>
+            {hidden.size ? <Eye size={16} /> : <EyeOff size={16} />} <span>{recallLabel}</span>
+          </button>}
           <button className="icon-btn" aria-label={'Previous ' + label.toLowerCase()} title="Previous (←)" disabled={page <= 1} onClick={() => visit(page - 1)}><ChevronLeft size={18} /></button>
           <PagePicker page={page} pages={pages} label={label} visit={visit} />
           <button className="icon-btn" aria-label={'Next ' + label.toLowerCase()} title="Next (→)" disabled={page >= pages} onClick={() => visit(page + 1)}><ChevronRight size={18} /></button>

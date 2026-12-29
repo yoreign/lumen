@@ -70,7 +70,7 @@ export function textIndex(root: HTMLElement) {
 export type TextIndex = ReturnType<typeof textIndex>
 
 /** Highlight without wrapping, splitting or otherwise mutating a PDF text layer. */
-export function paintRanges(index: TextIndex, marks: SavedHighlight[], search: string, focus?: Passage) {
+export function paintRanges(index: TextIndex, marks: SavedHighlight[], search: string, hidden: Set<string>, focus?: Passage) {
   if (!('highlights' in CSS) || typeof Highlight !== 'function') return
   const groups = new Map<string, Highlight>()
   function add(name: string, range: Range | undefined) {
@@ -80,10 +80,14 @@ export function paintRanges(index: TextIndex, marks: SavedHighlight[], search: s
     groups.get(key)!.add(range)
   }
   for (const mark of marks) {
-    add(colors.find(color => color === mark.color) || 'yellow', index.locate(mark))
+    const color = colors.find(color => color === mark.color) || 'yellow'
+    add(hidden.has(mark.id) ? 'mask' : color, index.locate(mark))
   }
   for (const match of findText(index.text, search)) add('search', index.rangeAt(match.start, match.end))
   if (focus) add('target', index.locate(focus))
-  for (const [name, highlight] of groups) CSS.highlights.set(name, highlight)
+  for (const [name, highlight] of groups) {
+    if (name === 'reader-mask') highlight.priority = 10
+    CSS.highlights.set(name, highlight)
+  }
   return () => { for (const name of groups.keys()) CSS.highlights.delete(name) }
 }

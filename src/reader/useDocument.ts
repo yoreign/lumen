@@ -79,11 +79,12 @@ export function usePage(
 }
 
 export function usePosition({
-  loaded, location, marks, query, viewport, fraction, onPosition,
+  loaded, location, marks, query, viewport, fraction, onPosition, hidden,
 }: {
   loaded: LoadedPage | undefined
   location: Location
   marks: ReaderProps['highlights']
+  hidden: Set<string>
   query: string
   viewport: RefObject<HTMLElement | null>
   fraction: number
@@ -146,8 +147,8 @@ export function usePosition({
   }, [viewport, loaded, location])
 
   useLayoutEffect(() => {
-    if (loaded?.page === location.page) return paintRanges(loaded.index, marks, query, location.focus)
-  }, [loaded, marks, query, location])
+    if (loaded?.page === location.page) return paintRanges(loaded.index, marks, query, hidden, location.focus)
+  }, [loaded, marks, query, location, hidden])
 
   return { scroll, record }
 }
