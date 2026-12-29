@@ -58,12 +58,33 @@
 }
 .lc-preview td {
   border-bottom: 1px solid var(--line);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  vertical-align: top;
+  line-height: 1.45;
 }
-.lc-preview caption {
-  text-align: left;
-  color: var(--muted);
+.lc-transfer-pager {
   padding-bottom: 5px;
   font-size: 12px;
+  color: var(--muted);
+}
+.lc-transfer-pager .row {
+  gap: 2px;
+}
+.lc-package-report {
+  padding: 10px 13px;
+  background: var(--soft);
+  border-radius: 9px;
+}
+.lc-package-report strong {
+  color: var(--ink);
+  font-weight: 550;
+}
+.lc-package-report ul {
+  margin: 4px 0 0 16px;
+  padding: 0;
+  font-size: 13px;
+  line-height: 1.6;
 }
 .lc-import-toggle[aria-expanded='true'] {
   background: var(--soft);
@@ -77,8 +98,40 @@
   .lc-preview td {
     padding-inline: 5px;
   }
+  .lc-preview table,
+  .lc-preview tbody,
+  .lc-preview tr {
+    display: block;
+  }
+  .lc-preview thead {
+    position: absolute;
+    clip-path: inset(50%);
+  }
+  .lc-preview tr {
+    padding: 6px 0;
+    border-top: 1px solid var(--line);
+  }
+  .lc-preview td {
+    display: grid;
+    grid-template-columns: 47px 1fr;
+    border: 0;
+    padding: 3px 0;
+  }
+  .lc-preview td::before {
+    content: attr(data-field);
+    color: var(--muted);
+    font-size: 12px;
+  }
   .lc-browser .page-head .btn {
     padding: 0 8px;
     gap: 5px;
+  }
+}
+@media (max-width: 370px) {
+  .lc-transfer > .row .btn {
+    padding-inline: 10px;
+  }
+  .lc-transfer > .row .btn svg {
+    display: none;
   }
 }

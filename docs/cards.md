@@ -58,12 +58,23 @@ These limits are for managing your time. They apply to each batch and leave the 
 
 ## Move cards between Lumen and Anki
 
-**For a complete copy of Lumen, use Settings → Export backup.** The text transfer below includes only prompts, answers and deck names. It leaves out note links, source passages, scheduling data, grades, flags, tags and media.
+**For a complete copy of Lumen, use Settings → Export backup.** Card transfer carries prompts, answers and deck names. It leaves out note links, source passages, scheduling data, grades, flags, tags and media.
+
+### Import an Anki deck
+
+1. In Anki, export one trusted deck as **Anki Deck Package (.apkg)**. Turn off media and scheduling to keep the file small. Keep your original deck.
+2. In **Flashcards**, open **Import or export cards** beside **Add card**. Select **Choose file** and open the package. The reader works locally. Close the panel or press **Esc** to cancel.
+3. Check the source count, skipped reasons and duplicates. Use the arrows to page through previews. Each row shows the beginning of both sides and the deck name. Exact matches within the file or your library are skipped. Comparison includes the deck, prompt and answer.
+4. Choose **Import** to add the ready cards as new. Existing notes, cards, grades and schedules stay untouched. Nested decks keep names such as `Biology::Cells`.
+
+Lumen recognizes standard English Basic, reverse, optional reverse, typed-answer and simple Cloze layouts. Reversed cards import only when present in the original deck. In a Cloze card, matching gaps hide together, other answers stay visible and supplied hints appear in brackets. The answer shows the complete sentence and any back extra. Use **T** during review to type from memory.
+
+Packages must fit within 16 MiB and 10,000 cards. A source card that needs images, audio, a custom template or complex formatting may be skipped. Check the [compatibility notes](anki.md) for details and recovery options. A full Anki collection (.colpkg) needs to be exported as individual decks first.
 
 ### Import plain text
 
 1. In Anki, export **Notes in Plain Text** with a tab separator. Use two-field notes such as Basic. Turn off HTML and media references. Include the deck column to keep deck names.
-2. In Lumen, open **Flashcards** and select the two arrows beside **Add card**. Choose **Choose text file** and select your UTF-8 `.txt` or `.tsv` file.
+2. In Lumen, open **Flashcards** and select the two arrows beside **Add card**. Select **Choose file** and open your UTF-8 `.txt` or `.tsv` file.
 3. Check the preview. If any rows lack a deck, choose a name for them. Confirm the card count and choose **Import**. Each added card starts as new and is due immediately.
 
 For a custom file, write the front and back on one line with a tab between them. To include individual deck names, start with a header containing `Front`, `Back` and `Deck`, separated by tabs. The following sample uses literal tabs.
@@ -78,7 +89,7 @@ What is a light-year?	The distance light travels in a year.	Astronomy
 - Import uses the first two text fields or named Front and Back columns. Anki headers can also specify a deck column or a default deck. Anki GUID, note type and tags columns are excluded when declared. Other fields are ignored.
 - A duplicate has exactly the same deck, front and back after trimming surrounding whitespace. Comparison is case-sensitive. Repeated rows within a file and cards already in your library are skipped. A different answer creates a separate card.
 - Every data row needs both a front and a back. Fix reported errors and choose the file again. Import adds cards only after confirmation.
-- Split large decks into files of at most 16 MiB and 50,000 cards each. Use at most 512 columns and deck names up to 512 characters long. Packaged decks, media, formatting, generated reverse cards and cloze templates require conversion to simple front/back text first.
+- Split large decks into files of at most 16 MiB and 50,000 cards each. Use at most 512 columns and deck names up to 512 characters long. The text importer takes literal front and back fields. Use the package importer to convert supported reverse and cloze cards.
 
 ### Export plain text
 
