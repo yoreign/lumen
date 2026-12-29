@@ -15,6 +15,8 @@ Press **Ctrl/⌘ + K** to [search and act on a result](search.md). Try `note: re
 
 The single-letter commands pause while you’re writing. Use **Tab** and **Shift + Tab** to move through controls. In a [book](reading.md), try **J/K** to move, **S** to select a passage, then **N** for a note or **C** for a card. During a [review](cards.md), try to recall an answer, press **Space** to check, then **1–4** to grade it. A second **Space** means Good.
 
+Choose a topic in the sidebar and press **N** in Notes to add another idea to that topic. The New menu and both New note buttons use the same topic, even after you move with **J/K** or search within it. Edit **Topics** before saving to change it. Opening a draft keeps the topics you chose when you wrote it.
+
 In **Notes** or on **Desk**, **Q** opens a [one-day check](forecast.md). In Atlas, **Q** starts a different exercise, recalling the neighbors of a note.
 
 ## Pick a starting point

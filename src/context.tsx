@@ -74,7 +74,7 @@ export interface Workspace {
   id: string
   now: number
   go: (page: Page, id?: string) => void
-  selectedNote: RefObject<string | undefined>
+  selectedNote: RefObject<{ id?: string; topic?: string } | undefined>
   openNote: (id: string) => void
   openSource: (source: Source, intent?: 'continue' | 'preview') => void
   studyPassage: (source: Source) => void
@@ -89,14 +89,14 @@ export const Context = createContext<Workspace>(null!)
 export const useWorkspace = () => useContext(Context)
 // Atlas can move without rewriting the route. Expose its selection to
 // command callbacks, without rerendering the shell on every arrow press.
-export function useSelectedNote(id?: string) {
+export function useSelectedNote(id?: string, topic?: string) {
   const { selectedNote } = useWorkspace()
   useLayoutEffect(() => {
-    selectedNote.current = id
+    selectedNote.current = { id, topic }
     return () => {
       selectedNote.current = undefined
     }
-  }, [id, selectedNote])
+  }, [id, topic, selectedNote])
 }
 export function byDate<T extends { updated: number }>(a: T, b: T) {
   return b.updated - a.updated

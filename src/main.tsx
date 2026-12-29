@@ -256,7 +256,13 @@ function App({ store }: { store: Store }) {
         ['notes', 'atlas', 'cards', 'review', 'flow', 'studio', 'discover'].includes(page))
     navigate('reader', source.bookId, { target: source, checkingSource })
   }
-  const edit: Workspace['edit'] = (draft = {}) => show({ kind: 'note', draft })
+  const selectedNote = useRef<Workspace['selectedNote']['current']>(undefined)
+  const edit: Workspace['edit'] = (draft) => {
+    // The keyboard, New menu, blank list and toolbar all open a blank note here.
+    // Explicit drafts (including a resumed note) keep only their own topics.
+    const topic = page === 'notes' && selectedNote.current?.topic
+    show({ kind: 'note', draft: draft ?? (topic ? { tags: [topic] } : {}) })
+  }
   const card: Workspace['card'] = (draft = {}) => show({ kind: 'card', draft })
   const review: Workspace['review'] = (options = {}) => navigate('review', '', { options })
   const guideNote =
@@ -343,7 +349,6 @@ function App({ store }: { store: Store }) {
     go('desk')
     if (kind === 'backup') toast('Backup loaded')
   }
-  const selectedNote = useRef<string | undefined>(undefined)
   const ctx: Workspace = {
     selectedNote,
     store,

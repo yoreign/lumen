@@ -421,7 +421,7 @@ export default function Notes() {
   // Changing the search itself must still be allowed to narrow the results.
   useEffect(() => {
     if (focus && !list.includes(focus)) {
-      setFilter('')
+      if (tag && !focus.tags.includes(tag)) setFilter('')
       setQuery('')
     }
   }, [id, focus])
@@ -430,7 +430,7 @@ export default function Notes() {
   const last = Math.max(0, Math.ceil(list.length / size) - 1)
   const page = browsing ? Math.min(browse.page, last) : Math.max(0, Math.floor(selected / size))
   const current = selected >= 0 && Math.floor(selected / size) === page ? focus : list[page * size]
-  useSelectedNote(current?.id)
+  useSelectedNote(current?.id, tag)
   const toList = () => setBrowse({ id, page })
   function jump(next: number) {
     if (matchMedia('(max-width:775px), (min-width:901px) and (max-width:978px)').matches)
@@ -490,7 +490,7 @@ export default function Notes() {
           >
             <ArrowLeftRight size={17} />
           </button>
-          <button className="btn primary small-btn" onClick={() => edit(tag ? { tags: [tag] } : {})}>
+          <button className="btn primary small-btn" onClick={() => edit()}>
             <Plus size={16} />
             New note
           </button>

@@ -147,3 +147,47 @@ test('choosing and removing links or a question leaves keyboard focus in the edi
     page.getByRole('article').getByRole('button', { name: 'Feedback loops', exact: true }),
   ).toBeVisible()
 })
+
+test('all capture actions keep the open topic through browsing and an empty search', async ({
+  page,
+}) => {
+  const topic = page.getByRole('heading', { name: 'Memory', exact: true })
+  await page
+    .getByRole('complementary', { name: 'Sidebar' })
+    .getByRole('button', { name: /^Memory/ })
+    .click()
+  await expect(topic).toBeVisible()
+  const form = page.getByRole('dialog')
+  const tags = form.getByRole('textbox', { name: 'Topics', exact: true })
+  const dismiss = async (value = 'Memory') => {
+    await expect(tags).toHaveValue(value)
+    await tags.press('Escape')
+    await expect(form).toHaveCount(0)
+  }
+  const add = page.getByRole('main').getByRole('button', { name: 'New note', exact: true })
+  await add.click()
+  await dismiss()
+  await page.keyboard.press('j')
+  await expect(page).not.toHaveURL(/tag/)
+  await page.keyboard.press('n')
+  await dismiss()
+  await page.getByRole('button', { name: 'New', exact: true }).click()
+  await form.getByText('New note', { exact: true }).click()
+  await dismiss()
+  await page.getByRole('textbox', { name: 'Search notes' }).fill('zzzz no matches')
+  await expect(add).toHaveCount(2)
+  await add.last().click()
+  await expect(tags).toHaveValue('Memory')
+  await form.getByRole('textbox', { name: 'Note title' }).fill('A new topic example')
+  await form.getByRole('textbox', { name: 'Note', exact: true }).fill('A test of recall cues.')
+  await tags.press('Control+Enter')
+  await expect(page.getByRole('heading', { name: 'A new topic example' })).toBeVisible()
+  await expect(topic).toBeVisible()
+  await page.keyboard.press('c')
+  await expect(form.getByLabel('Deck', { exact: true })).toHaveValue('Memory')
+  await page.keyboard.press('Escape')
+  await page.getByRole('button', { name: 'Clear topic' }).click()
+  await expect(topic).toHaveCount(0)
+  await page.keyboard.press('n')
+  await dismiss('')
+})
