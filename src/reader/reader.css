@@ -767,7 +767,7 @@
     font-size: 12px;
   }
 }
-@container reading (width < 480px) {
+@container reading (width < 520px) {
   .reader-actions {
     left: 50% !important;
     translate: -50% 0 !important;
@@ -1082,4 +1082,18 @@
 }
 .reader[data-format='epub'][data-theme='night'] ::highlight(reader-rose) {
   background-color: #71394f;
+}
+
+@container reading (width < 398px) {
+  .reader-actions > button {
+    min-width: 36px;
+    padding-inline: 0;
+  }
+  .reader-actions > button span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
 }

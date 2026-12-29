@@ -61,19 +61,28 @@
 ### Diagrams and scale
 - [x] Scan eight study surfaces for critical or serious automated accessibility issues in both themes
 - [x] Process local diagrams with bounded size and no embedded metadata
-- [ ] Persist and restore diagrams with cards, including draft and backup recovery
+- [x] Persist and restore diagrams with cards, including draft and backup recovery
 - [x] Capture a region of a document with keyboard or pointer
 - [x] Mask a diagram and recall the hidden parts in review
-- [ ] Exercise the real crop to grade to source loop
+- [x] Exercise the real crop to grade to source loop
 - [x] Independently test a large linked library and a sparse library
 - [x] Improve navigation and responsiveness based on the trials
 
 ### Synthesis and recovery
-- [ ] Record a bounded history of edits and deleted notes
-- [ ] Restore deleted ideas with surviving links and associated cards
-- [ ] Check recovery integrity and provide permanent removal
-- [ ] Build the Studio evidence board with multiple sources and guided writing
-- [ ] Connect Studio to search, notes, reading, review and portable backups
+- [x] Record a bounded history of edits and deleted notes
+- [x] Restore deleted ideas with surviving links and associated cards
+- [x] Check recovery integrity and provide permanent removal
+- [x] Build the Studio evidence board with multiple sources and guided writing
+- [x] Connect Studio to search, notes, reading, review and portable backups
 - [ ] Check pointer, keyboard, mobile and both themes on a sample and a fresh board
 - [ ] Validate recovery after interruption, missing material and imported libraries
-- [ ] Make a realistic, self-contained study example for the morning trial
+- [x] Make a realistic, self-contained study example for the morning trial
+
+### Books, equations and independent review
+- [x] Publish a diagram-rich six-page PDF exercise with a separate answer key
+- [x] Verify exact PDF, crop, schedule, bookmark, source and progress recovery in a fresh profile
+- [x] Add a local, keyboard-driven equation preview to cards and mathematical notation to Markdown
+- [ ] Verify notes and cards with matrices and errors in multiple engines
+- [ ] Gather a book’s highlights, bookmarks, notes and cards into one searchable notebook
+- [ ] Test board navigation, unsaved comments and a two-tab reader workflow
+- [ ] Verify that large board collections write only changed records

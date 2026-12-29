@@ -1,6 +1,6 @@
 # A ten-minute trial
 
-Open the three modes in the same browser profile. Your reading position, notes, links and review history follow you. The example library contains three short original field guides, 15 notes and 12 cards. Initial progress markers and note times are illustrative. Your actual review history starts empty.
+Try the four modes in one browser profile. Spend two minutes on each exercise and save the optional activities for later. Your reading position, notes, links and review history follow you. The example library contains three short original field guides, 15 notes, a Studio board and 12 cards. Initial progress markers and note times are illustrative. Your actual review history starts empty.
 
 Choose **Day**, **Night** or **System** in Settings. In the reader, press **A** to pick a page color independently.
 
@@ -22,7 +22,7 @@ To find a phrase without knowing the book, press **Ctrl/⌘ + K**, type “darke
 
 Press **Ctrl/⌘ + K** and find the note by title. Open its source citation to check the exact passage. **Make card** opens a linked draft with an editable answer. Replace the quotation with a concise explanation if that makes the question easier to grade.
 
-## 3. Atlas • three minutes
+## 3. Atlas • two minutes
 
 From a note, choose **Show in Atlas**. Drag a node, pan the background or zoom with a wheel or pinch. **0** fits the map. **Mind map** arranges two levels around the selected note. Select another note to change the center. **Network** restores the overview and saved positions.
 
@@ -32,19 +32,31 @@ From a note, choose **Show in Atlas**. Drag a node, pan the background or zoom w
 - Press **Q** to hide neighboring note titles. Write one idea per line, then **Ctrl/⌘ + Enter** to compare. Use **1–6** to mark ideas that you phrased differently. **Practice missed** rehearses available cards without changing their schedule. **Refine as a note** opens your writing with links to the ideas you checked.
 - **Practice group** rehearses available cards for the selected note and its neighbors. To study one idea in depth, choose **Study in Flow**.
 
-## 4. Flow • three minutes
+## 4. Flow • two minutes
 
 Choose a starting note, saved highlight or shuffle. You can also select text in the reader and press **Shift+F** to begin with the exact passage. Choose **Explain it**, **Apply it** or **Test its limits**. Read the reference once and hide it. Explain it to a friend from memory. Give an example the author did not use. Compare with the original and correct your account. Pick a second note and explain one relationship, or keep the reflection linked only to the first.
 
 Name your reflection for the idea it expresses. Your first attempt stays available during revision. Press **Space** to advance outside inputs or **Ctrl/⌘ + Enter** while typing. Switch to Desk and back to resume an unfinished session. Saving creates a separate note and leaves the original intact.
 
+## 5. Studio • two minutes
+
+Open **Studio** or press **G S**. The example asks “What makes a memory last?” Try moving one note from **Supports** to **Complicates**. Drag it, choose a new column in the item, or focus it with **J/K** and press **Shift + →**.
+
+Choose **Hide sources**, write a short answer and use **Ctrl/⌘ + Enter** to compare it with the evidence. Revise your explanation. **Save synthesis** creates a linked note and an optional review card. Press **P** on a note, an Atlas selection or a passage to send it to your own board later.
+
+## More to try
+
+- Choose **Library → Import book → Try the field guide**. Page 2 has a feedback diagram. Press **I** to capture a region, **F** for the full page, then **Enter**. Mask the third step and test what happens when less sunlight is reflected.
+- In the Library press **B** on a selected book to find its saved material and rehearse associated questions.
+- Recover a recently edited or deleted idea with **Settings → Note history**. The history keeps the latest 50 changes within a size budget.
+
 ## Start your own library
 
-1. In **Settings**, export a backup if you want to keep the examples and edits. **Remove examples** removes the original starter material, including any edits to it. Notes and cards you created remain. Source jumps to removed books stop working.
+1. In **Settings**, export a backup if you want to keep the examples and edits. **Remove examples** removes the original starter material, including any edits to the sample board. Your own boards, notes and cards remain. Source jumps to removed books stop working.
 2. Use **Library → Import book** for PDFs and DRM-free EPUBs. Use **Notes → Import or export Markdown** to bring in .md files and **Flashcards → Import or export cards** for tab-separated plain text.
 3. **Settings → Enable offline access** saves the app and reader assets on supported browsers. Wait for the ready message before disconnecting. Offline access and an external backup serve different purposes.
-4. **Settings → Export backup** produces an unencrypted .lumen file containing your books, annotations, notes, positions, saved Flow response, cards and review log. Keep it private. Restore replaces the current library after confirmation. The app has no account or automatic cross-device sync.
+4. **Settings → Export backup** produces an unencrypted .lumen file containing your books, annotations, notes, positions, note history, Studio boards, saved Flow response, card images, cards and review log. Keep it private. Restore replaces the current library after confirmation. The app has no account or automatic cross-device sync.
 
 ## Keyboard reference
 
-Press **?** outside an input for the in-app guide. **G** followed by **D**, **L**, **N**, **M**, **C** or **F** navigates to Desk, Library, Notes, Atlas, Flashcards or Flow. **J/K** moves down/up in lists and reading. **/** searches the current view where supported. **Esc** in a note or card editor keeps your draft in that tab. **New → Resume** recovers it after refresh. Closing the tab can discard these temporary drafts. Use one active editor or review session at a time. Idle workspaces refresh from the same browser. If two tabs save concurrently, back up any conflicting version before reloading. **Cancel** explicitly discards one. Reopening Edit resumes an unfinished edit. Grades, flags and pins you changed while the draft was closed are preserved.
+Press **?** outside an input for the in-app guide. **G** followed by **D**, **L**, **N**, **M**, **C**, **F** or **S** navigates to Desk, Library, Notes, Atlas, Flashcards, Flow or Studio. **J/K** moves down/up in lists and reading. **/** searches the current view where supported. **Esc** in a note or card editor keeps your draft in that tab. **New → Resume** recovers it after refresh. Closing the tab can discard these temporary drafts. Use one active editor or review session at a time. Idle workspaces refresh from the same browser. If two tabs save concurrently, back up any conflicting version before reloading. **Cancel** explicitly discards one. Reopening Edit resumes an unfinished edit. Grades, flags and pins you changed while the draft was closed are preserved.

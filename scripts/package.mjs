@@ -11,7 +11,9 @@ const built = readdirSync('dist', { recursive: true, withFileTypes: true })
   .filter((entry) => entry.isFile())
   .map((entry) => relative('.', join(entry.parentPath, entry.name)).replaceAll('\\', '/'))
 const documents = tracked.filter((n) =>
-  /^(README\.md|PLAN\.md|CHECKLIST\.md|THIRD-PARTY\.txt|docs\/)/.test(n),
+  /^(README\.md|PLAN\.md|CHECKLIST\.md|THIRD-PARTY\.txt|docs\/|output\/pdf\/lake-feedback\.pdf$)/.test(
+    n,
+  ),
 )
 mkdirSync('release', { recursive: true })
 function pack(name, paths) {

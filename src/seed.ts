@@ -1,4 +1,5 @@
 import { strToU8, zipSync } from 'fflate'
+import { exampleBoard } from './studio/sample'
 import { createCard } from './recall/scheduler'
 import type { Book, Library, Note } from './types'
 
@@ -231,7 +232,7 @@ export function seed() {
     ),
   )
   return {
-    data: { ...blank(), books, notes, cards },
+    data: { ...blank(), books, notes, cards, boards: [exampleBoard(t)] },
     files: Object.fromEntries(books.map((b, i) => [b.id, epub(b, i)])),
   }
 }

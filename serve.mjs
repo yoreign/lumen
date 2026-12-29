@@ -14,6 +14,7 @@ const host = option('--host', '127.0.0.1')
 const port = Number(option('--port', '4173'))
 const folder = join(dirname(fileURLToPath(import.meta.url)), option('--dir', 'dist'))
 const contentTypes = {
+  '.pdf': 'application/pdf',
   '.html': 'text/html; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
   '.mjs': 'text/javascript; charset=utf-8',
@@ -21,6 +22,7 @@ const contentTypes = {
   '.webmanifest': 'application/manifest+json',
   '.json': 'application/json',
   '.wasm': 'application/wasm',
+  '.woff': 'font/woff',
   '.woff2': 'font/woff2',
   '.ttf': 'font/ttf',
   '.svg': 'image/svg+xml',

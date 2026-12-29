@@ -2,8 +2,13 @@ import { createContext, useContext } from 'react'
 import type { Library, Note, Source, Write } from './types'
 import type { Flashcard, ReviewOptions, CardDraft } from './recall/types'
 import type { Store } from './store'
-export type Page = 'desk' | 'atlas' | 'flow' | 'notes' | 'library' | 'reader' | 'cards' | 'review'
+import type { StudioAction } from './studio/model'
+export type Page =
+  'desk' | 'atlas' | 'flow' | 'notes' | 'library' | 'reader' | 'cards' | 'review' | 'studio'
 export type Overlay =
+  | StudioAction
+  | { kind: 'bookNotebook'; id: string }
+  | { kind: 'history'; id?: string }
   | { kind: 'recallMap'; id: string }
   | { kind: 'connection'; left: string; right?: string }
   | { kind: 'note'; resume?: string; draft: Partial<Note> }
@@ -21,7 +26,7 @@ export interface Workspace {
   now: number
   go: (page: Page, id?: string) => void
   openNote: (id: string) => void
-  openSource: (source: Source) => void
+  openSource: (source: Source & { fraction?: number }) => void
   edit: (draft?: Partial<Note>) => void
   card: (draft?: CardDraft) => void
   review: (options?: ReviewOptions) => void

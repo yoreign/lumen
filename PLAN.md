@@ -36,7 +36,7 @@ Extend search beyond titles and saved highlights so someone who remembers a phra
 
 ## Spatial recall and practical review
 
-With the reading-to-retrieval path tested on an empty library, evaluate how Atlas can turn exploration into a retrieval exercise of its own. Hide the labels of a note’s neighbors, allow reconstruction in the learner’s own words, and invite manual comparison. Offer untracked practice on missed items. Keep the distinction from scheduled reviews visible. Verify idle tabs versus active edits before directing the learner to all three modes.
+With the reading-to-retrieval path tested on an empty library, evaluate how Atlas can turn exploration into a retrieval exercise of its own. Hide the labels of a note’s neighbors, allow reconstruction in the learner’s own words, and invite manual comparison. Offer untracked practice on missed items. Keep the distinction from scheduled reviews visible. Verify idle tabs versus active edits before directing the learner to all workspaces.
 
 ## Appearance
 
@@ -60,3 +60,7 @@ A daily workspace should let a learner recover from ordinary editing mistakes. K
 ### Verification
 
 Use independent fresh-browser tests for large and empty workspaces, upgrade and recovery, art and keyboard behavior on compact screens, and a real end-to-end study example. Validate the distribution and its startup guide in a clean directory. Keep the research rationale separate from the design of each workspace.
+
+## Reader to research
+
+Give learners a short illustrated science workbook to test diagram practice, citations, bookmarks and the ability to recover their work on a new browser. Add equation support in notes and cards with local fonts, bounded rendering, no trusted commands and safe fallback to source. Give every book a notebook connecting source passages with related cards and practice. The integration review identified risks in two-tab research, comment dismissal and testing oneself from an existing draft. Keep the writing area responsive at scale. Track the original recall attempt separately from any synthesis written with the material visible.

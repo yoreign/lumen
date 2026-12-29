@@ -2,7 +2,8 @@ import { useLayoutEffect, useMemo, useReducer, useRef } from 'react'
 import { ArrowUpRight, MapPin, X } from 'lucide-react'
 import { useWorkspace } from '../context'
 import { discard, drafts, finishDraft, hold, transientOnly } from '../drafts'
-import { normalize, rename } from '../links'
+import { normalize } from '../links'
+import { saveNote } from '../versions'
 import type { Book, Note, Source } from '../types'
 import { modifierKey, uid } from '../utils'
 import './margin.css'
@@ -94,7 +95,7 @@ export function MarginNote({ book, page, visit, request, onHandled }: Props) {
     }
     // If the write fails, a retry updates the in-memory note without duplicating it.
     hold({ key, kind: 'note', draft: { ...draft, id: note.id, source } })
-    write((d) => ({ ...d, notes: rename(d.notes, old, note) }))
+    write((d) => saveNote(d, old, note))
     finishDraft(store, key, () => {
       refresh()
       toast('Note saved · ' + label)

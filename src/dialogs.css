@@ -316,3 +316,26 @@
   top: max(10px, env(safe-area-inset-top));
   bottom: auto;
 }
+.guide-import {
+  flex-wrap: wrap;
+  border-top: 1px solid var(--line);
+  padding-top: 17px;
+  gap: 12px;
+  font-weight: 550;
+  font-size: 14px;
+}
+.guide-import svg {
+  color: var(--muted);
+}
+.guide-import small {
+  display: block;
+  margin-top: 3px;
+  font-size: 12px;
+  font-weight: 440;
+  color: var(--muted);
+}
+@media (max-width: 480px) {
+  .guide-import button {
+    width: 100%;
+  }
+}

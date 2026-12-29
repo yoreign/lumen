@@ -96,6 +96,37 @@ const log = z.object({
   grade: z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4)]),
   elapsed: z.number().nonnegative(),
 })
+const point = z.object({ x: z.number(), y: z.number() })
+const noteVersion = z.object({
+  id,
+  at: time,
+  kind: z.enum(['edit', 'delete']),
+  note,
+  incoming: z.array(id).optional(),
+  cards: z.array(id).optional(),
+  position: point.optional(),
+})
+const evidence = z.object({
+  id,
+  lane: z.enum(['support', 'challenge', 'question']),
+  title: z.string(),
+  noteId: id.optional(),
+  source: source.optional(),
+  memo: z.string().optional(),
+})
+const board = z.object({
+  id,
+  title: z.string(),
+  created: time,
+  updated: time,
+  items: z.array(evidence).refine((items) => new Set(items.map((i) => i.id)).size === items.length),
+  draft: z.string(),
+  first: z.string().optional(),
+  recall: z.string().optional(),
+  last: z.string().optional(),
+  resultId: id.optional(),
+  hidden: z.boolean().optional(),
+})
 const manifest = z.object({
   version: z.union([z.literal(1), z.literal(2), z.literal(3)]),
   sizes: z.array(num.positive().max(256 * 1024 * 1024)),
@@ -105,7 +136,9 @@ const manifest = z.object({
     cards: z.array(card),
     logs: z.array(log),
     highlights: z.array(source.extend({ id, color: z.enum(['yellow', 'mint', 'rose']) })),
-    positions: z.record(id, z.object({ x: z.number(), y: z.number() })),
+    positions: z.record(id, point),
+    noteHistory: z.array(noteVersion).max(50).optional(),
+    boards: z.array(board).optional(),
     flow: z
       .object({
         noteId: id.optional(),
@@ -178,7 +211,7 @@ export async function exportBackup(
   progress?: Progress,
 ) {
   const images = imageList(data)
-  const version = images.length ? 3 : 2
+  const version = images.length || data.noteHistory || data.boards ? 3 : 2
   const blobs: Blob[] = []
   for (const book of data.books) blobs.push(await getBlob(book.id))
   for (const figure of images) blobs.push(await checkFigure(await getBlob(figure.id), figure))
@@ -217,7 +250,15 @@ export async function parseBackup(file: Blob, progress?: Progress) {
     sizes.reduce((s, n) => s + n, 12 + n) !== blob.size
   )
     throw error
-  for (const arr of [data.notes, data.books, data.logs, data.cards, data.highlights]) {
+  for (const arr of [
+    data.notes,
+    data.books,
+    data.logs,
+    data.cards,
+    data.highlights,
+    data.noteHistory ?? [],
+    data.boards ?? [],
+  ]) {
     if (new Set(arr.map((x) => x.id)).size !== arr.length) throw error
   }
   let start = 12 + n

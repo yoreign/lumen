@@ -44,17 +44,53 @@ export interface ReaderProps {
   onDeleteHighlight: (id: string) => void
   onNote: (source: Source) => void
   onStudy: (source: Source) => void
+  onPin: (source: Source) => void
   onFigure: (source: Source, image: Blob) => Promise<void>
   onCard: (source: Source) => void
   openNote: (id: string) => void
   onClose: () => void
-  target?: Source
+  target?: Source & { fraction?: number }
   active: boolean
 }
 
 import type { Flashcard, ReviewLog } from './recall/types'
 export type Point = { x: number; y: number }
+export interface NoteVersion {
+  id: string
+  at: number
+  kind: 'edit' | 'delete'
+  note: Note
+  incoming?: string[]
+  cards?: string[]
+  position?: Point
+}
+
+export type EvidenceLane = 'support' | 'challenge' | 'question'
+export interface Evidence {
+  id: string
+  lane: EvidenceLane
+  title: string
+  noteId?: string
+  source?: Source
+  memo?: string
+}
+export interface Board {
+  id: string
+  title: string
+  created: number
+  updated: number
+  items: Evidence[]
+  draft: string
+  first?: string
+  recall?: string
+  last?: string
+  resultId?: string
+  hidden?: boolean
+}
 export interface Library {
+  noteHistory?: NoteVersion[]
+  boards?: Board[]
+
   books: Book[]
   notes: Note[]
   cards: Flashcard[]
@@ -76,4 +112,4 @@ export interface Library {
   }
 }
 export type Write = (update: (data: Library) => Library, files?: Record<string, Blob>) => void
-export type Mode = 'Desk' | 'Atlas' | 'Flow'
+export type Mode = 'Desk' | 'Atlas' | 'Flow' | 'Studio'

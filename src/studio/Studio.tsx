@@ -1,0 +1,470 @@
+import { useEffect, useRef, useState, type DragEvent } from 'react'
+import {
+  ArrowUpRight,
+  BookOpen,
+  CheckCircle2,
+  ChevronDown,
+  CircleHelp,
+  Eye,
+  EyeOff,
+  FileText,
+  GitFork,
+  GripVertical,
+  Highlighter,
+  Layers,
+  Lightbulb,
+  PanelsTopLeft,
+  Pencil,
+  PenLine,
+  Plus,
+  TextQuote,
+} from 'lucide-react'
+import { useWorkspace } from '../context'
+import { indexNotes } from '../links'
+import { editable, modifierKey } from '../utils'
+import type { Board, Evidence, EvidenceLane } from '../types'
+import {
+  arrange,
+  getBoard,
+  labels,
+  lanes,
+  pinLabel,
+  pinText,
+  putBoard,
+  shift,
+  toggleTrial,
+} from './model'
+import './boardDialogs.css'
+import './studio.css'
+
+const icons = { support: CheckCircle2, challenge: GitFork, question: CircleHelp }
+const hints = {
+  support: 'What helps explain it?',
+  challenge: 'Where does it break down?',
+  question: 'What would you test next?',
+}
+const transferKey = 'application/x-lumen-evidence'
+function snippet(s: string) {
+  return s
+    .slice(0, 480)
+    .replace(/\[\[([^\]]+)\]\]/g, '$1')
+    .replace(/(^|\n)#+\s+|\*\*|__/g, ' ')
+    .trim()
+}
+
+function BoardHeader({ board }: { board?: Board }) {
+  const { data, show } = useWorkspace()
+  return (
+    <>
+      <div className="between studio-bar">
+        <div className="row">
+          <h1>Studio</h1>
+          {!!data.boards?.length && (
+            <button className="studio-selector" onClick={() => show({ kind: 'boards' })}>
+              <PanelsTopLeft size={16} />
+              My boards
+              <ChevronDown size={14} />
+            </button>
+          )}
+        </div>
+        {board && (
+          <button className="btn" onClick={() => show({ kind: 'newBoard' })}>
+            <Plus size={16} />
+            New board
+          </button>
+        )}
+      </div>
+      <header className="studio-cover">
+        <span className="eyebrow">
+          <TextQuote size={16} />
+          {board ? 'Research question' : 'Research boards'}
+        </span>
+        <h2>
+          {board?.title || 'Build an argument from your reading.'}
+          {board && (
+            <button
+              className="icon-btn"
+              title="Edit board"
+              aria-label="Edit board"
+              onClick={() => show({ kind: 'renameBoard', boardId: board.id })}
+            >
+              <Pencil size={16} />
+            </button>
+          )}
+        </h2>
+        {board ? (
+          <div className="row studio-count">
+            <Layers size={15} />
+            {board.items.length} {board.items.length === 1 ? 'item' : 'items'}
+            <i aria-hidden="true" />
+            <span>
+              {board.hidden
+                ? 'Writing from memory'
+                : board.draft.trim()
+                  ? 'Draft in progress'
+                  : 'Ready to explore'}
+            </span>
+          </div>
+        ) : (
+          <div>
+            <button className="btn" onClick={() => show({ kind: 'newBoard' })}>
+              <Plus size={16} />
+              Create a board
+            </button>
+          </div>
+        )}
+      </header>
+    </>
+  )
+}
+
+function StudioBoard({ board }: { board: Board }) {
+  const { data, active, show, write, openNote } = useWorkspace()
+  const boardId = board.id
+  const [over, setOver] = useState<{ lane: EvidenceLane; before?: string }>()
+  const [moving, setMoving] = useState('')
+  const refs = useRef(new Map<string, HTMLButtonElement>())
+  const editor = useRef<HTMLTextAreaElement>(null)
+  const lastItem = useRef('')
+  const result = board.resultId && indexNotes(data.notes).byId.get(board.resultId)
+  const groups = lanes.map((lane) => ({ lane, items: board.items.filter((i) => i.lane === lane) }))
+  const writing = board.hidden ? board.recall || '' : board.draft
+  const controls = useRef<HTMLButtonElement>(null)
+  const words = writing.match(/\S+/g)?.length || 0
+  function save(changes: Partial<Board>) {
+    write((d) => putBoard(d, { ...board, ...changes }))
+  }
+  function writeNow() {
+    editor.current?.focus({ preventScroll: true })
+    editor.current?.scrollIntoView({ block: 'nearest' })
+  }
+  function toggle() {
+    save(toggleTrial(board))
+    requestAnimationFrame(() => {
+      if (board.hidden) {
+        controls.current?.focus({ preventScroll: true })
+        controls.current?.scrollIntoView({ block: 'nearest' })
+      } else writeNow()
+    })
+  }
+  function saveOrReveal() {
+    if (board.hidden) toggle()
+    else if (board.draft.trim()) show({ kind: 'publish', boardId })
+    else writeNow()
+  }
+  function focus(id: string) {
+    const target = refs.current.get(id)
+    target?.focus({ preventScroll: true })
+    target?.scrollIntoView({ block: 'nearest' })
+  }
+  useEffect(() => {
+    if (!active) return
+    const key = (e: KeyboardEvent) => {
+      if (
+        e.defaultPrevented ||
+        e.ctrlKey ||
+        e.metaKey ||
+        e.altKey ||
+        e.isComposing ||
+        editable(e.target)
+      )
+        return
+      const k = e.key
+      if (k === 'w') {
+        e.preventDefault()
+        writeNow()
+        return
+      }
+      if (
+        k === ' ' &&
+        (!(e.target instanceof HTMLButtonElement) || !!e.target.closest('.studio-item'))
+      ) {
+        e.preventDefault()
+        if (!e.repeat) toggle()
+        return
+      }
+      if (board.hidden) return
+      if (k === '/') {
+        e.preventDefault()
+        show({ kind: 'collect', boardId, lane: 'support' })
+        return
+      }
+      if (!board.items.length) return
+      if (k === 'j' || k === 'k') {
+        e.preventDefault()
+        const items = groups.flatMap((g) => g.items)
+        const i = items.findIndex((i) => i.id === lastItem.current)
+        const next =
+          i < 0
+            ? k === 'j'
+              ? 0
+              : items.length - 1
+            : (i + (k === 'j' ? 1 : -1) + items.length) % items.length
+        focus(items[next].id)
+      }
+      if (
+        e.shiftKey &&
+        k.startsWith('Arrow') &&
+        e.target instanceof HTMLElement &&
+        e.target.closest('.studio-item')
+      ) {
+        e.preventDefault()
+        const item = board.items.find((i) => i.id === lastItem.current)
+        if (item) {
+          const changed = shift(board, item, k)
+          if (changed !== board) {
+            save(changed)
+            requestAnimationFrame(() => focus(item.id))
+          }
+        }
+      }
+    }
+    window.addEventListener('keydown', key)
+    return () => window.removeEventListener('keydown', key)
+  })
+
+  function drop(e: DragEvent, lane: EvidenceLane, before?: string) {
+    e.stopPropagation()
+    e.preventDefault()
+    const id = e.dataTransfer.getData(transferKey)
+    if (moving && id === moving) {
+      const next = arrange(board, id, lane, before)
+      if (next !== board) save(next)
+    }
+    setMoving('')
+    setOver(undefined)
+  }
+  function mark(e: DragEvent, lane: EvidenceLane, before?: string) {
+    if (!moving || !e.dataTransfer.types.includes(transferKey)) return
+    e.preventDefault()
+    e.stopPropagation()
+    e.dataTransfer.dropEffect = 'move'
+    if (over?.lane !== lane || over?.before !== before) setOver({ lane, before })
+  }
+  function itemView(item: Evidence) {
+    const Kind = item.noteId ? FileText : item.source ? Highlighter : Lightbulb
+    const desc = snippet(pinText(data, item))
+    const label = pinLabel(data, item)
+    return (
+      <button
+        className="studio-item"
+        key={item.id}
+        onClick={() => show({ kind: 'evidence', boardId, itemId: item.id })}
+        ref={(node) => {
+          if (node) refs.current.set(item.id, node)
+          else refs.current.delete(item.id)
+        }}
+        onFocus={() => (lastItem.current = item.id)}
+        draggable="true"
+        data-over={over?.before === item.id && moving !== item.id}
+        data-dragging={moving === item.id}
+        onDragStart={(e) => {
+          e.dataTransfer.setData(transferKey, item.id)
+          e.dataTransfer.effectAllowed = 'move'
+          setMoving(item.id)
+        }}
+        onDragOver={(e) => mark(e, item.lane, item.id)}
+        onDrop={(e) => drop(e, item.lane, item.id)}
+        onDragEnd={() => {
+          setMoving('')
+          setOver(undefined)
+        }}
+      >
+        <span className="row studio-kind">
+          <Kind size={14} />
+          {item.noteId ? 'Note' : item.source ? 'Passage' : 'Idea'}
+          <GripVertical size={15} />
+        </span>
+        <strong>{label}</strong>
+        {desc && <span className="studio-snippet">{desc}</span>}
+        {item.memo && <span className="studio-memo">{item.memo}</span>}
+      </button>
+    )
+  }
+  return (
+    <>
+      <BoardHeader board={board} />
+      <div className="between studio-tools">
+        <div className="row">
+          <button ref={controls} className="btn" onClick={toggle} title="Recall without looking (Space)">
+            {board.hidden ? <Eye size={16} /> : <EyeOff size={16} />}
+            {board.hidden ? 'Show sources' : 'Hide sources'}
+          </button>
+          {!board.hidden && (
+            <span className="muted">
+              Drag to arrange{' '}
+              <span>
+                or use <kbd>J</kbd>
+                <kbd>K</kbd> and <kbd>Shift</kbd> + arrows
+              </span>
+            </span>
+          )}
+        </div>
+        <div className="row">
+          {!board.hidden && (
+            <button className="btn" onClick={() => show({ kind: 'collect', boardId, lane: 'support' })}>
+              <Plus size={16} />
+              Add material
+            </button>
+          )}
+          <button
+            className="btn primary studio-write"
+            onClick={writeNow}
+            title="Write your synthesis (W)"
+          >
+            <PenLine size={16} />
+            Write
+          </button>
+        </div>
+      </div>
+      <div className="studio-space" data-hidden={!!board.hidden}>
+        {!board.hidden && (
+          <div className="studio-columns">
+            {groups.map(({ lane, items }) => {
+              const Icon = icons[lane]
+              return (
+                <section
+                  key={lane}
+                  className="studio-column"
+                  aria-label={labels[lane]}
+                  data-lane={lane}
+                  onDragOver={(e) => mark(e, lane)}
+                  onDrop={(e) => drop(e, lane)}
+                  data-over={over?.lane === lane && !over.before}
+                >
+                  <div className="row studio-heading">
+                    <Icon size={17} />
+                    <h3>{labels[lane]}</h3>
+                    <span>{items.length}</span>
+                    <button
+                      className="icon-btn"
+                      aria-label={'Add to ' + labels[lane]}
+                      title={'Add to ' + labels[lane]}
+                      onClick={() => show({ kind: 'collect', boardId, lane })}
+                    >
+                      <Plus size={17} />
+                    </button>
+                  </div>
+                  {items.map(itemView)}
+                  {!items.length && (
+                    <button
+                      className="studio-prompt"
+                      onClick={() => show({ kind: 'collect', boardId, lane })}
+                    >
+                      <Plus size={17} />
+                      {hints[lane]}
+                    </button>
+                  )}
+                </section>
+              )
+            })}
+          </div>
+        )}
+        <section className="studio-paper" aria-label="Synthesis">
+          <div className="row">
+            <PenLine size={17} />
+            <h3>{board.hidden ? 'Write from memory' : 'Your synthesis'}</h3>
+          </div>
+          <p>
+            {board.hidden
+              ? 'Answer the question without looking. Then check your answer against your sources.'
+              : 'How do the pieces fit together? Explain it in your own words.'}
+          </p>
+          <textarea
+            value={writing}
+            ref={editor}
+            onKeyDown={(e) => {
+              if (e.nativeEvent.isComposing) return
+              if (e.key === 'Escape') editor.current?.blur()
+              if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
+                e.preventDefault()
+                if (!e.repeat) saveOrReveal()
+              }
+            }}
+            onChange={(e) => save(board.hidden ? { recall: e.target.value } : { draft: e.target.value })}
+            rows={board.hidden ? 10 : 7}
+            aria-label="Your synthesis"
+            placeholder="Start writing…"
+          />
+          <div className="between studio-words">
+            <span>
+              {words} {words === 1 ? 'word' : 'words'}
+            </span>
+            <span>{modifierKey} + Enter</span>
+          </div>
+          {!board.hidden && board.first && (
+            <details className="studio-earlier">
+              <summary>Compare with first attempt</summary>
+              <p>{board.first}</p>
+              {board.last && board.last !== board.first && (
+                <>
+                  <h4>Latest attempt</h4>
+                  <p>{board.last}</p>
+                </>
+              )}
+              {board.last && !board.draft.includes(board.last) && (
+                <button
+                  className="inline-action"
+                  onClick={() => {
+                    save({ draft: [board.draft.trimEnd(), board.last].filter(Boolean).join('\n\n') })
+                    writeNow()
+                  }}
+                >
+                  Append attempt to draft
+                </button>
+              )}
+            </details>
+          )}
+          <button
+            className="btn primary"
+            onClick={saveOrReveal}
+            disabled={!board.hidden && !board.draft.trim()}
+          >
+            {board.hidden ? <Eye size={16} /> : <FileText size={16} />}
+            {board.hidden ? 'Check against sources' : 'Save synthesis'}
+          </button>
+          {!board.hidden && result && (
+            <button className="inline-action" onClick={() => openNote(result.id)}>
+              Open last synthesis
+              <ArrowUpRight size={15} />
+            </button>
+          )}
+        </section>
+      </div>
+    </>
+  )
+}
+export default function Studio() {
+  const { data, id, go, show } = useWorkspace()
+  // A new board in another tab should not replace the active writing surface.
+  const [selected] = useState(() => id || getBoard(data)?.id)
+  const board = getBoard(data, selected) ?? (!id ? getBoard(data) : undefined)
+  return (
+    <div className="studio">
+      {board ? (
+        <StudioBoard key={board.id} board={board} />
+      ) : (
+        <>
+          <BoardHeader />
+          <div className="empty-state">
+            <BookOpen size={28} />
+            <h2>{id ? 'That board is unavailable' : 'Start with a question'}</h2>
+            <p>
+              Gather notes, passages and ideas. Look for evidence and exceptions, then explain what you
+              learned.
+            </p>
+            {data.boards?.length ? (
+              <button className="btn" onClick={() => show({ kind: 'boards' })}>
+                My boards
+              </button>
+            ) : (
+              <button className="btn" onClick={() => go('library')}>
+                Open library
+              </button>
+            )}
+          </div>
+        </>
+      )}
+    </div>
+  )
+}

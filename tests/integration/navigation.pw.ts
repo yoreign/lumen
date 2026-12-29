@@ -80,6 +80,9 @@ for (const [width, height] of [
     await modes.getByRole('button', { name: 'Atlas' }).click()
     await expect(page.getByRole('textbox', { name: 'Find in map' })).toBeVisible()
     await checkWidth(page)
+    await modes.getByRole('button', { name: 'Studio' }).click()
+    await expect(page.getByRole('heading', { name: 'Studio' })).toBeVisible()
+    await checkWidth(page)
     await modes.getByRole('button', { name: 'Flow' }).click()
     await page.getByRole('button', { name: /Start session/ }).click()
     await page.getByRole('button', { name: /Hide note/ }).click()
@@ -124,6 +127,7 @@ for (const theme of ['day', 'night'])
         ['review', 'Show answer'],
         ['atlas', 'Connected notes'],
         ['flow', 'Starting note'],
+        ['studio', 'What makes a memory last?'],
         ['reader/guide-0', 'Fluency and familiarity'],
       ]) {
         await page.goto('/#' + path)

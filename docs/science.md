@@ -10,6 +10,12 @@ An annotated reading list and a practical guide to the study loop. The studies b
 4. **Write a question with a checkable answer.** Ask for an explanation, prediction or application. Include enough context to know what counts as a correct answer. Try answering before you reveal the back. Then compare your answer with the reference and correct errors. [Roediger and Karpicke (2006)](https://doi.org/10.1111/j.1467-9280.2006.01693.x) found benefits of retrieval on delayed retention of prose. The cue and feedback in this app are practical design choices.
 5. **Space the next attempt.** Come back when the card is due. [Cepeda et al. (2006)](https://doi.org/10.1037/0033-2909.132.3.354) synthesized the evidence for distributed practice in verbal recall. Useful intervals depend on the task and how long you need to retain the material.
 
+## Check an idea in a different setting
+
+Try a different example from the one you read. After learning about albedo in the lake field guide, predict how changing a roof from dark to light might affect absorbed sunlight. Which assumptions still hold? Which other variables matter? [Pan and Rickard (2018)](https://doi.org/10.1037/bul0000151) reviewed how well testing transfers to new questions and tasks. The amount of transfer varies. Asking for the same label from a familiar diagram can rehearse recall of that label. A new example can help check whether you can use the underlying relationship.
+
+Studio separates an unaided attempt from a draft written with sources visible. The three columns encourage you to look for complications and unanswered questions. Treat the columns, diagram masks and the writing prompts as design hypotheses. For a personal check, choose a new question before studying, answer it after a delay and compare your reasoning with a source or answer key. No score in Lumen certifies understanding.
+
 ## A worked example
 
 Suppose a source explains that the ocean warms more slowly than land. Write the claim in your own words. Link it to a note on specific heat capacity and explain how that property contributes to smaller coastal temperature swings. Test the connection.

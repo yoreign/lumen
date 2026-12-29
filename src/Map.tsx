@@ -21,7 +21,8 @@ import {
   X,
 } from 'lucide-react'
 import type { Note, Point } from './types'
-import { color, noteCard, replace, useWorkspace } from './context'
+import { setNoteLink } from './versions'
+import { color, noteCard, useWorkspace } from './context'
 import { graph, indexNotes } from './links'
 import { rankedMatches } from './search'
 import { PageButtons, Paged } from './Paged'
@@ -200,14 +201,7 @@ export default function Atlas() {
         if (neighbors.has(n.id)) {
           toast('These notes are already connected.')
         } else {
-          write((d) => ({
-            ...d,
-            notes: replace(d.notes, {
-              ...current,
-              links: [...current.links, n.id],
-              updated: Date.now(),
-            }),
-          }))
+          write((d) => setNoteLink(d, current.id, n.id))
           toast('Notes linked')
         }
         setMode(null)
@@ -265,6 +259,10 @@ export default function Atlas() {
         choose(next, true)
       }
       if (e.key === 'Enter' && !(e.target instanceof HTMLButtonElement)) openNote(current.id)
+      if (e.key === 'p') {
+        e.preventDefault()
+        show({ kind: 'pin', material: { noteId: current.id } })
+      }
       if (e.key === 'c') {
         e.preventDefault()
         card(noteCard(current))

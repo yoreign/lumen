@@ -2,13 +2,14 @@ import { openDB, type DBSchema, type IDBPObjectStore, type IDBPTransaction } fro
 import type { Library, Write } from './types'
 import { seed, blank } from './seed'
 
-const groups = ['books', 'cards', 'notes', 'highlights', 'logs'] as const
+const groups = ['books', 'cards', 'notes', 'highlights', 'logs', 'boards'] as const
 type Group = (typeof groups)[number]
 const BLOCK = 128
+const fields = ['positions', 'flow', 'noteHistory'] as const
 interface Database extends DBSchema {
   revision: { key: string; value: number }
-  parts: { key: [Group, number]; value: Library[Group] }
-  working: { key: string; value: Pick<Library, 'flow'> | Pick<Library, 'positions'> }
+  parts: { key: [Group, number]; value: NonNullable<Library[Group]> }
+  working: { key: string; value: Partial<Pick<Library, (typeof fields)[number]>> }
   library: { key: string; value: { data: Library; revision: number } }
   books: { key: string; value: Blob | { bytes: ArrayBuffer; type: string } }
 }
@@ -68,16 +69,18 @@ function changedBlocks(
   next: Library,
 ) {
   for (const key of groups) {
-    const old = previous[key],
-      items = next[key]
+    // Each board includes a live writing area. Keep other boards out of these keystroke writes.
+    const size = key === 'boards' ? 1 : BLOCK
+    const old = previous[key] ?? [],
+      items = next[key] ?? []
     if (old === items) continue
-    for (let i = 0; i < Math.max(items.length, old.length); i += BLOCK) {
+    for (let i = 0; i < Math.max(items.length, old.length); i += size) {
       if (i >= items.length) {
         add(table.delete([key, i]))
         continue
       }
-      const end = Math.min(items.length, i + BLOCK)
-      if (end === Math.min(old.length, i + BLOCK)) {
+      const end = Math.min(items.length, i + size)
+      if (end === Math.min(old.length, i + size)) {
         let j = i
         while (j < end && items[j] === old[j]) j++
         if (j === end) continue
@@ -136,11 +139,11 @@ async function readLibrary(tx: IDBPTransaction<Database, typeof stores, 'readonl
   const cursor = await parts.openCursor()
   for (let row = cursor; row; row = await row.continue()) {
     const [key, index] = row.key
-    const list: unknown[] = data[key]
+    const list: unknown[] = (data[key] ??= [])
     if (list.length !== index) throw Error('Incomplete library records')
     list.push(...row.value)
   }
-  Object.assign(data, await working.get('positions'), await working.get('flow'))
+  Object.assign(data, ...(await Promise.all(fields.map((key) => working.get(key)))))
   return data
 }
 
@@ -176,8 +179,7 @@ export async function openLibrary(onBlocked?: () => void) {
     data = old?.data ?? starter!.data
     await writeBatch(tx, (add) => {
       add(meta.put(revision, 'main'))
-      add(working.put({ flow: data.flow }, 'flow'))
-      add(working.put({ positions: data.positions }, 'positions'))
+      for (const key of fields) if (data[key] !== undefined) add(working.put({ [key]: data[key] }, key))
       changedBlocks(add, parts, blank(), data)
       add(tx.objectStore('library').delete('main'))
       for (const [id, file] of Object.entries(old ? {} : initialFiles))
@@ -215,9 +217,12 @@ export async function openLibrary(onBlocked?: () => void) {
           add(table.put(revision + 1, 'main'))
           changedBlocks(add, batch.objectStore('parts'), committed, target)
           const working = batch.objectStore('working')
-          if (committed.flow !== target.flow) add(working.put({ flow: target.flow }, 'flow'))
-          if (committed.positions !== target.positions)
-            add(working.put({ positions: target.positions }, 'positions'))
+          for (const key of fields) {
+            if (committed[key] === target[key]) continue
+            add(
+              target[key] === undefined ? working.delete(key) : working.put({ [key]: target[key] }, key),
+            )
+          }
           if (
             committed.books !== target.books ||
             committed.cards !== target.cards ||

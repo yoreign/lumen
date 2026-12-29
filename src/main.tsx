@@ -28,9 +28,20 @@ const Flashcards = lazy(() => import('./recall/Flashcards'))
 const Review = lazy(() => import('./recall/Review'))
 const Notes = lazy(() => import('./Notes'))
 const Atlas = lazy(() => import('./Map'))
+const Studio = lazy(() => import('./studio/Studio'))
 const Flow = lazy(() => import('./Flow'))
 
-const pages: Page[] = ['desk', 'notes', 'reader', 'library', 'atlas', 'flow', 'cards', 'review']
+const pages: Page[] = [
+  'desk',
+  'notes',
+  'reader',
+  'library',
+  'atlas',
+  'flow',
+  'studio',
+  'cards',
+  'review',
+]
 function getRoute() {
   const [name, ref] = location.hash.slice(1).split('/')
   const page = pages.find((p) => p === name) ?? 'desk'
@@ -224,6 +235,7 @@ function App({ store }: { store: Store }) {
           n: 'notes',
           m: 'atlas',
           f: 'flow',
+          s: 'studio',
           c: 'cards',
         }
         if (nav[e.key]) {
@@ -248,7 +260,7 @@ function App({ store }: { store: Store }) {
         card()
         return
       }
-      if (e.key === '/' && !['notes', 'library', 'cards', 'atlas'].includes(page)) {
+      if (e.key === '/' && !['notes', 'library', 'cards', 'atlas', 'studio'].includes(page)) {
         e.preventDefault()
         show({ kind: 'search' })
         return
@@ -285,6 +297,8 @@ function App({ store }: { store: Store }) {
         return <Desk />
       case 'atlas':
         return <Atlas />
+      case 'studio':
+        return <Studio />
       case 'flow':
         return <Flow />
       case 'library':
@@ -356,6 +370,7 @@ function App({ store }: { store: Store }) {
             }
             onNote={(source) => edit({ source })}
             onStudy={(source) => enterFlow(undefined, source)}
+            onPin={(source) => show({ kind: 'pin', material: { source } })}
             onFigure={async (source, image) => {
               const { prepareFigure } = await import('./figures')
               const asset = await prepareFigure(image)

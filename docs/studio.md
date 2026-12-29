@@ -1,0 +1,42 @@
+# Studio
+
+**Collect evidence, write without peeking, then check your account.** A Studio board lets you work on one open question across more than one text. Leave a board and come back by name. Notes, passages, comments, reading positions and schedules all belong to the same browser library.
+
+## Try it with two sources
+
+1. Open **Studio** or press **G S**, then choose **New board**. Ask “Why might two neighboring lakes warm at different rates?”
+2. In the book *Living Systems*, select the explanation of a feedback loop. Press **P** and put the passage in **Supports**. Add a short comment in your own words about the mechanism you think matters.
+3. Choose **Library → Import book → Try the field guide**. On page 2 select the albedo explanation, press **P** and add it to the same board. You can use **S**, ↑ or ↓, and Shift with an arrow to select text without a mouse.
+4. Read the assumptions in the worked example. Add a passage to **Complicates**. Are the losses identical? What would happen if the ice depths differed?
+5. In Studio, use **Add material → Own idea** to add a testable prediction to **Open questions**. For instance, would extra cloud cover change the strength of the effect?
+6. Choose **Hide sources** and explain the mechanism from memory. Your existing draft stays separate. Press **Ctrl/⌘ + Enter** to see the board again.
+7. Check the source passages and revise. A helpful answer might distinguish what changes the absorbed sunlight from what determines the temperature change. Use the example and its assumptions to check your reasoning.
+8. Choose **Save synthesis**. Edit the title for the new note. If making a card, narrow the question to something you can grade quickly, such as “In the lake model, how does less ice increase absorption?” You can edit the card after saving to keep its answer concise.
+
+## What gets saved
+
+- A note on a board is a live reference. If you edit the note later, the board shows the new text. Choose the item to open the note or its source, add a comment, or move it to a different column.
+- A passage retains the book, page or section, selected text and positions where available. Removing a highlight leaves the board’s copy. A deleted book can no longer open from a citation.
+- Writing in the synthesis area saves as you type. A trial starts with an empty field. When you check it, the response starts your synthesis if the draft was empty. Otherwise your previous draft returns, and you can compare or append the trial. The first and latest completed responses remain available. Starting another trial replaces the temporary field.
+- **Save synthesis** creates a new note. Each new quoted passage becomes a source note. Existing notes with the same citation are reused. Including the outline puts wiki links and comments in the note. Excluding it keeps explicit links and leaves board comments off newly created source notes. Board ideas that have no source are only copied when you include the outline.
+- The optional review question uses your synthesis paragraph as the answer. It starts as a new card in **Synthesis**. The outline and comments stay out of the answer.
+- **My boards** reopens an earlier question. Edit a board from the pencil next to its title. Deleting the board removes the draft and comments but keeps any separate notes, highlights and cards. Back up boards with **Settings → Export backup**. The backup includes unpublished material and is unencrypted.
+- The example board belongs to the starter collection. Removing the examples also removes changes to that board. Start your own board for work you plan to keep.
+
+## Keyboard
+
+| Action | Key |
+| --- | --- |
+| Open Studio from another view | G then S |
+| Send a selected passage, note or Atlas idea | P |
+| Add a note, highlight or idea | / |
+| Choose an item | J or K |
+| Inspect or edit the focused item | Enter |
+| Change its column | Shift + ← or → |
+| Change its order | Shift + ↑ or ↓ |
+| Hide sources when no input or control has focus | Space |
+| Focus the writing area | W |
+| Leave the writing area | Esc |
+| Check a trial, prepare a synthesis, or submit a form | Ctrl/⌘ + Enter |
+
+You can drag a card before another card, or drop it in the space at the foot of a column. On a small screen, tap a card and select the column name. Each item can belong to one column on a board. A source may appear on several boards.

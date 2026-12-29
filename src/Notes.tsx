@@ -3,10 +3,12 @@ import { ArrowLeftRight } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import Markdown from 'react-markdown'
 import gfm from 'remark-gfm'
+import { remarkStudyMath, mathComponents } from './math/markdown'
 import {
   ArrowLeft,
   ArrowUpRight,
   BookOpen,
+  History,
   ChevronRight,
   FileText,
   Layers,
@@ -14,6 +16,7 @@ import {
   Plus,
   PenLine,
   Pin,
+  PanelsTopLeft,
   Search,
   Trash2,
   Waypoints,
@@ -25,17 +28,9 @@ import {
 } from 'lucide-react'
 import { byDate, color, noteCard, relative, replace, useWorkspace } from './context'
 import { editable, uid } from './utils'
-import {
-  indexNotes,
-  normalize,
-  removeNote,
-  rename,
-  recommendationPass,
-  suggestions,
-  wiki,
-  type Suggestion,
-} from './links'
-import { rankedMatches } from './search'
+import { indexNotes, normalize, recommendationPass, suggestions, wiki, type Suggestion } from './links'
+import { saveNote, deleteNote, setNoteLink } from './versions'
+import { rankedMatches, titleMatches } from './search'
 import { Paged, PageButtons } from './Paged'
 import type { Note, Source } from './types'
 import { canPractice } from './recall/scheduler'
@@ -47,8 +42,9 @@ export function Body({ text, preview = false }: { text: string; preview?: boolea
   return (
     <div className="prose">
       <Markdown
-        remarkPlugins={[gfm]}
+        remarkPlugins={[gfm, remarkStudyMath]}
         components={{
+          ...mathComponents,
           img: ({ alt }) => <span>{alt}</span>,
           a: ({ href, children }) => {
             if (href?.startsWith('#wiki-')) {
@@ -86,7 +82,9 @@ export function Body({ text, preview = false }: { text: string; preview?: boolea
           wiki,
           (_, name: string) =>
             '[link](#wiki-' +
-            encodeURIComponent(name.trim()).replaceAll('(', '%28').replaceAll(')', '%29') +
+            encodeURIComponent(name.trim().replace(/[\uD800-\uDFFF]/gu, '�'))
+              .replaceAll('(', '%28')
+              .replaceAll(')', '%29') +
             ')',
         )}
       </Markdown>
@@ -150,9 +148,9 @@ export function NoteForm({
     [data.notes, draft.id],
   )
   const match = body.slice(0, cursor).match(/\[\[([^\[\]\n]*)$/)
-  const choices = match
-    ? options.filter((n) => normalize(n.title).includes(normalize(match[1]))).slice(0, 5)
-    : []
+  const choices = match ? titleMatches(options, match[1], 5) : []
+  const linked = useMemo(() => new Set(links), [links])
+  const linkedNotes = useMemo(() => options.filter((n) => linked.has(n.id)), [linked, options])
   function insert(n: Note) {
     if (!match) return
     const start = cursor - match[0].length
@@ -194,7 +192,7 @@ export function NoteForm({
       created: draft.created ?? Date.now(),
       updated: Date.now(),
     }
-    write((d) => ({ ...d, notes: rename(d.notes, old, note) }))
+    write((d) => saveNote(d, old, note))
     onFinish(true)
     if (page === 'notes') openNote(note.id)
   }
@@ -284,19 +282,17 @@ export function NoteForm({
         <input value={tags} placeholder="Memory, Psychology" onChange={(e) => setTags(e.target.value)} />
       </label>
       <div className="row wrap">
-        {options
-          .filter((n) => links.includes(n.id))
-          .map((n) => (
-            <button
-              type="button"
-              key={n.id}
-              className="btn small-btn"
-              onClick={() => setLinks(links.filter((k) => k !== n.id))}
-            >
-              <span className="truncate">{n.title}</span>
-              <X size={14} />
-            </button>
-          ))}
+        {linkedNotes.map((n) => (
+          <button
+            type="button"
+            key={n.id}
+            className="btn small-btn"
+            onClick={() => setLinks(links.filter((k) => k !== n.id))}
+          >
+            <span className="truncate">{n.title}</span>
+            <X size={14} />
+          </button>
+        ))}
         <button className="inline-action" type="button" onClick={() => setList(!list)}>
           <Link2 size={16} />
           Link note
@@ -317,23 +313,20 @@ export function NoteForm({
               }
             }}
           />
-          {options
-            .filter((n) => !links.includes(n.id) && normalize(n.title).includes(normalize(query)))
-            .slice(0, 8)
-            .map((n) => (
-              <button
-                type="button"
-                key={n.id}
-                onClick={() => {
-                  setLinks([...links, n.id])
-                  setList(false)
-                  setQuery('')
-                }}
-              >
-                <Plus size={14} />
-                {n.title}
-              </button>
-            ))}
+          {titleMatches(options, query, 8, linked).map((n) => (
+            <button
+              type="button"
+              key={n.id}
+              onClick={() => {
+                setLinks([...links, n.id])
+                setList(false)
+                setQuery('')
+              }}
+            >
+              <Plus size={14} />
+              {n.title}
+            </button>
+          ))}
         </div>
       )}
       {error && (
@@ -385,6 +378,10 @@ function useSuggestions(note: Note, notes: Note[]) {
 export function NoteDetail({ n, toList }: { n: Note; toList: () => void }) {
   const { data, edit, openNote, card, write, show, go, review, toast } = useWorkspace()
   const index = indexNotes(data.notes)
+  const wikiTitles = useMemo(
+    () => new Set([...n.body.matchAll(wiki)].map((m) => normalize(m[1]))),
+    [n.body],
+  )
   const forward = index.outgoing.get(n.id) ?? []
   const back = index.incoming.get(n.id) ?? []
   const recommended = useSuggestions(n, data.notes)
@@ -400,13 +397,13 @@ export function NoteDetail({ n, toList }: { n: Note; toList: () => void }) {
       description:
         '“' +
         n.title +
-        '” and its map links will be removed. Your cards and books will stay.' +
+        '” and its map links will be removed. Your cards and books will stay. You can recover recent deletions from Note history in Settings. History is included in backups.' +
         (data.flow?.noteId === n.id && data.flow.step < 4
           ? ' This also ends the open Flow session and removes its response.'
           : ''),
       label: 'Delete note',
       action: () => {
-        write((d) => removeNote(d, n.id))
+        write((d) => deleteNote(d, n.id))
         go('notes')
       },
     })
@@ -430,6 +427,22 @@ export function NoteDetail({ n, toList }: { n: Note; toList: () => void }) {
             onClick={() => update({ pinned: !n.pinned })}
           >
             <Pin size={17} fill={n.pinned ? 'currentColor' : 'none'} />
+          </button>
+          <button
+            className="icon-btn"
+            title="Add to Studio (P)"
+            aria-label="Add to Studio"
+            onClick={() => show({ kind: 'pin', material: { noteId: n.id } })}
+          >
+            <PanelsTopLeft size={17} />
+          </button>
+          <button
+            className="icon-btn"
+            title="Note history"
+            aria-label="Note history"
+            onClick={() => show({ kind: 'history', id: n.id })}
+          >
+            <History size={17} />
           </button>
           <button className="icon-btn" title="Delete note" aria-label="Delete note" onClick={remove}>
             <Trash2 size={17} />
@@ -490,12 +503,12 @@ export function NoteDetail({ n, toList }: { n: Note; toList: () => void }) {
                 <Link2 size={15} />
                 {m.title}
               </button>
-              {n.links.includes(m.id) && (
+              {n.links.includes(m.id) && !wikiTitles.has(normalize(m.title)) && (
                 <button
                   className="icon-btn"
                   title="Unlink"
                   aria-label={'Unlink ' + m.title}
-                  onClick={() => update({ links: n.links.filter((k) => k !== m.id) })}
+                  onClick={() => write((d) => setNoteLink(d, n.id, m.id, false))}
                 >
                   <Unlink size={14} />
                 </button>
@@ -528,7 +541,7 @@ export function NoteDetail({ n, toList }: { n: Note; toList: () => void }) {
                   title="Connect"
                   className="btn small-btn"
                   onClick={() => {
-                    update({ links: [...n.links, m.id] })
+                    write((d) => setNoteLink(d, n.id, m.id))
                     toast('Connection added')
                   }}
                 >
@@ -639,6 +652,9 @@ export default function Notes() {
         const next =
           list[Math.min(list.length - 1, Math.max(0, list.indexOf(current) + (e.key === 'j' ? 1 : -1)))]
         if (next) pick(next.id)
+      } else if (e.key === 'p') {
+        e.preventDefault()
+        show({ kind: 'pin', material: { noteId: current.id } })
       } else if (e.key === 'e') {
         e.preventDefault()
         edit(current)

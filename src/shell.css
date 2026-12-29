@@ -326,3 +326,27 @@
     padding: 0 7px;
   }
 }
+@media (max-width: 780px) {
+  .mode-switch button {
+    padding-inline: 9px;
+  }
+}
+@media (max-width: 409px) {
+  .mode-switch button {
+    padding-inline: 6px;
+  }
+  .app-top {
+    gap: 5px;
+    padding-inline: 9px;
+  }
+}
+@media (max-width: 365px) {
+  .mode-switch button {
+    padding-inline: 4px;
+    font-size: 11px;
+  }
+  .app-top {
+    gap: 4px;
+    padding-inline: 5px;
+  }
+}

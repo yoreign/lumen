@@ -1,0 +1,188 @@
+:is(.board-panel, .studio) [data-lane='support'] {
+  --lane: light-dark(#276751, #90d3ba);
+  --wash: light-dark(#e4f0ea, #213d39);
+}
+:is(.board-panel, .studio) [data-lane='challenge'] {
+  --lane: light-dark(#a84e28, #ffb699);
+  --wash: light-dark(#fae9dd, #49352e);
+}
+:is(.board-panel, .studio) [data-lane='question'] {
+  --lane: light-dark(#6b5a9e, #bdb2ed);
+  --wash: light-dark(#eeebf7, #35354b);
+}
+.board-panel {
+  gap: 18px;
+}
+.board-panel h2 {
+  font: 500 28px/1.18 var(--serif);
+  letter-spacing: -0.033em;
+}
+.board-field {
+  display: grid;
+  gap: 7px;
+  font-weight: 550;
+  font-size: 13px;
+}
+.board-field :is(input, textarea, select) {
+  font-size: 14px;
+  font-weight: 400;
+  width: 100%;
+  min-width: 0;
+  padding: 10px 12px;
+}
+.board-field textarea {
+  resize: vertical;
+}
+.board-panel .board-delete {
+  align-self: flex-start;
+  font-size: 13px;
+}
+.board-panel .field-search {
+  width: 100%;
+}
+.board-panel > p,
+.board-results p {
+  color: var(--muted);
+  line-height: 1.65;
+}
+.board-panel input[type='checkbox'] {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--accent);
+}
+.board-clip {
+  padding: 15px;
+  font: 400 16px/1.55 var(--serif);
+  max-height: 27dvh;
+  overflow: auto;
+  border-radius: 10px;
+  background: var(--soft);
+  white-space: pre-line;
+}
+.board-clip > .row:not(:first-child) {
+  margin-top: 12px;
+}
+.board-clip small,
+.board-clip strong {
+  font:
+    550 12px/1.5 'Inter Variable',
+    sans-serif;
+  color: var(--muted);
+}
+.board-clip > p:not(:first-child) {
+  margin-top: 7px;
+}
+.board-info {
+  background: var(--soft);
+  border-radius: 8px;
+  line-height: 1.6;
+  padding: 10px 15px;
+  font-size: 13px;
+}
+.board-results {
+  max-height: min(40dvh, 375px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 4px;
+  margin: -5px -4px;
+}
+.board-results button {
+  display: flex;
+  width: 100%;
+  text-align: left;
+  padding: 10px;
+  gap: 12px;
+  border-radius: 10px;
+}
+.board-results button:is([aria-current='true'], :hover) {
+  background: var(--soft);
+}
+.board-results button svg {
+  color: var(--muted);
+}
+.board-results small {
+  display: block;
+  color: var(--muted);
+  text-overflow: ellipsis;
+  overflow: hidden;
+  font-size: 12px;
+  margin-top: 3px;
+}
+.board-types,
+.board-lane-picker {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+.board-types button,
+.board-lane-picker button {
+  border-radius: 9px;
+  font-weight: 550;
+  border: 1px solid var(--line);
+  padding: 7px 5px;
+  min-height: 40px;
+  line-height: 1.4;
+  font-size: 13px;
+  text-align: center;
+}
+.board-lane-picker .dot {
+  background: var(--lane);
+}
+.board-lane-picker button[aria-pressed='true'] {
+  color: var(--lane);
+  background: var(--wash);
+  border-color: var(--lane);
+}
+.board-types {
+  gap: 2px;
+  padding: 3px;
+  background: var(--soft);
+  border-radius: 11px;
+}
+.board-types button {
+  border: none;
+  color: var(--muted);
+  min-height: 32px;
+}
+.board-types button[aria-pressed='true'] {
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: 0 2px 4px #1111;
+}
+.board-submit .modal-actions {
+  margin: 0;
+  flex: 1;
+}
+@media (max-width: 540px) {
+  .board-field :is(input, textarea, select) {
+    font-size: 16px;
+  }
+  .board-types button,
+  .board-lane-picker button {
+    font-size: 12px;
+    gap: 4px;
+  }
+  .board-lane-picker button .dot,
+  .board-types button svg,
+  .board-submit > small {
+    display: none;
+  }
+}
+@media (max-width: 365px) {
+  .board-lane-picker {
+    gap: 3px;
+  }
+  .board-lane-picker button {
+    padding: 6px 1px;
+    letter-spacing: -0.01em;
+    font-size: 11px;
+  }
+  .board-panel .modal-actions {
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .board-panel .modal-actions .btn {
+    font-size: 12px;
+    padding-inline: 11px;
+  }
+}

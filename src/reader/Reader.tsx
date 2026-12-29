@@ -84,7 +84,7 @@ function OpenBook(props: ReaderProps) {
     marks: pageMarks,
     query: panel === 'search' ? query : '',
     viewport,
-    fraction: initial ? 0 : book.fraction,
+    fraction: initial ? (initial.fraction ?? 0) : book.fraction,
     onPosition,
     hidden,
   })
@@ -126,7 +126,7 @@ function OpenBook(props: ReaderProps) {
   useEffect(() => {
     if (sourceKey === lastSource.current) return
     lastSource.current = sourceKey
-    if (initial) visit(initial.page, initial)
+    if (initial) visit(initial.page, initial, undefined, initial.fraction)
   }, [sourceKey])
 
   useEffect(() => {
@@ -203,7 +203,7 @@ function OpenBook(props: ReaderProps) {
     clearClip()
   }
 
-  function create(kind: 'note' | 'card' | 'margin' | 'study') {
+  function create(kind: 'note' | 'card' | 'margin' | 'study' | 'pin') {
     const passage = (clip || liveSelection())?.source
     clearClip()
     if (kind === 'margin') {
@@ -211,6 +211,10 @@ function OpenBook(props: ReaderProps) {
       if (hidden.size) setHidden(new Set())
       setPanel('notebook')
       setMarginRequest({ source: passage })
+      return
+    }
+    if (kind === 'pin') {
+      if (passage) props.onPin(passage)
       return
     }
     if (kind === 'study') {
@@ -333,6 +337,7 @@ function OpenBook(props: ReaderProps) {
         press(() => chooseText(key === 'arrowup' ? -1 : 1, e.shiftKey))
       else if (key === 'z') press(focus)
       else if (key === 'm') press(() => create('margin'))
+      else if (key === 'p' && (clip || liveSelection())) press(() => create('pin'))
       else if (key === 'f' && e.shiftKey && (clip || liveSelection())) press(() => create('study'))
       else if ((key === 'r' && canMask) || (key === ' ' && hidden.size)) press(recall)
       else if (key === 'f' || key === '/') press(() => toggle('search'))
@@ -459,7 +464,7 @@ function OpenBook(props: ReaderProps) {
             tabIndex={0}
             aria-label="Reading area"
             aria-keyshortcuts="S M Shift+F I"
-            aria-description="S selects a passage. Use up and down to move. Hold Shift to extend. H highlights, N adds a note, M writes in the margin, C makes a card and Shift+F studies a selection in Flow. I captures a diagram."
+            aria-description="S selects a passage. Use up and down to move. Hold Shift to extend. H highlights, N adds a note, M writes in the margin, C makes a card, P sends it to Studio and Shift+F studies a selection in Flow. I captures a diagram."
             role="region"
             onScroll={() => {
               scroll()
@@ -666,6 +671,7 @@ function OpenBook(props: ReaderProps) {
           card={() => create('card')}
           margin={() => create('margin')}
           study={() => create('study')}
+          pin={() => create('pin')}
           close={clearClip}
         />
       )}

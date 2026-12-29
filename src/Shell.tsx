@@ -9,6 +9,7 @@ import {
   Search,
   Layers,
   Waypoints,
+  PanelsTopLeft,
   LibraryBig,
   NotebookPen,
   LayoutDashboard,
@@ -36,6 +37,7 @@ const modes = [
   ['desk', 'Desk', LayoutDashboard],
   ['atlas', 'Atlas', Waypoints],
   ['flow', 'Flow', Moon],
+  ['studio', 'Studio', PanelsTopLeft],
 ] as const
 
 function TimerButton() {
@@ -141,7 +143,7 @@ export default function Shell({ children }: { children: ReactNode }) {
   const [collapsed, setCollapsed] = useState(false)
   const [mobile, setMobile] = useState(false)
   const [expand, setExpand] = useState(false)
-  const variant = page === 'atlas' || page === 'flow' ? page : 'desk'
+  const variant = page === 'atlas' || page === 'flow' || page === 'studio' ? page : 'desk'
   const status = store.snapshot().status
   const chosen = page === 'reader' ? 'library' : page === 'review' ? 'cards' : page
   const tags = useMemo(() => tagsOf(data.notes), [data.notes])

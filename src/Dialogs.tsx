@@ -1,4 +1,7 @@
+import BoardDialogs from './studio/BoardDialogs'
+import lakeUrl from '../output/pdf/lake-feedback.pdf?url'
 import MapRecall from './MapRecall'
+import NoteHistory from './NoteHistory'
 import { chooseAppearance, getAppearance, watchAppearance } from './appearance'
 import { Connection } from './Connection'
 import {
@@ -27,6 +30,7 @@ import {
 } from 'react'
 import {
   ArrowRight,
+  PanelsTopLeft,
   BookOpen,
   Download,
   FileText,
@@ -45,6 +49,7 @@ import {
   Lightbulb,
   Plus,
   Highlighter,
+  History,
   NotebookPen,
   Trash2,
 } from 'lucide-react'
@@ -93,6 +98,7 @@ function Palette({ create = false }: { create?: boolean }) {
       run: () => show({ kind: 'import' }),
       key: 'I',
     },
+    { label: 'New board', detail: 'Studio', icon: PanelsTopLeft, run: () => show({ kind: 'newBoard' }) },
   ]
   for (const item of drafts()) {
     const note = item.kind === 'note'
@@ -116,6 +122,19 @@ function Palette({ create = false }: { create?: boolean }) {
           detail: n.tags.length ? 'Note · ' + n.tags.join(', ') : 'Note',
           icon: FileText,
           run: () => openNote(n.id),
+        }),
+      )
+      if (matches.full()) return matches.results()
+    }
+    for (const b of data.boards ?? []) {
+      matches.add(
+        b.title,
+        () => b.draft,
+        () => ({
+          label: b.title,
+          detail: 'Studio board',
+          icon: PanelsTopLeft,
+          run: () => go('studio', b.id),
         }),
       )
       if (matches.full()) return matches.results()
@@ -163,6 +182,7 @@ function Palette({ create = false }: { create?: boolean }) {
     ...actions,
     { label: 'Start review', icon: Layers, run: () => (due.length ? review() : go('cards')) },
     { label: 'Library', icon: LibraryBig, run: () => go('library') },
+    { label: 'Studio', icon: PanelsTopLeft, detail: 'Boards & synthesis', run: () => go('studio') },
     { label: 'Mind map', icon: Waypoints, detail: 'Atlas', run: () => go('atlas') },
     { label: 'Study session', icon: Moon, detail: 'Flow', run: () => go('flow') },
     { label: 'Keyboard shortcuts', icon: Keyboard, run: () => show({ kind: 'help' }) },
@@ -178,7 +198,7 @@ function Palette({ create = false }: { create?: boolean }) {
       : []),
     {
       label: 'Ten-minute guide',
-      detail: 'Try all three workspaces',
+      detail: 'Try all four workspaces',
       icon: BookOpen,
       run: () => show({ kind: 'guide' }),
     },
@@ -196,6 +216,12 @@ function Palette({ create = false }: { create?: boolean }) {
     },
     { label: 'Learning science', icon: Lightbulb, run: () => show({ kind: 'science' }) },
     { label: 'Markdown import and export', icon: FileText, run: () => show({ kind: 'markdown' }) },
+    {
+      label: 'Note history',
+      icon: History,
+      detail: 'Edits and deleted notes',
+      run: () => show({ kind: 'history' }),
+    },
     { label: 'Settings and backup', icon: HardDrive, run: () => show({ kind: 'settings' }) },
   ]
   const list: Action[] = scan
@@ -364,11 +390,18 @@ function ImportBook() {
     },
     [],
   )
-  async function load(file?: File) {
-    if (busy || !file) return
+  async function load(inputFile?: File | 'sample') {
+    if (busy || !inputFile) return
     setBusy(true)
-    setStatus('Opening ' + file.name + '…')
+    setStatus('Opening ' + (inputFile === 'sample' ? 'the field guide' : inputFile.name) + '…')
     try {
+      let file: File
+      if (inputFile === 'sample') {
+        const response = await fetch(lakeUrl)
+        if (!response.ok) throw Error('The field guide is unavailable. Connect and try again.')
+        file = new File([await response.blob()], 'lake-feedback.pdf', { type: 'application/pdf' })
+      } else file = inputFile
+      if (!live.current) return
       const b = await inspectBook(file)
       if (!live.current) return
       write((d) => ({ ...d, books: [b, ...d.books] }), { [b.id]: file })
@@ -412,6 +445,15 @@ function ImportBook() {
         <strong>Choose a file or drop it here</strong>
         <span>PDF or EPUB · up to 256 MB</span>
       </button>
+      <div className="row guide-import">
+        <BookOpen size={21} />
+        <span className="grow">
+          Why ice changes a lake<small>6-page PDF · Diagram & practice quiz</small>
+        </span>
+        <button type="button" className="btn" disabled={busy} onClick={() => load('sample')}>
+          Try the field guide
+        </button>
+      </div>
       {status && (
         <p role="status" className={busy ? 'muted' : 'danger-text'}>
           {status}
@@ -531,11 +573,11 @@ function Settings() {
       kind: 'confirm',
       title: samples ? 'Remove example library?' : 'Add example library?',
       description: samples
-        ? 'This removes the starter books, highlights inside them, starter notes, cards and their history, including your edits to those examples. Your own notes, books and cards stay.' +
+        ? 'This removes the starter books, highlights inside them, starter notes, the sample board, cards and their history, including your edits to those examples. Your own notes, books and cards stay.' +
           (data.flow?.noteId?.startsWith('idea-') && data.flow.step < 4
             ? ' This also ends the open Flow session and removes its response.'
             : '')
-        : 'Add three illustrated guides, 15 notes and 12 cards to your library.',
+        : 'Add three illustrated guides, 15 notes, 12 cards and a Studio board to your library.',
       label: samples ? 'Remove examples' : 'Add examples',
       action: () => {
         if (samples)
@@ -552,6 +594,8 @@ function Settings() {
                 .filter((c) => !c.id.startsWith('sample-'))
                 .map((c) => ({ ...c, noteId: c.noteId && remove(c.noteId) ? undefined : c.noteId })),
               logs: d.logs.filter((l) => !l.cardId.startsWith('sample-')),
+              noteHistory: d.noteHistory?.filter((entry) => !remove(entry.note.id)),
+              boards: d.boards?.filter((b) => b.id !== 'sample-board'),
               positions: Object.fromEntries(Object.entries(d.positions).filter(([id]) => !remove(id))),
               flow: d.flow?.noteId && remove(d.flow.noteId) ? undefined : d.flow,
             }
@@ -563,6 +607,7 @@ function Settings() {
           write(
             (d) => ({
               ...d,
+              boards: [...(d.boards ?? []).filter((b) => b.id !== 'sample-board'), ...x.boards!],
               books: [...d.books, ...x.books],
               notes: [...d.notes, ...x.notes],
               cards: [...d.cards, ...x.cards],
@@ -643,6 +688,9 @@ function Settings() {
           <FileText size={16} />
           Import or export Markdown <ArrowRight size={14} />
         </button>
+        <button className="inline-action" onClick={() => show({ kind: 'history' })}>
+          <History size={16} /> Note history <ArrowRight size={14} />
+        </button>
       </div>
       <Offline />
       <div className="stack">
@@ -678,7 +726,7 @@ function Help() {
       'Workspace',
       ['Search everything', '⌘ / Ctrl + K'],
       ['Search inside books from search', '⌘ / Ctrl + Enter'],
-      ['Switch to Desk, Atlas or Flow', 'G D', 'G M', 'G F'],
+      ['Desk, Atlas, Flow or Studio', 'G D', 'G M', 'G F', 'G S'],
       ['Open library, notes or cards', 'G L', 'G N', 'G C'],
       ['New note or card', 'N', 'A'],
       ['Start review on Desk', 'Space'],
@@ -722,6 +770,16 @@ function Help() {
       ['Explain a connection', 'X'],
       ['Recall the map', 'Q'],
       ['Advance Flow', 'Space', 'Ctrl / ⌘ + Enter'],
+    ],
+    [
+      'Studio',
+      ['Send selected text or note to Studio', 'P'],
+      ['Collect material', '/'],
+      ['Move between items', 'J / K'],
+      ['Change column or order', 'Shift + ← / →', 'Shift + ↑ / ↓'],
+      ['Hide or reveal sources', 'Space'],
+      ['Write your synthesis', 'W'],
+      ['Reveal or save from the editor', '⌘ / Ctrl + Enter'],
     ],
     [
       'Review',
@@ -780,7 +838,9 @@ export default function Dialogs({ overlay }: { overlay: Overlay }) {
     else discard(key)
     close()
   }
+  const boardDialog = useRef<{ cancel: () => void }>(null)
   const dismiss = () => {
+    if (boardDialog.current) return boardDialog.current.cancel()
     if (key && isDraftHeld(key))
       toast(
         transientOnly()
@@ -816,8 +876,18 @@ export default function Dialogs({ overlay }: { overlay: Overlay }) {
   }, [])
   function body(): ReactNode {
     switch (o.kind) {
+      case 'boards':
+      case 'newBoard':
+      case 'renameBoard':
+      case 'collect':
+      case 'evidence':
+      case 'publish':
+      case 'pin':
+        return <BoardDialogs ref={boardDialog} action={o} />
       case 'note':
         return <NoteForm draft={o.draft} onDraft={holdNote} onFinish={finish} />
+      case 'history':
+        return <NoteHistory id={o.id} />
       case 'recallMap':
         return <MapRecall id={o.id} />
       case 'connection':
@@ -889,12 +959,25 @@ export default function Dialogs({ overlay }: { overlay: Overlay }) {
       ref={ref}
       aria-label={o.kind}
       className={'modal modal-' + o.kind}
+      onKeyDown={(e) => {
+        // A repeated native cancel can become noncancelable while a
+        // nested confirmation keeps the board editor open.
+        if (
+          !boardDialog.current ||
+          e.key !== 'Escape' ||
+          e.defaultPrevented ||
+          e.nativeEvent.isComposing
+        )
+          return
+        e.preventDefault()
+        if (!e.repeat) dismiss()
+      }}
       onCancel={(e) => {
         e.preventDefault()
         dismiss()
       }}
       onClick={(e) => {
-        if (e.target === ref.current && !['note', 'card'].includes(o.kind)) close()
+        if (e.target === ref.current && !['note', 'card'].includes(o.kind)) dismiss()
       }}
     >
       <div className="modal-inner">

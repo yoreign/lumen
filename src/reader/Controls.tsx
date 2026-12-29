@@ -7,6 +7,7 @@ import {
   Moon,
   NotebookPen,
   PanelRightOpen,
+  PanelsTopLeft,
   Plus,
   X,
 } from 'lucide-react'
@@ -126,6 +127,7 @@ export function PassageActions({
   card,
   margin,
   study,
+  pin,
   close,
 }: {
   clip: Clip
@@ -135,6 +137,7 @@ export function PassageActions({
   card: () => void
   margin: () => void
   study: () => void
+  pin: () => void
   close: () => void
 }) {
   const x = clip.rect.left + clip.rect.width / 2 - bounds.left
@@ -146,7 +149,7 @@ export function PassageActions({
       role="group"
       aria-label="Passage actions"
       style={{
-        left: Math.max(240, Math.min(bounds.width - 240, x)),
+        left: Math.max(260, Math.min(bounds.width - 260, x)),
         top: above ? y - 12 : Math.min(bounds.height - 64, clip.rect.bottom - bounds.top + 12),
         translate: above ? '-50% -100%' : '-50% 0',
       }}
@@ -159,7 +162,7 @@ export function PassageActions({
       ) : (
         <>
           <button title="Highlight (H)" onClick={() => highlight('yellow')}>
-            <Highlighter size={16} /> Highlight
+            <Highlighter size={16} /> <span>Highlight</span>
           </button>
           <div className="reader-swatches">
             {colors.map((color) => (
@@ -175,16 +178,19 @@ export function PassageActions({
         </>
       )}
       <button title="New note (N)" onClick={note}>
-        <NotebookPen size={16} /> Note
+        <NotebookPen size={16} /> <span>Note</span>
       </button>
       <button title="Create card (C)" onClick={card}>
-        <GalleryVerticalEnd size={16} /> Card
+        <GalleryVerticalEnd size={16} /> <span>Card</span>
       </button>
       <button title="Write in the margin (M)" aria-label="Write in the margin" onClick={margin}>
         <PanelRightOpen size={16} />
       </button>
       <button title="Study in Flow (Shift+F)" aria-label="Study in Flow" onClick={study}>
         <Moon size={16} />
+      </button>
+      <button title="Add to Studio (P)" aria-label="Add to Studio" onClick={pin}>
+        <PanelsTopLeft size={16} />
       </button>
       <button title="Dismiss" aria-label="Dismiss" onClick={close}>
         <X size={15} />
