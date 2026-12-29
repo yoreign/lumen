@@ -99,17 +99,17 @@ function priority(card: Flashcard) {
 
 export function dueCards(cards: Flashcard[], now = Date.now()): Flashcard[] {
   return cards
-    .filter(card => isDue(card, now))
+    .filter((card) => isDue(card, now))
     .sort((a, b) => priority(a) - priority(b) || a.due - b.due)
 }
 
 export function reviewQueue(cards: Flashcard[], options: ReviewOptions, now = Date.now()) {
   const ids = options.ids && new Set(options.ids)
-  const selected = cards.filter(card =>
-    (!options.deck || card.deck === options.deck) && (!ids || ids.has(card.id))
+  const selected = cards.filter(
+    (card) => (!options.deck || card.deck === options.deck) && (!ids || ids.has(card.id)),
   )
   return options.practice
-    ? selected.filter(card => !card.suspended && !(card.buriedUntil && card.buriedUntil > now))
+    ? selected.filter((card) => !card.suspended && !(card.buriedUntil && card.buriedUntil > now))
     : dueCards(selected, now)
 }
 
@@ -125,5 +125,5 @@ export function intervalLabel(ms: number) {
   if (ms < 86_400_000) return Math.round(ms / 3_600_000) + 'h'
   if (ms < 90 * 86_400_000) return Math.round(ms / 86_400_000) + 'd'
   if (ms < 365 * 86_400_000) return Math.round(ms / (30.44 * 86_400_000)) + 'mo'
-  return Math.round(ms / (365.25 * 86_400_000) * 10) / 10 + 'y'
+  return Math.round((ms / (365.25 * 86_400_000)) * 10) / 10 + 'y'
 }

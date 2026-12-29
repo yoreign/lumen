@@ -1,0 +1,62 @@
+.lc-grade-1 {
+  --grade: #be4d3d;
+}
+.lc-grade-2 {
+  --grade: #a86c1f;
+}
+.lc-grade-3 {
+  --grade: #297054;
+}
+.lc-grade-4 {
+  --grade: #3f69a6;
+}
+.lc-references {
+  display: flex;
+  gap: 7px 13px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.lc-references button {
+  min-width: 0;
+  max-width: 100%;
+  color: var(--muted);
+  font-size: 12px;
+  gap: 6px;
+  padding-block: 3px;
+}
+.lc-references button:hover {
+  color: var(--ink);
+  text-decoration: underline;
+}
+.lc-references svg {
+  flex-shrink: 0;
+}
+.lc-references span {
+  text-overflow: ellipsis;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.lc-references small {
+  font-size: inherit;
+  flex-shrink: 0;
+}
+.lc-counts {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+.lc-counts > div {
+  display: grid;
+  justify-items: start;
+  gap: 4px;
+  color: var(--muted);
+  font-size: 12px;
+  border-top: 3px solid var(--grade);
+  padding-top: 9px;
+}
+.lc-counts strong {
+  font-size: 21px;
+  line-height: 1.1;
+  color: var(--ink);
+  font-weight: 550;
+}

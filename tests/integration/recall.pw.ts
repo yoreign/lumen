@@ -1,0 +1,113 @@
+import { expect, test } from './harness'
+
+test('make a linked fill-in-the-blank card and undo the transformation', async ({ page }) => {
+  await page.goto('/#cards')
+  await page.getByRole('button', { name: 'Add card', exact: true }).click()
+  const front = page.getByLabel('Front', { exact: true })
+  const back = page.getByLabel('Back', { exact: true })
+  const sentence = 'Jupiter is the largest planet.'
+  await front.fill(sentence)
+  const hideWord = async () => {
+    await front.press('Home')
+    await page.keyboard.press('Control+Shift+ArrowRight')
+    await page.getByRole('button', { name: 'Hide selection' }).click()
+    await expect(front).toHaveValue('[…] is the largest planet.')
+    await expect(back).toHaveValue('Jupiter')
+  }
+  await hideWord()
+  await page.getByRole('button', { name: 'Undo blank' }).click()
+  await expect(front).toHaveValue(sentence)
+  await expect(back).toHaveValue('')
+  await hideWord()
+  await page.getByLabel('Deck', { exact: true }).fill('Planet facts')
+  await page.getByLabel('Linked note').selectOption({ label: 'Retrieval practice' })
+  await page.keyboard.press('Control+Enter')
+  await page.getByRole('button', { name: /1 card Planet facts/ }).click()
+  const row = page.getByRole('button', { name: /is the largest planet/ })
+  await row.click()
+  await expect(page.getByRole('button', { name: 'Retrieval practice', exact: true })).toBeVisible()
+  await expect(page.getByText('Jupiter', { exact: true })).toBeVisible()
+})
+
+test('flag, bury, reload and restore a card for review', async ({ page }) => {
+  await page.goto('/#cards')
+  await page.getByRole('button', { name: 'Cards', exact: true }).click()
+  const row = page.getByRole('button', { name: /checking it again/ })
+  await row.click()
+  await page.getByRole('button', { name: 'Flag', exact: true }).click()
+  await page.getByRole('button', { name: 'Bury until tomorrow' }).click()
+  await expect(row).toContainText('Buried')
+  await page.reload()
+  await page.getByRole('button', { name: 'Cards', exact: true }).click()
+  await page.getByLabel('Filter by status').selectOption('Flagged')
+  await expect(row).toContainText('Buried')
+  await row.click()
+  await page.getByRole('button', { name: 'Unbury' }).click()
+  await expect(row).toContainText('New')
+  await page.getByRole('button', { name: 'Review card' }).click()
+  await expect(page.getByRole('button', { name: 'Flag card' })).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.getByRole('heading', { name: /checking it again/ })).toBeVisible()
+})
+
+test('a missed card reappears when its learning step is due, with each attempt counted once', async ({
+  page,
+}) => {
+  await page.clock.install({ time: new Date(2026, 8, 17, 10) })
+  await page.goto('/#cards')
+  await page.getByRole('textbox', { name: 'Search cards' }).fill('checking it again')
+  await page.getByRole('button', { name: /Review now/ }).click()
+  await expect(page.getByRole('heading', { name: /checking it again/ })).toBeVisible()
+  await page.keyboard.press('Space')
+  await page.keyboard.press('1')
+  const repeat = page.getByRole('button', { name: 'Review now', exact: true })
+  await expect(page.getByRole('heading', { name: 'Session complete' })).toBeVisible()
+  await expect(repeat).toHaveCount(0)
+  await page.clock.fastForward(61_000)
+  await repeat.click()
+  await expect(page.getByRole('heading', { name: /checking it again/ })).toBeVisible()
+  await page.keyboard.press('Space')
+  await page.keyboard.press('3')
+  await page.getByRole('button', { name: 'Done' }).click()
+  await page.getByRole('button', { name: 'Insights', exact: true }).click()
+  await expect(page.getByText('2 attempts across 1 distinct card.')).toBeVisible()
+  await page.getByRole('button', { name: 'See today’s misses' }).click()
+  await expect(page.getByLabel('Filter by status')).toHaveValue('Missed today')
+  await expect(page.getByRole('button', { name: /checking it again/ })).toBeVisible()
+})
+
+test('search and J/K move through card rows without losing the deck filter', async ({ page }) => {
+  await page.goto('/#cards')
+  await page.getByRole('button', { name: /5 cards Memory/ }).click()
+  await page.keyboard.press('/')
+  const search = page.getByRole('textbox', { name: 'Search cards' })
+  await expect(search).toBeFocused()
+  await search.press('Enter')
+  const first = page.getByRole('button', { name: /checking it again/ })
+  const second = page.getByRole('button', { name: /three practice attempts/ })
+  await expect(first).toBeFocused()
+  await page.keyboard.press('j')
+  await expect(second).toBeFocused()
+  await page.keyboard.press('k')
+  await expect(first).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(first).toHaveAttribute('aria-expanded', 'true')
+  await expect(page.getByLabel('Filter by deck')).toHaveValue('Memory')
+})
+
+test('grade buttons stay fully visible at compact portrait and landscape sizes', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 })
+  await page.goto('/#review')
+  await page.getByRole('button', { name: 'Show answer' }).click()
+  for (const [width, height] of [
+    [320, 568],
+    [844, 390],
+    [1024, 768],
+  ]) {
+    await page.setViewportSize({ width, height })
+    for (const label of ['Again', 'Hard', 'Good', 'Easy']) {
+      await expect(page.getByRole('button', { name: new RegExp('^' + label) })).toBeInViewport({
+        ratio: 1,
+      })
+    }
+  }
+})

@@ -1,0 +1,349 @@
+import { useMemo, useRef, useState } from 'react'
+import { ArrowLeft, ArrowRight, Layers, Plus, Search, X } from 'lucide-react'
+import { dueCards, isDue, nextDue, reviewQueue } from './scheduler'
+import { useClock, useMotions } from './shared'
+import CardRow from './CardRow'
+import DeckTile from './DeckTile'
+import Insights from './Insights'
+import type { Flashcard, FlashcardsProps } from './types'
+import './browser.css'
+
+const tabs = ['Decks', 'Cards', 'Insights'] as const
+const states = [
+  'All cards',
+  'Due now',
+  'New',
+  'Learning',
+  'Review',
+  'Missed today',
+  'Flagged',
+  'Buried',
+  'Suspended',
+] as const
+type Tab = (typeof tabs)[number]
+type Filter = (typeof states)[number]
+const pageSize = 40
+
+function matches(card: Flashcard, filter: Filter, now: number, misses: Set<string>) {
+  switch (filter) {
+    case 'Due now':
+      return isDue(card, now)
+    case 'New':
+      return !card.schedule
+    case 'Learning':
+      return card.schedule?.scheduleStatus === 'learning'
+    case 'Review':
+      return card.schedule?.scheduleStatus === 'review'
+    case 'Flagged':
+      return card.flagged
+    case 'Suspended':
+      return card.suspended
+    case 'Buried':
+      return !!card.buriedUntil && card.buriedUntil > now
+    case 'Missed today':
+      return misses.has(card.id)
+    default:
+      return true
+  }
+}
+
+export default function Flashcards(props: FlashcardsProps) {
+  const { cards, logs, active, onReview, onEdit } = props
+  const now = useClock()
+  const [tab, setTab] = useState<Tab>('Decks')
+  const [search, setSearch] = useState('')
+  const [filter, setFilter] = useState<Filter>('All cards')
+  const [deck, setDeck] = useState('')
+  const [page, setPage] = useState(0)
+  const [expanded, setExpanded] = useState('')
+  const container = useRef<HTMLDivElement>(null)
+  const searchBox = useRef<HTMLInputElement>(null)
+  const start = new Date(now).setHours(0, 0, 0, 0)
+  const misses = useMemo(
+    () => new Set(logs.filter((log) => log.grade === 1 && log.at >= start).map((log) => log.cardId)),
+    [logs, start],
+  )
+  const groups = useMemo(() => {
+    const result = new Map<string, Flashcard[]>()
+    for (const card of cards) {
+      if (!result.has(card.deck)) result.set(card.deck, [])
+      result.get(card.deck)!.push(card)
+    }
+    return result
+  }, [cards])
+  const deckFilter = groups.has(deck) ? deck : ''
+  const query = search.trim().toLowerCase()
+  const results =
+    tab === 'Cards'
+      ? cards.filter(
+          (card) =>
+            (!deckFilter || card.deck === deckFilter) &&
+            matches(card, filter, now, misses) &&
+            (!query ||
+              [card.front, card.back, card.deck, card.source?.quote].some((value) =>
+                value?.toLowerCase().includes(query),
+              )),
+        )
+      : cards
+  const due = dueCards(results, now)
+  const available = reviewQueue(results, { practice: true }, now)
+  const upcoming =
+    tab === 'Decks' && !due.length
+      ? results.filter((card) => !card.suspended).sort((a, b) => nextDue(a) - nextDue(b))
+      : []
+  const pages = Math.max(1, Math.ceil(results.length / pageSize))
+  const currentPage = Math.min(page, pages - 1)
+  const rows =
+    tab === 'Decks'
+      ? (due.length ? due : upcoming).slice(0, 5)
+      : results.slice(currentPage * pageSize, (currentPage + 1) * pageSize)
+
+  function resetList() {
+    setPage(0)
+    setExpanded('')
+  }
+
+  function navigate(nextTab: Tab, nextDeck = '', nextFilter: Filter = 'All cards') {
+    resetList()
+    setSearch('')
+    setTab(nextTab)
+    setDeck(nextDeck)
+    setFilter(nextFilter)
+  }
+
+  function startSession(practice = !due.length) {
+    if (!available.length) return
+    onReview({ practice, ids: tab === 'Cards' ? results.map((card) => card.id) : undefined })
+  }
+
+  function focusEntry(step: number) {
+    const entries = container.current?.querySelectorAll<HTMLButtonElement>('[data-lc-entry]')
+    if (!entries?.length) return
+    const current = Array.from(entries).findIndex((item) => item === document.activeElement)
+    const index = Math.max(0, Math.min(entries.length - 1, current + step))
+    entries[index].focus()
+  }
+
+  useMotions(active, (key) => {
+    if (key === 'a') onEdit({ deck: deckFilter || undefined })
+    else if (key === '/') {
+      if (tab !== 'Cards') navigate('Cards')
+      searchBox.current?.focus()
+      searchBox.current?.select()
+    } else if (key === 'k' || key === 'j') focusEntry(key === 'j' ? 1 : -1)
+    else if (key === 'enter')
+      container.current?.querySelector<HTMLButtonElement>('[data-lc-entry]')?.click()
+    else if (key === ' ') startSession()
+    else return false
+    return true
+  })
+
+  return (
+    <div ref={container} className="page lc-browser">
+      <header className="between page-head">
+        <h1>Flashcards</h1>
+        <div className="row">
+          <button
+            className="btn"
+            title="Add card (A)"
+            onClick={() => onEdit({ deck: deckFilter || undefined })}
+          >
+            <Plus size={16} />
+            Add card
+          </button>
+          {available.length > 0 && (
+            <button className="btn primary" onClick={() => startSession()}>
+              {due.length ? 'Review now' : 'Practice'} <span>{due.length || available.length}</span>
+            </button>
+          )}
+        </div>
+      </header>
+      {!cards.length ? (
+        <div className="panel empty-state">
+          <Layers size={33} />
+          <h2>Start a deck</h2>
+          <p>
+            Add a card here or select a passage in a book. Ask a question you can answer without looking
+            at the text.
+          </p>
+        </div>
+      ) : (
+        <>
+          <div className="between lc-browse-tools">
+            <nav className="mode-switch" aria-label="Flashcard views">
+              {tabs.map((name) => (
+                <button key={name} aria-pressed={name === tab} onClick={() => navigate(name)}>
+                  {name}
+                </button>
+              ))}
+            </nav>
+            <div className="lc-search">
+              <Search size={16} />
+              <input
+                ref={searchBox}
+                aria-label="Search cards"
+                placeholder="Search cards"
+                value={search}
+                onChange={(e) => {
+                  resetList()
+                  setTab('Cards')
+                  setSearch(e.target.value)
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === 'Escape') {
+                    setSearch('')
+                    resetList()
+                    e.currentTarget.blur()
+                  }
+                  if (e.key === 'Enter') {
+                    e.preventDefault()
+                    focusEntry(1)
+                  }
+                }}
+              />
+              {search ? (
+                <button
+                  aria-label="Clear search"
+                  onClick={() => {
+                    setSearch('')
+                    resetList()
+                    searchBox.current?.focus()
+                  }}
+                >
+                  <X size={16} />
+                </button>
+              ) : (
+                <kbd aria-hidden="true">/</kbd>
+              )}
+            </div>
+          </div>
+
+          {tab === 'Insights' ? (
+            <Insights
+              cards={cards}
+              logs={logs}
+              now={now}
+              showMisses={() => navigate('Cards', '', 'Missed today')}
+            />
+          ) : (
+            <>
+              {tab === 'Decks' ? (
+                <>
+                  <div className="lc-decks">
+                    {[...groups].map(([name, items]) => (
+                      <DeckTile
+                        key={name}
+                        name={name}
+                        cards={items}
+                        now={now}
+                        open={() => navigate('Cards', name)}
+                        review={onReview}
+                      />
+                    ))}
+                  </div>
+                  <div className="between lc-list-heading">
+                    <h2>{due.length ? 'Due now' : 'Coming up'}</h2>
+                    <button
+                      className="inline-action"
+                      onClick={() => navigate('Cards', '', due.length ? 'Due now' : 'All cards')}
+                    >
+                      View all <ArrowRight size={15} />
+                    </button>
+                  </div>
+                </>
+              ) : (
+                <div className="lc-filters">
+                  <select
+                    aria-label="Filter by deck"
+                    value={deckFilter}
+                    onChange={(e) => {
+                      resetList()
+                      setDeck(e.target.value)
+                    }}
+                  >
+                    <option value="">All decks</option>
+                    {[...groups.keys()].map((name) => (
+                      <option value={name} key={name}>
+                        {name}
+                      </option>
+                    ))}
+                  </select>
+                  <select
+                    aria-label="Filter by status"
+                    value={filter}
+                    onChange={(e) => {
+                      resetList()
+                      setFilter(e.target.value as Filter)
+                    }}
+                  >
+                    {states.map((name) => (
+                      <option key={name}>{name}</option>
+                    ))}
+                  </select>
+                  <span className="muted" role="status">
+                    {results.length} {results.length === 1 ? 'card' : 'cards'}
+                  </span>
+                  {available.length > 0 && due.length > 0 && (
+                    <button className="inline-action" onClick={() => startSession(true)}>
+                      Practice <ArrowRight size={15} />
+                    </button>
+                  )}
+                </div>
+              )}
+              {rows.length ? (
+                <div className="panel lc-rows">
+                  {rows.map((card) => (
+                    <CardRow
+                      {...props}
+                      key={card.id}
+                      card={card}
+                      expanded={expanded === card.id}
+                      toggle={() => setExpanded(expanded === card.id ? '' : card.id)}
+                      now={now}
+                    />
+                  ))}
+                </div>
+              ) : (
+                <div className="panel empty-state">
+                  <h3>{tab === 'Decks' ? 'No active cards' : 'No matches'}</h3>
+                  <button className="inline-action" onClick={() => navigate('Cards')}>
+                    See all cards <ArrowRight size={15} />
+                  </button>
+                </div>
+              )}
+
+              {tab === 'Cards' && pages > 1 && (
+                <div className="lc-pagination">
+                  <button
+                    className="btn"
+                    disabled={!currentPage}
+                    onClick={() => {
+                      setPage(currentPage - 1)
+                      searchBox.current?.focus()
+                    }}
+                  >
+                    <ArrowLeft size={15} />
+                    Previous
+                  </button>
+                  <span>
+                    {currentPage + 1} / {pages}
+                  </span>
+                  <button
+                    className="btn"
+                    disabled={currentPage + 1 >= pages}
+                    onClick={() => {
+                      setPage(currentPage + 1)
+                      searchBox.current?.focus()
+                    }}
+                  >
+                    Next <ArrowRight size={15} />
+                  </button>
+                </div>
+              )}
+            </>
+          )}
+        </>
+      )}
+    </div>
+  )
+}

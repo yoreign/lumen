@@ -36,7 +36,13 @@ describe('spaced retrieval', () => {
     for (const grade of grades) {
       const result = gradeCard(sample, grade, now, 6500)
       expect(result.card.due - now).toBe(intervals[grade])
-      expect(result.log).toMatchObject({ cardId: sample.id, grade, elapsed: 6500, at: now, deck: 'Math' })
+      expect(result.log).toMatchObject({
+        cardId: sample.id,
+        grade,
+        elapsed: 6500,
+        at: now,
+        deck: 'Math',
+      })
       expect(result.card.schedule?.reps).toBe(1)
       expect(result.card.schedule?.lastReviewAt).toBe(now)
     }
@@ -105,7 +111,9 @@ describe('review queue', () => {
     expect(reviewQueue(cards, { deck: 'Math' }, now)).toEqual([reviewing, sample])
     expect(reviewQueue(cards, { ids: ['learning', 'future'] }, now)).toEqual([learning])
     expect(reviewQueue(cards, { practice: true }, now)).toEqual([sample, future, reviewing, learning])
-    expect(reviewQueue(cards, { deck: 'Math', practice: true, ids: ['future', 'learning'] }, now)).toEqual([future])
+    expect(
+      reviewQueue(cards, { deck: 'Math', practice: true, ids: ['future', 'learning'] }, now),
+    ).toEqual([future])
     expect(reviewQueue(cards, { ids: [] }, now)).toEqual([])
   })
 
@@ -115,7 +123,14 @@ describe('review queue', () => {
   })
 
   it('displays compact interval units', () => {
-    expect([0, minute, 10 * minute, 60 * minute, day, 120 * day, 365 * day].map(intervalLabel))
-      .toEqual(['<1m', '1m', '10m', '1h', '1d', '4mo', '1y'])
+    expect([0, minute, 10 * minute, 60 * minute, day, 120 * day, 365 * day].map(intervalLabel)).toEqual([
+      '<1m',
+      '1m',
+      '10m',
+      '1h',
+      '1d',
+      '4mo',
+      '1y',
+    ])
   })
 })

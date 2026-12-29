@@ -1,0 +1,131 @@
+.lc-form {
+  display: flex;
+  flex-direction: column;
+  color: var(--ink);
+  gap: 18px;
+  text-align: left;
+}
+.lc-form h2 {
+  font: 500 28px/1.2 var(--serif);
+  margin: 0 35px 2px 0;
+}
+.lc-form-fields {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+.lc-form label {
+  font-size: 13px;
+  line-height: 1.4;
+  font-weight: 550;
+  display: grid;
+  min-width: 0;
+  gap: 7px;
+}
+.lc-form :is(input, textarea, select) {
+  padding: 10px 12px;
+  color: var(--ink);
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  min-width: 0;
+  width: 100%;
+  font: inherit;
+  font-weight: 400;
+  font-size: 14px;
+  line-height: 1.55;
+  text-overflow: ellipsis;
+}
+.lc-form :is(input, select) {
+  height: 40px;
+  padding-block: 0;
+}
+.lc-form textarea {
+  resize: vertical;
+  min-height: 68px;
+}
+.lc-form :is(input, textarea, select):focus {
+  outline: 2px solid color-mix(in srgb, var(--accent) 25%, transparent);
+  outline-offset: 1px;
+  border-color: color-mix(in srgb, var(--ink) 28%, var(--line));
+}
+.lc-form-tools,
+.lc-form-actions,
+.lc-form-source {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.lc-form-tools {
+  margin: -11px 0 -9px;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.lc-form-tools button {
+  font-size: 12px;
+  padding: 3px 0;
+  color: var(--ink);
+  gap: 5px;
+}
+.lc-form-tools button:enabled:hover {
+  color: var(--accent);
+}
+.lc-form-tools button:disabled {
+  color: var(--muted);
+  cursor: default;
+}
+.lc-form-source {
+  background: var(--soft);
+  border-radius: 8px;
+  padding: 8px 12px;
+  font-size: 13px;
+}
+.lc-form-source svg {
+  flex-shrink: 0;
+}
+.lc-form-source span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.lc-form-source button {
+  margin-left: auto;
+  padding: 4px;
+}
+.lc-form p {
+  color: var(--muted);
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.55;
+}
+.lc-form p.lc-form-error {
+  color: #b63927;
+}
+.lc-form-actions {
+  justify-content: end;
+  margin-top: 2px;
+}
+.lc-form .lc-form-actions kbd {
+  color: inherit;
+  background: none;
+  border: 0;
+  font-size: 11px;
+  padding: 0;
+}
+@media (max-width: 600px) {
+  .lc-form {
+    gap: 14px;
+  }
+  .lc-form :is(input, textarea, select) {
+    font-size: 16px;
+  }
+  .lc-form textarea {
+    max-height: 26vh;
+  }
+  .lc-form label {
+    font-size: 12px;
+  }
+  .lc-form .lc-form-actions kbd {
+    display: none;
+  }
+}

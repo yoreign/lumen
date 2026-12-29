@@ -1,0 +1,97 @@
+import { CalendarClock, ChevronDown, Flag, Pause, Pencil, Play, Trash2 } from 'lucide-react'
+import { color } from '../context'
+import { intervalLabel, isDue, tomorrow } from './scheduler'
+import { References } from './shared'
+import type { Flashcard, FlashcardsProps } from './types'
+
+interface CardRowProps extends FlashcardsProps {
+  card: Flashcard
+  now: number
+  expanded: boolean
+  toggle: () => void
+}
+
+function status(card: Flashcard, now: number) {
+  if (card.suspended) return 'Suspended'
+  if (card.buriedUntil && card.buriedUntil > now) return 'Buried'
+  if (isDue(card, now)) return card.schedule ? 'Due now' : 'New'
+  const wait = card.due - now
+  return wait < 86_400_000
+    ? 'In ' + intervalLabel(wait)
+    : new Date(card.due).toLocaleDateString(undefined, {
+        month: 'short',
+        day: 'numeric',
+        year: new Date(card.due).getFullYear() === new Date(now).getFullYear() ? undefined : 'numeric',
+      })
+}
+
+export default function CardRow(props: CardRowProps) {
+  const { card, now, expanded, toggle, onChange, onEdit, onDelete, onReview } = props
+  const buried = !!card.buriedUntil && card.buriedUntil > now
+  const due = isDue(card, now)
+  const { reps = 0, lapses = 0 } = card.schedule ?? {}
+  const change = (update: Partial<Flashcard>) => onChange({ ...card, ...update, updated: Date.now() })
+  return (
+    <article className="lc-card-row">
+      <button className="lc-prompt" data-lc-entry aria-expanded={expanded} onClick={toggle}>
+        <span className="lc-prompt-deck" title={card.deck}>
+          <i className="dot" style={{ background: color(card.deck) }} />
+          <span className="truncate">{card.deck}</span>
+        </span>
+        <span className="lc-prompt-main">
+          {card.flagged && <Flag size={14} aria-label="Flagged" fill="currentColor" />}
+          <span>{card.front}</span>
+        </span>
+        <span className={'lc-due-label' + (due ? ' is-due' : '')}>{status(card, now)}</span>
+        <ChevronDown size={16} />
+      </button>
+      {expanded && (
+        <div className="lc-expanded">
+          <p>{card.back}</p>
+          <References {...props} card={card} />
+          <div className="lc-row-meta">
+            <span>
+              {reps} {reps === 1 ? 'review' : 'reviews'} · {lapses} {lapses === 1 ? 'lapse' : 'lapses'}
+            </span>
+            {!card.suspended && (
+              <span>Due {new Date(Math.max(card.due, card.buriedUntil ?? 0)).toLocaleString()}</span>
+            )}
+          </div>
+          <div className="lc-row-actions">
+            {!card.suspended && !buried && (
+              <button
+                className="btn small-btn"
+                onClick={() => onReview({ ids: [card.id], practice: !due })}
+              >
+                <Play size={14} />
+                {due ? 'Review card' : 'Practice'}
+              </button>
+            )}
+            <button onClick={() => onEdit(card)}>
+              <Pencil size={15} />
+              Edit
+            </button>
+            <button aria-pressed={!!card.flagged} onClick={() => change({ flagged: !card.flagged })}>
+              <Flag size={15} />
+              {card.flagged ? 'Unflag' : 'Flag'}
+            </button>
+            {!card.suspended && (
+              <button onClick={() => change({ buriedUntil: buried ? undefined : tomorrow() })}>
+                <CalendarClock size={15} />
+                {buried ? 'Unbury' : 'Bury until tomorrow'}
+              </button>
+            )}
+            <button onClick={() => change({ suspended: !card.suspended, buriedUntil: undefined })}>
+              {card.suspended ? <Play size={15} /> : <Pause size={15} />}
+              {card.suspended ? 'Resume' : 'Suspend'}
+            </button>
+            <button className="danger-text" onClick={() => onDelete(card)}>
+              <Trash2 size={15} />
+              Delete
+            </button>
+          </div>
+        </div>
+      )}
+    </article>
+  )
+}
