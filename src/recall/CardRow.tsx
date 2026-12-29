@@ -14,10 +14,12 @@ import { References } from './shared'
 import FigureView from './FigureView'
 import { MathText } from '../math/MathText'
 import type { Flashcard, FlashcardsProps } from './types'
+import type { DelayedMiss } from './delays'
 
 interface CardRowProps extends FlashcardsProps {
   card: Flashcard
   now: number
+  delayedMiss?: DelayedMiss
   expanded: boolean
   extra: boolean
   toggle: () => void
@@ -35,6 +37,21 @@ function status(card: Flashcard, now: number) {
         day: 'numeric',
         year: new Date(card.due).getFullYear() === new Date(now).getFullYear() ? undefined : 'numeric',
       })
+}
+
+function LastMiss({ miss }: { miss: DelayedMiss }) {
+  const hours = Math.floor(miss.gap / 3_600_000)
+  const gap =
+    hours < 48
+      ? hours + 'h'
+      : Math.floor(hours / 24) + 'd' + (hours % 24 ? ' ' + (hours % 24) + 'h' : '')
+  const date = new Date(miss.at)
+  return (
+    <span className="lc-last-miss" title={date.toLocaleString()}>
+      {miss.count > 1 && miss.count.toLocaleString() + ' delayed misses · Last '}
+      Again after {gap} · {date.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}
+    </span>
+  )
 }
 
 export default function CardRow(props: CardRowProps) {
@@ -59,6 +76,7 @@ export default function CardRow(props: CardRowProps) {
         </span>
         <span className={'lc-due-label' + (due ? ' is-due' : '')}>{status(card, now)}</span>
         <ChevronDown size={16} />
+        {props.delayedMiss && <LastMiss miss={props.delayedMiss} />}
       </button>
       {expanded && (
         <div className="lc-expanded">

@@ -1,0 +1,213 @@
+.lc-insights .lc-delay {
+  --recalled: light-dark(#296150, #8bdabf);
+  --missed: light-dark(#ac4c2a, #ffb18c);
+  --track: light-dark(#dfebe6, #314745);
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: minmax(0, 0.86fr) minmax(0, 1.4fr);
+  column-gap: clamp(26px, 4cqw, 56px);
+  row-gap: 22px;
+  align-items: center;
+  background: linear-gradient(105deg, light-dark(#f0f6f2, #1e3332), var(--paper) 68%);
+  padding-bottom: 15px;
+}
+.lc-gap-copy .eyebrow {
+  color: var(--recalled);
+  line-height: 1.45;
+  font-size: 10.5px;
+}
+.lc-gap-copy h2 {
+  margin-top: 10px;
+  font: 550 clamp(28px, 3.3cqw, 36px)/1.1 var(--serif);
+  letter-spacing: -0.04em;
+}
+.lc-gap-copy p {
+  color: color-mix(in srgb, var(--ink) 50%, var(--muted));
+  font-size: 14px;
+  line-height: 1.5;
+  max-width: 40ch;
+}
+.lc-gap-copy .btn {
+  margin-top: 18px;
+  min-height: 36px;
+  background: var(--recalled);
+  color: light-dark(#fff, #122d24);
+  border-color: transparent;
+  font-weight: 600;
+  white-space: normal;
+}
+.lc-gap-copy .btn:hover:not(:disabled) {
+  border-color: transparent;
+  background: color-mix(in srgb, var(--recalled) 83%, var(--ink));
+}
+.lc-gap-chart {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 26px;
+  font-variant-numeric: tabular-nums;
+}
+.lc-gap-row > div:first-child,
+.lc-gap-totals {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+}
+.lc-gap-row > div:first-child {
+  justify-content: space-between;
+  font-size: 13px;
+  color: var(--muted);
+}
+.lc-gap-row strong {
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 600;
+}
+.lc-gap-totals > span:first-child {
+  color: var(--recalled);
+}
+.lc-gap-totals > span:last-child {
+  color: var(--missed);
+  font-weight: 550;
+}
+.lc-gap-totals b {
+  font-weight: 650;
+}
+.lc-gap-track {
+  display: flex;
+  margin-top: 9px;
+  border-radius: 6px;
+  height: 18px;
+  width: 100%;
+  background: var(--track);
+  overflow: hidden;
+}
+.lc-gap-track > i {
+  background: var(--recalled);
+}
+.lc-gap-track .lc-gap-miss {
+  background: repeating-linear-gradient(
+    -50deg,
+    var(--missed) 0 3px,
+    light-dark(#f7dbc8, #613e32) 3px 6px
+  );
+}
+.lc-gap-info {
+  grid-column: 1 / -1;
+  border-top: 1px solid color-mix(in srgb, var(--recalled) 13%, var(--line));
+  padding-top: 11px;
+  color: var(--muted);
+  font-size: 12.5px;
+}
+.lc-gap-info summary {
+  display: flex;
+  gap: 6px 16px;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  list-style: none;
+  cursor: pointer;
+}
+.lc-gap-info summary > span:last-child {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 26px;
+  font-weight: 550;
+  color: var(--ink);
+}
+.lc-gap-info summary::-webkit-details-marker {
+  display: none;
+}
+.lc-gap-info summary:hover > span:last-child {
+  text-decoration: underline;
+}
+.lc-gap-info[open] svg {
+  transform: rotate(180deg);
+}
+.lc-gap-info p {
+  margin: 6px 0;
+  max-width: 84ch;
+  font-size: 13px;
+}
+.lc-prompt:has(.lc-last-miss) {
+  row-gap: 3px;
+  padding-block: 13px;
+}
+.lc-prompt:has(.lc-last-miss):focus-visible {
+  outline-offset: 1px;
+  outline-width: 2px;
+  border-radius: 6px;
+}
+.lc-prompt:has(.lc-last-miss)[aria-expanded='true'] {
+  margin-bottom: 6px;
+}
+.lc-last-miss {
+  grid-column: 2 / 4;
+  color: light-dark(#a04322, #ffb18c);
+  font-size: 12px;
+  font-weight: 500;
+}
+@media (max-width: 720px) {
+  .lc-last-miss {
+    grid-column: 1 / 4;
+  }
+}
+@container (max-width:720px) {
+  .lc-insights {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .lc-insights .lc-delay {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 19px;
+  }
+  .lc-gap-copy p {
+    max-width: none;
+  }
+  .lc-gap-copy .btn {
+    margin-top: 14px;
+  }
+  .lc-gap-chart {
+    gap: 18px;
+  }
+  .lc-gap-track {
+    height: 15px;
+    margin-top: 7px;
+  }
+}
+@container (max-width:450px) {
+  .lc-insights section {
+    padding: 18px;
+  }
+  .lc-insights .lc-delay {
+    padding-bottom: 12px;
+  }
+  .lc-gap-row > div:first-child {
+    flex-direction: column;
+    gap: 2px;
+  }
+  .lc-gap-totals {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .lc-gap-chart {
+    gap: 14px;
+  }
+}
+
+@container (max-width:365px) {
+  .lc-gap-copy .btn {
+    padding: 6px 10px;
+    min-height: 40px;
+    font-size: 12px;
+  }
+  .lc-week strong {
+    font-size: 11px;
+    letter-spacing: -0.03em;
+  }
+  .lc-insights .lc-counts strong {
+    font-size: 18px;
+  }
+}

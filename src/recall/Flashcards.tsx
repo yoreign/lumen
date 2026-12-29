@@ -13,6 +13,7 @@ import {
 import { dueCards, isDue, nextDue, reviewQueue } from './scheduler'
 import { DEFAULT_DAILY_NEW, introducedToday, planDue } from './daily'
 import { recentReviews, type RecentReviews } from './statistics'
+import { delayWindow, gradesThrough, recallByDelay } from './delays'
 import { useClock, useMotions } from './shared'
 import CardRow from './CardRow'
 import DeckTile from './DeckTile'
@@ -31,6 +32,7 @@ const states = [
   'Review',
   'Missed today',
   'Repeated misses',
+  'Delayed misses',
   'Flagged',
   'With images',
   'Buried',
@@ -106,7 +108,21 @@ export default function Flashcards(props: FlashcardsProps) {
   const container = useRef<HTMLDivElement>(null)
   const searchBox = useRef<HTMLInputElement>(null)
   const start = new Date(now).setHours(0, 0, 0, 0)
-  const history = useMemo(() => recentReviews(logs, start), [logs, start])
+  // Build the history only on its views. A clock tick or search keystroke
+  // should not rescan a large library. A restored clock can also move back.
+  const needHistory =
+    tab === 'Insights' ||
+    filter === 'Delayed misses' ||
+    filter === 'Missed today' ||
+    filter === 'Repeated misses' ||
+    !cards.length
+  const windowed = useMemo(() => delayWindow(needHistory ? logs : [], start), [needHistory, logs, start])
+  const count = gradesThrough(windowed.entries, now)
+  const history = useMemo(() => {
+    const { entries } = windowed
+    return recentReviews(count === entries.length ? entries : entries.slice(0, count), start)
+  }, [windowed, count, start])
+  const delays = useMemo(() => recallByDelay(windowed, count), [windowed, count])
   const introduced = useMemo(() => introducedToday(logs, start), [logs, start])
   const noteTitles = useMemo(
     () => new Map(props.notes.map((note) => [note.id, note.title])),
@@ -123,10 +139,15 @@ export default function Flashcards(props: FlashcardsProps) {
   const selectedDeck = groups.has(deck) ? deck : ''
   const deckFilter = tab === 'Cards' ? selectedDeck : ''
   const query = search.trim().toLowerCase()
-  const byRecency = useMemo(
-    () => (tab === 'Cards' ? [...cards].sort((a, b) => b.created - a.created) : cards),
-    [cards, tab],
-  )
+  const byRecency = useMemo(() => {
+    if (tab !== 'Cards') return cards
+    if (filter === 'Delayed misses') {
+      return cards
+        .filter((card) => delays.misses.has(card.id))
+        .sort((a, b) => delays.misses.get(b.id)!.at - delays.misses.get(a.id)!.at)
+    }
+    return [...cards].sort((a, b) => b.created - a.created)
+  }, [cards, tab, filter, delays])
   const results =
     tab === 'Cards'
       ? byRecency.filter(
@@ -204,6 +225,26 @@ export default function Flashcards(props: FlashcardsProps) {
     setDeck(nextDeck)
     setFilter(nextFilter)
   }
+
+  const focusMiss = useRef(false)
+  useLayoutEffect(() => {
+    if (focusMiss.current && tab === 'Cards') {
+      focusMiss.current = false
+      focusEntry(1)
+    }
+  }, [tab])
+  const insights = (
+    <Insights
+      cards={cards}
+      history={history}
+      delays={delays}
+      now={now}
+      showMisses={(status) => {
+        focusMiss.current = true
+        navigate('Cards', '', status)
+      }}
+    />
+  )
 
   function startSession(practice = !due.length, batch?: ReviewBatch, includeReserve = false) {
     if (!available.length) return
@@ -329,13 +370,16 @@ export default function Flashcards(props: FlashcardsProps) {
         />
       )}
       {!cards.length ? (
-        <div className="panel empty-state">
-          <Layers size={33} />
-          <h2>Start a deck</h2>
-          <p>
-            Add a card here or select a passage in a book. Ask a question you can answer without looking
-            at the text.
-          </p>
+        <div className="stack">
+          <div className="panel empty-state">
+            <Layers size={33} />
+            <h2>Start a deck</h2>
+            <p>
+              Add a card here or select a passage in a book. Ask a question you can answer without
+              looking at the text.
+            </p>
+          </div>
+          {logs.length > 0 && insights}
         </div>
       ) : (
         <>
@@ -431,6 +475,12 @@ export default function Flashcards(props: FlashcardsProps) {
               At least two Again ratings in the last seven days. Try narrowing each question to one idea.
             </p>
           )}
+          {filter === 'Delayed misses' && (
+            <p className="lc-repeat-hint">
+              Marked Again in the last 30 days, at least 24 hours after the previous grade. Open a
+              question to check its source or edit it.
+            </p>
+          )}
           {plan.reserve > 0 && !short && (
             <section className="lc-daily" aria-label="Daily plan">
               <CalendarDays size={17} aria-hidden="true" />
@@ -473,12 +523,7 @@ export default function Flashcards(props: FlashcardsProps) {
             />
           )}
           {tab === 'Insights' ? (
-            <Insights
-              cards={cards}
-              history={history}
-              now={now}
-              showMisses={(status) => navigate('Cards', '', status)}
-            />
+            insights
           ) : (
             <>
               {tab === 'Decks' && (
@@ -527,6 +572,7 @@ export default function Flashcards(props: FlashcardsProps) {
                       extra={!card.schedule && !plan.newCards && !!plan.reserve}
                       key={card.id}
                       card={card}
+                      delayedMiss={filter === 'Delayed misses' ? delays.misses.get(card.id) : undefined}
                       expanded={expanded === card.id}
                       toggle={() => setExpanded(expanded === card.id ? '' : card.id)}
                       now={now}
