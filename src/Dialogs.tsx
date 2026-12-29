@@ -200,7 +200,12 @@ function Palette({ create = false }: { create?: boolean }) {
   }, [data, term, create, !!scan])
   const commands: Action[] = [
     ...actions,
-    { label: 'Personal comparison', detail: 'Compare four study routines', icon: FlaskConical, run: () => go('compare') },
+    {
+      label: 'Personal comparison',
+      detail: 'Compare four study routines',
+      icon: FlaskConical,
+      run: () => go('compare'),
+    },
     { label: 'Study guide', detail: 'Try the four modes', icon: Compass, run: () => go('tour') },
     {
       label: 'Daily review plan',
@@ -533,20 +538,41 @@ function Settings() {
     [],
   )
   const [recover, setRecover] = useState(false)
-  async function backup() {
+  const saveState = store.snapshot().status
+  const unsaved = saveState === 'conflict' || saveState === 'failed'
+  async function backup(recovery = false) {
     setBusy(true)
     setStatus('Gathering your books…')
     setRecover(false)
     try {
-      const { exportBackup } = await import('./backup')
-      download(
-        await exportBackup(data, store.getBlob, (fraction) =>
+      const file = await store.prepareBackup(data, async () => {
+        const { exportBackup, recoveryBackup } = await import('./backup')
+        if (recovery) return recoveryBackup(data, store.getBlob)
+        return exportBackup(data, store.getBlob, (fraction) =>
           setStatus('Preparing backup · ' + Math.floor(100 * fraction) + '%'),
-        ),
-        'Lumen-' + new Date().toISOString().slice(0, 10) + '.lumen',
+        )
+      })
+      if (!file) {
+        setStatus(
+          store.snapshot().status === 'saved'
+            ? 'The library changed. Reload this tab, then export again.'
+            : 'The library changed. Keep this tab open and try exporting again.',
+        )
+        return
+      }
+      const name = recovery ? 'recovery' : new Date().toISOString().slice(0, 10)
+      download(file, 'Lumen-' + name + '.lumen')
+      setStatus(
+        recovery
+          ? 'Recovery copy prepared. Unavailable files were left out.'
+          : 'Backup prepared. Keep the downloaded file somewhere safe.',
       )
-      setStatus('Backup prepared. Keep the downloaded file somewhere safe.')
     } catch (e) {
+      if (recovery) {
+        download(new Blob([JSON.stringify(data)], { type: 'application/json' }), 'Lumen-raw-data.json')
+        setStatus('Downloaded raw JSON for manual recovery. This is not a restorable backup.')
+        return
+      }
       setRecover(true)
       setStatus(e instanceof Error ? e.message : 'Backup failed.')
     } finally {
@@ -574,8 +600,11 @@ function Settings() {
           ' notes and ' +
           next.data.cards.length +
           ' cards from this backup?' +
-          (next.data.comparison ? ' This also restores the saved study comparison.' :
-            data.comparison ? ' This backup has no study comparison, so your current comparison will be removed.' : '') +
+          (next.data.comparison
+            ? ' This also restores the saved study comparison.'
+            : data.comparison
+              ? ' This backup has no study comparison, so your current comparison will be removed.'
+              : '') +
           ' Export your current library first if you want to keep it. Unfinished note and card edits will remain as separate drafts in this tab.' +
           (!store.nativeBookFiles && file.size > 128 * 1024 ** 2
             ? ' This browser needs extra memory to restore a large collection. For best results, use a regular browser window with enough free storage.'
@@ -668,18 +697,29 @@ function Settings() {
           {data.books.length} books · {data.notes.length} notes · {data.cards.length} cards ·{' '}
           {data.logs.length} reviews
         </p>
-        <p className="muted">
-          Saved in this browser on this site. Clearing site data or changing devices can leave your
-          library behind. Export regularly to keep a copy of your books and study history.
-        </p>
+        {unsaved ? (
+          <p className="danger-text">
+            This copy includes unsaved work from this tab. Another tab may have replaced books or
+            diagrams. Check the files before relying on this copy and back up the saved library too.
+          </p>
+        ) : (
+          <p className="muted">
+            Saved in this browser on this site. Clearing site data or changing devices can leave your
+            library behind. Export regularly to keep a copy of your books and study history.
+          </p>
+        )}
         <div className="row wrap">
-          <button disabled={busy} className="btn primary" onClick={backup}>
+          <button
+            disabled={busy || saveState === 'saving'}
+            className="btn primary"
+            onClick={() => backup()}
+          >
             <Download size={16} />
             Export backup
           </button>
           <button
             className="btn"
-            disabled={busy || store.snapshot().status !== 'saved'}
+            disabled={busy || saveState !== 'saved'}
             onClick={() => input.current?.click()}
           >
             <RotateCcw size={16} />
@@ -701,21 +741,7 @@ function Settings() {
               Recover notes, highlights, cards, schedules and any readable files. Missing books and
               diagrams will be left out.
             </p>
-            <button
-              className="btn"
-              onClick={async () => {
-                try {
-                  const { recoveryBackup } = await import('./backup')
-                  download(await recoveryBackup(data, store.getBlob), 'Lumen-recovery.lumen')
-                } catch {
-                  download(
-                    new Blob([JSON.stringify(data)], { type: 'application/json' }),
-                    'Lumen-raw-data.json',
-                  )
-                  setStatus('Downloaded raw JSON for manual recovery. This is not a restorable backup.')
-                }
-              }}
-            >
+            <button className="btn" onClick={() => backup(true)}>
               Download recovery copy
             </button>
           </div>

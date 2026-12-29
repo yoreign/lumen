@@ -261,6 +261,17 @@ export async function openLibrary(onBlocked?: () => void) {
     notify('saving')
     void flush()
   }
+  // A backup reads files one by one, possibly across a restore in another
+  // tab. Only release the archive if both the tab and the on-disk revision
+  // stayed put. Unsaved tabs can still export their own recovery snapshots.
+  async function prepareBackup(source: Library, build: () => Promise<Blob>) {
+    const start = snapshot
+    if (start.data !== source || start.status === 'saving') return
+    const before = await conn.get('revision', 'main')
+    if (snapshot !== start || (start.status === 'saved' && before !== revision)) return
+    const result = await build()
+    if ((await conn.get('revision', 'main')) === before && snapshot === start) return result
+  }
   // Synchronize idle workspaces. An editor or active review detaches the
   // observer; a write that raced with another tab still faces the revision
   // check in the transaction above. Messages contain only the revision.
@@ -301,6 +312,7 @@ export async function openLibrary(onBlocked?: () => void) {
   }
   return {
     write,
+    prepareBackup,
     followChanges,
     nativeBookFiles: native,
     retry: () => {
