@@ -29,7 +29,7 @@ import { useBookSearch } from './Find'
 import { selectedText, type MarkColor } from './text'
 import { scrollFraction, useBook, usePage, usePosition, useWidth, type Location } from './useDocument'
 import { bookmarkAt, byPosition, describePlace, type Bookmark } from './Bookmarks'
-import { movePassage, type PassageCursor } from './passages'
+import { movePassage, showPassage, type PassageCursor, type PassageMove } from './passages'
 import { notesAt, useNoteAnchors, type NoteChoices } from './noteAnchors'
 import Capture, { type CaptureTarget } from './Capture'
 import { available, graphics } from './crop'
@@ -67,6 +67,7 @@ function OpenBook(props: ReaderProps) {
   const [preferences, setPreferences] = useState(false)
   const [display, setDisplay] = useState(readDisplay)
   const [clip, setClip] = useState<Clip>()
+  const [extending, setExtending] = useState(false)
   const [choices, setChoices] = useState<NoteChoices>()
   const [capture, setCapture] = useState<CaptureTarget>()
   const [hidden, setHidden] = useState<Set<string>>(new Set())
@@ -76,10 +77,12 @@ function OpenBook(props: ReaderProps) {
   const controls = useRef<HTMLDivElement>(null)
   const surface = useRef<HTMLDivElement>(null)
   const cursor = useRef<PassageCursor | undefined>(undefined)
+  const pendingSelection = useRef<Location | undefined>(undefined)
   const lastFocus = useRef<Source | undefined>(undefined)
   const width = useWidth(root)
   const windowWidth = useWidth(viewport)
   const narrow = width < 880
+  const compactTools = width < 520 || (narrow && navigator.maxTouchPoints > 0)
   const { doc, problem } = useBook(props, attempt)
   const pages = doc?.pages || book.pages
   const search = useBookSearch(doc, book.id, panel === 'search')
@@ -144,6 +147,7 @@ function OpenBook(props: ReaderProps) {
   }
 
   function clearClip() {
+    pendingSelection.current = undefined
     cursor.current = undefined
     setClip(undefined)
     setChoices(undefined)
@@ -256,6 +260,7 @@ function OpenBook(props: ReaderProps) {
     }
     function outside(e: PointerEvent) {
       if (!(e.target instanceof Element)) return
+      if (compactTools && cursor.current && surface.current?.contains(e.target)) return
       if (!e.target.closest('.reader-actions')) {
         cursor.current = undefined
         setClip(undefined)
@@ -277,15 +282,16 @@ function OpenBook(props: ReaderProps) {
       document.removeEventListener('pointerdown', outside)
       document.removeEventListener('focusin', focusOutside)
     }
-  }, [active, loaded, page, book.id])
+  }, [active, loaded, page, book.id, compactTools])
 
-  function chooseText(direction: 1 | -1 = 1, extend = false) {
+  function chooseText(direction: PassageMove = 1, extend = false) {
     if (!loaded || !viewport.current || hidden.size || (panel && narrow)) return
     if (doc?.scan && !loaded.index.text.trim()) {
       captureDiagram(true)
       return
     }
     const fresh = !cursor.current
+    if (fresh) setExtending(false)
     cursor.current = movePassage(
       loaded.content,
       loaded.index,
@@ -299,8 +305,21 @@ function OpenBook(props: ReaderProps) {
       return
     }
     setClip(liveSelection())
-    if (fresh) setNotice('↑ ↓ to move · Shift + ↑ ↓ to extend')
+    if (fresh) setNotice(compactTools ? '' : '↑ ↓ to move · Shift + ↑ ↓ to extend')
   }
+
+  // PDF.js may paint the first line before the page index is ready. Honor
+  // that first S once, unless the user moved on or made a selection by hand.
+  useLayoutEffect(() => {
+    if (!pendingSelection.current) return
+    if (!active || problem || error || pendingSelection.current !== location) {
+      pendingSelection.current = undefined
+      return
+    }
+    if (loaded?.page !== page) return
+    pendingSelection.current = undefined
+    if (!liveSelection()) chooseText()
+  }, [active, problem, error, loaded, location])
 
   function captureDiagram(forText = false) {
     if (!loaded || !viewport.current || loaded.page !== page || capture) return
@@ -415,6 +434,7 @@ function OpenBook(props: ReaderProps) {
   }
 
   useStudyKeys(active && !capture, (e) => {
+    if (e.key.toLowerCase() !== 's') pendingSelection.current = undefined
     if (e.metaKey || e.ctrlKey || e.altKey) return
     if (e.key === 'Escape' && e.target instanceof Element && e.target.closest('.reader-margin')) {
       e.preventDefault()
@@ -447,10 +467,14 @@ function OpenBook(props: ReaderProps) {
         if (place) jump(place)
       })
     else if (key === 'b') press(() => (e.shiftKey ? toggle('bookmarks') : toggleBookmark()))
-    else if (key === 's') press(() => chooseText())
+    else if (key === 's')
+      press(() => {
+        if (loaded?.page === page) chooseText()
+        else if (!problem && !error && !(narrow && panel)) pendingSelection.current = location
+      })
     else if (key === 'i') press(captureDiagram)
     else if (cursor.current && (key === 'arrowup' || key === 'arrowdown'))
-      press(() => chooseText(key === 'arrowup' ? -1 : 1, e.shiftKey))
+      press(() => chooseText(key === 'arrowup' ? -1 : 1, e.shiftKey || (compactTools && extending)))
     else if (key === 'z') press(focus)
     else if (key === 'm') press(() => create('margin'))
     else if (key === 'n' && e.shiftKey) press(linkedNotes)
@@ -473,12 +497,30 @@ function OpenBook(props: ReaderProps) {
   })
 
   const issue = problem || error
+  const picker = compactTools && clip && active ? cursor.current : undefined
+  const picking = !!picker
+  useLayoutEffect(() => {
+    const box = viewport.current
+    if (!picking || !box || !loaded) return
+    // Reflow may move the selected line when the phone turns or the controls
+    // first open. Keep that line visible without locking ordinary scrolling.
+    const observer = new ResizeObserver(() => {
+      const current = cursor.current
+      if (current?.root === loaded.content) showPassage(box, loaded.index, current)
+    })
+    observer.observe(box)
+    return () => observer.disconnect()
+  }, [picking, loaded])
   const completed = page === pages && book.fraction === 1 && book.page === page
   return (
     <div
       className="reader"
       ref={root}
       data-focus={focused}
+      data-picking={picking}
+      onPointerDownCapture={() => {
+        pendingSelection.current = undefined
+      }}
       data-theme={display.theme}
       data-format={book.format}
     >
@@ -652,7 +694,14 @@ function OpenBook(props: ReaderProps) {
               data-recall={!!hidden.size}
               data-serif={display.serif}
               style={{ '--reader-size': display.fontSize + 'px' } as CSSProperties}
+              onPointerDown={(event) => {
+                // Retain the selection until the new tap has a passage. Touch
+                // scrolling remains native and can still dismiss an old clip.
+                if (picker && event.button === 0) event.preventDefault()
+              }}
               onClick={(event) => {
+                if (picker && event.detail > 0)
+                  return chooseText({ x: event.clientX, y: event.clientY }, extending)
                 const button =
                   event.target instanceof Element && event.target.closest<HTMLElement>('.reader-ref')
                 if (button)
@@ -738,10 +787,14 @@ function OpenBook(props: ReaderProps) {
               )}
               {!!loaded?.index.text.trim() && !hidden.size && (
                 <button
-                  className="reader-mask"
+                  className="reader-mask reader-select"
                   aria-label="Select text"
                   aria-keyshortcuts="S"
-                  title="Select text with the keyboard (S)"
+                  title={
+                    compactTools
+                      ? 'Select a passage by tapping text (S)'
+                      : 'Select text with the keyboard (S)'
+                  }
                   onClick={() => chooseText()}
                 >
                   <TextSelect size={16} />
@@ -866,6 +919,16 @@ function OpenBook(props: ReaderProps) {
         <PassageActions
           clip={clip}
           choices={choices}
+          compact={compactTools}
+          picker={
+            picker && {
+              first: picker.current === 0,
+              last: picker.current === picker.ranges.length - 1,
+              extending,
+              toggle: () => setExtending(!extending),
+              move: (step) => chooseText(step, extending),
+            }
+          }
           follow={follow}
           openNote={props.openNote}
           bounds={root.current.getBoundingClientRect()}

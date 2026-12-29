@@ -4,6 +4,8 @@ Open **Library** and choose a book, or try **The Art of Memory** from the starte
 
 ## Capture one idea
 
+On a phone, choose **Select** below the page. Tap the words you want, or use **Previous** and **Next** to move one passage at a time. To join passages, turn on **Extend** and tap the last passage or keep moving with the buttons. Choose **Note**, **Card** or another action below the text. The **×** dismisses the selection. You can also use your phone’s usual text selection for a few words.
+
 1. Select a passage with your pointer, or press **S** and move with **↑/↓**. Long EPUB paragraphs break into smaller selections near the visible line. Use **Shift+↑/↓** to extend the selection. Check the selected words, especially in multi-column PDFs. Once you scroll the passage out of view, shortcuts stop using it.
 2. Press **M**. The margin editor keeps a copy of the selected passage and its location. Without a selection, it starts a page or section note. Try explaining the idea in one sentence and adding an example of your own.
 3. Press **Esc** to return to reading. The draft keeps its original location even if you turn the page. Choose the underlined page or section in the draft to return to it. Press **M** again to keep writing.

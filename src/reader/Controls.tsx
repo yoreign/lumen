@@ -9,6 +9,8 @@ import {
 import {
   ArrowUpRight,
   Check,
+  ChevronDown,
+  ChevronUp,
   FileText,
   GalleryVerticalEnd,
   Highlighter,
@@ -226,9 +228,48 @@ function actionPosition(bounds: DOMRect, clip?: Clip, choices?: NoteChoices): CS
   }
 }
 
+type PassagePicker = {
+  first: boolean
+  last: boolean
+  extending: boolean
+  toggle: () => void
+  move: (step: 1 | -1) => void
+}
+
+function TouchTools({ picker, close }: { picker?: PassagePicker; close: () => void }) {
+  return (
+    <div className="reader-pick-tools" role="group" aria-label="Text selection">
+      <span>{picker ? (picker.extending ? 'Tap end' : 'Tap text') : 'Passage'}</span>
+      {picker && (
+        <>
+          <button aria-label="Previous passage" disabled={picker.first} onClick={() => picker.move(-1)}>
+            <ChevronUp size={15} /> Previous
+          </button>
+          <button aria-label="Next passage" disabled={picker.last} onClick={() => picker.move(1)}>
+            <ChevronDown size={15} /> Next
+          </button>
+          <button
+            aria-label="Extend selection"
+            aria-pressed={picker.extending}
+            title="Extend from the first passage"
+            onClick={picker.toggle}
+          >
+            {picker.extending && <Check size={13} />} Extend
+          </button>
+        </>
+      )}
+      <button title="Dismiss" aria-label="Dismiss" onClick={close}>
+        <X size={16} />
+      </button>
+    </div>
+  )
+}
+
 export function PassageActions({
   clip,
   choices,
+  compact,
+  picker,
   follow,
   openNote,
   bounds,
@@ -242,6 +283,8 @@ export function PassageActions({
 }: {
   clip?: Clip
   choices?: NoteChoices
+  compact: boolean
+  picker?: PassagePicker
   follow: (destination: PdfDestination) => void
   openNote: (id: string) => void
   bounds: DOMRect
@@ -257,6 +300,7 @@ export function PassageActions({
   return (
     <div
       className="reader-actions"
+      data-compact={compact && !!clip}
       style={actionPosition(bounds, clip, choices)}
       onMouseDown={(e) => e.preventDefault()}
     >
@@ -268,6 +312,7 @@ export function PassageActions({
           Follow link to page {link.page} <ArrowUpRight size={15} />
         </button>
       )}
+      {clip && compact && <TouchTools picker={picker} close={close} />}
       {clip && (
         <div className="reader-action-buttons" role="group" aria-label="Passage actions">
           {clip.source.highlightId ? (
@@ -300,16 +345,21 @@ export function PassageActions({
           </button>
           <button title="Write in the margin (M)" aria-label="Write in the margin" onClick={margin}>
             <PanelRightOpen size={16} />
+            {compact && <span>Margin</span>}
           </button>
           <button title="Study in Flow (Shift+F)" aria-label="Study in Flow" onClick={study}>
             <Moon size={16} />
+            {compact && <span>Flow</span>}
           </button>
           <button title="Add to Studio (P)" aria-label="Add to Studio" onClick={pin}>
             <PanelsTopLeft size={16} />
+            {compact && <span>Studio</span>}
           </button>
-          <button title="Dismiss" aria-label="Dismiss" onClick={close}>
-            <X size={15} />
-          </button>
+          {!compact && (
+            <button title="Dismiss" aria-label="Dismiss" onClick={close}>
+              <X size={15} />
+            </button>
+          )}
         </div>
       )}
     </div>

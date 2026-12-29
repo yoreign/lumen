@@ -69,11 +69,58 @@ export interface PassageCursor {
   current: number
 }
 
+export type PassageMove = 1 | -1 | { x: number; y: number }
+
+export function showPassage(box: HTMLElement, index: TextIndex, cursor: PassageCursor) {
+  const { start, end } = cursor.ranges[cursor.current]
+  const rect = index.rangeAt(start, end)?.getBoundingClientRect()
+  if (!rect) return
+  const bounds = box.getBoundingClientRect()
+  if (rect.top < bounds.top || rect.bottom > bounds.bottom) {
+    const space = Math.max(0, Math.min(48, (box.clientHeight - rect.height) / 2))
+    box.scrollTop += rect.top - bounds.top - space
+  }
+  if (rect.left < bounds.left || rect.right > bounds.right)
+    box.scrollLeft += rect.left - bounds.left - 12
+}
+
+// A caret identifies the paragraph even when it wraps an inline link or a
+// PDF splits a line across spans. Check the actual ink area too, so a tap in
+// the margin never substitutes text from a nearby paragraph.
+function tappedPassage(root: HTMLElement, index: TextIndex, ranges: Span[], x: number, y: number) {
+  const position = document.caretPositionFromPoint?.(x, y)
+  const fallback = position ? undefined : document.caretRangeFromPoint?.(x, y)
+  const node = position?.offsetNode ?? fallback?.startContainer
+  const offset = position?.offset ?? fallback?.startOffset
+  if (!node || offset == null || !root.contains(node)) return
+  const rangeAt = (i: number) => index.rangeAt(ranges[i].start, ranges[i].end)
+  // Both PDF and EPUB passage lists follow DOM order, even in columns.
+  let low = 0,
+    high = ranges.length
+  while (low < high) {
+    const mid = Math.floor((low + high) / 2)
+    const range = rangeAt(mid)
+    if (!range) return
+    if (range.comparePoint(node, offset) > 0) low = mid + 1
+    else high = mid
+  }
+  // A caret on a line break can belong to either adjacent span.
+  for (const i of [low, low - 1, low + 1]) {
+    if (!ranges[i]) continue
+    const rects = rangeAt(i)?.getClientRects()
+    if (!rects) continue
+    for (const rect of rects) {
+      if (x >= rect.left - 3 && x <= rect.right + 3 && y >= rect.top - 4 && y <= rect.bottom + 4)
+        return i
+    }
+  }
+}
+
 export function movePassage(
   root: HTMLElement,
   index: TextIndex,
   box: HTMLElement,
-  direction: 1 | -1,
+  direction: PassageMove,
   extend: boolean,
   cursor?: PassageCursor,
 ): PassageCursor | undefined {
@@ -105,20 +152,22 @@ export function movePassage(
     }
     return ranges.length - 1
   }
-  const current = prior ? Math.max(0, Math.min(ranges.length - 1, prior.current + direction)) : visible()
+  const current =
+    typeof direction === 'object'
+      ? tappedPassage(root, index, ranges, direction.x, direction.y)
+      : prior
+        ? Math.max(0, Math.min(ranges.length - 1, prior.current + direction))
+        : visible()
+  if (current == null) return prior
   const anchor = prior && extend ? prior.anchor : current
   const first = ranges[Math.min(anchor, current)]
   const last = ranges[Math.max(anchor, current)]
   const range = index.rangeAt(first.start, last.end)
-  const rect = rectAt(current)
-  if (!range || !rect) return
+  if (!range) return
   box.focus({ preventScroll: true })
   selection.removeAllRanges()
   selection.addRange(range)
-  if (rect.top < bounds.top || rect.bottom > bounds.bottom) {
-    box.scrollTop += rect.top - bounds.top - 48
-  }
-  if (rect.left < bounds.left || rect.right > bounds.right)
-    box.scrollLeft += rect.left - bounds.left - 12
-  return { root, ranges, current, anchor }
+  const next = { root, ranges, current, anchor }
+  showPassage(box, index, next)
+  return next
 }
