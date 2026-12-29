@@ -104,6 +104,7 @@ export interface Board {
   hidden?: boolean
 }
 export interface Library {
+  forecast?: import('./forecast/model').Forecast
   comparison?: import('./lab/records').Comparison
   /** New cards across every deck per local day. Null removes the limit. */
   dailyNew?: number | null

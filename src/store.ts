@@ -5,7 +5,7 @@ import { seed, blank } from './seed'
 const groups = ['books', 'cards', 'notes', 'highlights', 'logs', 'boards'] as const
 type Group = (typeof groups)[number]
 const BLOCK = 128
-const fields = ['positions', 'flow', 'noteHistory', 'dailyNew', 'comparison'] as const
+const fields = ['positions', 'flow', 'noteHistory', 'dailyNew', 'comparison', 'forecast'] as const
 interface Database extends DBSchema {
   revision: { key: string; value: number }
   parts: { key: [Group, number]; value: NonNullable<Library[Group]> }

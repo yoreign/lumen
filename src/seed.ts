@@ -296,6 +296,10 @@ function stripExamples(d: Library): Library {
     boards: d.boards?.filter((b) => b.id !== 'sample-board'),
     positions: Object.fromEntries(Object.entries(d.positions).filter(([id]) => !remove(id))),
     flow: d.flow?.noteId && remove(d.flow.noteId) ? undefined : d.flow,
+    forecast:
+      d.forecast?.active && remove(d.forecast.active.noteId)
+        ? { totals: d.forecast.totals }
+        : d.forecast,
   }
 }
 

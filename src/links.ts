@@ -76,6 +76,7 @@ export function removeNote(d: Library, id: string) {
       }),
     cards: d.cards.map((c) => (c.noteId === id ? { ...c, noteId: undefined } : c)),
     flow: d.flow?.noteId === id ? undefined : d.flow,
+    forecast: d.forecast?.active?.noteId === id ? { totals: d.forecast.totals } : d.forecast,
   }
 }
 export function recommendationPass(note: Note, notes: Note[], all = false) {
