@@ -28,7 +28,7 @@ type PanelProps = Pick<
   pageSource: () => Source
   anchor?: string
   search: ReturnType<typeof useBookSearch>
-  onVisit: (page: number, focus?: Source, anchor?: string) => void
+  onVisit: (page: number, focus?: Source, anchor?: string, point?: Section['point']) => void
   onClose: () => void
 }
 
@@ -81,7 +81,7 @@ function Contents({ doc, page, onVisit, book, anchor }: PanelProps) {
             key={i}
             ref={selected ? active : undefined}
             aria-current={selected ? 'page' : undefined}
-            onClick={() => onVisit(entry.page, undefined, entry.anchor)}
+            onClick={() => onVisit(entry.page, undefined, entry.anchor, entry.point)}
           >
             <span>{entry.title}</span>
             {sections.length > 0 && <small>{entry.page}</small>}

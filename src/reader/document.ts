@@ -1,4 +1,5 @@
 import type { ScanPage } from './ocr'
+import type { PdfPoint } from './pdfLinks'
 
 export interface DocumentInfo {
   title: string
@@ -11,6 +12,7 @@ export interface Section {
   page: number
   title: string
   anchor?: string
+  point?: PdfPoint
 }
 
 export interface ReadingDocument extends DocumentInfo {

@@ -11,22 +11,24 @@ import worker from 'pdfjs-dist/build/pdf.worker.min.mjs?url'
 import 'react-pdf/dist/Page/TextLayer.css'
 import type { ReadingDocument, Section } from './document'
 import { scanLayout } from './ocr'
+import { attachPdfLinks, internalDestination } from './pdfLinks'
 
 GlobalWorkerOptions.workerSrc = worker
 
 async function outline(pdf: PDFDocumentProxy): Promise<Section[]> {
-  const items = [...((await pdf.getOutline()) || [])]
+  const items = ((await pdf.getOutline()) || []).slice(0, 2000)
   const sections: Section[] = []
   // Resolve internal destinations only. No navigation to URLs supplied by a PDF.
   for (let inspected = 0; items.length && inspected < 2000; inspected++) {
     const item = items.shift()!
-    if (item.items?.length) items.unshift(...item.items.slice(0, 2000))
+    if (item.items?.length) {
+      items.unshift(...item.items.slice(0, 2000 - inspected))
+      items.length = Math.min(items.length, 2000 - inspected)
+    }
     if (!item.dest) continue
     try {
-      const dest = typeof item.dest === 'string' ? await pdf.getDestination(item.dest) : item.dest
-      if (!dest || !dest.length) continue
-      const index = typeof dest[0] === 'number' ? dest[0] : await pdf.getPageIndex(dest[0])
-      if (index >= 0 && index < pdf.numPages) sections.push({ page: index + 1, title: item.title })
+      const dest = await internalDestination(pdf, item.dest)
+      if (dest) sections.push({ ...dest, title: item.title })
     } catch {
       // A broken bookmark should not hide the remaining table of contents.
     }
@@ -116,6 +118,8 @@ export async function openPdf(data: ArrayBuffer): Promise<ReadingDocument> {
           signal.removeEventListener('abort', cancel)
         }
         signal.addEventListener('abort', () => page.cleanup(), { once: true })
+        // Bad references must not delay reading, selection or diagram capture.
+        void attachPdfLinks(pdf, page, layer, viewport, signal).catch(() => {})
         return layer
       },
       async text(index) {

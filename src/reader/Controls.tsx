@@ -22,6 +22,7 @@ import {
 } from 'lucide-react'
 import type { Source } from '../types'
 import type { NoteChoices } from './noteAnchors'
+import type { PdfDestination } from './pdfLinks'
 import { colors, type MarkColor } from './text'
 
 export const themes = ['paper', 'sepia', 'night'] as const
@@ -228,6 +229,7 @@ function actionPosition(bounds: DOMRect, clip?: Clip, choices?: NoteChoices): CS
 export function PassageActions({
   clip,
   choices,
+  follow,
   openNote,
   bounds,
   highlight,
@@ -240,6 +242,7 @@ export function PassageActions({
 }: {
   clip?: Clip
   choices?: NoteChoices
+  follow: (destination: PdfDestination) => void
   openNote: (id: string) => void
   bounds: DOMRect
   highlight: (color: MarkColor) => void
@@ -250,13 +253,21 @@ export function PassageActions({
   pin: () => void
   close: () => void
 }) {
+  const link = choices?.link
   return (
     <div
       className="reader-actions"
       style={actionPosition(bounds, clip, choices)}
       onMouseDown={(e) => e.preventDefault()}
     >
-      {choices && <LinkedNotes choices={choices} open={openNote} close={clip ? undefined : close} />}
+      {!!choices?.notes.length && (
+        <LinkedNotes choices={choices} open={openNote} close={clip ? undefined : close} />
+      )}
+      {link && (
+        <button className="reader-pdf-follow" onClick={() => follow(link)}>
+          Follow link to page {link.page} <ArrowUpRight size={15} />
+        </button>
+      )}
       {clip && (
         <div className="reader-action-buttons" role="group" aria-label="Passage actions">
           {clip.source.highlightId ? (

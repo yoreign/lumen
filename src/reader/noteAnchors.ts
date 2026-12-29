@@ -1,10 +1,11 @@
 import { useLayoutEffect, useMemo } from 'react'
 import type { Book, Note } from '../types'
 import type { TextIndex } from './text'
+import type { PdfDestination } from './pdfLinks'
 
 type Span = { start: number; end: number }
 type Anchor = { range: Range; notes: Note[] }
-export type NoteChoices = { notes: Note[]; point?: { x: number; y: number } }
+export type NoteChoices = { notes: Note[]; point?: { x: number; y: number }; link?: PdfDestination }
 
 // Quoted notes from early libraries may have no character offsets. Only
 // accept the whole verbatim quote, once. Never guess from a prefix.

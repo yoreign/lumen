@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import {
   ArrowLeft,
   Bookmark as BookmarkIcon,
@@ -14,10 +14,13 @@ import {
   Minimize2,
   NotebookPen,
   Quote,
+  Redo2,
   ScanText,
   Search,
   TextSelect,
+  Undo2,
 } from 'lucide-react'
+import { useStudyKeys } from '../navigation/useStudyKeys'
 import type { ReaderProps, Source } from '../types'
 import { editable, uid } from '../utils'
 import { DisplayMenu, PagePicker, PassageActions, readDisplay, type Clip } from './Controls'
@@ -30,10 +33,17 @@ import { movePassage, type PassageCursor } from './passages'
 import { notesAt, useNoteAnchors, type NoteChoices } from './noteAnchors'
 import Capture, { type CaptureTarget } from './Capture'
 import { available, graphics } from './crop'
+import { emptyTrail, remember, retrace, type Place } from './jumps'
+import { pdfLinkAt } from './pdfLinks'
 import './reader.css'
 
 const previewHelp =
   'Esc returns without changing your reading place. Turning a page or jumping to another location updates it.'
+
+const jumpButtons = [
+  { direction: 'back', name: 'Back', key: ',', Icon: Undo2 },
+  { direction: 'forward', name: 'Forward', key: '.', Icon: Redo2 },
+] as const
 
 export default function Reader(props: ReaderProps) {
   return <OpenBook key={props.book.id} {...props} />
@@ -47,6 +57,8 @@ function OpenBook(props: ReaderProps) {
   const initial = target?.bookId === book.id ? target : undefined
   const checkingSource = !!(initial && props.checkingSource)
   const [location, locate] = useState<Location>({ page: initial?.page || book.page, focus: initial })
+  const [trail, setTrail] = useState(emptyTrail)
+  const departure = useRef<Place | undefined>(undefined)
   const { page } = location
   const [focused, setFocused] = useState(false)
   const [attempt, setAttempt] = useState(0)
@@ -103,7 +115,7 @@ function OpenBook(props: ReaderProps) {
     book.format,
     display.noteMarks && !hidden.size,
   )
-  const { scroll, record, preview } = usePosition({
+  const { scroll, record, preview, snapshot } = usePosition({
     loaded,
     location,
     marks: pageMarks,
@@ -160,20 +172,45 @@ function OpenBook(props: ReaderProps) {
     return { bookId: book.id, page, quote: '', ...(fraction ? { fraction } : {}) }
   }
 
-  function visit(
-    next: number,
-    focus?: Source,
-    anchor?: string,
-    fraction = focus?.fraction ?? 0,
-    mode: 'read' | 'check' = 'read',
-  ) {
-    if (next < 1 || next > pages) return
+  function visit(next: Location, fraction = next.focus?.fraction ?? 0, mode: 'read' | 'check' = 'read') {
+    if (next.page < 1 || next.page > pages) return
     clearClip()
     if (narrow) setPanel(undefined)
     if (hidden.size) setHidden(new Set())
     setPreferences(false)
-    locate({ page: next, focus, anchor })
-    record(next, fraction, mode)
+    locate(next)
+    record(next.page, fraction, mode)
+  }
+
+  function follow(next: Location, fraction?: number) {
+    if (!Number.isInteger(next.page) || next.page < 1 || next.page > pages) return
+    departure.current = snapshot()
+    visit(next, fraction)
+  }
+
+  // For a jump within one section, compare positions after usePosition has
+  // applied the anchor. Repeated clicks on the same spot are not new places.
+  useLayoutEffect(() => {
+    const from = departure.current
+    if (!from) return
+    departure.current = undefined
+    const to = snapshot()
+    setTrail((current) => remember(current, from, to))
+  }, [location])
+
+  function returnTo(direction: keyof typeof trail) {
+    if (!trail[direction].length) return
+    const step = retrace(trail, direction, snapshot())
+    if (!step) {
+      setTrail({ ...trail, [direction]: [] })
+      setNotice('Already at this place')
+      return
+    }
+    const { page, focus, anchor, fraction, across } = step.dest
+    const deleted = focus?.highlightId && !marks.some((mark) => mark.id === focus.highlightId)
+    setTrail(step.next)
+    visit({ page, focus: deleted ? undefined : focus, anchor, restoreAcross: across }, fraction)
+    viewport.current?.focus({ preventScroll: true })
   }
 
   function readHere() {
@@ -191,9 +228,10 @@ function OpenBook(props: ReaderProps) {
   useEffect(() => {
     if (initial === lastSource.current) return
     lastSource.current = initial
+    setTrail(emptyTrail)
     if (initial)
-      visit(initial.page, initial, undefined, initial.fraction, checkingSource ? 'check' : 'read')
-    else if (checking) visit(book.page, undefined, undefined, book.fraction)
+      visit({ page: initial.page, focus: initial }, initial.fraction, checkingSource ? 'check' : 'read')
+    else if (checking) visit({ page: book.page }, book.fraction)
   }, [initial])
 
   useEffect(() => {
@@ -314,8 +352,9 @@ function OpenBook(props: ReaderProps) {
   function scrollBy(direction: number, amount = 0.82) {
     const box = viewport.current
     if (!box) return
-    if (direction < 0 && box.scrollTop <= 1) visit(page - 1, undefined, undefined, 1)
-    else if (direction > 0 && box.scrollTop + box.clientHeight >= box.scrollHeight - 1) visit(page + 1)
+    if (direction < 0 && box.scrollTop <= 1) visit({ page: page - 1 }, 1)
+    else if (direction > 0 && box.scrollTop + box.clientHeight >= box.scrollHeight - 1)
+      visit({ page: page + 1 })
     else box.scrollBy({ top: direction * Math.max(75, box.clientHeight * amount) })
   }
 
@@ -342,7 +381,7 @@ function OpenBook(props: ReaderProps) {
 
   function jump(place: Bookmark) {
     setPanel(undefined)
-    visit(place.page, undefined, undefined, place.fraction)
+    follow({ page: place.page }, place.fraction)
   }
 
   function focus() {
@@ -375,74 +414,62 @@ function OpenBook(props: ReaderProps) {
     setPanel((current) => (current === name ? undefined : name))
   }
 
-  useEffect(() => {
-    function keydown(e: KeyboardEvent) {
-      if (
-        !active ||
-        capture ||
-        e.defaultPrevented ||
-        e.isComposing ||
-        e.metaKey ||
-        e.ctrlKey ||
-        e.altKey
-      )
-        return
-      if (e.key === 'Escape' && e.target instanceof Element && e.target.closest('.reader-margin')) {
-        e.preventDefault()
-        if (narrow) setPanel(undefined)
-        requestAnimationFrame(() => viewport.current?.focus({ preventScroll: true }))
-        return
-      }
-      if (editable(e.target) && !(e.key === 'Escape' && panel === 'search')) return
-      if (!hidden.size && e.key === ' ' && e.target instanceof Element && e.target.closest('button,a'))
-        return
-      const key = e.key.toLowerCase()
-      const press = (fn: () => void) => {
-        e.stopPropagation()
-        e.preventDefault()
-        if (!e.repeat || key === 'j' || key === 'k') fn()
-      }
-      if (key === 'escape')
-        press(() => {
-          if (clip || choices) closeActions()
-          else if (preferences) setPreferences(false)
-          else if (panel) setPanel(undefined)
-          else if (hidden.size) recall()
-          else if (focused) focus()
-          else onClose()
-        })
-      else if (bookmarks.length && /^[1-9]$/.test(key))
-        press(() => {
-          const place = [...bookmarks].sort(byPosition)[Number(key) - 1]
-          if (place) jump(place)
-        })
-      else if (key === 'b') press(() => (e.shiftKey ? toggle('bookmarks') : toggleBookmark()))
-      else if (key === 's') press(() => chooseText())
-      else if (key === 'i') press(captureDiagram)
-      else if (cursor.current && (key === 'arrowup' || key === 'arrowdown'))
-        press(() => chooseText(key === 'arrowup' ? -1 : 1, e.shiftKey))
-      else if (key === 'z') press(focus)
-      else if (key === 'm') press(() => create('margin'))
-      else if (key === 'n' && e.shiftKey) press(linkedNotes)
-      else if (key === 'p' && (clip || liveSelection())) press(() => create('pin'))
-      else if (key === 'f' && e.shiftKey && (clip || liveSelection())) press(() => create('study'))
-      else if (key === 'r' && e.shiftKey && checking) press(readHere)
-      else if ((key === 'r' && canMask) || (key === ' ' && hidden.size)) press(recall)
-      else if (key === 'f' || key === '/') press(() => toggle('search'))
-      else if (key === 'a')
-        press(() => {
-          setChoices(undefined)
-          setPreferences((prev) => !prev)
-        })
-      else if (key === 'arrowleft' || key === '[') press(() => visit(page - 1))
-      else if (key === 'arrowright' || key === ']') press(() => visit(page + 1))
-      else if (key === 'k' || key === 'j') press(() => scrollBy(key === 'k' ? -1 : 1, 0.26))
-      else if (key === ' ') press(() => scrollBy(e.shiftKey ? -1 : 1))
-      else if (key === 'h' && (clip || liveSelection())) press(() => highlight('yellow'))
-      else if (key === 'n' || key === 'c') press(() => create(key === 'n' ? 'note' : 'card'))
+  useStudyKeys(active && !capture, (e) => {
+    if (e.metaKey || e.ctrlKey || e.altKey) return
+    if (e.key === 'Escape' && e.target instanceof Element && e.target.closest('.reader-margin')) {
+      e.preventDefault()
+      if (narrow) setPanel(undefined)
+      requestAnimationFrame(() => viewport.current?.focus({ preventScroll: true }))
+      return
     }
-    window.addEventListener('keydown', keydown)
-    return () => window.removeEventListener('keydown', keydown)
+    if (editable(e.target) && !(e.key === 'Escape' && panel === 'search')) return
+    if (!hidden.size && e.key === ' ' && e.target instanceof Element && e.target.closest('button,a'))
+      return
+    const key = e.key.toLowerCase()
+    const press = (fn: () => void) => {
+      e.stopPropagation()
+      e.preventDefault()
+      if (!e.repeat || key === 'j' || key === 'k') fn()
+    }
+    if (key === 'escape')
+      press(() => {
+        if (clip || choices) closeActions()
+        else if (preferences) setPreferences(false)
+        else if (panel) setPanel(undefined)
+        else if (hidden.size) recall()
+        else if (focused) focus()
+        else onClose()
+      })
+    else if (key === ',' || key === '.') press(() => returnTo(key === ',' ? 'back' : 'forward'))
+    else if (bookmarks.length && /^[1-9]$/.test(key))
+      press(() => {
+        const place = [...bookmarks].sort(byPosition)[Number(key) - 1]
+        if (place) jump(place)
+      })
+    else if (key === 'b') press(() => (e.shiftKey ? toggle('bookmarks') : toggleBookmark()))
+    else if (key === 's') press(() => chooseText())
+    else if (key === 'i') press(captureDiagram)
+    else if (cursor.current && (key === 'arrowup' || key === 'arrowdown'))
+      press(() => chooseText(key === 'arrowup' ? -1 : 1, e.shiftKey))
+    else if (key === 'z') press(focus)
+    else if (key === 'm') press(() => create('margin'))
+    else if (key === 'n' && e.shiftKey) press(linkedNotes)
+    else if (key === 'p' && (clip || liveSelection())) press(() => create('pin'))
+    else if (key === 'f' && e.shiftKey && (clip || liveSelection())) press(() => create('study'))
+    else if (key === 'r' && e.shiftKey && checking) press(readHere)
+    else if ((key === 'r' && canMask) || (key === ' ' && hidden.size)) press(recall)
+    else if (key === 'f' || key === '/') press(() => toggle('search'))
+    else if (key === 'a')
+      press(() => {
+        setChoices(undefined)
+        setPreferences((prev) => !prev)
+      })
+    else if (key === 'arrowleft' || key === '[') press(() => visit({ page: page - 1 }))
+    else if (key === 'arrowright' || key === ']') press(() => visit({ page: page + 1 }))
+    else if (key === 'k' || key === 'j') press(() => scrollBy(key === 'k' ? -1 : 1, 0.26))
+    else if (key === ' ') press(() => scrollBy(e.shiftKey ? -1 : 1))
+    else if (key === 'h' && (clip || liveSelection())) press(() => highlight('yellow'))
+    else if (key === 'n' || key === 'c') press(() => create(key === 'n' ? 'note' : 'card'))
   })
 
   const issue = problem || error
@@ -468,6 +495,28 @@ function OpenBook(props: ReaderProps) {
           <strong>{book.title}</strong>
           <small>{book.author}</small>
         </div>
+        {(trail.back.length > 0 || trail.forward.length > 0) && (
+          <div className="reader-jumps" role="group" aria-label="Book jumps">
+            {jumpButtons.map(({ direction, name, key, Icon }) => {
+              const dest = trail[direction].at(-1)
+              const hint = dest ? ' to ' + label.toLowerCase() + ' ' + dest.page : ' in book'
+              return (
+                <button
+                  key={direction}
+                  className="icon-btn"
+                  type="button"
+                  aria-label={name + ' in book'}
+                  aria-keyshortcuts={key}
+                  title={name + hint + ' (' + key + ')'}
+                  disabled={!dest}
+                  onClick={() => returnTo(direction)}
+                >
+                  <Icon size={17} />
+                </button>
+              )
+            })}
+          </div>
+        )}
         <button
           aria-label={current ? 'Remove bookmark' : 'Add bookmark'}
           className="icon-btn reader-bookmark"
@@ -584,9 +633,9 @@ function OpenBook(props: ReaderProps) {
             ref={viewport}
             tabIndex={0}
             aria-label="Reading area"
-            aria-keyshortcuts={'S M Shift+N Shift+F I' + (checking ? ' Shift+R' : '')}
+            aria-keyshortcuts={'S M Shift+N Shift+F I , .' + (checking ? ' Shift+R' : '')}
             aria-describedby={checking ? 'reader-check-place' : undefined}
-            aria-description="S selects a passage or opens the crop on a scanned page. Use up and down to move. Hold Shift to extend. H highlights, N adds a note, Shift+N lists linked notes here, M writes in the margin, C makes a card, P sends it to Studio and Shift+F studies a selection in Flow. I captures a diagram. In PDF capture, T reads printed English."
+            aria-description="Comma goes back after a jump, period goes forward. S selects a passage or opens the crop on a scanned page. Use up and down to move. Hold Shift to extend. H highlights, N adds a note, Shift+N lists linked notes here, M writes in the margin, C makes a card, P sends it to Studio and Shift+F studies a selection in Flow. I captures a diagram. In PDF capture, T reads printed English."
             role="region"
             onScroll={() => {
               scroll()
@@ -606,8 +655,15 @@ function OpenBook(props: ReaderProps) {
               onClick={(event) => {
                 const button =
                   event.target instanceof Element && event.target.closest<HTMLElement>('.reader-ref')
-                if (button) return visit(Number(button.dataset.page), undefined, button.dataset.anchor)
-                if (!loaded || !window.getSelection()?.isCollapsed) return
+                if (button)
+                  return follow({ page: Number(button.dataset.page), anchor: button.dataset.anchor })
+                if (!loaded || loaded.page !== page) return
+                const link =
+                  pdf &&
+                  !hidden.size &&
+                  pdfLinkAt(loaded.content, event.target, event.clientX, event.clientY)
+                if (link && event.target instanceof HTMLButtonElement) return follow(link)
+                if (!window.getSelection()?.isCollapsed) return
                 const mark = loaded.index.hitTest(pageMarks, event.clientX, event.clientY)
                 if (mark && hidden.has(mark.id)) {
                   setHidden(new Set([...hidden].filter((id) => id !== mark.id)))
@@ -615,8 +671,13 @@ function OpenBook(props: ReaderProps) {
                   return
                 }
                 const linked = notesAt(anchors, event.clientX, event.clientY)
-                if (linked.length)
-                  setChoices({ notes: linked, point: { x: event.clientX, y: event.clientY } })
+                if (link && !mark && !linked.length) return follow(link)
+                if (linked.length || link)
+                  setChoices({
+                    notes: linked,
+                    link: link || undefined,
+                    point: { x: event.clientX, y: event.clientY },
+                  })
                 const rect = mark && loaded.index.locate(mark)?.getBoundingClientRect()
                 if (mark && rect)
                   setClip({
@@ -704,17 +765,17 @@ function OpenBook(props: ReaderProps) {
               aria-label={'Previous ' + label.toLowerCase()}
               title={checking ? 'Previous (←) · Updates your reading place' : 'Previous (←)'}
               disabled={page <= 1}
-              onClick={() => visit(page - 1)}
+              onClick={() => visit({ page: page - 1 })}
             >
               <ChevronLeft size={18} />
             </button>
-            <PagePicker page={page} pages={pages} label={label} visit={visit} />
+            <PagePicker page={page} pages={pages} label={label} visit={(page) => follow({ page })} />
             <button
               className="icon-btn"
               aria-label={'Next ' + label.toLowerCase()}
               title={checking ? 'Next (→) · Updates your reading place' : 'Next (→)'}
               disabled={page >= pages}
-              onClick={() => visit(page + 1)}
+              onClick={() => visit({ page: page + 1 })}
             >
               <ChevronRight size={18} />
             </button>
@@ -784,7 +845,7 @@ function OpenBook(props: ReaderProps) {
               toggleBookmark={toggleBookmark}
               switchPanel={setPanel}
               search={search}
-              onVisit={visit}
+              onVisit={(page, focus, anchor, point) => follow({ page, focus, anchor, point })}
               onClose={() => setPanel(undefined)}
             />
           </>
@@ -805,6 +866,7 @@ function OpenBook(props: ReaderProps) {
         <PassageActions
           clip={clip}
           choices={choices}
+          follow={follow}
           openNote={props.openNote}
           bounds={root.current.getBoundingClientRect()}
           highlight={highlight}
@@ -821,7 +883,7 @@ function OpenBook(props: ReaderProps) {
           ? 'Selected. ' + clip.source.quote
           : location.focus?.quote
             ? 'Source. ' + location.focus.quote
-            : ''}
+            : label + ' ' + page + ' of ' + pages}
       </span>
       {notice && (
         <span className="reader-notice" role="status">

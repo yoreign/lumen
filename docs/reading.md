@@ -57,11 +57,18 @@ For travel, enable **Settings → Enable offline access** before disconnecting. 
 
 Choose **Contents** to jump to a heading. Several headings can share one EPUB section. Search lists up to 24 matches at a time. With the search field focused, **Page Up** and **Page Down** browse the list without moving the book. On a phone, a result opens the passage and closes the drawer. Reopen search to continue from the last match.
 
+**Follow a reference and come back.** After a jump, the two curved arrows beside the title take you back and forward inside the book. Press **comma** to return or **period** to go forward. Leave the search field with **Esc** first. Contents, search results, bookmarks, saved highlights, book links and typed page numbers count as jumps. Scrolling and ordinary page turns stay out of the list. You can read on before returning.
+
+Lumen keeps the last 32 places while this book stays open. A new jump replaces the forward path. Closing the reader, opening a new citation or reloading starts fresh. Use a bookmark for a place you want to keep. After a deliberate jump out of citation preview, retracing a jump still saves your reading position. Browser Back returns to the previous workspace.
+
+In PDFs, a solid teal line marks a supported link within the file. Click it or press **Tab** to reach the link and **Enter** to follow it. Drag across words to select text as usual. If the same words have a note or highlight, tap them and choose **Follow link**. PDF links keep your zoom. Web addresses, remote files, scripts and broken targets stay inactive. Very dense pages can omit links.
+
 | Keys                    | Action                                                                                     |
 | ----------------------- | ------------------------------------------------------------------------------------------ |
 | **J / K**               | Scroll down or up.                                                                         |
 | **Space / Shift+Space** | Move by most of a screen.                                                                  |
 | **← / →**               | Turn a PDF page or switch EPUB sections.                                                   |
+| **, / .**               | Go back or forward after a jump within this book.                                          |
 | **F** or **/**          | Search this book. Use **Enter / Shift+Enter** to cycle through results.                    |
 | **B**                   | Add or remove a bookmark at the current position.                                          |
 | **Shift+B**             | List, rename and remove bookmarks. The first nine have **1–9** shortcuts in reading order. |

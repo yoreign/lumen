@@ -1,9 +1,17 @@
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react'
 import type { ReaderProps, Source } from '../types'
 import { loadDocument, type ReadingDocument } from './document'
+import type { Place } from './jumps'
+import { pdfPosition, type PdfPoint } from './pdfLinks'
 import { paintRanges, textIndex, type TextIndex } from './text'
 
-export type Location = { page: number; focus?: Source; anchor?: string }
+export type Location = {
+  page: number
+  focus?: Source
+  anchor?: string
+  point?: PdfPoint
+  restoreAcross?: number
+}
 type LoadedPage = { index: TextIndex; content: HTMLElement; page: number }
 
 const message = (error: unknown) =>
@@ -93,6 +101,11 @@ export function scrollFraction(box: HTMLElement | null) {
   return remaining > 0 ? Math.max(0, Math.min(1, box.scrollTop / remaining)) : 0
 }
 
+function scrollAcross(box: HTMLElement) {
+  const distance = box.scrollWidth - box.clientWidth
+  return distance > 0 ? Math.max(0, Math.min(1, box.scrollLeft / distance)) : 0
+}
+
 export function usePosition({
   loaded,
   location,
@@ -116,6 +129,8 @@ export function usePosition({
 }) {
   const visibleFraction = useRef(fraction)
   const scrollLimit = useRef(0)
+  const visibleAcross = useRef(0)
+  const horizontalLimit = useRef(0)
   const previous = useRef<Location | undefined>(undefined)
   const pending = useRef<{ timer: number; save: () => void } | undefined>(undefined)
   // A citation check has its own scroll position for the progress indicator,
@@ -166,30 +181,59 @@ export function usePosition({
       const fraction = scrollFraction(box)
       if (Math.abs(fraction - visibleFraction.current) > 0.0001) record(loaded.page, fraction)
     }
+    const horizontal = box.scrollWidth - box.clientWidth
+    if (horizontal > 0 && horizontal === horizontalLimit.current)
+      visibleAcross.current = scrollAcross(box)
+  }
+
+  function snapshot(): Place {
+    const { page, focus, anchor } = location
+    const box = loaded?.page === page && viewport.current
+    // Read the actual offsets synchronously, even before a scroll event or
+    // the debounced save. A page that fits can still be marked as finished.
+    return {
+      page,
+      focus,
+      anchor,
+      fraction:
+        box && box.scrollHeight > box.clientHeight ? scrollFraction(box) : visibleFraction.current,
+      across: box && box.scrollWidth > box.clientWidth ? scrollAcross(box) : visibleAcross.current,
+    }
   }
 
   useLayoutEffect(() => {
     const box = viewport.current
     if (!box || !loaded || loaded.page !== location.page) return
-    const { focus, anchor } = location
+    const { focus, anchor, point, restoreAcross } = location
     const initial = !previous.current
     const fresh = previous.current !== location
     previous.current = location
-    const selected = focus && loaded.index.locate(focus)
+    // A return should retain a source's marking without snapping to that
+    // source if the reader has since scrolled away from it.
+    const seek = fresh && restoreAcross === undefined
+    const selected = seek && focus && loaded.index.locate(focus)
     const target =
+      seek &&
       anchor &&
       Array.from(loaded.content.querySelectorAll<HTMLElement>('[data-anchor-id]')).find(
         (el) => el.dataset.anchorId === anchor,
       )
-    const rect = (selected || target || undefined)?.getBoundingClientRect()
+    const rect =
+      seek && point
+        ? pdfPosition(loaded.content, point)
+        : (selected || target || undefined)?.getBoundingClientRect()
     scrollLimit.current = box.scrollHeight - box.clientHeight
-    if (fresh) box.scrollLeft = 0
+    horizontalLimit.current = box.scrollWidth - box.clientWidth
+    if (fresh) visibleAcross.current = restoreAcross ?? 0
     if (fresh && rect) {
-      box.scrollTop += rect.top - box.getBoundingClientRect().top - box.clientHeight * 0.25
-      if (rect.left > box.getBoundingClientRect().right)
-        box.scrollLeft = rect.left - box.getBoundingClientRect().left - 40
+      const bounds = box.getBoundingClientRect()
+      box.scrollTop += rect.top - bounds.top - box.clientHeight * 0.25
+      const left = box.scrollLeft + rect.left - bounds.left
+      box.scrollLeft = left > box.clientWidth - 16 ? left - 40 : 0
+      visibleAcross.current = scrollAcross(box)
     } else {
       box.scrollTop = visibleFraction.current * scrollLimit.current
+      box.scrollLeft = visibleAcross.current * horizontalLimit.current
     }
     if (fresh && (rect || (initial && focus)))
       record(loaded.page, scrollLimit.current > 0 ? scrollFraction(box) : visibleFraction.current)
@@ -200,6 +244,11 @@ export function usePosition({
       if (limit !== scrollLimit.current) {
         scrollLimit.current = limit
         box.scrollTop = visibleFraction.current * limit
+      }
+      const horizontal = box.scrollWidth - box.clientWidth
+      if (horizontal !== horizontalLimit.current) {
+        horizontalLimit.current = horizontal
+        box.scrollLeft = visibleAcross.current * horizontal
       }
     })
     observer.observe(box)
@@ -212,5 +261,5 @@ export function usePosition({
       return paintRanges(loaded.index, marks, query, hidden, location.focus)
   }, [loaded, marks, query, location, hidden])
 
-  return { scroll, record, preview }
+  return { scroll, record, preview, snapshot }
 }
