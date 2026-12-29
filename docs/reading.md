@@ -20,6 +20,14 @@ Drafts normally survive a reload in the same tab. If browser storage is restrict
 - Select a short passage and press **Shift+F** for guided study in Flow. Read once, reconstruct the idea from memory, compare it with the source and explain one connection. For an earlier highlight, choose **Flow** under the quote in Notebook.
 - Press **C** on a selection for a flashcard. Ask one question you can score consistently. Check your answer before choosing a grade. The [learning science guide](science.md) discusses retrieval practice and spacing.
 
+## Study a diagram
+
+1. On a PDF page or in an EPUB section with a local image, choose **Capture diagram** or press **I**. Scans work even when you cannot select the words. In EPUBs, use the arrow buttons to browse embedded illustrations.
+2. Drag the frame to move it, pull a corner to resize, or drag outside the frame to draw a new one. On the keyboard, **arrows** move the frame and **Shift + arrows** resize it from the bottom right. Hold **Alt** for one-pixel changes. Use **F** for the whole page or illustration.
+3. Press **Enter** or choose **Use image** to start a card. Press **Esc** to return to the reader without a card. In the editor, try **Add mask** to hide a label, ask a specific question on the front and put the label on the back. Add an image description and save. The citation returns you to the original page or section.
+
+The card uses the underlying PDF page or embedded raster image, with a maximum of 2,048 pixels on the longer side. Page filters and highlights stay in the reader. For small print in a PDF, zoom in before capturing. In EPUBs, the image picker skips inline vector drawings and equations.
+
 ## Navigate the book
 
 | Keys                    | Action                                                                                     |
@@ -36,7 +44,7 @@ Drafts normally survive a reload in the same tab. If browser storage is restrict
 
 ## File support
 
-**Library → Import book** accepts an unlocked PDF or DRM-free EPUB up to 256 MiB. PDF citations count from the first page in the file, so the page number printed on the sheet can differ. Image-only scans remain readable. Without a text layer, use a page note, bookmark or a manually written card. Text selection and search require embedded text.
+**Library → Import book** accepts an unlocked PDF or DRM-free EPUB up to 256 MiB. PDF citations count from the first page in the file, so the page number printed on the sheet can differ. Image-only scans support page notes, bookmarks and diagram capture. Text selection and search require embedded text.
 
 EPUBs use a reflowable reading layout. Section numbers follow the order of documents in the book. Lumen leaves out scripts, remote resources, publisher styling and embedded media players. Some complex layouts, diagrams and equations can look different. Archive size and complexity limits also apply.
 

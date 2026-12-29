@@ -8,6 +8,7 @@ import {
   ChevronRight,
   Eye,
   EyeOff,
+  ImagePlus,
   List,
   Maximize2,
   Minimize2,
@@ -23,6 +24,8 @@ import { selectedText, type MarkColor } from './text'
 import { scrollFraction, useBook, usePage, usePosition, useWidth, type Location } from './useDocument'
 import { bookmarkAt, byPosition, describePlace, type Bookmark } from './Bookmarks'
 import { movePassage, type PassageCursor } from './passages'
+import Capture, { type CaptureTarget } from './Capture'
+import { available, graphics } from './crop'
 import './reader.css'
 
 export default function Reader(props: ReaderProps) {
@@ -44,6 +47,7 @@ function OpenBook(props: ReaderProps) {
   const [preferences, setPreferences] = useState(false)
   const [display, setDisplay] = useState(readDisplay)
   const [clip, setClip] = useState<Clip>()
+  const [capture, setCapture] = useState<CaptureTarget>()
   const [hidden, setHidden] = useState<Set<string>>(new Set())
   const [query, setQuery] = useState('')
   const [notice, setNotice] = useState('')
@@ -64,6 +68,7 @@ function OpenBook(props: ReaderProps) {
       )
     : 1
   const { loaded, error } = usePage(doc, surface, page, sectionWidth)
+  const media = useMemo(() => (loaded ? graphics(loaded.content, pdf) : []), [loaded, pdf])
   const marks = useMemo(
     () => highlights.filter((mark) => mark.bookId === book.id),
     [book.id, highlights],
@@ -173,6 +178,18 @@ function OpenBook(props: ReaderProps) {
     if (fresh) setNotice('↑ ↓ to move · Shift + ↑ ↓ to extend')
   }
 
+  function captureDiagram() {
+    if (!loaded || !viewport.current || loaded.page !== page || capture) return
+    const figures = available(media, viewport.current)
+    if (!figures.items.length) {
+      setNotice('This ' + label.toLowerCase() + ' has no images ready to capture.')
+      return
+    }
+    clearClip()
+    setPreferences(false)
+    setCapture({ ...figures, source: { bookId: book.id, page, quote: '' } })
+  }
+
   function highlight(color: MarkColor) {
     const source = (clip || liveSelection())?.source
     if (!source) return
@@ -270,7 +287,16 @@ function OpenBook(props: ReaderProps) {
 
   useEffect(() => {
     function keydown(e: KeyboardEvent) {
-      if (!active || e.defaultPrevented || e.isComposing || e.metaKey || e.ctrlKey || e.altKey) return
+      if (
+        !active ||
+        capture ||
+        e.defaultPrevented ||
+        e.isComposing ||
+        e.metaKey ||
+        e.ctrlKey ||
+        e.altKey
+      )
+        return
       if (e.key === 'Escape' && e.target instanceof Element && e.target.closest('.reader-margin')) {
         e.preventDefault()
         if (narrow) setPanel(undefined)
@@ -302,6 +328,7 @@ function OpenBook(props: ReaderProps) {
         })
       else if (key === 'b') press(() => (e.shiftKey ? toggle('bookmarks') : toggleBookmark()))
       else if (key === 's') press(() => chooseText())
+      else if (key === 'i') press(captureDiagram)
       else if (cursor.current && (key === 'arrowup' || key === 'arrowdown'))
         press(() => chooseText(key === 'arrowup' ? -1 : 1, e.shiftKey))
       else if (key === 'z') press(focus)
@@ -431,8 +458,8 @@ function OpenBook(props: ReaderProps) {
             ref={viewport}
             tabIndex={0}
             aria-label="Reading area"
-            aria-keyshortcuts="S M Shift+F"
-            aria-description="S selects a passage. Use up and down to move. Hold Shift to extend. H highlights, N adds a note, M writes in the margin, C makes a card and Shift+F studies a selection in Flow."
+            aria-keyshortcuts="S M Shift+F I"
+            aria-description="S selects a passage. Use up and down to move. Hold Shift to extend. H highlights, N adds a note, M writes in the margin, C makes a card and Shift+F studies a selection in Flow. I captures a diagram."
             role="region"
             onScroll={() => {
               scroll()
@@ -494,7 +521,7 @@ function OpenBook(props: ReaderProps) {
               pdf &&
               !loaded.index.text.trim() && (
                 <p className="reader-scanned">
-                  This page has no selectable text. Press N to add a page note.
+                  This page has no selectable text. Press I to capture a diagram or N to add a note.
                 </p>
               )
             )}
@@ -555,22 +582,37 @@ function OpenBook(props: ReaderProps) {
             >
               <ChevronRight size={18} />
             </button>
-            {page === pages && !issue && loaded && (
-              <button
-                className="reader-finish"
-                title="Mark book as read"
-                aria-label={completed ? 'Mark book as read' : 'Finish book'}
-                disabled={completed}
-                onClick={() => {
-                  const box = viewport.current
-                  if (box) box.scrollTop = box.scrollHeight
-                  record(pages, 1, true)
-                  setNotice('Book marked as read')
-                }}
-              >
-                <Check size={15} /> {completed ? 'Read' : 'Finish'}
-              </button>
-            )}
+            <div className="reader-end-tools">
+              {(pdf || media.length > 0) && (
+                <button
+                  className="reader-mask"
+                  aria-label="Capture diagram"
+                  aria-keyshortcuts="I"
+                  title="Capture diagram for a card (I)"
+                  disabled={!loaded || !media.length}
+                  onClick={captureDiagram}
+                >
+                  <ImagePlus size={17} />
+                  <span>Capture diagram</span>
+                </button>
+              )}
+              {page === pages && !issue && loaded && (
+                <button
+                  className="reader-finish"
+                  title="Mark book as read"
+                  aria-label={completed ? 'Mark book as read' : 'Finish book'}
+                  disabled={completed}
+                  onClick={() => {
+                    const box = viewport.current
+                    if (box) box.scrollTop = box.scrollHeight
+                    record(pages, 1, true)
+                    setNotice('Book marked as read')
+                  }}
+                >
+                  <Check size={15} /> {completed ? 'Read' : 'Finish'}
+                </button>
+              )}
+            </div>
           </div>
         </div>
         {panel && doc && (
@@ -607,6 +649,14 @@ function OpenBook(props: ReaderProps) {
           </>
         )}
       </div>
+      {capture && active && (
+        <Capture
+          book={book}
+          target={capture}
+          onFigure={props.onFigure}
+          close={() => setCapture(undefined)}
+        />
+      )}
       {clip && root.current && active && (
         <PassageActions
           clip={clip}

@@ -37,7 +37,7 @@ export function epubFixture() {
   return { name: 'sample.epub', mimeType: 'application/epub+zip', buffer: Buffer.from(zipSync(entries)) }
 }
 
-export function pdfFixture() {
+export function pdfFixture(scan = '0 0 0 rg 20 20 30 30 re f') {
   const stream = (text: string) => '<< /Length ' + text.length + ' >>\nstream\n' + text + '\nendstream'
   const body = (stream: number) => `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 430 600]
     /Resources << /Font << /F1 3 0 R >> >> /Contents ${stream} 0 R >>`
@@ -52,7 +52,7 @@ export function pdfFixture() {
     body(7),
     stream('BT /F1 18 Tf 22 540 Td (Another chance to remember.) Tj ET'),
     body(9),
-    stream('0 0 0 rg 20 20 30 30 re f'),
+    stream(scan),
     '<< /Title (Recall reader) /Author (Lumen Test) >>',
   ]
   let output = '%PDF-1.4\n'
@@ -66,4 +66,19 @@ export function pdfFixture() {
   output += offsets.map((off) => String(off).padStart(10, '0') + ' 00000 n \n').join('')
   output += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R /Info 10 0 R >>\nstartxref\n${start}\n%%EOF\n`
   return { name: 'sample.pdf', mimeType: 'application/pdf', buffer: Buffer.from(output, 'ascii') }
+}
+
+/** Page three is a vector diagram with no PDF text layer. */
+export function diagramFixture() {
+  return pdfFixture(
+    [
+      '0.98 0.97 0.94 rg 0 0 430 600 re f',
+      '0.12 0.15 0.14 RG 3 w 55 108 m 55 500 l 55 108 m 380 108 l S',
+      '0.85 0.86 0.82 RG 1 w 55 200 m 380 200 l 55 300 m 380 300 l 55 400 m 380 400 l S',
+      '0.18 0.51 0.45 rg 80 110 58 186 re f',
+      '0.89 0.40 0.20 rg 156 110 58 306 re f',
+      '0.50 0.46 0.72 rg 232 110 58 247 re f',
+      '0.86 0.65 0.17 rg 308 110 58 363 re f',
+    ].join('\n'),
+  )
 }
