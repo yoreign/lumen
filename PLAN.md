@@ -295,3 +295,11 @@ The temporary file built from e5f9a59 is available with a tested transfer into t
 Search now finds the learner’s own names for places across books. The first Chromium rehearsal revisited 25.37% of an EPUB section without moving the 84% reading position, then chose to adopt the saved position. Another case used a passage from preview in Flow. Check those actions on other engines alongside the next release.
 
 Independent review found two more continuity risks. Keep a changed Flow reference separate from the question originally answered, indicate when the citation changed and ask for review before publishing. In scheduled review, removing the last eligible missed card must preserve Undo and avoid offering an empty pass. Prioritize both before the next full rehearsal.
+
+## Frozen 1.3 candidate and checks beyond first use
+
+The 340-case browser suites started on the same application and test snapshot at 6b341ef. Targeted cases for earlier answers, edited Flow sources, bookmarks and missed cards passed on all three engines. The independent learner pass reproduced all six intended outcomes. The first WebKit run of the PDF notebook workflow reached a saved position, but its bookmark control still said Add. Investigate the transition and verify the visible control alongside the fractional position.
+
+The two-sided guide traces one idea across four workspaces, then gives a compact keyboard reference. Both pages were rendered and checked. All three fonts are embedded. The six-page field guide remained byte-identical after sharing font code. The launcher and archive fixtures now cover both guides. Include them in clean releases.
+
+Keep the production snapshot separate from exploratory work. Check the Studio toolbar on a short phone screen. Have an independent reviewer assess what happens to relationships and citations when ideas are retired or their titles reused. Explore how a learner returning to a book after a long break can reconstruct a claim before seeing its answer. Give priority to continuity within the current four modes.

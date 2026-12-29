@@ -18,15 +18,14 @@ from io import BytesIO
 from math import atan2, cos, pi, sin
 from pathlib import Path
 
-from fontTools.ttLib import TTFont
-from fontTools.varLib.instancer import instantiateVariableFont
 from PIL import Image
 from reportlab import rl_config
 from reportlab.lib.colors import HexColor
 from reportlab.lib.utils import ImageReader
 from reportlab.pdfbase import pdfmetrics
-from reportlab.pdfbase.ttfonts import TTFont as EmbeddedFont
 from reportlab.pdfgen.canvas import Canvas
+
+from print_fonts import install_font
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -68,22 +67,6 @@ FROZEN = absorbed(SUNLIGHT, ICE_ALBEDO)
 OPEN = absorbed(SUNLIGHT, WATER_ALBEDO)
 DIFFERENCE = OPEN - FROZEN
 MEAN = (3 * FROZEN + OPEN) // 4
-
-
-def install_font(alias, family, weight, optical_size):
-    # ReportLab needs a static TrueType instance. Assign a distinct PS name to
-    # each weight so a PDF reader never substitutes the body face for a title.
-    path = ROOT / "node_modules/@fontsource-variable" / family / "files"
-    variable = TTFont(path / f"{family}-latin-standard-normal.woff2", recalcTimestamp=False)
-    font = instantiateVariableFont(variable, {"wght": weight, "opsz": optical_size})
-    for record in font["name"].names:
-        if record.nameID in (1, 4, 6):
-            record.string = alias.encode(record.getEncoding())
-    font.flavor = None
-    data = BytesIO()
-    font.save(data)
-    data.seek(0)
-    pdfmetrics.registerFont(EmbeddedFont(alias, data))
 
 
 def cover_art():

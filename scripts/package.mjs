@@ -16,6 +16,7 @@ const shared = new Set([
   'README.md',
   'THIRD-PARTY.txt',
   'output/pdf/lake-feedback.pdf',
+  'output/pdf/lumen-keyboard-guide.pdf',
   'serve.mjs',
   'launch/serve.py',
 ])

@@ -1,5 +1,13 @@
 # Lumen through a learner’s eyes
 
+## Follow-up on the six changes
+
+A second learner pass on the 1.3 candidate reached all six outcomes in one fresh browser profile. The first keystrokes stayed in Search. Five of six missed ideas had cards, and the remaining idea could become a map card. Tapping a sentence opened that exact passage in Flow. The chosen question, correction and link to Fluency and familiarity survived a return to the book and a backup. Repeating the Studio save opened one existing synthesis with one review card. The exported library held 13 cards and zero grades.
+
+At 320 × 568 the Studio question and submit action fit after hiding the sources. The header overlapped part of the upper controls at that height. They fit at 360 × 640 and 390 × 844. These checks used Chromium with touch emulation and no onscreen keyboard.
+
+## Original walkthrough
+
 I walked through the frozen sample edition in isolated Chromium profiles at 1280×800 and 1366×768, with touch emulation at 320×568, 360×640 and 390×844. The example library has three EPUBs. I did not import a PDF or test native text selection on physical phones.
 
 ## What earns a return visit

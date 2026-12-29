@@ -1,5 +1,7 @@
 # Move around Lumen
 
+The [printable keyboard guide](../output/pdf/lumen-keyboard-guide.pdf) has four short exercises on one side and a reference for reading, writing, mapping and review on the other.
+
 Press **G** once and take your time. The destination menu stays open until you choose a place or close it. If you know the next letter, press both keys in sequence without waiting. Press **Esc** to stay where you are. **?** lists the shortcuts for your current workspace. Search the list for a command, a key or a workspace name.
 
 | Keys | Destination | Keys | Destination                                                              |

@@ -10,6 +10,8 @@ A personal, local-first study library with four ways to work. Desk starts with r
 
 ## Open the temporary trial
 
+Keep the [two-sided keyboard guide](output/pdf/lumen-keyboard-guide.pdf) beside you as you try each workspace.
+
 Download **Lumen-trial.html** and open the saved file in a recent desktop browser. The interactive Study guide lets you follow one idea through all four modes. No installation or internet connection is needed. **Closing or reloading the trial clears your work.** Finish drafts, then choose **Backup options → Export backup** to take the library with you. See [keeping trial work](docs/trial.md) before a restore.
 
 ## Run the portable edition
@@ -57,6 +59,8 @@ node scripts/screens.mjs
 node scripts/gallery.mjs
 node tests/gallery.mjs
 ```
+
+The [printable keyboard guide](output/pdf/lumen-keyboard-guide.pdf) and [lake workbook](output/pdf/lake-feedback.pdf) are included in both archives. To regenerate them from the source after `npm ci`, use Python with ReportLab, Pillow with WebP support, fontTools and Brotli. Run `python3 scripts/keyboard-guide.py` and `python3 scripts/field-guide.py`. The app uses the included workbook, so rebuild the app after changing it.
 
 ## What is local
 

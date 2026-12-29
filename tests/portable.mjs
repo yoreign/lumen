@@ -45,6 +45,8 @@ before(() => {
     cpSync(path, join(root, path))
   for (const path of [
     'docs/portable.md',
+    'output/pdf/lake-feedback.pdf',
+    'output/pdf/lumen-keyboard-guide.pdf',
     'README.md',
     'src/main.tsx',
     'package-lock.json',
@@ -87,6 +89,8 @@ test('portable archive keeps the launchers executable and omits working files', 
     'Start Lumen.cmd',
     'START HERE.txt',
     'docs/portable.md',
+    'output/pdf/lake-feedback.pdf',
+    'output/pdf/lumen-keyboard-guide.pdf',
   ])
     assert.ok(files['Lumen-local/' + path], path)
   assert.ok(statSync(join(local, 'Start Lumen.command')).mode & 0o100)

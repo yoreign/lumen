@@ -245,7 +245,7 @@
 - [x] Keep the original Flow question during revision and in a follow-up question
 - [x] Suggest a note from the same section and continue reading after Flow
 - [x] Distinguish missing ideas from available cards and let the user act on an uncovered branch
-- [ ] Recheck all six corrections together with fresh eyes
+- [x] Recheck all six corrections together with fresh eyes
 
 ### Daily plan reliability
 - [x] Keep the current count visible until the new daily plan commits
@@ -283,7 +283,8 @@
 - [x] Test a passage picker and a first-span S shortcut in all three browser engines
 - [x] Recheck Studio on Firefox using matching tests and build
 - [x] Diagnose rapid G C immediately after importing 110 notes on WebKit
-- [ ] Full regression pass and new portable, source, tour and personal preview releases
+- [ ] Full regression pass and new portable, source, trial and tour releases
+- Hosted preview refresh deferred after automatic approval review. The existing 1.1 preview and the offline downloads are separate.
 
 ### Recovery and verification
 - [x] Rehearse an offline upgrade from the prior preview and local ZIP, including a final older-tab edit
@@ -429,5 +430,11 @@
 - [x] Remove the empty Practice misses action without losing the chance to undo a burial
 - [x] Keep J and K relative to the row and E on the focused card, including after a filter loses its last page
 - [x] Offer earlier-answer comparison after reveal only when a card matches both sides of a prior version
-- [ ] Rehearse changed-answer review and the missed-card summary on all three engines
-- [ ] Review and package a two-page printable route and keyboard guide
+- [x] Rehearse changed-answer review and the missed-card summary on all three engines
+- [x] Review and package a two-page printable route and keyboard guide
+
+### Beyond the first visit
+- [ ] Explain the WebKit PDF bookmark result and verify the saved place and control together
+- [ ] Keep the top Studio toolbar visible on short phone screens when possible
+- [ ] Trace what deleting or restoring an idea changes in cards, links, history and research boards
+- [ ] Compare returning to an older book with recovering isolated notes, using a real keyboard journey

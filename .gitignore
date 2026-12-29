@@ -8,3 +8,5 @@ playwright-report/
 public/pdfjs/
 public/ocr/
 release/
+__pycache__/
+tmp/pdfs/

@@ -15,6 +15,10 @@ LUMEN    /    PORTABLE EDITION
 
    http://127.0.0.1:4173/#tour
 
+   Open output/pdf/lumen-keyboard-guide.pdf for four exercises and
+   a printable keyboard reference. The other PDF in that folder is
+   a six-page workbook you can also open from Library > Import book.
+
 4. For daily study, bookmark the plain address.
 
    http://127.0.0.1:4173/
@@ -30,6 +34,7 @@ the port, hostname, profile or computer opens separate storage.
 Keep several private .lumen files using Settings > Export backup. Check
 each download with Settings > Verify backup and check storage.
 
-Moving from a hosted preview? Export there before leaving. Back up
-anything you want to keep here first. Settings > Restore backup replaces
-the destination library. Wait for Backup loaded before closing the tab.
+Moving from the trial or preview? Finish drafts and export there
+before closing or reloading the page. Back up anything you want to
+keep here first. Settings > Restore backup replaces the destination
+library. Wait for Backup loaded before closing the tab.
