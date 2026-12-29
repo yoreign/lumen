@@ -41,6 +41,10 @@ test('a fresh personal PDF becomes a corrected Flow reflection and a scheduled f
   const title = 'When a PDF becomes searchable'
   const name = page.getByRole('textbox', { name: 'Reflection title' })
   await name.fill(title)
+  // An ordinary reopen checks persisted writing. A forced navigation while
+  // the DB is blocked is tested separately in interrupted-writing.pw.ts.
+  await button('Settings').click()
+  await expect(button('Restore backup')).toBeEnabled()
   await page.reload()
   await expect(name).toHaveValue(title)
   await name.press('Control+Enter')

@@ -95,3 +95,7 @@ EPUBs use a reflowable reading layout. Section numbers follow the order of docum
 Embedded still images can be PNG, JPEG, WebP, GIF or AVIF. To limit memory use, Lumen checks dimensions before decoding. Each image can be up to 40 megapixels and 16,384 pixels on its longest side. Each EPUB section has room for 64 megapixels of distinct images. Reusing the same file counts once. If an image is too large, animated or unreadable, the text remains available and a placeholder includes the book’s image description when provided.
 
 Your books, highlights, bookmarks and saved notes live in the current browser profile. Use **Settings → Export backup** to keep a separate copy, especially before clearing browser data or moving to another device.
+
+### Search and printed characters
+
+**Find** and the workspace book scan match composed and decomposed accents in current browsers. Searching for “office” also finds “oﬃce”. A discretionary soft hyphen inside a word can be skipped. Your quotation keeps the source characters, including the original accent or ligature. The finder distinguishes **x²** from **x2**. It retains literal hyphens, so a word split with a printed hyphen may be easier to find by searching for part of it.

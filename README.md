@@ -4,7 +4,7 @@ A personal, local-first study library with four ways to work. Desk starts with r
 
 [Try all four in ten minutes](docs/try-lumen.md) · [Reading and margin notes](docs/reading.md) · [Learning science](docs/science.md) · [Flashcards](docs/cards.md) · [Verification](docs/review.md) · [Data recovery](docs/durability-review.md)
 
-[One-day check](docs/forecast.md) · [Personal comparison](docs/comparison.md) · [Discover connections](docs/discovery.md) · [Studio](docs/studio.md) · [Book notebooks](docs/book-notebook.md) · [Try the PDF workbook](docs/workbook.md) · [Math](docs/math.md) · [Note history](docs/history.md) · [Anki packages](docs/anki.md) · [Markdown transfer](docs/markdown.md) · [Evidence review](docs/evidence-review.md)
+[One-day check](docs/forecast.md) · [Personal comparison](docs/comparison.md) · [Discover connections](docs/discovery.md) · [Flow](docs/flow.md) · [Studio](docs/studio.md) · [Book notebooks](docs/book-notebook.md) · [Try the PDF workbook](docs/workbook.md) · [Math](docs/math.md) · [Note history](docs/history.md) · [Anki packages](docs/anki.md) · [Markdown transfer](docs/markdown.md) · [Evidence review](docs/evidence-review.md)
 
 [Keyboard navigation](docs/navigation.md) · [Search](docs/search.md) · [Import books](docs/importing.md) · [Build a shelf](docs/shelves.md) · [Work through highlights](docs/highlights.md) · [Extract a linked idea](docs/linked-ideas.md) · [Read your review results](docs/insights.md)
 

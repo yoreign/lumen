@@ -344,12 +344,12 @@
 
 ### Primary-library review
 - [x] Investigate common reading and migration issues with two independent reviews
-- [ ] Keep repeated quotations, mixed scans and uncertain locations from silently jumping to the wrong text
-- [ ] Restore exact illustrated EPUB targets through image layout changes and constrain raster image sizes
-- [ ] Respect gutters between PDF text columns when selecting a line
-- [ ] Match equivalent Unicode book text while preserving exact UTF-16 source offsets and mathematical distinctions
+- [x] Keep repeated quotations, mixed scans and uncertain locations from silently jumping to the wrong text
+- [x] Restore exact illustrated EPUB targets through image layout changes and constrain raster image sizes
+- [x] Respect gutters between PDF text columns when selecting a line
+- [x] Match equivalent Unicode book text while preserving exact UTF-16 source offsets and mathematical distinctions
 - [ ] Attach an existing highlight to an existing uncited idea with explicit confirmation and no loss of history
-- [ ] Make later recall cues distinct for two different reflections from the same section
+- [x] Make later recall cues distinct for two different reflections from the same section
 - [x] Keep the active topic for every blank note after browsing, searching and opening a second note
 - [x] Check that the saved note still appears in that topic and gives a linked card its default deck
 
@@ -359,6 +359,16 @@
 - [x] Reproduce the wiki picker intercepting an active composition
 - [x] Verify a margin question through disk save, reload and card creation
 - [x] Verify repeated topic search, composition, regular wiki completion and branch linking
-- [ ] Check Highlights editing during slow writes and retry after a rejected write
-- [ ] Ensure closing Flow and switching sources protect a first attempt without a revision
-- [ ] Round trip a custom cue and verify older versions refuse incompatible backups
+- [x] Check Highlights editing during slow writes and retry after a rejected write
+- [x] Ensure closing Flow and switching sources protect a first attempt without a revision
+- [x] Round trip a custom cue and verify older versions refuse incompatible backups
+
+### Long-term writing and compatibility
+- [x] Protect unfinished Flow questions from partial restores by earlier clients
+- [x] Reuse all existing IndexedDB blocks when upgrading from versions 2 and 3
+- [x] Verify the former clients refuse a custom cue and continue to read compatible backups
+- [x] Capture pending Flow and Studio text only during an interrupted navigation with an incomplete save
+- [x] Preserve separate text if the active session, task, board, stage or saved field is different
+- [x] Test dismissed Studio recovery on a 320 px screen through a second reload
+- [ ] Test applied Flow recovery, keyboard focus, accessibility and the normal committed reload on three engines
+- [ ] Rehearse the complete version 4 database upgrade using the original production assets and a stopped network

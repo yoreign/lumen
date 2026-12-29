@@ -21,3 +21,12 @@ Before changing the application version, read the [update guide](database-upgrad
 - Format 1 has no checksum. Formats 2 through 7 include a CRC-32 to detect accidental damage. A checksum cannot prove who created a file or whether a file is safe to open. Lumen validates records and attachment structure. It does not render every page of an imported book during verification.
 - A recovery file may omit unreadable attachments. A file from a disconnected tab can include only the records and attachments still available in that tab. Restore recovery files separately before using them to replace a full library.
 - A full export uses the earliest compatible current format. Above 128 MiB of JSON metadata, format 6 stores the records in frames. If an unfinished Flow session contains a custom question for later, the file uses format 7. Older releases will ask for an update. Finishing the session saves your question with the resulting note. The limits include 512 MiB of framed metadata, two million records and 128 MiB per record. [Archive design](archive-design.md) covers additional structural limits. Available memory and disk space may be lower. Bulk imports check projected backup capacity before writing.
+
+## If a reload interrupts writing
+
+If you see **Saving… Keep this tab open**, wait for the message to clear. For a failed write, use **Retry** or download a recovery copy. When navigation interrupts Flow or Studio writing, Lumen tries to preserve the latest text in this tab. On return, **Recover your writing** appears only for changes the library does not already contain.
+
+- **Resume in Flow** or **Resume in Studio** reapplies your text after checking the original task and edited fields. A conflicting edit or a different stage prevents direct resumption.
+- **Keep as draft**, Escape or closing the dialog keeps a separate note draft under **New → Resume note**. Save it before closing the tab. You can review the text before adding it to your library.
+
+This fallback needs a page-exit event and enough available session storage. An abrupt browser or device failure can prevent it from running. It covers completed text input, without restoring a selection, opening a different question or applying a grade. An unsaved recovery draft is outside the exported library.

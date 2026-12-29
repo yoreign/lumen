@@ -1,0 +1,39 @@
+.writing-rescue > .row:first-child {
+  color: var(--ring);
+  font-size: 13px;
+  font-weight: 600;
+  padding-right: 24px;
+  margin-bottom: 14px;
+}
+.writing-rescue h2 {
+  margin-bottom: 7px;
+}
+.writing-rescue dl {
+  background: var(--bg);
+  overflow: auto;
+  max-height: 28dvh;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 14px 16px;
+}
+.writing-rescue dl > div + div {
+  margin-top: 11px;
+}
+.writing-rescue dt {
+  color: var(--muted);
+  font-weight: 600;
+  font-size: 12px;
+}
+.writing-rescue dd {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font: 17px/1.55 var(--serif);
+  margin: 3px 0 0;
+}
+.writing-rescue p {
+  line-height: 1.55;
+  color: var(--muted);
+}
+.writing-rescue > .row:last-child {
+  margin-top: 22px;
+}

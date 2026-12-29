@@ -30,6 +30,8 @@ import {
   type Workspace,
   type SavedItem,
 } from './context'
+import { RecoverWriting } from './storage/RecoverWriting'
+import { takeInterrupted, watchInterruptions, type Recovered } from './storage/interrupted'
 import { Notice, type NoticeValue } from './Notice'
 import { canPractice } from './recall/scheduler'
 import { prepareFigure } from './figures'
@@ -110,7 +112,9 @@ class Boundary extends Component<{ children: ReactNode }, { error: boolean }> {
     )
   }
 }
-function App({ store }: { store: Store }) {
+function App({ store, recovered }: { store: Store; recovered: Recovered[] }) {
+  const [recovery, setRecovery] = useState(recovered)
+  useLayoutEffect(() => watchInterruptions(store), [store])
   const { data, status } = useSyncExternalStore(store.subscribe, store.snapshot)
   const { write } = store
   const { run, update: updateTour } = useTour()
@@ -147,7 +151,7 @@ function App({ store }: { store: Store }) {
   const recent = useRef<SavedItem | undefined>(undefined)
   const hideNotice = useCallback(() => setNotice(undefined), [])
   const [now, setTime] = useState(Date.now)
-  const active = !jump && !overlay && !operation && status !== 'restoring'
+  const active = !recovery.length && !jump && !overlay && !operation && status !== 'restoring'
   const plan = useMemo(
     () => dailyPlan(data.cards, data.logs, data.dailyNew, Math.max(now, Date.now())),
     [data.cards, data.logs, data.dailyNew, now],
@@ -626,6 +630,14 @@ function App({ store }: { store: Store }) {
             <Suspense fallback={<div className="empty-state">Opening…</div>}>{content()}</Suspense>
           </Boundary>
         </Shell>
+        {recovery[0] && (
+          <RecoverWriting
+            key={recovery[0].draftId}
+            item={recovery[0]}
+            next={() => setRecovery((list) => list.slice(1))}
+            destination={navigate}
+          />
+        )}
         {jump && <Jump recent={openRecent} />}
         {overlay &&
           (overlay.kind === 'create' || overlay.kind === 'search' || overlay.kind === 'help' ? (
@@ -657,7 +669,7 @@ openLibrary(() =>
     root.render(
       <Boundary>
         <TourProvider>
-          <App store={store} />
+          <App store={store} recovered={takeInterrupted(store.snapshot().data)} />
         </TourProvider>
       </Boundary>,
     )

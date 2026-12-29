@@ -237,3 +237,15 @@ The keyboard review reproduced a blank topic after **J** then **N** inside the M
 The first build passed 308 unit tests and all 24 Atlas gesture runs. A separate review found several handoffs with incomplete information. The second pass follows a margin question through a rewrite, disk commit, reload and the front of a new card. It also checks a repeated workspace search inside a topic, the input method editor’s control of wiki completions and the card opened from a highlight while an earlier edit is saving. Test the old failure before accepting each fix. A Firefox map assertion used the former label of an unlink action. Check the accessible action and its visible note name together.
 
 For Flow, confirm before leaving if the first answer still exists after the revision field is cleared. The next version of the export must preserve custom questions for unfinished sessions and make older readers decline an unsupported file.
+
+## Protecting long-term writing
+
+The review confirmed a real overwrite in Highlights. While a card edit waited for storage, reopening the card showed its previous answer. The reference actions now check the latest in-memory record, while the queue itself still advances on commit. Rejected unlink, delayed edits and deletion followed by Back are covered.
+
+Flow now preserves the learner’s own question and supports a different cue for each idea from a single page. Old readers discard an unfamiliar field in an unfinished session, so format 7 uses the existing framed transport with an explicit new header only when needed. The 1.1 and early 1.2 parsers both refused this file before changing anything. They continued reading the ordinary and large compatible formats. IndexedDB version 4 preserves the existing blocks and keeps older clients from writing over a question.
+
+A Firefox trial exposed a forced reload before a reflection title reached disk. Keep the leave warning and ask to resume an interrupted response only if the same fields and task are still present. Preserve a separate copy in New if the record has moved on. A tab-local copy is a second chance to save, subject to session storage availability and the browser dispatching the navigation event.
+
+## Reading accuracy
+
+The book finder compares normalized letters without moving the quoted text. Mixed typography, raw checkpoint offsets and mathematical notation have dedicated checks. Both the full-book scan and Find resolved the same EPUB glyphs in Chromium, Firefox and WebKit. The renderer now keeps target IDs on illustrations and follows delayed layout until deliberate scrolling. A page containing an OCR quotation that duplicates a printed caption uses the actual crop location. Ambiguous quotations no longer jump to a guessed first occurrence.
