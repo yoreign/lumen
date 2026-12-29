@@ -263,3 +263,98 @@ it('agrees with fresh scans across edits, term extensions, scope changes, cancel
   expect(resumed).toHaveLength(40)
   expect(ids(resumed)).toEqual(ids(finish(prepareSearch(source)('note', 'ocean south', []))))
 })
+
+it('does no eager collection work and skips lookups behind a stronger match', () => {
+  const touched = new Set<string>()
+  const find = prepareSearch(
+    new Proxy(data, {
+      get(target, key, receiver) {
+        touched.add(String(key))
+        return Reflect.get(target, key, receiver)
+      },
+    }),
+  )
+  expect(ids(finish(find('action', 'Atlas', actions)))).toEqual(['a1', 'a0'])
+  expect(touched.size).toBe(0)
+  expect(ids(finish(find('book', 'Patel', [])))).toEqual(['b'])
+  expect([...touched]).toEqual(['books'])
+  touched.clear()
+  for (const query of ['', 'Gyre question', 'Currents']) {
+    expect(ids(finish(find('card', query, [])))).toEqual(['c'])
+  }
+  expect([...touched]).toEqual(['cards'])
+})
+
+it('indexes only the needed prefix of a related collection and resumes correctly after cancellation', () => {
+  let reads = 0
+  const notes = Array.from({ length: 1100 }, (_, i) => ({
+    ...note(i, i === 950 ? 'Salt current' : 'Water'),
+    get id() {
+      reads++
+      return 'n' + i
+    },
+  }))
+  const find = prepareSearch({ ...blank, notes, cards: [{ ...card, noteId: 'n950' }] })
+  const first = find('card', 'salt', [])
+  expect(first.next().done).toBe(false)
+  expect(reads).toBeGreaterThan(0)
+  expect(reads).toBeLessThan(950)
+  first.return([])
+  expect(ids(finish(find('card', 'salt current', [])))).toEqual(['c'])
+  expect(reads).toBe(951)
+  expect(ids(finish(find('card', 'salt', [])))).toEqual(['c'])
+  expect(reads).toBe(951)
+
+  const books = Array.from({ length: 1100 }, (_, i) => ({ ...book, id: 'b' + i }))
+  const related = prepareSearch({ ...blank, books, highlights: [{ ...mark, bookId: 'b1040' }] })
+  const lookup = related('highlight', '', [])
+  expect(lookup.next().done).toBe(false)
+  expect(finish(lookup)).toEqual([
+    { kind: 'highlight', item: { ...mark, bookId: 'b1040' }, book: books[1040] },
+  ])
+  const orphans = Array.from({ length: 400 }, (_, i) => ({ ...mark, id: 'h' + i }))
+  const missing = prepareSearch({ ...blank, highlights: orphans })('highlight', '', [])
+  expect(missing.next().done).toBe(false)
+  expect(finish(missing)).toEqual([])
+})
+
+it('orders only hits, yields during broad sorting and reuses only complete, stable recency order', () => {
+  let reads = 0
+  const updated = (i: number) => (i * 239) % 127
+  const notes = Array.from({ length: 2501 }, (_, i) => ({
+    ...note(i),
+    get updated() {
+      reads++
+      return updated(i)
+    },
+  }))
+  const expected = notes
+    .slice()
+    .sort((a, b) => b.updated - a.updated)
+    .map((n) => n.id)
+  reads = 0
+  const find = prepareSearch({ ...blank, notes })
+  const absent = find('all', 'uncommon', [])
+  expect(absent.next().done).toBe(false)
+  expect(finish(absent)).toEqual([])
+  expect(reads).toBe(0)
+
+  const discarded = find('note', '', [])
+  let step = discarded.next()
+  while (!step.done && !reads) step = discarded.next()
+  expect(reads).toBeGreaterThan(0)
+  expect(step.done).toBe(false)
+  discarded.return([])
+  const overlapping = find('note', 'gyre', [])
+  expect(overlapping.next().done).toBe(false)
+  expect(ids(finish(find('note', '', [])))).toEqual(expected)
+  expect(ids(finish(overlapping))).toEqual(expected)
+  const completed = reads
+  expect(ids(finish(find('note', '', [])))).toEqual(expected)
+  expect(reads).toBe(completed)
+  expect(notes[0].id).toBe('n0')
+
+  const ties = notes.map((item) => ({ ...item, updated: 1 }))
+  const tied = prepareSearch({ ...blank, notes: ties })
+  expect(ids(finish(tied('note', '', [])))).toEqual(ties.map((item) => item.id))
+})

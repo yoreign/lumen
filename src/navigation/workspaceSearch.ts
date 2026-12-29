@@ -12,7 +12,8 @@ export type Hit =
   | { kind: 'action'; index: number }
 
 type Snapshot = Pick<Library, 'notes' | 'cards' | 'boards' | 'books' | 'highlights'>
-type Field = ['title' | 'context' | 'text', string | undefined]
+type Field = [keyof typeof phraseRank, string | undefined]
+type NoteHit = Extract<Hit, { kind: 'note' }>
 const chunk = 16 * 1024
 const scanBudget = 64 * 1024
 // Ordinary ASCII labels only need case folding. In particular, avoid
@@ -28,24 +29,81 @@ function fold(value: string) {
 
 // An exact command or alias leads. Titles then rank by exact, prefix and
 // phrase. Within each field group a phrase beats words in separate places.
-const phraseRank = { title: 3, context: 5, text: 7 }
+const phraseRank = { title: 3, context: 5, book: 5, note: 5, text: 7 }
+
+// Index only as far as a citation needs. A cancelled lookup leaves a valid
+// prefix for its successor, including when a referenced item is missing.
+function lookup<T extends { id: string }>(read: () => T[]) {
+  const index = new Map<string, T>()
+  let next = 0
+  return function* find(id: string) {
+    const found = index.get(id)
+    if (found) return found
+    const items = read()
+    while (next < items.length) {
+      const item = items[next++]
+      const key = item.id
+      index.set(key, item)
+      if (key === id) return item
+      if (next % 128 === 0) yield
+    }
+    return index.get(id)
+  }
+}
+
+// Most queries have few matching notes. For a broad match, keep even the
+// ordering work interruptible. Stable runs and a left-first merge preserve
+// the original order of notes with identical timestamps.
+function* newestFirst(hits: NoteHit[]) {
+  const compare = (a: NoteHit, b: NoteHit) => b.item.updated - a.item.updated
+  const run = 512
+  if (hits.length <= run) return hits.sort(compare)
+  let inOrder = true
+  for (let start = 0; start < hits.length; start += run) {
+    const part = hits.slice(start, start + run).sort(compare)
+    if (start && compare(hits[start - 1], part[0]) > 0) inOrder = false
+    for (let i = 0; i < part.length; i++) hits[start + i] = part[i]
+    yield
+  }
+  if (inOrder) return hits
+  let merged = new Array<NoteHit>(hits.length)
+  for (let width = run; width < hits.length; width *= 2) {
+    for (let start = 0; start < hits.length; start += width * 2) {
+      const middle = Math.min(start + width, hits.length)
+      const end = Math.min(middle + width, hits.length)
+      let left = start
+      let right = middle
+      for (let i = start; i < end; i++) {
+        const takeLeft = left < middle && (right === end || compare(hits[left], hits[right]) <= 0)
+        merged[i] = takeLeft ? hits[left++] : hits[right++]
+        if ((i + 1) % 1024 === 0) yield
+      }
+    }
+    ;[hits, merged] = [merged, hits]
+  }
+  return hits
+}
 
 export function prepareSearch(data: Snapshot) {
-  const notes = data.notes.slice().sort((a, b) => b.updated - a.updated)
-  const byId = new Map<string, Note>()
-  const books = new Map<string, Book>()
-  for (const note of notes) byId.set(note.id, note)
-  for (const book of data.books) books.set(book.id, book)
+  const note = lookup(() => data.notes)
+  const book = lookup(() => data.books)
+  let ordered: NoteHit[] | undefined
 
-  function* records(scope: Scope): Generator<Hit> {
-    if (scope === 'all' || scope === 'note') for (const item of notes) yield { kind: 'note', item }
+  function* records(scope: Scope): Generator<Hit | void> {
+    if (scope === 'all' || scope === 'note') {
+      if (ordered) yield* ordered
+      else for (const item of data.notes) yield { kind: 'note', item }
+    }
     if (scope === 'all' || scope === 'card') for (const item of data.cards) yield { kind: 'card', item }
     if (scope === 'all' || scope === 'book') for (const item of data.books) yield { kind: 'book', item }
-    if (scope === 'all' || scope === 'highlight')
+    if (scope === 'all' || scope === 'highlight') {
+      let missing = 0
       for (const item of data.highlights) {
-        const book = books.get(item.bookId)
-        if (book) yield { kind: 'highlight', item, book }
+        const source = yield* book(item.bookId)
+        if (source) yield { kind: 'highlight', item, book: source }
+        else if (++missing % 128 === 0) yield
       }
+    }
     if (scope === 'all' || scope === 'board')
       for (const board of data.boards ?? []) {
         // In blind recall even the existence of a matching memo is a clue.
@@ -59,8 +117,12 @@ export function prepareSearch(data: Snapshot) {
   // one complete, small result set in original scan order. Actions can change
   // between calls and are always read from the current list.
   let previous: { scope: Scope; phrase: string; hits: Hit[] } | undefined
-  function* candidates(scope: Scope, phrase: string, actions: SearchAction[]): Generator<Hit> {
-    if (previous?.scope === scope && phrase.startsWith(previous.phrase)) yield* previous.hits
+  function* candidates(
+    scope: Scope,
+    subset: Hit[] | undefined,
+    actions: SearchAction[],
+  ): Generator<Hit | void> {
+    if (subset) yield* subset
     else yield* records(scope)
     if (scope === 'all' || scope === 'action')
       for (let index = 0; index < actions.length; index++) yield { kind: 'action', index }
@@ -80,7 +142,7 @@ export function prepareSearch(data: Snapshot) {
       yield ['title', item.title]
       for (const tag of item.tags) yield ['context', tag]
       if (item.question) yield ['context', item.question]
-      if (item.source) yield ['context', books.get(item.source.bookId)?.title]
+      if (item.source) yield ['book', item.source.bookId]
       for (const link of item.descriptions ?? []) yield ['context', link.label]
       yield ['text', item.body]
       if (item.source) yield ['text', item.source.quote]
@@ -88,8 +150,8 @@ export function prepareSearch(data: Snapshot) {
     } else if (kind === 'card') {
       yield ['title', item.front]
       yield ['context', item.deck]
-      if (item.noteId) yield ['context', byId.get(item.noteId)?.title]
-      if (item.source) yield ['context', books.get(item.source.bookId)?.title]
+      if (item.noteId) yield ['note', item.noteId]
+      if (item.source) yield ['book', item.source.bookId]
       if (item.figure) {
         yield ['context', item.figure.cue]
         yield ['context', item.figure.description]
@@ -101,8 +163,8 @@ export function prepareSearch(data: Snapshot) {
       if (item.hidden) return
       for (const pin of item.items) {
         yield ['context', pin.title]
-        if (pin.noteId) yield ['context', byId.get(pin.noteId)?.title]
-        if (pin.source) yield ['context', books.get(pin.source.bookId)?.title]
+        if (pin.noteId) yield ['note', pin.noteId]
+        if (pin.source) yield ['book', pin.source.bookId]
       }
       yield ['text', item.draft]
       for (const pin of item.items) {
@@ -129,9 +191,17 @@ export function prepareSearch(data: Snapshot) {
     const seen = new Uint32Array(words.length)
     const ranks = Array.from({ length: 9 }, () => new Map<Hit['kind'], Hit[]>())
     let matches: Hit[] | undefined = phrase && scope !== 'action' ? [] : undefined
+    const subset =
+      previous?.scope === scope && phrase.startsWith(previous.phrase) ? previous.hits : undefined
+    // A subset or a suspended scan can predate a cached full-library ordering.
+    const needsOrder = !ordered || !!subset
     let serial = 0
     let budget = 0
-    for (const hit of candidates(scope, phrase, actions)) {
+    for (const hit of candidates(scope, subset, actions)) {
+      if (!hit) {
+        yield
+        continue
+      }
       if (serial && serial % 40 === 0) {
         yield
         budget = 0
@@ -144,7 +214,14 @@ export function prepareSearch(data: Snapshot) {
           const rank = phraseRank[group]
           if (group !== 'title' && best <= rank) break
           if (!raw) continue
-          const value = raw.trim()
+          const field =
+            group === 'book'
+              ? (yield* book(raw))?.title
+              : group === 'note'
+                ? (yield* note(raw))?.title
+                : raw
+          if (!field) continue
+          const value = field.trim()
           let tail = ''
           let offset = 0
           for (let start = 0; start < value.length;) {
@@ -210,6 +287,12 @@ export function prepareSearch(data: Snapshot) {
     // types. A crowded notebook cannot consume the first page of every tier.
     const results: Hit[] = []
     for (const tier of ranks) {
+      const group = tier.get('note') as NoteHit[] | undefined
+      if (needsOrder && group) {
+        const sorted = yield* newestFirst(group)
+        tier.set('note', sorted)
+        if (sorted.length === data.notes.length) ordered = sorted
+      }
       const groups = [...tier.values()]
       const depth = Math.max(0, ...groups.map((group) => group.length))
       for (let i = 0; i < depth; i++) {
