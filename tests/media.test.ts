@@ -24,7 +24,15 @@ it('recognizes encoded raster dimensions and refuses text including mislabeled S
 })
 it('uses the former format until the library contains image cards, then round trips bytes and masks', async () => {
   const { data, get } = withImage()
-  const plain = await exportBackup({ ...seed().data, boards: undefined }, get)
+  const legacy = seed().data
+  const plain = await exportBackup(
+    {
+      ...legacy,
+      boards: undefined,
+      notes: legacy.notes.map((n) => ({ ...n, descriptions: undefined })),
+    },
+    get,
+  )
   expect(await plain.slice(0, 8).text()).toBe('LUMEN-2\n')
   const bundle = await exportBackup(data, get)
   expect(await bundle.slice(0, 8).text()).toBe('LUMEN-3\n')

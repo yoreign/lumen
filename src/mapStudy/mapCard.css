@@ -1,0 +1,118 @@
+dialog.modal-mapCard {
+  width: min(94vw, 715px);
+}
+.make-map-card {
+  gap: 15px;
+}
+.make-map-card > .eyebrow {
+  color: light-dark(#af4d27, #ffbc97);
+  margin-right: 38px;
+}
+.make-map-card h2 {
+  font: 500 28px/1.14 var(--serif);
+}
+.map-hide {
+  display: flex;
+  align-items: stretch;
+  padding: 3px;
+  border-radius: 12px;
+  background: var(--soft);
+  gap: 3px;
+}
+.map-hide button {
+  flex: 1;
+  gap: 9px;
+  padding: 9px 5px;
+  font-size: 13px;
+  font-weight: 550;
+  color: var(--muted);
+  border-radius: 9px;
+}
+.map-hide button[aria-pressed='true'] {
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: var(--shadow);
+}
+.map-card-scene {
+  position: relative;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  overflow: hidden;
+  background: #fbf9f3;
+}
+.map-card-scene canvas {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+.map-card-mask {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #223931;
+  border: 1px dashed #dfa260;
+  color: #ffe7b5;
+  border-radius: 8px;
+  font: 540 clamp(13px, 2vw, 24px)/1 var(--serif);
+}
+.map-card-caption p {
+  min-width: min(220px, 100%);
+  font: 500 18px/1.36 var(--serif);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.make-map-card > .muted {
+  font-size: 13px;
+}
+.make-map-card .inline-action {
+  font-size: 13px;
+}
+@media (max-width: 600px) {
+  .map-hide kbd,
+  .make-map-card .primary kbd {
+    display: none;
+  }
+  .map-hide button {
+    font-size: 12px;
+    padding-inline: 3px;
+  }
+  .make-map-card .btn.primary {
+    width: 100%;
+  }
+}
+@media (max-width: 360px) {
+  .map-hide button {
+    font-size: 11px;
+  }
+}
+
+.map-card-text {
+  border-radius: 9px;
+  color: var(--muted);
+  text-align: left;
+  font-size: 13px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+.map-card-text summary {
+  cursor: pointer;
+  font-weight: 550;
+}
+.map-card-text[open] {
+  padding: 10px 12px;
+  background: var(--soft);
+}
+.map-card-text p {
+  color: var(--ink);
+  font-size: 14px;
+  margin-top: 6px;
+}
+@media (max-width: 600px) {
+  .make-map-card {
+    gap: 12px;
+  }
+  .make-map-card > .eyebrow {
+    letter-spacing: 0.07em;
+  }
+}

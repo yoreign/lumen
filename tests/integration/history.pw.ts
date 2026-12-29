@@ -154,7 +154,7 @@ test('Atlas connections and unlinking from Notes each preserve a restorable vers
   const search = page.getByRole('textbox', { name: 'Find in map' })
   await search.fill('Retrieval practice')
   await search.press('Enter')
-  await expect(panel.getByRole('button', { name: 'Retrieval practice' })).toBeVisible()
+  await expect(panel.getByRole('button', { name: 'Retrieval practice', exact: true })).toBeVisible()
   await panel.getByRole('button', { name: 'Open note' }).click()
   const unlink = button(page, 'Unlink Retrieval practice')
   await unlink.click()

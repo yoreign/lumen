@@ -27,6 +27,7 @@ function Picture({ figure, imageData, getBlob, revealed, children }: FigureViewP
   const hidden = !revealed && count > 0
   const label = count + (count === 1 ? ' area' : ' areas')
   const src = imageData ?? url
+  const alternative = hidden ? figure.cue?.trim() : figure.description?.trim()
 
   useEffect(() => {
     if (imageData) return
@@ -90,11 +91,7 @@ function Picture({ figure, imageData, getBlob, revealed, children }: FigureViewP
             <img
               src={src}
               draggable={false}
-              alt={
-                hidden
-                  ? 'Study image with ' + label + ' hidden'
-                  : figure.description?.trim() || 'Study image'
-              }
+              alt={alternative || (hidden ? 'Study image with ' + label + ' hidden' : 'Study image')}
               onError={() => setFailed(true)}
             />
           ) : (
@@ -135,6 +132,12 @@ function Picture({ figure, imageData, getBlob, revealed, children }: FigureViewP
           {zoom ? 'Fit image' : 'Enlarge image'}
         </button>
       </figcaption>
+      {!children && alternative && (
+        <details className="lc-image-text">
+          <summary>{hidden ? 'Read visible clues' : 'Read image description'}</summary>
+          <p>{alternative}</p>
+        </details>
+      )}
     </figure>
   )
 }

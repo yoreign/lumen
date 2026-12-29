@@ -1,6 +1,7 @@
 import {
   useSyncExternalStore,
   useLayoutEffect,
+  useCallback,
   useMemo,
   useState,
   useEffect,
@@ -83,7 +84,24 @@ function App({ store }: { store: Store }) {
   const { write } = store
   const [route, setRoute] = useState(getRoute)
   const { page, id, target, options } = route
-  const [overlay, show] = useState<Overlay | null>(null)
+  const [overlay, setOverlay] = useState<Overlay | null>(null)
+  // A same-tab rename can also rewrite the text of another note. Check
+  // before presenting resume actions or matching an edit by record ID.
+  const show = useCallback(
+    (next: Overlay | null) => {
+      if (
+        next &&
+        (next.kind === 'create' ||
+          next.kind === 'search' ||
+          ((next.kind === 'note' || next.kind === 'card') && !next.resume && next.draft.id))
+      ) {
+        if (detachChangedEdits(store.snapshot().data))
+          toast('An item changed. Your earlier edit is a separate draft under New.')
+      }
+      setOverlay(next)
+    },
+    [store],
+  )
   const [notice, setNotice] = useState('')
   const [now, setTime] = useState(Date.now)
   const toastTimer = useRef<number>(0)
@@ -356,7 +374,8 @@ function App({ store }: { store: Store }) {
               }))
             }
             onPosition={(page, fraction) => {
-              if (target && page !== target.page && history.state?.target?.bookId === id)
+              // The saved position takes over after a citation jump, even within a chapter.
+              if (target && history.state?.key === route.key && history.state?.target?.bookId === id)
                 history.replaceState({ ...history.state, target: undefined }, '')
               write((d) => {
                 const b = d.books.find((b) => b.id === id)

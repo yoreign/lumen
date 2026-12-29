@@ -1,12 +1,5 @@
-import {
-  useState,
-  useMemo,
-  createContext,
-  useContext,
-  useRef,
-  useImperativeHandle,
-  type Ref,
-} from 'react'
+import { useState, useMemo, useContext } from 'react'
+import { EditControls as Controls } from '../EditGuard'
 import {
   ArrowRight,
   BookOpen,
@@ -19,7 +12,7 @@ import {
   Search,
   Trash2,
 } from 'lucide-react'
-import { byDate, relative, useWorkspace, type Overlay } from '../context'
+import { byDate, relative, useWorkspace } from '../context'
 import type { Board, EvidenceLane, Evidence } from '../types'
 import { rankedMatches } from '../search'
 import { indexNotes, normalize } from '../links'
@@ -43,8 +36,6 @@ import {
 } from './model'
 import './boardDialogs.css'
 
-type Prompt = Extract<Overlay, { kind: 'confirm' }>
-const Controls = createContext<{ ask: (p: Prompt) => void; cancel: () => void }>(null!)
 function LanePicker({ lane, select }: { lane: EvidenceLane; select: (value: EvidenceLane) => void }) {
   return (
     <div className="board-lane-picker" role="group" aria-label="Place in column">
@@ -619,7 +610,7 @@ function Publish({ board }: { board: Board }) {
   )
 }
 
-function BoardBody({ action: o }: { action: StudioAction }) {
+export default function BoardDialogs({ action: o }: { action: StudioAction }) {
   const { data } = useWorkspace()
   if (o.kind === 'boards') return <ChooseBoard />
   if (o.kind === 'newBoard') return <NameBoard />
@@ -638,82 +629,4 @@ function BoardBody({ action: o }: { action: StudioAction }) {
     case 'publish':
       return <Publish board={board} />
   }
-}
-
-// Keep forms mounted while confirming a removal or an accidental dismissal,
-// including Esc and clicks outside the native dialog.
-export default function BoardDialogs({
-  action,
-  ref,
-}: {
-  action: StudioAction
-  ref: Ref<{ cancel: () => void }>
-}) {
-  const { show } = useWorkspace()
-  const [pending, ask] = useState<Prompt>()
-  const body = useRef<HTMLDivElement>(null)
-  const resume = () => {
-    ask(undefined)
-    requestAnimationFrame(() =>
-      body.current?.querySelector<HTMLInputElement>('[data-initial-focus],textarea,input')?.focus(),
-    )
-  }
-  function cancel() {
-    if (pending) resume()
-    else if (body.current?.querySelector('[data-unsaved=true]'))
-      ask({
-        kind: 'confirm',
-        title: 'Discard changes?',
-        description:
-          'Your unsaved edits in this window will be lost. The rest of the board will stay as it is.',
-        label: 'Discard changes',
-        action: () => {},
-      })
-    else show(null)
-  }
-  useImperativeHandle(ref, () => ({ cancel }))
-  return (
-    <Controls.Provider value={{ ask, cancel }}>
-      <div
-        hidden={!!pending}
-        ref={body}
-        onKeyDown={(e) => {
-          if (
-            e.defaultPrevented ||
-            e.nativeEvent.isComposing ||
-            e.key !== 'Enter' ||
-            !(e.ctrlKey || e.metaKey)
-          )
-            return
-          const form = e.target instanceof Element && e.target.closest('form')
-          if (form) {
-            e.preventDefault()
-            if (!e.repeat && !form.querySelector('button[type=submit]:disabled')) form.requestSubmit()
-          }
-        }}
-      >
-        <BoardBody action={action} />
-      </div>
-      {pending && (
-        <div className="stack" role="alert">
-          <h2>{pending.title}</h2>
-          <p>{pending.description}</p>
-          <div className="modal-actions wrap">
-            <button autoFocus className="btn" onClick={resume}>
-              Keep editing
-            </button>
-            <button
-              className="btn danger"
-              onClick={() => {
-                show(null)
-                pending.action()
-              }}
-            >
-              {pending.label}
-            </button>
-          </div>
-        </div>
-      )}
-    </Controls.Provider>
-  )
 }

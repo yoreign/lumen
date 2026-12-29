@@ -1,4 +1,4 @@
-import type { Note, Library } from './types'
+import type { Note, Library, LinkDescription } from './types'
 export const normalize = (s: string) => s.trim().toLowerCase()
 export const wiki = /\[\[([^\[\]\n]+)\]\]/g
 export function related(n: Note, notes: Note[]) {
@@ -14,11 +14,15 @@ function buildLinks(notes: Note[]) {
   const incoming = new Map(notes.map((n) => [n.id, [] as Note[]]))
   const adjacent = new Map(notes.map((n) => [n.id, new Set<string>()]))
   const edges = new Map<string, [string, string]>()
+  const labels = new Map<string, LinkDescription>()
   for (const n of notes) {
     const links = new Set(n.links)
     for (const m of n.body.matchAll(wiki)) {
       const dest = byName.get(normalize(m[1]))
       if (dest) links.add(dest.id)
+    }
+    for (const d of n.descriptions ?? []) {
+      if (links.has(d.to) && byId.has(d.to) && d.to !== n.id) labels.set(n.id + '/' + d.to, d)
     }
     for (const id of links) {
       const dest = byId.get(id)
@@ -30,7 +34,7 @@ function buildLinks(notes: Note[]) {
       edges.set([n.id, id].sort().join('/'), [n.id, id])
     }
   }
-  return { byName, byId, outgoing, incoming, adjacent, edges: [...edges.values()] }
+  return { byName, byId, outgoing, incoming, adjacent, labels, edges: [...edges.values()] }
 }
 const versions = new WeakMap<Note[], ReturnType<typeof buildLinks>>()
 export function indexNotes(notes: Note[]) {
@@ -61,7 +65,14 @@ export function removeNote(d: Library, id: string) {
     positions,
     notes: d.notes
       .filter((n) => n.id !== id)
-      .map((n) => ({ ...n, links: n.links.filter((k) => k !== id) })),
+      .map((n) => {
+        if (!n.links.includes(id) && !n.descriptions?.some((d) => d.to === id)) return n
+        return {
+          ...n,
+          links: n.links.filter((k) => k !== id),
+          descriptions: n.descriptions?.filter((d) => d.to !== id),
+        }
+      }),
     cards: d.cards.map((c) => (c.noteId === id ? { ...c, noteId: undefined } : c)),
     flow: d.flow?.noteId === id ? undefined : d.flow,
   }

@@ -1,5 +1,5 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { ArrowRight, Check, Circle, Layers, Network, NotebookPen, Waypoints } from 'lucide-react'
+import { ArrowRight, Check, Circle, Image, Layers, Network, NotebookPen, Waypoints } from 'lucide-react'
 import { color, useWorkspace } from './context'
 import { indexNotes, normalize } from './links'
 import { canPractice } from './recall/scheduler'
@@ -219,13 +219,21 @@ export default function MapRecall({ id }: { id: string }) {
               </button>
             )}
             {page + 1 === pages && missed.length > 0 && (
-              <button
-                className="inline-action"
-                onClick={() => show({ kind: 'connection', left: id, right: missed[0].id })}
-              >
-                <Waypoints size={16} />
-                Explain a missed link
-              </button>
+              <>
+                <button
+                  className="inline-action"
+                  onClick={() => show({ kind: 'mapCard', id, hide: missed[0].id })}
+                >
+                  <Image size={16} /> Make a map card
+                </button>
+                <button
+                  className="inline-action"
+                  onClick={() => show({ kind: 'connection', left: id, right: missed[0].id })}
+                >
+                  <Waypoints size={16} />
+                  Explain a missed link
+                </button>
+              </>
             )}
           </div>
           <div className="modal-actions wrap">

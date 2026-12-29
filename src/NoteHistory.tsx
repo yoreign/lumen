@@ -1,3 +1,4 @@
+import { searchDescriptions } from './descriptions'
 import { useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { Copy, History, RotateCcw, Search, Trash2 } from 'lucide-react'
 import { useWorkspace } from './context'
@@ -22,7 +23,7 @@ export default function NoteHistory({ id }: { id?: string }) {
   const matches = useMemo(() => {
     const q = normalize(query)
     const deleted = new Set<string>()
-    return history.filter(({ kind, note }) => {
+    return history.filter(({ kind, note, incomingDescriptions }) => {
       const current = live.get(note.id)
       if (filter === 'note' && note.id !== id) return false
       if (filter === 'deleted') {
@@ -31,9 +32,18 @@ export default function NoteHistory({ id }: { id?: string }) {
       }
       return (
         !q ||
-        [note.title, current?.title, note.body, note.source?.quote, ...note.tags].some(
-          (text) => text && normalize(text).includes(q),
-        )
+        [
+          note.title,
+          current?.title,
+          note.body,
+          note.source?.quote,
+          searchDescriptions(note),
+          ...(incomingDescriptions?.flatMap(({ description }) => [
+            description.label,
+            description.reason,
+          ]) ?? []),
+          ...note.tags,
+        ].some((text) => text && normalize(text).includes(q))
       )
     })
   }, [history, filter, query, live, id])
@@ -205,6 +215,12 @@ export default function NoteHistory({ id }: { id?: string }) {
                 </blockquote>
               )}
               <p className="versions-body">{note.body}</p>
+              {note.descriptions?.map((d) => (
+                <p key={d.to} className="versions-links">
+                  <b>{d.label}</b> {live.get(d.to)?.title ?? 'Removed note'}
+                  {d.reason ? ' — ' + d.reason : ''}
+                </p>
+              ))}
               {note.links.length > 0 && (
                 <p className="versions-links muted">
                   <b>Links</b> ·{' '}

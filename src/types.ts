@@ -1,6 +1,7 @@
 export interface Source {
   bookId: string
   page: number
+  fraction?: number
   quote: string
   start?: number
   end?: number
@@ -22,12 +23,18 @@ export interface Book {
   cover?: string
   bookmarks?: { page: number; fraction: number; label: string }[]
 }
+export interface LinkDescription {
+  to: string
+  label: string
+  reason?: string
+}
 export interface Note {
   id: string
   title: string
   body: string
   tags: string[]
   links: string[]
+  descriptions?: LinkDescription[]
   source?: Source
   updated: number
   created: number
@@ -60,7 +67,9 @@ export interface NoteVersion {
   at: number
   kind: 'edit' | 'delete'
   note: Note
+  wikiTargets?: [title: string, id: string][]
   incoming?: string[]
+  incomingDescriptions?: { from: string; description: LinkDescription }[]
   cards?: string[]
   position?: Point
 }

@@ -8,6 +8,8 @@ export type Page =
 export type Overlay =
   | StudioAction
   | { kind: 'bookNotebook'; id: string }
+  | { kind: 'mapCard'; id: string; hide?: string }
+  | { kind: 'describe'; from: string; to?: string; directed?: boolean }
   | { kind: 'history'; id?: string }
   | { kind: 'recallMap'; id: string }
   | { kind: 'connection'; left: string; right?: string }

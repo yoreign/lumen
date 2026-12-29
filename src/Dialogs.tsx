@@ -1,3 +1,8 @@
+import MapCard from './mapStudy/MapCard'
+import EditGuard from './EditGuard'
+import { DescribeLink } from './DescribeLink'
+import { searchDescriptions } from './descriptions'
+import BookNotebook from './reader/BookNotebook'
 import BoardDialogs from './studio/BoardDialogs'
 import lakeUrl from '../output/pdf/lake-feedback.pdf?url'
 import MapRecall from './MapRecall'
@@ -116,7 +121,7 @@ function Palette({ create = false }: { create?: boolean }) {
     for (const n of data.notes.slice().sort(byDate)) {
       matches.add(
         n.title,
-        () => [n.tags.join(' '), n.body, n.source?.quote].join(' '),
+        () => [n.tags.join(' '), n.body, n.source?.quote, searchDescriptions(n)].join(' '),
         () => ({
           label: n.title,
           detail: n.tags.length ? 'Note · ' + n.tags.join(', ') : 'Note',
@@ -589,7 +594,11 @@ function Settings() {
               highlights: d.highlights.filter((h) => !h.bookId.startsWith('guide-')),
               notes: d.notes
                 .filter((n) => !remove(n.id))
-                .map((n) => ({ ...n, links: n.links.filter((k) => !remove(k)) })),
+                .map((n) => ({
+                  ...n,
+                  links: n.links.filter((k) => !remove(k)),
+                  descriptions: n.descriptions?.filter((d) => !remove(d.to)),
+                })),
               cards: d.cards
                 .filter((c) => !c.id.startsWith('sample-'))
                 .map((c) => ({ ...c, noteId: c.noteId && remove(c.noteId) ? undefined : c.noteId })),
@@ -759,16 +768,21 @@ function Help() {
       ['Link notes', '[['],
       ['Save note', '⌘ / Ctrl + Enter'],
       ['Import in library', 'I'],
+      ['Open book notebook in library', 'B'],
       ['Short review in Flashcards', 'S'],
     ],
     [
       'Atlas & Flow',
       ['Find a note in Atlas', '/'],
-      ['Move between ideas', 'J / K'],
+      ['Move between ideas', 'J / K', 'Arrows'],
+      ['Follow connected ideas', 'Shift + Arrows'],
       ['Zoom or fit map', '+ / −', '0'],
       ['Connect selected note', 'L'],
+      ['Describe a link in Atlas', 'Y'],
+      ['Create a linked branch in Atlas', 'B'],
       ['Explain a connection', 'X'],
       ['Recall the map', 'Q'],
+      ['Make a map card', 'I'],
       ['Advance Flow', 'Space', 'Ctrl / ⌘ + Enter'],
     ],
     [
@@ -838,9 +852,9 @@ export default function Dialogs({ overlay }: { overlay: Overlay }) {
     else discard(key)
     close()
   }
-  const boardDialog = useRef<{ cancel: () => void }>(null)
+  const editGuard = useRef<{ cancel: () => void }>(null)
   const dismiss = () => {
-    if (boardDialog.current) return boardDialog.current.cancel()
+    if (editGuard.current) return editGuard.current.cancel()
     if (key && isDraftHeld(key))
       toast(
         transientOnly()
@@ -883,9 +897,23 @@ export default function Dialogs({ overlay }: { overlay: Overlay }) {
       case 'evidence':
       case 'publish':
       case 'pin':
-        return <BoardDialogs ref={boardDialog} action={o} />
+        return (
+          <EditGuard ref={editGuard}>
+            <BoardDialogs action={o} />
+          </EditGuard>
+        )
+      case 'mapCard':
+        return <MapCard id={o.id} hide={o.hide} />
+      case 'describe':
+        return (
+          <EditGuard ref={editGuard}>
+            <DescribeLink from={o.from} to={o.to} directed={o.directed} />
+          </EditGuard>
+        )
       case 'note':
         return <NoteForm draft={o.draft} onDraft={holdNote} onFinish={finish} />
+      case 'bookNotebook':
+        return <BookNotebook id={o.id} />
       case 'history':
         return <NoteHistory id={o.id} />
       case 'recallMap':
@@ -962,12 +990,7 @@ export default function Dialogs({ overlay }: { overlay: Overlay }) {
       onKeyDown={(e) => {
         // A repeated native cancel can become noncancelable while a
         // nested confirmation keeps the board editor open.
-        if (
-          !boardDialog.current ||
-          e.key !== 'Escape' ||
-          e.defaultPrevented ||
-          e.nativeEvent.isComposing
-        )
+        if (!editGuard.current || e.key !== 'Escape' || e.defaultPrevented || e.nativeEvent.isComposing)
           return
         e.preventDefault()
         if (!e.repeat) dismiss()

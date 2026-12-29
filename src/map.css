@@ -4,6 +4,7 @@
   position: relative;
 }
 .map-plane {
+  container-type: inline-size;
   flex: 1;
   position: relative;
   min-width: 0;
@@ -307,12 +308,12 @@
 .atlas-bottom-actions {
   gap: 8px;
 }
-@media (max-width: 1150px) {
+@container (max-width: 690px) {
   .map-recall-launch kbd {
     display: none;
   }
 }
-@media (max-width: 520px), (min-width: 751px) and (max-width: 1000px) {
+@container (max-width: 560px) {
   .map-recall-launch span {
     display: none;
   }
@@ -354,5 +355,74 @@
   .map-paging {
     top: 62px;
     left: 12px;
+  }
+}
+.atlas-neighbors .atlas-relation {
+  gap: 3px;
+}
+.atlas-neighbors .atlas-relation .describe-button {
+  width: 30px;
+  height: 30px;
+  flex: none;
+}
+.atlas-relation .grow > span {
+  text-align: left;
+  min-width: 0;
+}
+.atlas-relation .truncate,
+.atlas-relation .link-label > span:first-child {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.atlas-relation .link-label {
+  font-size: 11px;
+}
+.atlas-node:has(.link-label) {
+  padding-block: 10px;
+}
+.atlas-node:has(.link-label) > span {
+  min-width: 0;
+  display: block;
+}
+.atlas-node .link-label {
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  margin-top: 2px;
+  font-size: 11px;
+  line-height: 1.25;
+}
+.atlas-node .link-label > span:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.atlas-node:has(.link-label) .node-title {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+@container (max-width: 385px) {
+  .map-bottom {
+    left: 9px;
+    right: 9px;
+    gap: 4px;
+  }
+  .zoom-controls {
+    padding-inline: 1px;
+  }
+  .zoom-controls button:nth-child(2) {
+    width: 38px;
+  }
+  .zoom-controls .icon-btn {
+    width: 29px;
+  }
+  .atlas-bottom-actions {
+    gap: 3px;
+  }
+  .atlas-bottom-actions .btn {
+    width: 36px;
   }
 }

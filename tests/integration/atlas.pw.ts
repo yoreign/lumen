@@ -12,7 +12,7 @@ test('connect an isolated note, trace a two-hop path, then follow the connection
   const search = page.getByRole('textbox', { name: 'Find in map' })
   await search.fill('Retrieval practice')
   await search.press('Enter')
-  await expect(panel.getByRole('button', { name: 'Retrieval practice' })).toBeVisible()
+  await expect(panel.getByRole('button', { name: 'Retrieval practice', exact: true })).toBeVisible()
   await panel.getByRole('button', { name: 'Find path' }).click()
   await search.fill('The spacing effect')
   await search.press('Enter')
@@ -26,7 +26,7 @@ test('connect an isolated note, trace a two-hop path, then follow the connection
   await page.reload()
   const note = page.getByRole('article')
   await note.getByRole('button', { name: 'Retrieval practice', exact: true }).click()
-  await expect(note.getByRole('button', { name: 'A retrieval experiment' })).toBeVisible()
+  await expect(note.getByRole('button', { name: 'A retrieval experiment', exact: true })).toBeVisible()
 })
 
 test('manual node positions persist across reloads and can be reset', async ({ page }) => {
@@ -60,14 +60,18 @@ test('mind map branches remain connected when returning to the network layout', 
   await panel.getByRole('button', { name: 'Branch' }).click()
   const branch = 'Comparing spaced recall with rereading'
   await page.getByRole('textbox', { name: 'Note title' }).fill(branch)
-  await page.getByRole('textbox', { name: 'Note', exact: true }).fill('Make both groups read the same text.')
+  await page
+    .getByRole('textbox', { name: 'Note', exact: true })
+    .fill('Make both groups read the same text.')
   await page.keyboard.press('Control+Enter')
-  await expect(panel.getByRole('button', { name: branch })).toBeVisible()
+  await expect(panel.getByRole('button', { name: branch, exact: true })).toBeVisible()
   await page.getByRole('button', { name: 'Network layout' }).click()
-  await panel.getByRole('button', { name: branch }).click()
+  await panel.getByRole('button', { name: branch, exact: true }).click()
   await expect(panel.getByRole('heading', { name: branch })).toBeVisible()
   await panel.getByRole('button', { name: 'Open note' }).click()
-  await expect(page.getByRole('article').getByRole('button', { name: original, exact: true })).toBeVisible()
+  await expect(
+    page.getByRole('article').getByRole('button', { name: original, exact: true }),
+  ).toBeVisible()
 })
 
 test.describe('compact touch layout', () => {

@@ -1,8 +1,11 @@
+import { LinkLabel, DescribeButton } from './LinkLabel'
+import { searchDescriptions } from './descriptions'
 import { useMemo, useEffect, useRef, useState, useLayoutEffect, type PointerEvent } from 'react'
 import {
   ArrowRight,
   ChevronRight,
   Brain,
+  Image,
   Focus,
   GitBranch,
   Layers,
@@ -27,7 +30,7 @@ import { graph, indexNotes } from './links'
 import { rankedMatches } from './search'
 import { PageButtons, Paged } from './Paged'
 import { Overview, hitNote, nearby, type Camera } from './Overview'
-import { branches, portrait, layout, shortestPath, networkLimit } from './layout'
+import { branches, portrait, layout, shortestPath, networkLimit, stepToward } from './layout'
 import { canPractice } from './recall/scheduler'
 import { editable } from './utils'
 import './map.css'
@@ -121,7 +124,7 @@ export default function Atlas() {
     for (const n of notes)
       ranked.add(
         n.title,
-        () => n.tags.join(' '),
+        () => [n.tags.join(' '), searchDescriptions(n)].join(' '),
         () => n,
       )
     return ranked.results()
@@ -250,6 +253,14 @@ export default function Atlas() {
       if (e.key === '-') zoom(1 / 1.2)
       if (e.key === '0') fit()
       if (!current) return
+      if (!mode && e.key.startsWith('Arrow')) {
+        e.preventDefault()
+        const target = stepToward(list, points, current, e.key, e.shiftKey ? neighbors : undefined)
+        if (target) {
+          if (e.target instanceof HTMLButtonElement) e.target.blur()
+          choose(target, true)
+        }
+      }
       if (e.key === 'j' || e.key === 'k') {
         e.preventDefault()
         if (e.target instanceof HTMLButtonElement) e.target.blur()
@@ -259,6 +270,15 @@ export default function Atlas() {
         choose(next, true)
       }
       if (e.key === 'Enter' && !(e.target instanceof HTMLButtonElement)) openNote(current.id)
+      if (e.key === 'b') {
+        e.preventDefault()
+        if (!e.repeat) edit({ links: [current.id], tags: current.tags })
+      }
+      if (e.key === 'y') {
+        e.preventDefault()
+        if (neighbors.size) show({ kind: 'describe', from: current.id })
+        else toast('Connect this idea to another note first.')
+      }
       if (e.key === 'p') {
         e.preventDefault()
         show({ kind: 'pin', material: { noteId: current.id } })
@@ -266,6 +286,11 @@ export default function Atlas() {
       if (e.key === 'c') {
         e.preventDefault()
         card(noteCard(current))
+      }
+      if (e.key === 'i' && !e.repeat) {
+        e.preventDefault()
+        if (neighbors.size) show({ kind: 'mapCard', id: current.id })
+        else toast('Connect this idea to another note first.')
       }
       if (e.key === 'q' && neighbors.size) {
         e.preventDefault()
@@ -518,9 +543,9 @@ export default function Atlas() {
               >
                 {visibleEdges.map(([a, b]) => {
                   const emph = path.length
-                    ? path.includes(a) &&
-                      path.includes(b) &&
-                      Math.abs(path.indexOf(a) - path.indexOf(b)) === 1
+                    ? pathIndex.has(a) &&
+                      pathIndex.has(b) &&
+                      Math.abs(pathIndex.get(a)! - pathIndex.get(b)!) === 1
                     : a === current.id || b === current.id
                   const s = points[a],
                     t = points[b],
@@ -548,6 +573,7 @@ export default function Atlas() {
                 key={n.id}
                 className={'atlas-node ' + (pathIndex.has(n.id) ? 'on-path' : '')}
                 aria-pressed={current === n}
+                aria-label={n.title}
                 data-node={n.id}
                 style={{
                   background:
@@ -567,7 +593,10 @@ export default function Atlas() {
                 }}
               >
                 <i className="dot" style={{ background: color(n.tags[0]) }} />
-                <span>{n.title}</span>
+                <span>
+                  <span className="node-title">{n.title}</span>
+                  {neighbors.has(n.id) && <LinkLabel here={current} there={n} />}
+                </span>
               </button>
             ))}
           </div>
@@ -614,10 +643,23 @@ export default function Atlas() {
           </div>
           {current && (
             <div className="row atlas-bottom-actions">
+              {neighbors.size > 0 && (
+                <button
+                  className="btn map-recall-launch"
+                  title="Make a map card (I)"
+                  aria-label="Map card"
+                  aria-keyshortcuts="I"
+                  onClick={() => show({ kind: 'mapCard', id: current.id })}
+                >
+                  <Image size={17} /> <span>Map card</span>
+                  <kbd>I</kbd>
+                </button>
+              )}
               {!!neighbors.size && (
                 <button
                   className="btn map-recall-launch"
                   title="Recall map (Q)"
+                  aria-label="Recall map"
                   aria-keyshortcuts="Q"
                   onClick={() => show({ kind: 'recallMap', id: current.id })}
                 >
@@ -655,7 +697,11 @@ export default function Atlas() {
             Open note <ArrowRight size={15} />
           </button>
           <div className="atlas-actions">
-            <button className="btn" onClick={() => edit({ links: [current.id], tags: current.tags })}>
+            <button
+              className="btn"
+              title="Create a branch (B)"
+              onClick={() => edit({ links: [current.id], tags: current.tags })}
+            >
               <GitBranch size={16} />
               Branch
             </button>
@@ -707,11 +753,17 @@ export default function Atlas() {
               items={details}
             >
               {(m) => (
-                <button key={m.id} onClick={() => choose(m, true)}>
-                  <i className="dot" style={{ background: color(m.tags[0]) }} />
-                  <span className="grow truncate">{m.title}</span>
-                  <ChevronRight size={15} />
-                </button>
+                <div className="row atlas-relation" key={m.id}>
+                  <button className="grow" aria-label={m.title} onClick={() => choose(m, true)}>
+                    <i className="dot" style={{ background: color(m.tags[0]) }} />
+                    <span className="grow">
+                      <span className="truncate">{m.title}</span>
+                      {!path.length && <LinkLabel here={current} there={m} />}
+                    </span>
+                    {!!path.length && <ChevronRight size={15} />}
+                  </button>
+                  {!path.length && <DescribeButton here={current} there={m} />}
+                </div>
               )}
             </Paged>
             {!neighbors.size && (

@@ -1,13 +1,28 @@
-import { normalize, removeNote, rename } from './links'
+import { indexNotes, normalize, removeNote, rename, wiki } from './links'
 import { uid } from './utils'
-import type { Library, Note, NoteVersion, Source } from './types'
+import type { Library, Note, NoteVersion, Source, LinkDescription } from './types'
 
 const maxBytes = 6 * 1024 * 1024
 const sizes = new WeakMap<NoteVersion, number>()
 
+// Record each resolved name once. The archived Markdown stays exactly as written.
+function wikiTargets(notes: Note[], body: string) {
+  const targets = new Map<string, string>()
+  if (!body.includes('[[')) return targets
+  const { byName } = indexNotes(notes)
+  for (const [, name] of body.matchAll(wiki)) {
+    const key = normalize(name)
+    const target = byName.get(key)
+    if (target) targets.set(key, target.id)
+  }
+  return targets
+}
+
 // Entries are immutable. Measure each once using its actual UTF-8 JSON size.
 function remember(d: Library, event: Omit<NoteVersion, 'id' | 'at'>): NoteVersion[] {
-  const newest = { ...event, at: Date.now(), id: uid() }
+  const newest: NoteVersion = { ...event, at: Date.now(), id: uid() }
+  const targets = wikiTargets(d.notes, event.note.body)
+  if (targets.size) newest.wikiTargets = [...targets]
   const kept: NoteVersion[] = []
   let used = 2 // array delimiters
   for (const item of [newest, ...(d.noteHistory ?? [])]) {
@@ -33,6 +48,7 @@ function sameSource(a?: Source, b?: Source) {
       b &&
       a.bookId === b.bookId &&
       a.page === b.page &&
+      a.fraction === b.fraction &&
       a.quote === b.quote &&
       a.start === b.start &&
       a.end === b.end &&
@@ -41,17 +57,38 @@ function sameSource(a?: Source, b?: Source) {
   )
 }
 
+function sameDescriptions(a: LinkDescription[] = [], b: LinkDescription[] = []) {
+  return (
+    a.length === b.length &&
+    a.every((x, i) => x.to === b[i].to && x.label === b[i].label && x.reason === b[i].reason)
+  )
+}
+
+// The wiki text or explicit link is authoritative. Removing the last
+// reference removes its caption too, with the earlier value in history.
+function retainDescriptions(notes: Note[], note: Note) {
+  if (!note.descriptions?.length) return note
+  const links = new Set([...note.links, ...wikiTargets(notes, note.body).values()])
+  const { byId } = indexNotes(notes)
+  const descriptions = note.descriptions.filter(
+    (d) => d.to !== note.id && links.has(d.to) && byId.has(d.to),
+  )
+  return descriptions.length === note.descriptions.length ? note : { ...note, descriptions }
+}
+
 export function sameContent(a: Note, b: Note) {
   return (
     a.title === b.title &&
     a.body === b.body &&
     sameSource(a.source, b.source) &&
     sameList(a.tags, b.tags) &&
-    sameList(a.links, b.links)
+    sameList(a.links, b.links) &&
+    sameDescriptions(a.descriptions, b.descriptions)
   )
 }
 
 export function saveNote(d: Library, old: Note | undefined, note: Note): Library {
+  note = retainDescriptions(d.notes, note)
   const next = { ...d, notes: rename(d.notes, old, note) }
   if (old && !sameContent(old, note)) next.noteHistory = remember(d, { kind: 'edit', note: old })
   return next
@@ -68,7 +105,12 @@ export function setNoteLink(d: Library, from: string, to: string, linked = true)
 export function deleteNote(d: Library, id: string): Library {
   const note = d.notes.find((n) => n.id === id)
   if (!note) return d
+  const incomingDescriptions = d.notes.flatMap((n) => {
+    const description = n.descriptions?.find((x) => x.to === id)
+    return description ? [{ from: n.id, description }] : []
+  })
   const noteHistory = remember(d, {
+    ...(incomingDescriptions.length ? { incomingDescriptions } : {}),
     kind: 'delete',
     note,
     incoming: d.notes.filter((n) => n.id !== id && n.links.includes(id)).map((n) => n.id),
@@ -91,6 +133,24 @@ export function restoredTitle(notes: Note[], { id, title }: Note, copy = false) 
   return candidate
 }
 
+function restoredBody(notes: Note[], version: NoteVersion, title: string) {
+  const { note, wikiTargets } = version
+  if (!wikiTargets?.length) return note.body
+  const targets = new Map(wikiTargets)
+  const { byId, byName } = indexNotes(notes)
+  return note.body.replace(wiki, (match, name: string) => {
+    const key = normalize(name)
+    const id = targets.get(key)
+    if (!id) return match // Unresolved names still work as ordinary wiki links.
+    const target = id === note.id ? title : byId.get(id)?.title
+    if (target) return normalize(target) === key ? match : '[[' + target + ']]'
+    // A different note took a deleted target's name. Render literal text
+    // without connecting it to the replacement. Backslash brackets start TeX.
+    if (!byName.has(key)) return match
+    return match.replace(/[\[\]\\`_*~&<>$|]/g, (c: string) => '&#' + c.charCodeAt(0) + ';')
+  })
+}
+
 export function restoreVersion(d: Library, version: NoteVersion, copy = false) {
   const saved = version.note
   const current = copy ? undefined : d.notes.find((n) => n.id === saved.id)
@@ -101,18 +161,22 @@ export function restoreVersion(d: Library, version: NoteVersion, copy = false) {
       ? (d.noteHistory?.find((v) => v.note.id === saved.id && v.kind === 'delete') ??
         (version.kind === 'delete' ? version : undefined))
       : undefined
-  const valid = new Set(d.notes.map((n) => n.id))
+  const valid = indexNotes(d.notes).byId
   const now = Date.now()
-  const note: Note = {
+  const title = restoredTitle(d.notes, saved, copy)
+  const candidate: Note = {
     ...saved,
     id: copy ? uid() : saved.id,
-    title: restoredTitle(d.notes, saved, copy),
+    title,
+    body: restoredBody(d.notes, version, title),
     created: copy ? now : (current?.created ?? saved.created),
     updated: now,
     pinned: copy ? false : (current ?? deleted?.note ?? saved).pinned,
     links: [...new Set(saved.links.filter((id) => id !== saved.id && valid.has(id)))],
   }
-  const data = saveNote(d, current, note)
+  const data = saveNote(d, current, candidate)
+  // Use the filtered note again below, never the unvalidated snapshot.
+  const note = data.notes.find((n) => n.id === candidate.id)!
   if (deleted) {
     // Older edits may predate a rename. Retarget wiki links only when the
     // name at deletion hasn't since been claimed by another note.
@@ -128,6 +192,18 @@ export function restoreVersion(d: Library, version: NoteVersion, copy = false) {
         ? { ...n, links: [...n.links, note.id] }
         : n,
     )
+    if (deleted.incomingDescriptions?.length) {
+      const descriptions = new Map(
+        deleted.incomingDescriptions.map(({ from, description }) => [from, description]),
+      )
+      const idx = indexNotes(data.notes)
+      data.notes = data.notes.map((n) => {
+        const info = descriptions.get(n.id)
+        if (!info || info.to !== note.id || !idx.outgoing.get(n.id)?.some((dest) => dest.id === note.id))
+          return n
+        return { ...n, descriptions: [...(n.descriptions ?? []).filter((x) => x.to !== note.id), info] }
+      })
+    }
     if (cards.size)
       data.cards = d.cards.map((c) => (!c.noteId && cards.has(c.id) ? { ...c, noteId: note.id } : c))
     if (deleted.position) data.positions = { ...d.positions, [note.id]: deleted.position }

@@ -363,3 +363,20 @@ button.lc-mask:focus-visible {
     margin-top: 5px;
   }
 }
+.lc-image-text {
+  text-align: left;
+  overflow-wrap: anywhere;
+  font-size: 13px;
+  color: var(--muted);
+  margin-top: 5px;
+}
+.lc-image-text summary {
+  cursor: pointer;
+  font-weight: 550;
+}
+.lc-image-text p {
+  font-size: 14px;
+  color: var(--ink);
+  line-height: 1.55;
+  padding: 8px 0;
+}

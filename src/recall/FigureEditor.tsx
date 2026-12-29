@@ -296,6 +296,20 @@ export default function FigureEditor({
           width {Math.round(current.w * 100)}%, height {Math.round(current.h * 100)}%.
         </span>
       )}
+      {!!masks.length && (
+        <label>
+          <span>
+            Clues before reveal <small>Optional · read aloud with a screen reader</small>
+          </span>
+          <input
+            aria-label="Clues before reveal"
+            maxLength={800}
+            value={figure.cue ?? ''}
+            placeholder="Describe the visible clues without giving the answer"
+            onChange={(e) => onChange({ ...figure, cue: e.target.value || undefined })}
+          />
+        </label>
+      )}
       <label>
         <span>
           Image description <small>Optional{masks.length ? ' · read after reveal' : ''}</small>

@@ -433,3 +433,28 @@ kbd {
 .note-select > input {
   width: 100%;
 }
+.link-label {
+  display: block;
+  min-width: 0;
+  color: light-dark(#9c4725, #ffb38c);
+  text-align: left;
+  font-size: 12px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.link-label > span:first-child {
+  display: block;
+  font-weight: 540;
+}
+.link-label > span:last-child:not(:first-child) {
+  display: -webkit-box;
+  margin-top: 3px;
+  font-weight: 400;
+  color: var(--muted);
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.describe-button {
+  flex: none;
+}

@@ -1,3 +1,5 @@
+import { LinkLabel, DescribeButton } from './LinkLabel'
+import { searchDescriptions } from './descriptions'
 import { modifierKey } from './utils'
 import { ArrowLeftRight } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
@@ -498,11 +500,15 @@ export function NoteDetail({ n, toList }: { n: Note; toList: () => void }) {
         </div>
         <Paged label="linked notes" items={forward}>
           {(m) => (
-            <div className="row" key={m.id}>
-              <button className="related-line grow" onClick={() => openNote(m.id)}>
+            <div className="row note-related" key={m.id}>
+              <button className="related-line grow" aria-label={m.title} onClick={() => openNote(m.id)}>
                 <Link2 size={15} />
-                {m.title}
+                <span>
+                  {m.title}
+                  <LinkLabel here={n} there={m} reason direction="out" />
+                </span>
               </button>
+              <DescribeButton here={n} there={m} direction="out" />
               {n.links.includes(m.id) && !wikiTitles.has(normalize(m.title)) && (
                 <button
                   className="icon-btn"
@@ -519,10 +525,16 @@ export function NoteDetail({ n, toList }: { n: Note; toList: () => void }) {
         <h3>Backlinks · {back.length}</h3>
         <Paged label="backlinks" items={back}>
           {(m) => (
-            <button className="related-line" key={m.id} onClick={() => openNote(m.id)}>
-              <ArrowUpRight size={15} />
-              {m.title}
-            </button>
+            <div className="row note-related" key={m.id}>
+              <button className="related-line grow" aria-label={m.title} onClick={() => openNote(m.id)}>
+                <ArrowUpRight size={15} />
+                <span>
+                  {m.title}
+                  <LinkLabel here={n} there={m} reason direction="in" />
+                </span>
+              </button>
+              <DescribeButton here={n} there={m} direction="in" />
+            </div>
           )}
         </Paged>
         {recommended.length > 0 && (
@@ -608,7 +620,7 @@ export default function Notes() {
     for (const n of ordered)
       rank.add(
         n.title,
-        () => [n.body, n.tags.join(' '), n.source?.quote].join(' '),
+        () => [n.body, n.tags.join(' '), n.source?.quote, searchDescriptions(n)].join(' '),
         () => n,
       )
     return rank.results()

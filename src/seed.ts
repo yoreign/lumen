@@ -14,7 +14,7 @@ type Lesson = [
 const lessons: Lesson[] = [
   [
     'Retrieval practice',
-    'Trying to produce an answer changes what you will remember later.',
+    'Trying to produce an answer after reading can improve later recall.',
     'Close a book you have just read. Describe the argument on a blank sheet, then reopen the book and look for the first point where your account diverged. The effort of reconstructing the argument gives you practice doing the very thing a later exam might demand. Checking the text helps stop a plausible mistake from becoming your new story.',
     'What should you do between reading a passage and checking it again?',
     'Reconstruct its meaning from memory. Then compare it with the source and correct any errors.',
@@ -218,6 +218,25 @@ export function seed() {
       source: { bookId: books[group].id, page: (i % 5) + 1, quote },
     }
   })
+  notes[0].descriptions = [
+    {
+      to: 'idea-1',
+      label: 'pairs with',
+      reason: 'Retrieval is the action. Spacing sets the time between attempts.',
+    },
+    {
+      to: 'idea-3',
+      label: 'can expose',
+      reason: 'A familiar explanation may be hard to produce unaided.',
+    },
+  ]
+  notes[5].descriptions = [
+    {
+      to: 'idea-6',
+      label: 'can include',
+      reason: 'When feedback arrives late, an adjustment may overshoot its goal.',
+    },
+  ]
   const cards = notes.slice(0, 12).map((n, i) =>
     createCard(
       {

@@ -169,3 +169,35 @@ export function portrait(notes: Note[], positions: Record<string, Point>) {
     ]),
   )
 }
+
+// Prefer the closest node in front of the current one. Lateral distance
+// carries more weight so a tiny horizontal offset above us doesn't steal →.
+export function stepToward(
+  notes: Note[],
+  points: Record<string, Point>,
+  current: Note,
+  direction: string,
+  candidates?: ReadonlySet<string>,
+) {
+  const start = points[current.id]
+  if (!start || !['ArrowRight', 'ArrowLeft', 'ArrowUp', 'ArrowDown'].includes(direction)) return
+  const horizontal = direction === 'ArrowRight' || direction === 'ArrowLeft'
+  const sign = direction === 'ArrowRight' || direction === 'ArrowDown' ? 1 : -1
+  let best: Note | undefined
+  let score = Infinity
+  for (const note of notes) {
+    const point = points[note.id]
+    if (!point || (candidates && !candidates.has(note.id))) continue
+    const dx = point.x - start.x
+    const dy = point.y - start.y
+    const ahead = sign * (horizontal ? dx : dy)
+    if (ahead <= 0) continue
+    const across = horizontal ? dy : dx
+    const cost = ahead + (2 * across * across) / ahead
+    if (cost < score) {
+      score = cost
+      best = note
+    }
+  }
+  return best
+}

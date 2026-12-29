@@ -9,9 +9,11 @@ const id = z
 const time = z.number().nonnegative().max(8640000000000000)
 const num = z.int().nonnegative()
 const page = num.min(1)
+const fraction = z.number().min(0).max(1)
 const source = z.object({
   bookId: id,
   page,
+  fraction: fraction.optional(),
   quote: z.string(),
   start: num.optional(),
   end: num.optional(),
@@ -24,15 +26,18 @@ const book = z.object({
   format: z.enum(['pdf', 'epub']),
   pages: page,
   page,
-  fraction: z.number().min(0).max(1),
+  fraction,
   updated: time,
-  bookmarks: z
-    .array(z.object({ page, fraction: z.number().min(0).max(1), label: z.string() }))
-    .optional(),
+  bookmarks: z.array(z.object({ page, fraction, label: z.string() })).optional(),
   cover: z
     .string()
     .regex(/^(\/cover-[0-2]\.webp|data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+)$/)
     .optional(),
+})
+const description = z.object({
+  to: id,
+  label: z.string().trim().min(1).max(60),
+  reason: z.string().max(4000).optional(),
 })
 const note = z.object({
   id,
@@ -40,6 +45,10 @@ const note = z.object({
   body: z.string(),
   tags: z.array(z.string()),
   links: z.array(id),
+  descriptions: z
+    .array(description)
+    .refine((items) => new Set(items.map((x) => x.to)).size === items.length)
+    .optional(),
   source: source.optional(),
   updated: time,
   created: time,
@@ -56,7 +65,6 @@ const schedule = z.object({
   state: z.union([z.literal(0), z.literal(1), z.literal(2), z.literal(3)]),
   lastReviewAt: time,
 })
-const fraction = z.number().min(0).max(1)
 const mask = z
   .object({
     x: fraction,
@@ -71,6 +79,7 @@ const figure = z.object({
   height: page.max(maxSide),
   masks: z.array(mask).max(40),
   description: z.string().max(500).optional(),
+  cue: z.string().max(800).optional(),
 })
 const card = z.object({
   id,
@@ -102,7 +111,9 @@ const noteVersion = z.object({
   at: time,
   kind: z.enum(['edit', 'delete']),
   note,
+  wikiTargets: z.array(z.tuple([z.string(), id])).optional(),
   incoming: z.array(id).optional(),
+  incomingDescriptions: z.array(z.object({ from: id, description })).optional(),
   cards: z.array(id).optional(),
   position: point.optional(),
 })
@@ -211,7 +222,10 @@ export async function exportBackup(
   progress?: Progress,
 ) {
   const images = imageList(data)
-  const version = images.length || data.noteHistory || data.boards ? 3 : 2
+  const version =
+    images.length || data.noteHistory || data.boards || data.notes.some((n) => n.descriptions?.length)
+      ? 3
+      : 2
   const blobs: Blob[] = []
   for (const book of data.books) blobs.push(await getBlob(book.id))
   for (const figure of images) blobs.push(await checkFigure(await getBlob(figure.id), figure))
