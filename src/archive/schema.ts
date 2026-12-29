@@ -1,6 +1,6 @@
 import { comparisonSchema } from '../lab/validation'
 import { forecastSchema } from '../forecast/validation'
-import { z } from 'zod'
+import { z } from './validation'
 import type { Library } from '../types'
 import type { Figure } from '../recall/types'
 import { maxSide } from '../figures'

@@ -1,4 +1,4 @@
-import { z } from 'zod'
+import { z } from '../archive/validation'
 import {
   completedChecks,
   delayMs,
