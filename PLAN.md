@@ -23,8 +23,11 @@ The previous pause finished at `73b8c83`. On resuming, all four pending book rec
 ### Implementation record
 
 - **Capture and persistence.** Version 8 backup records preserve typed notes, earlier revisions and named outlines. Older untyped notes remain main notes. The capture inbox, filing and multi-claim development work across the reader and notes. G J opens a passing thought, G I opens the inbox and Esc leaves margin typing. Markdown carries note roles and filing. The full backup keeps live citations and attachments.
-- **Shared map identity.** Maps will have dedicated addresses in Atlas. A map ID also selects the writing board and the pair exercise. Preserve the last chosen member in this tab. Keep the existing network and individual Flow sessions reachable without changing the selected notes or overwriting work.
+- **Shared map identity.** Maps now have dedicated addresses in Atlas. A map ID also selects the writing board and the pair exercise. Preserve the last chosen member in this tab. Keep the existing network and individual Flow sessions reachable without changing the selected notes or overwriting work.
 - **Offline suggestions.** Begin with reversible prompts based on the learner’s own text. Model access is optional and limited to an explicit on-device request. No API keys, remote study data, or automatic links.
+
+- **Integrated checkpoint `905e262`.** The new map index, branches, search, topic and map practice, paired Flow, Studio outline, publication and export now work together. The 33 connected scenarios have passed on each of Chromium, Firefox and WebKit, including upgrading an existing board. Independent review is checking hidden sources and interrupted sessions.
+- **Next design pass.** Make it easy to continue a particular idea, choosing a follow-up or a side branch at composition time. Invite connection suggestions across the library with the evidence visible and no automatic links. Exercise one book all the way to a saved, restored piece of writing, using the journey to tune navigation and first use.
 
 ## Original prototype scope and record
 

@@ -11,15 +11,20 @@
 - [x] Capture a passing thought without a title, then return to the exact reading or working position
 - [x] Save a margin comment as a reference and distinguish the reader’s words from the author’s
 - [x] Process the inbox, develop multiple linked claims, file and reopen references
-- [ ] Make editable cards from selections, reference notes, equations, claims and terms
-- [ ] Check duplicates, context, answer leakage, schedules and suggestion quality
+- [x] Make editable cards from selections, reference notes, equations, claims and terms
+- [x] Check duplicates, context, answer leakage, schedules and suggestion quality
 - [ ] Offer optional on-device language assistance with an explicit review step and offline fallback
-- [ ] Build an index, topic hubs and ordered trains of thought with branches and reasons
-- [ ] Connect the same named map to Atlas, main notes, Flow, group practice and Studio
-- [ ] Preserve authored order across edits, changes of view, evidence classification and publication
-- [ ] Practice by topic, book and map without duplicating or silently grading any cards
-- [ ] Think through a pair of related ideas in Flow and save a reason or a linked claim
-- [ ] Trace a published draft to its selected claims and sources and export the writing
+- [x] Build an index, topic hubs and ordered trains of thought with branches and reasons
+- [x] Connect the same named map to Atlas, main notes, Flow, group practice and Studio
+- [x] Preserve authored order across edits, changes of view, evidence classification and publication
+- [x] Practice by topic, book and map without duplicating or silently grading any cards
+- [x] Think through a pair of related ideas in Flow and save a reason or a linked claim
+- [x] Trace a published draft to its selected claims and sources and export the writing
+- [ ] Continue a thought directly from a map step, choosing a sibling or a branch
+- [ ] Surface promising links within and outside the chosen map, with reasons the reader can inspect
+- [ ] Protect blind Studio attempts and paused or interrupted comparisons across all entry points
+- [ ] Prevent example cleanup from removing user work, including archives with similar IDs
+- [ ] Exercise one continuous reading, making, thinking, writing and recovery session
 - [ ] Update navigation, study guide and starter material around one continuous journey
 - [ ] Test a novice and expert path, interruption, accessibility, dark mode and narrow phones
 - [ ] Resolve review findings, run the complete cross-engine gate, verify offline migration and fresh downloads
