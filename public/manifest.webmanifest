@@ -1,0 +1,6 @@
+{
+"name":"Lumen Study Workspace","short_name":"Lumen","description":"Read, link ideas and practice recall locally.",
+"start_url":"/","scope":"/","display":"standalone","theme_color":"#fdfcf9","background_color":"#fdfcf9",
+"icons":[{"src":"/icon-192.png","type":"image/png","sizes":"192x192"},{"src":"/icon-512.png","type":"image/png","sizes":"512x512"}],
+"shortcuts":[{"name":"Open Atlas","url":"/#atlas"},{"name":"Study in Flow","url":"/#flow"},{"name":"Review cards","url":"/#review"}]
+}

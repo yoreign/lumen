@@ -198,21 +198,19 @@ export function seed() {
       source: { bookId: books[group].id, page: (i % 5) + 1, quote },
     }
   })
-  const cards = notes
-    .slice(0, 12)
-    .map((n, i) =>
-      createCard(
-        {
-          id: 'sample-' + i,
-          deck: n.tags[0],
-          front: lessons[i][3],
-          back: lessons[i][4],
-          noteId: n.id,
-          source: n.source,
-        },
-        t - 1000,
-      ),
-    )
+  const cards = notes.slice(0, 12).map((n, i) =>
+    createCard(
+      {
+        id: 'sample-' + i,
+        deck: n.tags[0],
+        front: lessons[i][3],
+        back: lessons[i][4],
+        noteId: n.id,
+        source: n.source,
+      },
+      t - 1000,
+    ),
+  )
   return {
     data: { ...blank(), books, notes, cards },
     files: Object.fromEntries(books.map((b, i) => [b.id, epub(b, i)])),

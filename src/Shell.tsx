@@ -1,6 +1,5 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { useMemo, useEffect, useState, type ReactNode } from 'react'
 import {
-  BookOpen,
   Home,
   PanelLeft,
   Plus,
@@ -16,11 +15,9 @@ import {
   Menu,
   X,
   Timer,
-  Clock3,
   Pause,
   Play,
   RotateCcw,
-  Check,
   TriangleAlert,
   ChevronDown,
 } from 'lucide-react'
@@ -146,7 +143,7 @@ export default function Shell({ children }: { children: ReactNode }) {
   const [variant, setVariant] = useState<Page>(page === 'atlas' || page === 'flow' ? page : 'desk')
   const status = store.snapshot().status
   const chosen = page === 'reader' ? 'library' : page === 'review' ? 'cards' : page
-  const tags = tagsOf(data.notes)
+  const tags = useMemo(() => tagsOf(data.notes), [data.notes])
   useEffect(() => {
     if (modes.some(([p]) => p === page)) setVariant(page)
     setMobile(false)
@@ -231,7 +228,7 @@ export default function Shell({ children }: { children: ReactNode }) {
             </button>
           </div>
           {tags.length === 0 && <p className="muted">Tag a note to group it here.</p>}
-          {tags.slice(0, expand ? undefined : 7).map((tag) => (
+          {tags.slice(0, expand ? undefined : 7).map(([tag, count]) => (
             <button
               key={tag}
               aria-current={id === 'tag:' + tag ? 'page' : undefined}
@@ -242,7 +239,7 @@ export default function Shell({ children }: { children: ReactNode }) {
             >
               <i className="dot" style={{ background: color(tag) }} />
               <span className="truncate">{tag}</span>
-              <span>{data.notes.filter((n) => n.tags.includes(tag)).length}</span>
+              <span>{count}</span>
             </button>
           ))}
           {tags.length > 7 && (

@@ -1,3 +1,4 @@
+import { ArrowLeftRight } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import Markdown from 'react-markdown'
 import gfm from 'remark-gfm'
@@ -5,7 +6,6 @@ import {
   ArrowLeft,
   ArrowUpRight,
   BookOpen,
-  Check,
   ChevronRight,
   FileText,
   Layers,
@@ -17,13 +17,12 @@ import {
   Trash2,
   Waypoints,
   X,
-  Tags,
   Unlink,
   Lightbulb,
   NotebookPen,
   Moon,
 } from 'lucide-react'
-import { byDate, color, noteCard, relative, replace, tagsOf, useWorkspace } from './context'
+import { byDate, color, noteCard, relative, replace, useWorkspace } from './context'
 import { editable, uid } from './utils'
 import { normalize, related, removeNote, rename, suggestions, wiki } from './links'
 import type { Note, Source } from './types'
@@ -103,8 +102,16 @@ export function Citation({ source: s }: { source: Source }) {
   )
 }
 
-export function NoteForm({ draft }: { draft: Partial<Note> }) {
-  const { data, write, show, toast, page, openNote } = useWorkspace()
+export function NoteForm({
+  draft,
+  onDraft,
+  onFinish,
+}: {
+  draft: Partial<Note>
+  onDraft: (draft: Partial<Note>) => void
+  onFinish: () => void
+}) {
+  const { data, write, toast, page, openNote } = useWorkspace()
   const [title, setTitle] = useState(draft.title ?? '')
   const [body, setBody] = useState(draft.body ?? '')
   const [tags, setTags] = useState(draft.tags?.join(', ') ?? '')
@@ -116,6 +123,14 @@ export function NoteForm({ draft }: { draft: Partial<Note> }) {
   const [cursor, setCursor] = useState(0)
   const [idx, setIdx] = useState(0)
   const area = useRef<HTMLTextAreaElement>(null)
+  const initial = useRef(true)
+  useEffect(() => {
+    if (initial.current) {
+      initial.current = false
+      return
+    }
+    onDraft({ ...draft, title, body, tags: tags.split(',').map((t) => t.trim()), links })
+  }, [title, body, tags, links])
   const old = data.notes.find((n) => n.id === draft.id)
   const options = data.notes.filter((n) => n.id !== draft.id).sort(byDate)
   const match = body.slice(0, cursor).match(/\[\[([^\[\]\n]*)$/)
@@ -164,7 +179,7 @@ export function NoteForm({ draft }: { draft: Partial<Note> }) {
       updated: Date.now(),
     }
     write((d) => ({ ...d, notes: rename(d.notes, old, note) }))
-    show(null)
+    onFinish()
     if (page === 'notes') openNote(note.id)
     toast('Note saved')
   }
@@ -312,7 +327,7 @@ export function NoteForm({ draft }: { draft: Partial<Note> }) {
         </p>
       )}
       <div className="modal-actions">
-        <button className="btn" type="button" onClick={() => show(null)}>
+        <button className="btn" type="button" onClick={onFinish}>
           Cancel
         </button>
         <button className="btn primary">
@@ -494,7 +509,7 @@ export function NoteDetail({ n }: { n: Note }) {
 }
 
 export default function Notes() {
-  const { data, id, edit, openNote, go, active, card } = useWorkspace()
+  const { data, id, edit, openNote, go, active, card, show } = useWorkspace()
   const [query, setQuery] = useState('')
   const [filter, setFilter] = useState('')
   const tag = id.startsWith('tag:') ? id.slice(4) : id ? filter : ''
@@ -560,6 +575,15 @@ export default function Notes() {
       <section className="notes-index">
         <div className="between">
           <h1 className="truncate">{tag || 'Notes'}</h1>
+          <button
+            className="icon-btn"
+            style={{ marginLeft: 'auto' }}
+            title="Import or export Markdown"
+            aria-label="Import or export Markdown"
+            onClick={() => show({ kind: 'markdown' })}
+          >
+            <ArrowLeftRight size={17} />
+          </button>
           <button className="btn primary small-btn" onClick={() => edit(tag ? { tags: [tag] } : {})}>
             <Plus size={16} />
             New note

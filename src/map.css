@@ -243,3 +243,47 @@
     padding: 0 9px;
   }
 }
+.map-layout[aria-pressed='true'] {
+  background: var(--ink);
+  color: white;
+}
+@media (max-width: 1130px) {
+  .map-layout span {
+    display: none;
+  }
+  .map-layout {
+    padding: 0;
+    width: 37px;
+    flex: none;
+  }
+  .atlas-finder {
+    min-width: 0;
+    flex: 1;
+    max-width: 210px;
+  }
+  .atlas-tools .row {
+    gap: 6px;
+  }
+}
+@media (max-width: 750px) {
+  .map-plane {
+    background-size: 14px 14px;
+  }
+  .atlas-node {
+    font-size: 15px;
+  }
+  .atlas-tools .row {
+    gap: 5px;
+  }
+}
+@media (max-width: 380px) {
+  .atlas-tools .btn {
+    font-size: 12px;
+  }
+  .atlas-tools .field-search {
+    padding-inline: 8px;
+  }
+  .zoom-controls .icon-btn {
+    width: 30px;
+  }
+}

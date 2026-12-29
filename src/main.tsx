@@ -1,5 +1,6 @@
 import {
   useSyncExternalStore,
+  useMemo,
   useState,
   useEffect,
   useRef,
@@ -18,7 +19,7 @@ import { dueCards } from './recall/scheduler'
 import Shell from './Shell'
 import Desk, { LibraryView } from './Desk'
 import { editable } from './utils'
-import Dialogs from './Dialogs'
+const Dialogs = lazy(() => import('./Dialogs'))
 const Reader = lazy(() => import('./reader/Reader'))
 const Flashcards = lazy(() => import('./recall/Flashcards'))
 const Review = lazy(() => import('./recall/Review'))
@@ -74,7 +75,7 @@ function App({ store }: { store: Store }) {
   const toastTimer = useRef<number>(0)
   const prefix = useRef(0)
   const active = !overlay
-  const due = dueCards(data.cards, Math.max(now, Date.now()))
+  const due = useMemo(() => dueCards(data.cards, Math.max(now, Date.now())), [data.cards, now])
   function toast(msg: string) {
     setNotice(msg)
     clearTimeout(toastTimer.current)
@@ -319,7 +320,11 @@ function App({ store }: { store: Store }) {
           <Suspense fallback={<div className="empty-state">Opening…</div>}>{content()}</Suspense>
         </Boundary>
       </Shell>
-      {overlay && <Dialogs key={overlay.kind} overlay={overlay} />}
+      {overlay && (
+        <Suspense fallback={null}>
+          <Dialogs key={overlay.kind} overlay={overlay} />
+        </Suspense>
+      )}
       {notice && (
         <div className="toast" role="status">
           {notice}

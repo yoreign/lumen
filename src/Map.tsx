@@ -2,9 +2,6 @@ import { useMemo, useEffect, useRef, useState, useLayoutEffect, type PointerEven
 import {
   ArrowRight,
   ChevronRight,
-  Crosshair,
-  Expand,
-  FileText,
   Focus,
   GitBranch,
   Layers,
@@ -18,89 +15,16 @@ import {
   RotateCcw,
   Route,
   Search,
-  Shrink,
-  Unlink,
+  ListTree,
   Waypoints,
   X,
 } from 'lucide-react'
 import type { Note, Point } from './types'
-import { byDate, color, noteCard, replace, useWorkspace } from './context'
-import { graph, normalize, related } from './links'
-import { layout, shortestPath } from './layout'
+import { color, noteCard, replace, useWorkspace } from './context'
+import { graph, normalize } from './links'
+import { branches, portrait, layout, shortestPath } from './layout'
 import { editable } from './utils'
 import './map.css'
-
-export function MiniMap({ notes }: { notes: Note[] }) {
-  const list = notes.slice(0, 28)
-  const nodes = useMemo(() => {
-    const groups = [...new Set(list.map((n) => n.tags[0]))]
-    return Object.fromEntries(
-      list.map((n, i) => {
-        const group = groups.indexOf(n.tags[0])
-        const [x, y] =
-          groups.length === 1
-            ? [210, 126]
-            : ([
-                [126, 137],
-                [268, 83],
-                [279, 176],
-              ][group] ?? [150, 123])
-        const j = list.slice(0, i).filter((m) => m.tags[0] === n.tags[0]).length
-        const a = j * 2.4 + group * 2 + 1.5
-        const rad = 38 + 13 * (j % 5)
-        return [
-          n.id,
-          {
-            x: j ? x + Math.cos(a) * rad : x,
-            y: j ? y + Math.sin(a) * rad * 0.78 : y,
-            main: j === 0,
-            c: color(n.tags[0]),
-          },
-        ]
-      }),
-    )
-  }, [notes])
-  if (!notes.length) return <span className="muted">Connect your first notes</span>
-  const edges = graph(list)
-  return (
-    <svg viewBox="0 0 420 246" aria-hidden="true">
-      {edges.map(([a, b]) => (
-        <line
-          key={a + b}
-          stroke="#c9c9bf"
-          strokeWidth="1.1"
-          x1={nodes[a].x}
-          y1={nodes[a].y}
-          x2={nodes[b].x}
-          y2={nodes[b].y}
-        />
-      ))}
-      {list.map((n) => {
-        const { x, y, c, main } = nodes[n.id]
-        return (
-          <g transform={`translate(${x} ${y})`} key={n.id}>
-            {main && <circle r="17" fill={c} opacity=".17" />}
-            <circle r={main ? 10 : 5} fill={c} stroke="#fff" strokeWidth="1.5" />
-            {main && (
-              <text
-                fontSize="12"
-                fontWeight="600"
-                textAnchor="middle"
-                y="-21"
-                fill="#41453e"
-                stroke="#fffefa"
-                strokeWidth="4"
-                paintOrder="stroke"
-              >
-                {(n.tags[0] || n.title).slice(0, 16)}
-              </text>
-            )}
-          </g>
-        )
-      })}
-    </svg>
-  )
-}
 
 type Camera = Point & { z: number }
 const origin = { x: 0, y: 0, z: 1 }
@@ -113,6 +37,17 @@ export default function Atlas() {
   const [mode, setMode] = useState<'link' | 'path' | null>(null)
   const [path, setPath] = useState<string[]>([])
   const [local, setLocal] = useState(false)
+  const [narrow, setNarrow] = useState(window.innerWidth <= 750)
+  const [tree, setTree] = useState(notes.length > 180)
+  const [treePins, setTreePins] = useState<Record<string, Point>>({})
+  const fingers = useRef(new Map<number, Point>())
+  const pinch = useRef<{ distance: number; mid: Point; camera: Camera } | null>(null)
+  useEffect(() => {
+    const media = matchMedia('(max-width:750px)')
+    const onChange = () => setNarrow(media.matches)
+    media.addEventListener('change', onChange)
+    return () => media.removeEventListener('change', onChange)
+  }, [])
   const [cam, move] = useState<Camera>(origin)
   const [drag, setDrag] = useState<{ id: string; point: Point }>()
   const canvas = useRef<HTMLDivElement>(null)
@@ -122,8 +57,28 @@ export default function Atlas() {
   const current = notes.find((n) => n.id === selection) ?? notes[0]
   const edges = useMemo(() => graph(notes), [notes])
   const neighbors = new Set(edges.filter((p) => p.includes(current?.id)).flat())
-  const list = local ? notes.filter((n) => n === current || neighbors.has(n.id)) : notes
-  const base = useMemo(() => layout(notes, positions), [notes, positions])
+  const outline = useMemo(
+    () => (tree && current ? branches(notes, current.id) : undefined),
+    [tree, notes, current?.id],
+  )
+  const list = outline
+    ? notes.filter((n) => outline.points[n.id])
+    : local
+      ? notes.filter((n) => n === current || neighbors.has(n.id))
+      : notes
+  const visibleEdges = outline?.edges ?? edges
+  const colors = useMemo(() => new Map(notes.map((n) => [n.id, color(n.tags[0])])), [notes])
+  const base = useMemo(
+    () =>
+      outline
+        ? { ...outline.points, ...treePins }
+        : narrow
+          ? portrait(notes, positions)
+          : layout(notes, positions),
+    [notes, positions, narrow, outline, treePins],
+  )
+  const byId = useMemo(() => new Map(notes.map((n) => [n.id, n])), [notes])
+  const arranged = tree ? treePins : positions
   const resetView = useRef(false)
   useLayoutEffect(() => {
     if (resetView.current) {
@@ -132,9 +87,9 @@ export default function Atlas() {
     }
   }, [base])
   const points = drag ? { ...base, [drag.id]: drag.point } : base
-  const results = notes.filter((n) =>
-    normalize(n.title + ' ' + n.tags.join(' ')).includes(normalize(query)),
-  )
+  const results = !query
+    ? notes
+    : notes.filter((n) => normalize(n.title + ' ' + n.tags.join(' ')).includes(normalize(query)))
   function fit() {
     const el = canvas.current
     if (!el || !list.length) return
@@ -156,7 +111,7 @@ export default function Atlas() {
     if (canvas.current) ob.observe(canvas.current)
     fit()
     return () => ob.disconnect()
-  }, [panel, local, notes, local && current?.id])
+  }, [panel, narrow, tree, local, notes, (local || tree) && current?.id])
   function zoom(factor: number, cx = 0, cy = 0) {
     move((c) => {
       const z = Math.max(0.1, Math.min(2.8, c.z * factor))
@@ -165,6 +120,7 @@ export default function Atlas() {
   }
   function center(n: Note) {
     const p = base[n.id]
+    if (!p) return
     const z = Math.max(0.95, cam.z)
     move({ x: -p.x * z, y: -p.y * z, z })
   }
@@ -197,6 +153,7 @@ export default function Atlas() {
       return
     }
     setPath([])
+    if (tree && current !== n) setTreePins({})
     select(n.id)
     setPanel(true)
     if (focus) center(n)
@@ -243,6 +200,7 @@ export default function Atlas() {
         card(noteCard(current))
       }
       if (e.key === 'l') {
+        setTree(false)
         setLocal(false)
         setMode('link')
       }
@@ -251,14 +209,46 @@ export default function Atlas() {
     return () => window.removeEventListener('keydown', key)
   })
   function begin(e: PointerEvent<HTMLDivElement>) {
-    if (e.button !== 0 || !e.isPrimary) return
+    if (e.button !== 0) return
     const el = e.target as HTMLElement
     if (el.closest('.atlas-tools,.map-floating,.atlas-blank')) return
+    if (e.pointerType === 'touch') {
+      fingers.current.set(e.pointerId, { x: e.clientX, y: e.clientY })
+      if (fingers.current.size === 2) {
+        e.currentTarget.setPointerCapture(e.pointerId)
+        const [a, b] = Array.from(fingers.current.values())
+        pinch.current = {
+          distance: Math.hypot(a.x - b.x, a.y - b.y) || 1,
+          mid: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 },
+          camera: cam,
+        }
+        start.current = null
+        setDrag(undefined)
+        return
+      }
+    }
+    if (!e.isPrimary) return
     const id = el.closest<HTMLElement>('[data-node]')?.dataset.node
     e.currentTarget.setPointerCapture(e.pointerId)
     start.current = { x: e.clientX, y: e.clientY, id, point: id ? base[id] : cam, dragged: false }
   }
   function pointer(e: PointerEvent<HTMLDivElement>) {
+    if (fingers.current.has(e.pointerId))
+      fingers.current.set(e.pointerId, { x: e.clientX, y: e.clientY })
+    if (pinch.current && fingers.current.size === 2) {
+      const [a, b] = Array.from(fingers.current.values())
+      const { mid, distance, camera } = pinch.current
+      const r = e.currentTarget.getBoundingClientRect()
+      const cx = mid.x - r.left - r.width / 2,
+        cy = mid.y - r.top - r.height / 2
+      const z = Math.max(0.1, Math.min(2.8, (camera.z * Math.hypot(a.x - b.x, a.y - b.y)) / distance))
+      move({
+        z,
+        x: cx + ((camera.x - cx) * z) / camera.z + (a.x + b.x) / 2 - mid.x,
+        y: cy + ((camera.y - cy) * z) / camera.z + (a.y + b.y) / 2 - mid.y,
+      })
+      return
+    }
     const s = start.current
     if (!s || !e.isPrimary) return
     const dx = e.clientX - s.x,
@@ -269,12 +259,15 @@ export default function Atlas() {
     else move({ ...cam, x: s.point.x + dx, y: s.point.y + dy })
   }
   function finish(e: PointerEvent<HTMLDivElement>) {
+    fingers.current.delete(e.pointerId)
+    pinch.current = null
     const s = start.current
     if (!s || !e.isPrimary) return
     if (s.id && !s.dragged) {
       const n = notes.find((n) => n.id === s.id)
       if (n) choose(n)
-    } else if (drag) write((d) => ({ ...d, positions: { ...d.positions, [drag.id]: drag.point } }))
+    } else if (drag && tree) setTreePins({ ...treePins, [drag.id]: drag.point })
+    else if (drag) write((d) => ({ ...d, positions: { ...d.positions, [drag.id]: drag.point } }))
     else if (!s.dragged) {
       setMode(null)
       setPath([])
@@ -287,6 +280,7 @@ export default function Atlas() {
     (c) => c.noteId && (neighbors.has(c.noteId) || c.noteId === current?.id),
   )
   const arm = (next: 'link' | 'path') => {
+    setTree(false)
     setLocal(false)
     setPath([])
     setMode(mode === next ? null : next)
@@ -301,6 +295,8 @@ export default function Atlas() {
         onPointerMove={pointer}
         onPointerUp={finish}
         onPointerCancel={() => {
+          fingers.current.clear()
+          pinch.current = null
           start.current = null
           setDrag(undefined)
         }}
@@ -338,10 +334,29 @@ export default function Atlas() {
               </div>
             )}
           </div>
-          <button className="btn" title="New note" onClick={() => edit()}>
-            <Plus size={16} />
-            New note
-          </button>
+          <div className="row">
+            <button
+              className="btn map-layout"
+              disabled={!current}
+              title={tree ? 'Show all connections' : 'Organize two levels around the selected note'}
+              aria-label={tree ? 'Network layout' : 'Mind map layout'}
+              aria-pressed={tree}
+              onClick={() => {
+                setTreePins({})
+                setTree(!tree)
+                setLocal(false)
+                setMode(null)
+                setPath([])
+              }}
+            >
+              {tree ? <Network size={17} /> : <ListTree size={17} />}
+              <span>{tree ? 'Network' : 'Mind map'}</span>
+            </button>
+            <button className="btn" title="New note" onClick={() => edit()}>
+              <Plus size={16} />
+              New note
+            </button>
+          </div>
         </div>
         {!notes.length ? (
           <div className="atlas-blank empty-state">
@@ -363,7 +378,7 @@ export default function Atlas() {
               height={1}
               style={{ overflow: 'visible', position: 'absolute' }}
             >
-              {edges.map(([a, b]) => {
+              {visibleEdges.map(([a, b]) => {
                 if (local && (!neighbors.has(a) || !neighbors.has(b))) return null
                 const emph = path.length
                   ? path.includes(a) &&
@@ -378,8 +393,8 @@ export default function Atlas() {
                     key={a + b}
                     fill="none"
                     d={`M${s.x} ${s.y} C${mid} ${s.y} ${mid} ${t.y} ${t.x} ${t.y}`}
-                    stroke={emph ? '#c0714c' : '#c9c9c2'}
-                    strokeWidth={emph ? 2.5 : 1.5}
+                    stroke={tree ? colors.get(b) : emph ? '#c0714c' : '#c9c9c2'}
+                    strokeWidth={tree ? 3 : emph ? 2.5 : 1.5}
                   />
                 )
               })}
@@ -391,6 +406,9 @@ export default function Atlas() {
                 aria-pressed={current === n}
                 data-node={n.id}
                 style={{
+                  background:
+                    current !== n ? 'color-mix(in srgb,' + colors.get(n.id) + ' 9%,white)' : undefined,
+                  borderColor: current !== n ? colors.get(n.id) + '77' : undefined,
                   left: points[n.id].x,
                   top: points[n.id].y,
                   opacity: query && !results.includes(n) ? 0.34 : 1,
@@ -433,14 +451,15 @@ export default function Atlas() {
             <button className="icon-btn" title="Fit to view" aria-label="Fit to view" onClick={fit}>
               <Maximize2 size={16} />
             </button>
-            {Object.keys(positions).length > 0 && (
+            {Object.keys(arranged).length > 0 && (
               <button
                 className="icon-btn"
                 title="Reset layout"
                 aria-label="Reset layout"
                 onClick={() => {
                   resetView.current = true
-                  write((d) => ({ ...d, positions: {} }))
+                  if (tree) setTreePins({})
+                  else write((d) => ({ ...d, positions: {} }))
                 }}
               >
                 <RotateCcw size={16} />
@@ -492,6 +511,7 @@ export default function Atlas() {
               className="btn"
               aria-pressed={local}
               onClick={() => {
+                setTree(false)
                 setLocal(!local)
                 setMode(null)
                 setPath([])
@@ -502,9 +522,13 @@ export default function Atlas() {
             </button>
           </div>
           <div className="atlas-neighbors">
-            <h3>{path.length ? 'Path · ' + (path.length - 1) + ' steps' : 'Connected notes'}</h3>
+            <h3>
+              {path.length
+                ? 'Path · ' + (path.length - 1) + (path.length === 2 ? ' step' : ' steps')
+                : 'Connected notes'}
+            </h3>
             {(path.length
-              ? path.map((k) => notes.find((n) => n.id === k)!)
+              ? path.map((k) => byId.get(k)).filter((n): n is Note => !!n)
               : notes.filter((n) => neighbors.has(n.id) && n !== current)
             ).map((m) => (
               <button key={m.id} onClick={() => choose(m, true)}>

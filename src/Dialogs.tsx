@@ -1,8 +1,10 @@
-import { useState, useEffect, useRef, useLayoutEffect, type ReactNode } from 'react'
+import { drafts, hold, discard, isDraftHeld, transientOnly } from './drafts'
+import { uid } from './utils'
+import { Offline } from './Offline'
+import { useCallback, useState, useEffect, useRef, useLayoutEffect, type ReactNode } from 'react'
 import {
   ArrowRight,
   BookOpen,
-  Check,
   Download,
   FileText,
   Layers,
@@ -22,11 +24,12 @@ import {
   Trash2,
 } from 'lucide-react'
 import { useWorkspace, replace, byDate, type Overlay } from './context'
+import { MarkdownTransfer } from './MarkdownTransfer'
 import CardForm from './recall/CardForm'
 import { NoteForm, Body } from './Notes'
 import { inspectBook } from './reader/import'
 import { download } from './utils'
-import { seed, blank } from './seed'
+import { seed } from './seed'
 import science from '../docs/science.md?raw'
 import './dialogs.css'
 
@@ -47,6 +50,31 @@ function Palette({ create = false }: { create?: boolean }) {
       key: 'I',
     },
   ]
+  for (const item of drafts()) {
+    if (item.kind === 'note') {
+      const note = item.draft
+      actions.push({
+        label: 'Resume note',
+        detail: note.title || note.body || 'Untitled',
+        icon: NotebookPen,
+        run: () => show({ kind: 'note', resume: item.key, draft: note }),
+      })
+    } else {
+      const { front, back, deck, source, noteId, id } = item.draft
+      const existing = data.cards.find((c) => c.id === id)
+      actions.push({
+        label: 'Resume card',
+        detail: front || back || 'Untitled',
+        icon: Layers,
+        run: () =>
+          show({
+            kind: 'card',
+            resume: item.key,
+            draft: { ...existing, front, back, deck, source, noteId },
+          }),
+      })
+    }
+  }
   const results: Action[] = [
     ...data.notes
       .slice()
@@ -88,6 +116,7 @@ function Palette({ create = false }: { create?: boolean }) {
     { label: 'Study session', icon: Moon, detail: 'Flow', run: () => go('flow') },
     { label: 'Keyboard shortcuts', icon: Keyboard, run: () => show({ kind: 'help' }) },
     { label: 'Learning science', icon: Lightbulb, run: () => show({ kind: 'science' }) },
+    { label: 'Markdown import and export', icon: FileText, run: () => show({ kind: 'markdown' }) },
     { label: 'Settings and backup', icon: HardDrive, run: () => show({ kind: 'settings' }) },
   ]
   const list = create
@@ -251,6 +280,7 @@ function Settings() {
     },
     [],
   )
+  const [recover, setRecover] = useState(false)
   async function backup() {
     setBusy(true)
     setStatus('')
@@ -262,6 +292,7 @@ function Settings() {
       )
       setStatus('Backup prepared. Keep the downloaded file somewhere safe.')
     } catch (e) {
+      setRecover(true)
       setStatus(e instanceof Error ? e.message : 'Backup failed.')
     } finally {
       setBusy(false)
@@ -388,7 +419,40 @@ function Settings() {
           />
         </div>
         {status && <p role="status">{status}</p>}
+        {recover && (
+          <div className="stack">
+            <p>
+              Recover notes, highlights, cards and schedules without book files. Original source jumps
+              require the books.
+            </p>
+            <button
+              className="btn"
+              onClick={async () => {
+                try {
+                  const { exportBackup } = await import('./backup')
+                  download(
+                    await exportBackup({ ...data, books: [] }, store.getBlob),
+                    'Lumen-recovery.lumen',
+                  )
+                } catch {
+                  download(
+                    new Blob([JSON.stringify(data)], { type: 'application/json' }),
+                    'Lumen-raw-data.json',
+                  )
+                  setStatus('Downloaded raw JSON for manual recovery. This is not a restorable backup.')
+                }
+              }}
+            >
+              Download recovery copy
+            </button>
+          </div>
+        )}
+        <button className="inline-action" onClick={() => show({ kind: 'markdown' })}>
+          <FileText size={16} />
+          Import or export Markdown <ArrowRight size={14} />
+        </button>
       </div>
+      <Offline />
       <div className="stack">
         <h3>Example library</h3>
         <p className="muted">
@@ -421,6 +485,7 @@ function Help() {
       ['Open library, notes or cards', 'G L', 'G N', 'G C'],
       ['New note or card', 'N', 'A'],
       ['Start review on Desk', 'Space'],
+      ['Keep note or card draft in this tab', 'Esc'],
       ['Shortcuts', '?'],
     ],
     [
@@ -428,6 +493,10 @@ function Help() {
       ['Scroll or turn', 'J / K', 'Space'],
       ['Change page', '← / →'],
       ['Find text', 'F'],
+      ['Display settings', 'A'],
+      ['Jump to bookmark', '1–9'],
+      ['Toggle focus mode', 'Z'],
+      ['Bookmark or show bookmarks', 'B', 'Shift + B'],
       ['Hide highlights for recall', 'R'],
       ['Highlight, note or card from selection', 'H', 'N', 'C'],
       ['Return', 'Esc'],
@@ -492,6 +561,30 @@ export default function Dialogs({ overlay: o }: { overlay: Overlay }) {
   const { data, show, write, toast } = useWorkspace()
   const close = () => show(null)
   const ref = useRef<HTMLDialogElement>(null)
+  const [key] = useState(
+    () => ('resume' in o && o.resume) || ('draft' in o ? o.kind + '-' + (o.draft.id ?? uid()) : ''),
+  )
+  const finish = () => {
+    discard(key)
+    close()
+  }
+  const dismiss = () => {
+    if (key && isDraftHeld(key))
+      toast(
+        transientOnly()
+          ? 'Draft kept until reload. Reopen from New.'
+          : 'Draft kept in this tab. Reopen from New.',
+      )
+    close()
+  }
+  const holdNote = useCallback(
+    (draft: Partial<import('./types').Note>) => hold({ key, kind: 'note', draft }),
+    [key],
+  )
+  const holdCard = useCallback(
+    (draft: Partial<import('./recall/types').Flashcard>) => hold({ key, kind: 'card', draft }),
+    [key],
+  )
   useLayoutEffect(() => {
     const el = ref.current!
     el.showModal()
@@ -505,24 +598,27 @@ export default function Dialogs({ overlay: o }: { overlay: Overlay }) {
   function body(): ReactNode {
     switch (o.kind) {
       case 'note':
-        return <NoteForm draft={o.draft} />
+        return <NoteForm draft={o.draft} onDraft={holdNote} onFinish={finish} />
       case 'card':
         return (
           <CardForm
             draft={o.draft}
             {...data}
+            onDraft={holdCard}
             onSave={(c) => {
               write((d) => ({ ...d, cards: replace(d.cards, c) }))
-              close()
+              finish()
               toast('Card saved')
             }}
-            onClose={close}
+            onClose={finish}
           />
         )
       case 'search':
         return <Palette />
       case 'create':
         return <Palette create />
+      case 'markdown':
+        return <MarkdownTransfer />
       case 'settings':
         return <Settings />
       case 'help':
@@ -561,14 +657,14 @@ export default function Dialogs({ overlay: o }: { overlay: Overlay }) {
       className={'modal modal-' + o.kind}
       onCancel={(e) => {
         e.preventDefault()
-        close()
+        dismiss()
       }}
       onClick={(e) => {
         if (e.target === ref.current && !['note', 'card'].includes(o.kind)) close()
       }}
     >
       <div className="modal-inner">
-        <button className="icon-btn dismiss" title="Close" aria-label="Close" onClick={close}>
+        <button className="icon-btn dismiss" title="Close" aria-label="Close" onClick={dismiss}>
           <X size={19} />
         </button>
         {body()}

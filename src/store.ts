@@ -1,18 +1,67 @@
-import { openDB, type DBSchema } from 'idb'
+import { openDB, type DBSchema, type IDBPObjectStore } from 'idb'
 import type { Library, Write } from './types'
-import { seed } from './seed'
+import { seed, blank } from './seed'
 
+const groups = ['books', 'cards', 'notes', 'highlights', 'logs'] as const
+type Group = (typeof groups)[number]
+const BLOCK = 128
 interface Database extends DBSchema {
+  revision: { key: string; value: number }
+  parts: { key: [Group, number]; value: Library[Group] }
+  working: { key: string; value: Pick<Library, 'flow'> | Pick<Library, 'positions'> }
   library: { key: string; value: { data: Library; revision: number } }
   books: { key: string; value: Blob }
 }
 const db = () =>
-  openDB<Database>('lumen-library', 1, {
-    upgrade(db) {
-      db.createObjectStore('library')
-      db.createObjectStore('books')
+  openDB<Database>('lumen-library', 2, {
+    upgrade(db, version) {
+      if (!version) {
+        db.createObjectStore('library')
+        db.createObjectStore('books')
+      }
+      db.createObjectStore('revision')
+      db.createObjectStore('parts')
+      db.createObjectStore('working')
+    },
+    blocking(_version, _newVersion, event) {
+      ;(event.target as IDBDatabase).close()
     },
   })
+
+// Immutable arrays let a grade update a single card block and the tail of
+// history, regardless of total collection size. No object cloning for untouched
+// blocks. Separate tiny Flow writes from the much larger library content.
+function changedBlocks(
+  table: IDBPObjectStore<
+    Database,
+    Array<'books' | 'library' | 'parts' | 'revision' | 'working'>,
+    'parts',
+    'readwrite'
+  >,
+  previous: Library,
+  next: Library,
+) {
+  const ops: Promise<unknown>[] = []
+  for (const key of groups) {
+    const old = previous[key],
+      items = next[key]
+    if (old === items) continue
+    for (let i = 0; i < Math.max(items.length, old.length); i += BLOCK) {
+      if (i >= items.length) {
+        ops.push(table.delete([key, i]))
+        continue
+      }
+      const end = Math.min(items.length, i + BLOCK)
+      if (end === Math.min(old.length, i + BLOCK)) {
+        let j = i
+        while (j < end && items[j] === old[j]) j++
+        if (j === end) continue
+      }
+      ops.push(table.put(items.slice(i, end), [key, i]))
+    }
+  }
+  return ops
+}
 export async function getBlob(id: string) {
   const conn = await db()
   try {
@@ -29,21 +78,39 @@ export type Status = 'saved' | 'saving' | 'conflict' | 'failed'
  * inside the write transaction so two tabs cannot silently overwrite edits. */
 export async function openLibrary() {
   const conn = await db()
-  const tx = conn.transaction(['library', 'books'], 'readwrite')
-  const library = tx.objectStore('library')
-  let stored = await library.get('main')
-  if (!stored) {
-    const { data, files } = seed()
-    stored = { data, revision: 1 }
-    for (const [key, file] of Object.entries(files))
-      void tx
-        .objectStore('books')
-        .put(file, key)
-        .catch(() => {})
-    void library.put(stored, 'main').catch(() => {})
+  const tx = conn.transaction(['library', 'revision', 'parts', 'working', 'books'], 'readwrite')
+  const meta = tx.objectStore('revision')
+  const parts = tx.objectStore('parts')
+  const working = tx.objectStore('working')
+  let revision = (await meta.get('main')) ?? 0
+  let data = blank()
+  if (revision) {
+    const cursor = await parts.openCursor()
+    for (let row = cursor; row; row = await row.continue()) {
+      const [key, index] = row.key
+      const list: unknown[] = data[key]
+      if (list.length !== index) throw Error('Incomplete library records')
+      list.push(...row.value)
+    }
+    Object.assign(data, await working.get('positions'), await working.get('flow'))
+  } else {
+    const old = await tx.objectStore('library').get('main')
+    const initial = old ? { data: old.data, files: {} } : seed()
+    revision = (old?.revision ?? 0) + 1
+    data = initial.data
+    const writes = [
+      meta.put(revision, 'main'),
+      working.put({ flow: data.flow }, 'flow'),
+      working.put({ positions: data.positions }, 'positions'),
+      ...changedBlocks(parts, blank(), data),
+      tx.objectStore('library').delete('main'),
+    ]
+    for (const [id, file] of Object.entries(initial.files))
+      writes.push(tx.objectStore('books').put(file, id))
+    await Promise.all([...writes, tx.done])
   }
   await tx.done
-  let { data, revision } = stored
+  let committed = data
   let status: Status = 'saved'
   let snapshot = { data, status: status as Status }
   const listeners = new Set<() => void>()
@@ -61,23 +128,30 @@ export async function openLibrary() {
       do {
         const target = data,
           files = { ...pending }
-        const batch = conn.transaction(['library', 'books'], 'readwrite')
-        const table = batch.objectStore('library')
-        const current = await table.get('main')
-        if (current?.revision !== revision) {
+        const batch = conn.transaction(['revision', 'parts', 'working', 'books'], 'readwrite')
+        const table = batch.objectStore('revision')
+        if ((await table.get('main')) !== revision) {
           notify('conflict')
           return
         }
         const ops: Promise<unknown>[] = [
           batch.done,
-          table.put({ data: target, revision: revision + 1 }, 'main'),
+          table.put(revision + 1, 'main'),
+          ...changedBlocks(batch.objectStore('parts'), committed, target),
         ]
-        const blobs = batch.objectStore('books')
-        for (const b of current.data.books)
-          if (!target.books.some((x) => x.id === b.id)) ops.push(blobs.delete(b.id))
-        for (const b of target.books) if (files[b.id]) ops.push(blobs.put(files[b.id], b.id))
+        const working = batch.objectStore('working')
+        if (committed.flow !== target.flow) ops.push(working.put({ flow: target.flow }, 'flow'))
+        if (committed.positions !== target.positions)
+          ops.push(working.put({ positions: target.positions }, 'positions'))
+        if (committed.books !== target.books || Object.keys(files).length) {
+          const blobs = batch.objectStore('books')
+          const ids = new Set(target.books.map((b) => b.id))
+          for (const b of committed.books) if (!ids.has(b.id)) ops.push(blobs.delete(b.id))
+          for (const [id, file] of Object.entries(files)) if (ids.has(id)) ops.push(blobs.put(file, id))
+        }
         await Promise.all(ops)
         revision++
+        committed = target
         for (const [key, val] of Object.entries(files)) if (pending[key] === val) delete pending[key]
         if (target === data) notify('saved')
       } while (status === 'saving')

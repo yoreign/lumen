@@ -46,7 +46,12 @@ export function removeNote(d: Library, id: string) {
 export function suggestions(note: Note, notes: Note[]) {
   const terms = (n: Note) => new Set((n.title + ' ' + n.body).toLowerCase().match(/[\p{L}]{5,}/gu) ?? [])
   const base = terms(note)
-  const skip = new Set([note.id, ...related(note, notes).map((n) => n.id)])
+  const skip = new Set([
+    note.id,
+    ...graph(notes)
+      .filter((edge) => edge.includes(note.id))
+      .flat(),
+  ])
   return notes
     .filter((n) => !skip.has(n.id))
     .map((n) => {

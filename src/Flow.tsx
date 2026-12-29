@@ -1,21 +1,17 @@
-import { useEffect, useState, useRef } from 'react'
+import { useMemo, useEffect, useState, useRef } from 'react'
 import {
   ArrowLeft,
   ArrowRight,
   BookOpen,
   Check,
-  ChevronDown,
   ChevronsUpDown,
   FileText,
   Layers,
-  Lightbulb,
   Link2,
   Moon,
   NotebookPen,
   Play,
-  RotateCcw,
   Shuffle,
-  Sparkles,
   Waypoints,
   X,
 } from 'lucide-react'
@@ -31,7 +27,7 @@ type Session = NonNullable<Library['flow']>
 export default function Flow() {
   const { data, write, active, edit, openNote, openSource, card, go, id, review, show } = useWorkspace()
   const session = data.flow
-  const items = data.notes.slice().sort(byDate)
+  const items = useMemo(() => data.notes.slice().sort(byDate), [data.notes])
   const [selected, setSelected] = useState(id || items[0]?.id)
   const [selecting, setSelecting] = useState(false)
   const [error, setError] = useState('')
@@ -40,9 +36,12 @@ export default function Flow() {
   const current =
     items.find((n) => n.id === session?.noteId) ?? items.find((n) => n.id === selected) ?? items[0]
   const result = items.find((n) => n.id === session?.resultId)
-  const cue = data.cards.find((c) => c.noteId === current?.id)
-  const near = current ? related(current, items) : []
-  const links = [...near, ...items.filter((n) => n.id !== current?.id && !near.includes(n))]
+  const cue = useMemo(() => data.cards.find((c) => c.noteId === current?.id), [data.cards, current])
+  const near = useMemo(() => (current ? related(current, items) : []), [current, items])
+  const links = useMemo(
+    () => [...near, ...items.filter((n) => n.id !== current?.id && !near.includes(n))],
+    [items, current, near],
+  )
   const other = links.find((n) => n.id === session?.link)
   const source = current?.source
   const book = data.books.find((b) => b.id === source?.bookId)

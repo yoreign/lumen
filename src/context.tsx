@@ -4,9 +4,9 @@ import type { Flashcard, ReviewOptions } from './recall/types'
 import type { Store } from './store'
 export type Page = 'desk' | 'atlas' | 'flow' | 'notes' | 'library' | 'reader' | 'cards' | 'review'
 export type Overlay =
-  | { kind: 'note'; draft: Partial<Note> }
-  | { kind: 'card'; draft: Partial<Flashcard> }
-  | { kind: 'search' | 'settings' | 'help' | 'create' | 'import' | 'science' | 'timer' }
+  | { kind: 'note'; resume?: string; draft: Partial<Note> }
+  | { kind: 'card'; resume?: string; draft: Partial<Flashcard> }
+  | { kind: 'search' | 'settings' | 'help' | 'create' | 'import' | 'science' | 'markdown' }
   | { kind: 'confirm'; title: string; description: string; label: string; action: () => void }
 export interface Workspace {
   data: Library
@@ -46,7 +46,7 @@ export function color(tag?: string) {
 export function tagsOf(notes: Note[]) {
   const counts = new Map<string, number>()
   for (const n of notes) for (const t of n.tags) counts.set(t, (counts.get(t) ?? 0) + 1)
-  return [...counts.keys()].sort((a, b) => counts.get(b)! - counts.get(a)!)
+  return [...counts.entries()].sort((a, b) => b[1] - a[1])
 }
 export function relative(t: number, now = Date.now()) {
   const minutes = Math.floor((now - t) / 60000)

@@ -2,28 +2,22 @@ import {
   ArrowRight,
   CalendarDays,
   ChevronRight,
-  Clock3,
   FileText,
   Layers,
-  Link2,
-  Maximize2,
   Plus,
   Upload,
   BookOpen,
-  MoreHorizontal,
   Download,
   Trash2,
   Search,
   PenLine,
-  Check,
-  X,
 } from 'lucide-react'
 import { useState, useEffect } from 'react'
 import type { Book, Note } from './types'
 import { byDate, color, relative, useWorkspace, replace } from './context'
 import { editable } from './utils'
 import './desk.css'
-import { MiniMap } from './Map'
+import { MiniMap } from './MiniMap'
 import { download } from './utils'
 
 export function BookCover({ book }: { book: Book }) {
