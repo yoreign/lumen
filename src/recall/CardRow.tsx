@@ -103,7 +103,7 @@ export default function CardRow(props: CardRowProps) {
                 {due ? (props.extra ? 'Review extra card' : 'Review card') : 'Practice'}
               </button>
             )}
-            <button onClick={() => onEdit(card)}>
+            <button onClick={() => onEdit(card)} aria-keyshortcuts="E" title="Edit card (E)">
               <Pencil size={15} />
               Edit
             </button>

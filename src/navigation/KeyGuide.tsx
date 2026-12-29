@@ -10,7 +10,7 @@ const navigation: Section = {
   keys: [
     ['Go to a workspace or action', 'G'],
     ['Search everything', modifierKey + ' + K'],
-    ['Filter by type in search', 'note:', 'card:', 'book:', 'highlight:', 'board:', '>'],
+    ['Filter by type in search', 'note:', 'card:', 'book:', 'bookmark:', 'highlight:', 'board:', '>'],
     ['More actions on a result', 'Shift + Enter'],
     ['Next or previous page of results', 'Page Down', 'Page Up'],
     ['Search inside books from search', save],
@@ -147,7 +147,8 @@ const shortcuts: Record<Page, Section> = {
       ['Add a card', 'A'],
       ['Search cards', '/'],
       ['Move through results', 'J / K'],
-      ['Edit selected card', 'Enter'],
+      ['Open a deck or toggle card details', 'Enter'],
+      ['Edit focused card', 'E'],
       ['Short review', 'S'],
       ['Review matching due cards', 'R', 'Space'],
     ],

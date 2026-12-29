@@ -107,6 +107,7 @@ export default function Flashcards(props: FlashcardsProps) {
   const [expanded, setExpanded] = useState(view?.expanded ?? '')
   const container = useRef<HTMLDivElement>(null)
   const searchBox = useRef<HTMLInputElement>(null)
+  const editedRow = useRef<{ id: string; position: number } | null>(null)
   const start = new Date(now).setHours(0, 0, 0, 0)
   // Build the history only on its views. A clock tick or search keystroke
   // should not rescan a large library. A restored clock can also move back.
@@ -258,13 +259,39 @@ export default function Flashcards(props: FlashcardsProps) {
     })
   }
 
-  function focusEntry(step: number) {
-    const entries = container.current?.querySelectorAll<HTMLButtonElement>('[data-lc-entry]')
-    if (!entries?.length) return
-    const current = Array.from(entries).findIndex((item) => item === document.activeElement)
-    const index = Math.max(0, Math.min(entries.length - 1, current + step))
-    entries[index].focus()
+  function entries(selector: string) {
+    return Array.from(container.current?.querySelectorAll<HTMLButtonElement>(selector) ?? [])
   }
+
+  function focusedIndex(items: HTMLButtonElement[]) {
+    const focus = document.activeElement
+    const owner = focus?.closest('.lc-card-row, .lc-deck')
+    return items.findIndex((item) => item === focus || owner?.contains(item))
+  }
+
+  function focusEntry(step: number) {
+    const items = entries('[data-lc-entry]')
+    const current = focusedIndex(items)
+    const index = Math.max(0, Math.min(items.length - 1, current + step))
+    items[index]?.focus()
+  }
+
+  function editRow(index: number) {
+    const card = rows[index]
+    editedRow.current = { id: card.id, position: currentPage * pageSize + index }
+    onEdit(card)
+  }
+
+  useLayoutEffect(() => {
+    const edited = editedRow.current
+    if (!active || !edited) return
+    editedRow.current = null
+    // An edit can remove this match, even the only row on the last page.
+    const same = rows.findIndex((card) => card.id === edited.id)
+    const nearest = Math.min(edited.position - currentPage * pageSize, rows.length - 1)
+    const target = entries('.lc-prompt')[same >= 0 ? same : nearest] ?? searchBox.current
+    target?.focus()
+  }, [active])
 
   function closeTransfer() {
     setTransfer(false)
@@ -288,7 +315,11 @@ export default function Flashcards(props: FlashcardsProps) {
     if (key === 'escape' && transfer) closeTransfer()
     else if ((key === 's' && cards.length) || (key === 'escape' && short)) toggleShortReview()
     else if (key === 'a') onEdit({ deck: deckFilter || undefined })
-    else if (key === '/') {
+    else if (key === 'e') {
+      const index = focusedIndex(entries('.lc-prompt'))
+      if (index < 0) return false
+      editRow(index)
+    } else if (key === '/') {
       setTab('Cards')
       searchBox.current?.focus()
       searchBox.current?.select()
@@ -564,9 +595,10 @@ export default function Flashcards(props: FlashcardsProps) {
               )}
               {rows.length ? (
                 <div className="panel lc-rows">
-                  {rows.map((card) => (
+                  {rows.map((card, index) => (
                     <CardRow
                       {...props}
+                      onEdit={() => editRow(index)}
                       openNote={leaving(props.openNote)}
                       openSource={leaving(props.openSource)}
                       onReview={onReview}
