@@ -1,3 +1,4 @@
+import { withBlockedWrite } from './blocked'
 import type { Page } from '@playwright/test'
 import { AxeBuilder } from '@axe-core/playwright'
 import { test, expect, goToDesk } from './harness'
@@ -93,4 +94,60 @@ test('compact daily plan has explicit invalid, paused and unlimited states with 
   await button(page, 'Daily review plan').click()
   await expect(button(page, 'All')).toHaveAttribute('aria-pressed', 'true')
   await button(page, 'Cancel').click()
+})
+
+test('a blocked plan preserves the prior count until a durable save, then survives immediate reload', async ({
+  page,
+}) => {
+  await goToDesk(page)
+  await page.keyboard.press('d')
+  const input = page.getByLabel('Custom limit')
+  await input.fill('3')
+  await withBlockedWrite(page, async () => {
+    await input.press('Control+Enter')
+    await expect(plan(page).getByRole('status')).toHaveText('Saving plan…')
+    await page.keyboard.press('Escape')
+    await expect(plan(page)).toBeVisible()
+    await expect(input).toBeDisabled()
+    await expect(hero(page).getByRole('heading')).toHaveText('12 cards to review')
+  })
+  await expect(hero(page).getByRole('heading')).toHaveText('3 cards to review')
+  await page.reload()
+  await expect(hero(page).getByRole('heading')).toHaveText('3 cards to review')
+})
+
+test('a rejected daily limit stays editable and can be retried without leaving the review', async ({
+  page,
+}) => {
+  await goToDesk(page)
+  await page.keyboard.press('Space')
+  const review = page.getByRole('region', { name: 'Review', exact: true })
+  await expect(review).toBeVisible()
+  const first = await review.getByRole('heading').first().innerText()
+  await page.keyboard.press('Space')
+  await expect(review.getByRole('button', { name: /Good/ })).toBeVisible()
+  await page.keyboard.press('Control+k')
+  await page.keyboard.type('Daily review plan')
+  await page.keyboard.press('Enter')
+  const input = page.getByLabel('Custom limit')
+  await input.fill('5')
+  await page.evaluate(() => {
+    const put = IDBObjectStore.prototype.put
+    IDBObjectStore.prototype.put = function (value, key) {
+      if (this.name === 'working' && key === 'dailyNew') {
+        IDBObjectStore.prototype.put = put
+        throw new DOMException('Full', 'QuotaExceededError')
+      }
+      return put.call(this, value, key)
+    }
+  })
+  await button(page, 'Save plan').click()
+  await expect(plan(page).getByRole('alert')).toContainText('previous limit still applies')
+  await expect(input).toHaveValue('5')
+  await input.press('Control+Enter')
+  await expect(plan(page)).not.toBeVisible()
+  await expect(review.getByRole('heading').first()).toHaveText(first)
+  await expect(review.getByRole('button', { name: /Good/ })).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(hero(page).getByRole('heading')).toHaveText('5 cards to review')
 })

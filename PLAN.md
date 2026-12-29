@@ -161,3 +161,7 @@ Inside long books, keep a short history of deliberate jumps. Test following a re
 The [independent sample walkthrough](docs/usability.md) produced six specific changes. Reproduce them in the frozen edition before updating the product. Make the initial search keystrokes reliable when the editor files have not arrived. Keep the learner’s original question with their answer in both Studio and Flow. Give unchanged Studio publications a saved state and the research question a place beside a narrow recall editor. Turn the reader’s arrow instructions into usable touch controls. In Flow, suggest a relevant note from this part of the book and make resuming reading quick. In Atlas, distinguish a missed idea from a card available for practice.
 
 An optional confidence prediction is worth exploring after these six issues. It should be tied to an actual later retrieval attempt with clear denominators and an ungraded option. It must never reveal a previous answer or prediction before the learner tries to recall.
+
+## Daily plan durability
+
+The first combined pass on Chromium exposed an immediate reload restoring the old daily allowance. Commit the new allowance before publishing it on Desk and keep a live review mounted while saving. The focused nine-case Chromium run passed, including a held write, an injected storage error, a retry during a revealed card and the original midnight scenario. Keep the test in the ongoing cross-browser pass.

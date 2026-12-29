@@ -1,7 +1,6 @@
-import { useMemo, useState } from 'react'
+import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { CalendarDays, Check, Clock3, Layers } from 'lucide-react'
 import { useWorkspace } from './context'
-import { afterSave } from './drafts'
 import { DEFAULT_DAILY_NEW } from './recall/daily'
 import { laterToday, minutes, shortTime } from './planning'
 import { modifierKey } from './utils'
@@ -21,7 +20,16 @@ export function PlanSetting() {
 }
 
 export function ReviewPlan() {
-  const { data, plan, now, show, store, toast, write } = useWorkspace()
+  const { data, plan, now, show, store, toast } = useWorkspace()
+  const [error, setError] = useState('')
+  const busy = store.snapshot().status === 'restoring'
+  const live = useRef(true)
+  useLayoutEffect(() => {
+    live.current = true
+    return () => {
+      live.current = false
+    }
+  }, [])
   const initial = data.dailyNew === undefined ? DEFAULT_DAILY_NEW : data.dailyNew
   const [value, setValue] = useState(initial === null ? 'all' : String(initial))
   const cap = value === 'all' ? null : Number(value)
@@ -34,11 +42,21 @@ export function ReviewPlan() {
   const reserve = max - available
   const upcoming = useMemo(() => laterToday(data.cards, now), [data.cards, now])
   const started = plan.introduced
-  function save() {
-    if (!valid) return
+  async function save() {
+    if (!valid || busy) return
     if (cap !== initial) {
-      write((d) => ({ ...d, dailyNew: cap }))
-      afterSave(store, () => toast('Daily review plan saved'))
+      setError('')
+      // Keep the old queue and daily allowance visible until commit. A
+      // reload following the new count must never reinstate the old limit.
+      const result = await store.restore(data, { ...data, dailyNew: cap }, {})
+      if (!live.current) return
+      if (result === 'changed')
+        return setError('The library changed or is still saving. Finish other edits and try again.')
+      if (result === 'failed')
+        return setError(
+          'Couldn’t save your daily plan. Your previous limit still applies. Check storage and try again.',
+        )
+      toast('Daily review plan saved')
     }
     show(null)
   }
@@ -47,7 +65,7 @@ export function ReviewPlan() {
       className="review-plan stack"
       onSubmit={(e) => {
         e.preventDefault()
-        save()
+        void save()
       }}
     >
       <div className="eyebrow">
@@ -91,6 +109,7 @@ export function ReviewPlan() {
           {presets.map((p) => (
             <button
               type="button"
+              disabled={busy}
               key={String(p)}
               aria-pressed={p === cap && valid}
               onClick={() => setValue(p === null ? 'all' : String(p))}
@@ -103,6 +122,7 @@ export function ReviewPlan() {
           Custom limit
           <input
             aria-label="Custom limit"
+            disabled={busy}
             type="number"
             inputMode="numeric"
             min={0}
@@ -129,12 +149,23 @@ export function ReviewPlan() {
           never changes your schedule.
         </p>
       </div>
+      {error && (
+        <p role="alert" className="danger-text">
+          {error}
+        </p>
+      )}
       <footer className="modal-actions wrap">
-        <button className="btn" type="button" onClick={() => show(null)}>
+        <button className="btn" type="button" disabled={busy} onClick={() => show(null)}>
           Cancel
         </button>
-        <button className="btn primary" type="submit" disabled={!valid}>
-          <Check size={16} /> Save plan <kbd aria-hidden="true">{modifierKey} ↵</kbd>
+        <button className="btn primary" type="submit" disabled={!valid || busy}>
+          {busy ? (
+            <span role="status">Saving plan…</span>
+          ) : (
+            <>
+              <Check size={16} /> Save plan <kbd aria-hidden="true">{modifierKey} ↵</kbd>
+            </>
+          )}
         </button>
       </footer>
     </form>

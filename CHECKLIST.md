@@ -245,3 +245,10 @@
 - [ ] Suggest a note from the same section and continue reading after Flow
 - [ ] Distinguish missing ideas from available cards and let the user act on an uncovered branch
 - [ ] Recheck all six corrections together with fresh eyes
+
+### Daily plan reliability
+- [x] Keep the current count visible until the new daily plan commits
+- [x] Block an IndexedDB plan change and check for early success
+- [x] Reject and retry an edit with the answer visible during a review
+- [x] Check a first load, immediate refresh and simulated local midnight together
+- [ ] Repeat with the other engines on the combined build

@@ -1,3 +1,4 @@
+import { withBlockedWrite } from './blocked'
 import type { Page } from '@playwright/test'
 import { epubFixture, pdfFixture } from '../reader/fixtures'
 import { downloadBackup } from './download'
@@ -53,34 +54,6 @@ async function checkFailure(page: Page, message: string, success: string) {
   )
   await expect(page.getByText(success, { exact: true })).toHaveCount(0)
   await page.reload()
-}
-
-// Hold the revision store in an earlier read transaction. The write cannot
-// commit until we release the reader, regardless of machine or disk speed.
-async function withBlockedWrite(page: Page, check: () => Promise<void>) {
-  const reader = await page.evaluateHandle(async () => {
-    const db = await new Promise<IDBDatabase>((resolve, reject) => {
-      const request = indexedDB.open('lumen-library')
-      request.onsuccess = () => resolve(request.result)
-      request.onerror = () => reject(request.error)
-    })
-    const revision = db.transaction('revision').objectStore('revision')
-    let reading = true
-    function next() {
-      if (reading) revision.get('main').onsuccess = next
-    }
-    next()
-    return () => {
-      reading = false
-      db.close()
-    }
-  })
-  try {
-    await check()
-  } finally {
-    await reader.evaluate((release) => release())
-    await reader.dispose()
-  }
 }
 
 async function commitCollection(page: Page, action: string, message: string, hidden: string) {

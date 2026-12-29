@@ -326,6 +326,7 @@ export default function Dialogs({ overlay }: { overlay: Overlay }) {
   }
   const editGuard = useRef<{ cancel: () => void }>(null)
   const dismiss = () => {
+    if (store.snapshot().status === 'restoring') return
     if (editGuard.current) return editGuard.current.cancel()
     if (key && isDraftHeld(key))
       toast(

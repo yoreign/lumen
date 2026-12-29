@@ -425,7 +425,9 @@ function App({ store }: { store: Store }) {
     window.addEventListener('keydown', key, true)
     return () => window.removeEventListener('keydown', key, true)
   })
-  if (status === 'restoring')
+  // Saving a plan changes a single setting. Leave its dialog and any study
+  // session underneath mounted while the same strict transaction completes.
+  if (status === 'restoring' && overlay?.kind !== 'plan')
     return (
       <main className="restore-progress" role="status" aria-live="polite">
         <h1>{collectionActions[operation.current].busy}</h1>
