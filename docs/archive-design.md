@@ -1,12 +1,21 @@
 # Keeping large libraries portable
 
-Except for the unfinished session described below, an ordinary `.lumen` file uses the existing v2–5 format through **128 MiB of UTF-8 JSON**. Above that, full and recovery exports automatically switch to v6. Install the same or a newer Lumen release at the destination before restoring. Keep several unencrypted copies private. CRC-32 detects accidental damage.
+Lumen 2.0 reads `.lumen` formats 1 through 8. Full and recovery exports choose a compatible format for the records they contain. Books and card images follow the metadata and have separate size limits. Keep several copies private. The file is unencrypted and CRC-32 detects accidental damage.
+
+| Contents | Export format |
+| --- | --- |
+| An explicit note type, filing decision or named map, including note fields in history | 8 |
+| A custom question in an unfinished Flow session, with no format 8 fields | 7 |
+| Other records above **128 MiB of UTF-8 JSON** | 6 |
+| Other records up to and including 128 MiB | 2–5, depending on the saved fields |
+
+The database has its own [upgrade rules](database-upgrade.md). Restoring a file on another computer requires a release that supports the file's format.
 
 ## Why the format grows
 
 Six permitted 23 MiB Markdown imports can exceed the old limit. An import budget alone cannot reserve space for future writing and reviews. A synthetic review with two UUIDs, deck “Mathematics” and a 13-digit timestamp encoded to 178 bytes. By arithmetic, 100,000 such reviews occupy 17.07 MiB with delimiters.
 
-The writer validates one record at a time and groups normalized JSON fragments. It counts escaped UTF-8 bytes and checks each emitted Blob's size. The same payloads can form the old JSON or v6 frames. The legacy reader still parses one JSON document, then replaces its records with validated rows in place. The v6 reader decodes one frame at a time.
+The writer validates one record at a time and groups normalized JSON fragments. It counts escaped UTF-8 bytes and checks each emitted Blob's size. The same payloads can form a single JSON document or a series of frames. The legacy reader parses one JSON document, then replaces its records with validated rows in place. Formats 6 through 8 decode one frame at a time.
 
 ## Format 6
 
@@ -17,11 +26,21 @@ The writer validates one record at a time and groups normalized JSON fragments. 
 
 ## Format 7
 
-A custom question for a future review belongs to an unfinished Flow session until the user publishes the note. The export uses `LUMEN-7\n` followed by the same frames and checksum as format 6, including for small exports. Earlier releases used a schema that would discard this field on restore. They reject the new header before changing the library. The writer selects the previous compatible format again when this field is absent. The receiving app also rejects an older header carrying the new field.
+A custom question for a future review belongs to an unfinished Flow session until the user publishes the note. Saving `flow.laterQuestion`, including an intentionally cleared question, requires format 7 or later. The `LUMEN-7\n` header uses the frames and checksum from format 6 even for a small library. The reader rejects earlier headers carrying this field.
+
+## Format 8
+
+The `LUMEN-8\n` header keeps the same framing, field codes and checksum. It takes priority over format 7. Earlier readers decline the file before replacing any data. Lumen 2.0 rejects these fields under an earlier header, even with a valid checksum.
+
+- A note can have a `role` of `fleeting`, `reference` or `main`, and a Boolean `filed` flag. Explicit `main` and `false` values count. The same rules apply to notes in edit and deletion history.
+- A named map lives in its Studio board's `structure`. It has a `kind` of `hub` or `train`, an optional premise of up to 4,000 characters and at most 500 ordered steps. Each step has a unique note ID within the map and an optional reason of up to 2,000 characters.
+- Step levels are integers from 0 to 5. An omitted level means 0. The first step starts at 0 and each step can descend at most one level deeper than its predecessor. A missing note keeps its place by ID so restoring the original note can reconnect it.
+
+Map practice draws on the saved flashcards and review history. A saved Flow connection uses the existing note, link and card records. The unsaved pair response lives in a [tab draft](backup.md).
 
 ## Limits and projection
 
-The writer and v6 reader allow 512 MiB of framed metadata, two million rows and 16,384 frames. Each frame holds up to 1,024 rows and 1 MiB. A single larger record may occupy up to 128 MiB. The v6 reader bounds JSON nesting to 32 and structural punctuation outside strings to 65,536 per row before parsing. Large exported records pass the same check. Book and image bytes have separate limits.
+The writer and framed reader allow 512 MiB of framed metadata, two million rows and 16,384 frames. Each frame holds up to 1,024 rows and 1 MiB. A single larger record may occupy up to 128 MiB. The framed reader bounds JSON nesting to 32 and structural punctuation outside strings to 65,536 per row before parsing. Large exported records pass the same check. Book files can be up to 256 MiB each. A saved card image can be up to 4 MiB.
 
 `await estimateBackup(data)` scans a snapshot without opening files or building payload Blobs. It reports metadata bytes, row and file counts, projected version and the highest fraction used across metadata bytes, single-record bytes, rows and frames. Rows include size entries, positions and present singletons. Nine digits per file size make the estimate conservative near a threshold. On failure, check `error` first. Version is null and byte and row counts are unavailable. Request a scan for a bulk operation or Settings visit. It yields periodically but still visits every record.
 
@@ -29,4 +48,4 @@ A successful estimate cannot guarantee readable attachments, free disk or suffic
 
 ## Verification
 
-`npm test -- tests/archive.test.ts` narrows limits for deterministic boundary, corruption and recovery checks. Synthetic exports of all four ordinary versions also matched complete files from `23133a9` byte for byte. The tests use tiny thresholds for v6 and valid checksums for malformed frames.
+`npm test -- --maxWorkers=1 tests/archive.test.ts tests/structure-backup.test.ts tests/empty-backup.test.ts` checks boundaries, corruption, recovery, map and note history round trips, and byte comparisons after reopening a library. The tests use small thresholds for format 6 and valid checksums for malformed frames.

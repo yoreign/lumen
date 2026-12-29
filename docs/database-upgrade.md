@@ -1,12 +1,12 @@
 # Updating a local library
 
-Opening this release upgrades the browser library in place. **Keep using the same browser profile and the same address.** The portable default is `http://127.0.0.1:4173/`. The hosted preview and your local copy have separate libraries.
+Opening Lumen 2.0 upgrades your browser library in place. **Keep using the same browser profile and the same address.** The portable default is `http://127.0.0.1:4173/`. The hosted preview and your local copy have separate libraries. To move from the temporary trial, [export and restore a backup](backup.md) before closing the trial.
 
 ## Before opening the new release
 
-1. Finish editing, wait for saves and use **Settings → Export backup**. Keep the dated `.lumen` file somewhere private. Keep the originals of your books too.
+1. Finish editing and wait for saves. Save any unfinished note, card, margin or paired Flow response you want to keep. These drafts stay in the tab. Use **Settings → Export backup** and [verify the download](backup.md). Keep the dated `.lumen` file and the original books somewhere private.
 2. Close all Lumen tabs and installed app windows. For the portable edition, stop the old server and start the new one using [the portable guide](portable.md).
-3. Reopen Lumen and check a familiar note, book and card. If an offline update is waiting, close all Lumen windows again and reopen with the new server running.
+3. Reopen Lumen and check a familiar note, book and card. If an offline update is waiting, close all Lumen windows again and reopen with the new server running. Check the release number in **Settings** before restoring a backup made in 2.0.
 
 ## If a tab needs attention
 
@@ -18,9 +18,9 @@ Opening this release upgrades the browser library in place. **Keep using the sam
 
 ## Compatibility details
 
-IndexedDB version 4 keeps the stores, block keys, revision and attachment bytes from versions 2 and 3 in place. Older releases could lose a custom question when finishing or backing up an unfinished Flow response. Once the upgrade completes, the browser rejects attempts to open versions 1, 2 or 3 with `VersionError`.
+Lumen 2.0 opens IndexedDB version 5. A library at version 2, 3 or 4 keeps its stores, block keys, revision and attachment bytes in place. The upgrade requires no rewrite of those records. Once it completes, the browser rejects attempts to open database versions 1 through 4 with `VersionError`. This prevents older apps from discarding note types, inbox filing decisions or named map outlines.
 
-Backup versions are independent. An unfinished Flow response with a custom question uses `.lumen` version 7 so earlier releases decline the file. Use the current release when moving your library between addresses or browser profiles.
+Backup versions are independent. A library with a named map or an explicit note type or filing decision uses [backup format 8](archive-design.md). An older note version in history can also require format 8. A custom question in an unfinished Flow session requires at least format 7. A library without these fields can still export an earlier format after the database upgrade.
 
 An upgrade adds the missing stores for version 1. The first successful load converts its manifest and removes the old row in a single transaction. An interrupted conversion leaves the original manifest for a retry. An incomplete schema aborts the upgrade. A missing revision alongside surviving data stops initialization.
 

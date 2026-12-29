@@ -4,18 +4,26 @@
 
 **Settings → Local library** shows this library’s address. Each browser profile has its own storage for that address. A private preview and the downloaded app on your computer have separate libraries. Keep a backup outside the browser when moving between them.
 
-1. Finish any open note, margin or card drafts. Wait for saves and check for warnings about other tabs. Drafts are temporary and private to the tab.
+1. Finish any open note, margin, card or paired Flow drafts. Wait for saves and check for warnings about other tabs. Drafts are temporary and private to the tab.
 2. Use **Settings → Export backup**. Keep the dated `.lumen` file in a private location outside the app folder. Keep the originals of your books and more than one recent backup.
-3. Choose **Settings → Verify backup and check storage**. Select your download. Lumen checks the file and shows how many books, notes, highlights, cards, distinct card images, review records, boards and note versions it found. This makes no changes to your library.
+3. Choose **Settings → Verify backup and check storage → Choose backup**. Select your download. Lumen checks the file and compares its record counts with this tab. Named maps are part of the board total. Reference and fleeting notes are part of the note total. Checking a file makes no changes to your library.
 4. For stronger assurance, choose **Compare with library**. Lumen builds a fresh backup from this tab, checks the saved revision and compares all bytes, including the attachments. An exact match means your file matches the current complete export. A difference may come from a later edit, a changed reading position or export format, or even a different order of records. Check both copies before deciding what to keep.
-
 5. After an exact match, you can choose **Remember check date**. This stores the time and library revision on this device, outside your backup. Settings flags changes after that check, including reading progress. Restoring a library clears the date. It records when you last compared the bytes. It cannot tell whether the file is still available.
 
 Opening **Verify backup** also shows this browser's approximate site storage use when supported. Browser storage estimates include cached app files. The metadata estimate covers library records and is separate from book and image bytes. If available, requesting persistent storage may protect the library from automatic eviction. Browser policy determines whether the request succeeds. Manual deletion, private browsing and loss of the device can still remove the library.
 
+In the [temporary trial](trial.md), use **Backup options → Export backup**, then **Verify backup → Choose backup**. Compare the file before closing or reloading. The trial keeps its library in memory and starts fresh on every reload. Use the portable edition for large collections.
+
+## What moves with your library
+
+- Books, reading positions, highlights, citations and saved notes travel together. Notes retain their type, inbox filing state, links and recent history. History can include deleted text.
+- Each named map travels with its Studio board, including the premise, ordered branches and reasons for placing notes. A deleted note keeps its place by ID. Restoring the original note from history can reconnect it.
+- Flashcards keep their prompts, answers, diagrams, schedules and review history. Studying through a map uses the same cards. You can return to a saved map after restoring the library and start another review there.
+- A saved single-note or passage Flow session includes its writing and any custom question for later. For a pair of notes, choose **Compare notes**, then save the main note, link or card you want to keep. The backup includes those saved results. An unfinished pair response stays in this tab.
+
 ## Restoring or updating
 
-**Restore backup replaces the destination library.** Save unfinished notes and cards first to keep their links. Under **Settings → Restore backup**, choose a trusted file. The preview compares the current tab with the file and marks any counts that would decrease. Even equal counts can mean different text, schedules, files or writing in progress.
+**Restore backup replaces the destination library.** Save drafts first to keep their links and citations. Under **Settings → Restore backup**, choose a trusted file. The preview compares the current tab with the file and marks any counts that would decrease. Even equal counts can mean different text, schedules, files or writing in progress.
 
 Use **Export current library** in that preview to save a separate copy of the destination. Check that the download finished. You can cancel and verify that copy before returning to confirm replacement. If another tab changes the library before confirmation, Lumen refuses to replace it. Save any unfinished work and reload to check the latest version. To inspect an older library side by side, restore it in another browser profile or a local server with a different port.
 
@@ -23,14 +31,22 @@ Before changing the application version, read the [update guide](database-upgrad
 
 ## Privacy and limits
 
-- The file is **unencrypted**. It can include annotations, your saved text, answers, comparison sessions, active one-day checks, board drafts, review history and recent note versions, including deleted notes. In-progress note and card edits, app preferences, search text and per-tab margin drafts are outside the backup.
-- Format 1 has no checksum. Formats 2 through 7 include a CRC-32 to detect accidental damage. A checksum cannot prove who created a file or whether a file is safe to open. Lumen validates records and attachment structure. It does not render every page of an imported book during verification.
-- A recovery file may omit unreadable attachments. A file from a disconnected tab can include only the records and attachments still available in that tab. Restore recovery files separately before using them to replace a full library.
-- A full export uses the earliest compatible current format. Above 128 MiB of JSON metadata, format 6 stores the records in frames. If an unfinished Flow session contains a custom question for later, the file uses format 7. Older releases will ask for an update. Finishing the session saves your question with the resulting note. The limits include 512 MiB of framed metadata, two million records and 128 MiB per record. [Archive design](archive-design.md) covers additional structural limits. Available memory and disk space may be lower. Bulk imports check projected backup capacity before writing.
+- The file is **unencrypted**. It can also include study comparisons, active one-day checks and Studio writing. App preferences, search text and unsaved tab drafts stay outside the backup.
+- Format 1 has no checksum. Formats 2 through 8 include a CRC-32 to detect accidental damage. A checksum cannot prove who created a file or whether a file is safe to open. Lumen checks records and attachment structure. It does not render every page of an imported book during verification.
+- Lumen 2.0 uses format 8 for named maps and explicit note types or filing decisions, even when only a history entry contains them. An unfinished Flow session with a custom question requires at least format 7. Other libraries use formats 2 through 5, or format 6 above 128 MiB of JSON metadata. Earlier releases can decline a newer file. Use the same release or a newer one at the destination.
+- The limits include 512 MiB of framed metadata, two million records and 128 MiB per record. [Archive design](archive-design.md) covers additional limits. Bulk imports check projected backup capacity before writing. Available memory and disk space may be lower, especially if the browser needs all the book and image bytes in memory during a restore.
+
+## If an export fails
+
+Keep the tab open. If available, choose **Retry** to save your changes. Use **Backup → Export backup** from the warning, then **Download recovery copy** if prompted. A recovery file keeps readable records and files. Missing books and diagrams may be omitted while the text of citations and cards remains. A disconnected tab can only supply files still held in that tab.
+
+Keep the original full backup. Open a recovery file in a separate browser profile to check what it contains before replacing a working library. If even the recovery export fails, Lumen can offer `Lumen-raw-data.json` for manual recovery of records. It contains no attachments and cannot be restored through **Restore backup**.
 
 ## If a reload interrupts writing
 
-If you see **Saving… Keep this tab open**, wait for the message to clear. For a failed write, use **Retry** or download a recovery copy. When navigation interrupts Flow or Studio writing, Lumen tries to preserve the latest text in this tab. On return, **Recover your writing** appears only for changes the library does not already contain.
+If you see **Saving… Keep this tab open**, wait for the message to clear. For paired Flow writing, look under **New → Resume connection** in the same tab. If Studio is hiding the notes for a memory exercise, show sources there first. If the map or either member is gone, look for the response text under **New → Resume note**. Check the links before saving. **Draft until reload** means you need to save or copy the text now.
+
+When navigation interrupts a single-note or passage Flow session or Studio writing, Lumen tries to preserve the latest text in this tab. On return, **Recover your writing** appears only for changes the library does not already contain.
 
 - **Resume in Flow** or **Resume in Studio** reapplies your text after checking the original task and edited fields. A conflicting edit, a renamed board or a different stage prevents direct resumption. Concealed Studio writing stays separate from a blind attempt.
 - **Keep as draft**, Escape or closing the dialog keeps a separate note draft under **New → Resume note**. Save it before closing the tab. You can review the text before adding it to your library.

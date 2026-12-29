@@ -78,12 +78,19 @@ function changedBlocks(
   next: Library,
 ) {
   for (const key of groups) {
+    if (previous[key] === next[key]) continue
     // Each board includes a live writing area. Keep other boards out of these keystroke writes.
     const size = key === 'boards' ? 1 : BLOCK
     const old = previous[key] ?? [],
       items = next[key] ?? []
-    if (old === items) continue
-    for (let i = 0; i < Math.max(items.length, old.length); i += size) {
+    let first = 0
+    // Boards are optional. An empty first block preserves an explicit []
+    // across reloads so the next backup still matches byte for byte.
+    if (key === 'boards' && !items.length) {
+      add(next.boards ? table.put([], [key, 0]) : table.delete([key, 0]))
+      first = 1
+    }
+    for (let i = first; i < Math.max(items.length, old.length); i += size) {
       if (i >= items.length) {
         add(table.delete([key, i]))
         continue
