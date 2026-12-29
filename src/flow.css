@@ -594,3 +594,83 @@
 .flow-local span {
   flex: none;
 }
+.flow-revision {
+  background: #ffdb960c;
+  border: 1px solid #ffdb964d;
+  color: #fce6bf;
+  border-radius: 12px;
+  padding: 12px 15px;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.flow-revision p,
+.flow-review p {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.flow-revision p {
+  margin-top: 8px;
+}
+.flow-review {
+  font-size: 14px;
+  line-height: 1.55;
+  color: #cbd5e1;
+}
+.flow-review h2 {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  color: #fff8e7;
+  margin-right: 25px;
+  font: 600 19px var(--display);
+}
+.flow-review h2:focus {
+  outline: 0;
+}
+.flow-review h2 svg,
+.flow-review summary,
+.flow-review h3 {
+  color: #ffdb96;
+}
+.flow-review summary {
+  cursor: pointer;
+}
+.flow-review details,
+.flow-review > div:not(.modal-actions) {
+  border: 1px solid #ffffff29;
+  padding: 12px 16px;
+  border-radius: 12px;
+  background: var(--soft);
+}
+.flow-review h3 {
+  font-size: 13px;
+}
+.flow-review p + h3 {
+  margin-top: 15px;
+}
+.flow-review details p,
+.flow-review h3 + p {
+  margin-top: 6px;
+}
+.flow-review .btn {
+  background: transparent;
+  color: #fff8e7;
+  border-color: #ffffff4d;
+}
+.flow-review .btn.primary {
+  background: #ffdb96;
+  color: #132136;
+}
+.flow-review .btn:hover {
+  border-color: #ffdb96;
+}
+
+.flow-revision details {
+  margin-top: 8px;
+}
+.flow-revision summary {
+  cursor: pointer;
+}
+.flow-review summary {
+  overflow-wrap: anywhere;
+}

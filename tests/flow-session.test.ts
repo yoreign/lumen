@@ -1,7 +1,8 @@
 import { expect, it } from 'vitest'
 import { exportBackup, parseBackup } from '../src/backup'
-import { hasUnfinishedFlow, suggestedQuestion } from '../src/flowSession'
+import { changedSource, hasUnfinishedFlow, startTime, suggestedQuestion } from '../src/flowSession'
 import { seed } from '../src/seed'
+import { saveNote } from '../src/versions'
 
 it('uses the named idea or a question as the cue and never recycles a generic section prompt', () => {
   const source = 'Living Systems · § 2'
@@ -42,4 +43,52 @@ it('round-trips an unfinished question separately from the answer and original p
   }
   const copy = await exportBackup(data, async (key) => files[key])
   expect((await parseBackup(copy)).data.flow).toEqual(data.flow)
+})
+
+it('compares recall material with the version read, even across edits and restoration', () => {
+  const note = {
+    id: 'a',
+    title: 'One',
+    body: 'Four',
+    question: 'Two plus two?',
+    created: 3,
+    updated: 9,
+    tags: [],
+    links: [],
+  }
+  const session = { noteId: note.id, started: 10, step: 1, draft: '4' }
+  const first = { note, kind: 'edit' as const, id: 'h1', at: 20 }
+  const next = { ...note, question: 'Quarter of twenty?', body: 'Five', updated: 20 }
+  const recent = { note: next, kind: 'edit' as const, id: 'h2', at: 32 }
+  const history = [recent, first, { ...first, id: 'earlier', at: 7 }]
+  expect(changedSource(session, next, history)).toEqual({ earlier: note })
+  expect(changedSource(session, { ...note, updated: 40 }, history)).toBeUndefined()
+  expect(
+    changedSource(session, { ...note, tags: ['math'], links: ['other'], updated: 34 }, history),
+  ).toBeUndefined()
+  expect(
+    changedSource(session, { ...note, source: { bookId: 'source', page: 1, quote: '4' } }, history),
+  ).toEqual({ earlier: note })
+  expect(changedSource({ ...session, step: 4 }, next, history)).toBeUndefined()
+  expect(changedSource({ ...session, noteId: 'other' }, next, history)).toBeUndefined()
+  expect(changedSource(session, note, undefined)).toBeUndefined()
+  expect(changedSource(session, next, undefined)).toEqual({})
+  expect(changedSource(session, { ...next, updated: 40 }, [recent])).toEqual({})
+})
+
+it('orders source edits after a restored reading even when the clock moved back', () => {
+  const { data } = seed()
+  const note = data.notes[0]
+  const started = Date.now() + 60_000
+  data.flow = { noteId: note.id, started, step: 1, draft: 'Explain the cause.' }
+  const unchanged = saveNote(data, note, { ...note, updated: Date.now() })
+  expect(changedSource(unchanged.flow, unchanged.notes[0], unchanged.noteHistory)).toBeUndefined()
+  const changed = saveNote(data, note, { ...note, question: 'Why?', updated: Date.now() })
+  const current = changed.notes[0]
+  expect(changedSource(changed.flow, current, changed.noteHistory)).toEqual({ earlier: note })
+  expect(changedSource(changed.flow, current, undefined)).toEqual({})
+  const newSession = { ...data.flow, started: startTime(current, changed.noteHistory) }
+  expect(changedSource(newSession, current, changed.noteHistory)).toBeUndefined()
+  const next = saveNote({ ...changed, flow: newSession }, current, { ...current, question: 'When?' })
+  expect(changedSource(next.flow, next.notes[0], next.noteHistory)).toEqual({ earlier: current })
 })

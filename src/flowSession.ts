@@ -1,3 +1,4 @@
+import { sameSource } from './versions'
 import type { Library, Note } from './types'
 
 type Session = NonNullable<Library['flow']>
@@ -24,4 +25,36 @@ export function suggestedQuestion(
   const previous = heading + '\n\n' + prompt
   // Leave the question optional instead of silently reusing a generic cue.
   return notes.some((n) => n.question === cue || n.question === previous) ? '' : cue
+}
+
+// A session must follow the edits it already includes, including on a
+// device whose clock is behind a restored library.
+export function startTime(note: Note | undefined, history: Library['noteHistory']) {
+  const edit = note && history?.find((v) => v.note.id === note.id && v.kind === 'edit')
+  return Math.max(Date.now(), note?.updated ?? 0, edit?.at ?? 0)
+}
+
+// History is newest first. The oldest edit since starting holds the
+// reference the learner read. If it has expired, never substitute the
+// current question for a prompt we can no longer recover.
+export function changedSource(
+  session: Session | undefined,
+  note: Note | undefined,
+  history: Library['noteHistory'],
+): { earlier?: Note } | undefined {
+  if (!session || session.step >= 4 || !note || session.noteId !== note.id) return
+  const before = history?.findLast(
+    (v) => v.kind === 'edit' && v.note.id === note.id && v.at > session.started,
+  )?.note
+  if (!before || before.updated > session.started) {
+    if (note.updated > session.started) return {}
+    return
+  }
+  if (
+    before.question !== note.question ||
+    before.title !== note.title ||
+    before.body !== note.body ||
+    !sameSource(before.source, note.source)
+  )
+    return { earlier: before }
 }

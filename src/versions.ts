@@ -19,8 +19,8 @@ function wikiTargets(notes: Note[], body: string) {
 }
 
 // Entries are immutable. Measure each once using its actual UTF-8 JSON size.
-function remember(d: Library, event: Omit<NoteVersion, 'id' | 'at'>): NoteVersion[] {
-  const newest: NoteVersion = { ...event, at: Date.now(), id: uid() }
+function remember(d: Library, event: Omit<NoteVersion, 'id' | 'at'>, at = Date.now()): NoteVersion[] {
+  const newest: NoteVersion = { ...event, at, id: uid() }
   const targets = wikiTargets(d.notes, event.note.body)
   if (targets.size) newest.wikiTargets = [...targets]
   const kept: NoteVersion[] = []
@@ -40,7 +40,7 @@ function sameList(a: string[], b: string[]) {
   return a.length === b.length && a.every((item, i) => item === b[i])
 }
 
-function sameSource(a?: Source, b?: Source) {
+export function sameSource(a?: Source, b?: Source) {
   return (
     a === b ||
     Boolean(
@@ -90,8 +90,17 @@ export function sameContent(a: Note, b: Note) {
 
 export function saveNote(d: Library, old: Note | undefined, note: Note): Library {
   note = retainDescriptions(d.notes, note)
+  const changed = old && !sameContent(old, note)
+  // A restored session may come from a device with a faster clock.
+  // Order real edits after the reading, even within one clock tick. A
+  // no-op Save must not make an earlier prompt appear to be missing.
+  let at = Date.now()
+  if (old && d.flow?.noteId === old.id && d.flow.step < 4) {
+    if (changed) at = Math.max(at, Math.min(d.flow.started + 1, 8_640_000_000_000_000))
+    note = { ...note, updated: changed ? Math.max(note.updated, at) : old.updated }
+  }
   const next = { ...d, notes: rename(d.notes, old, note) }
-  if (old && !sameContent(old, note)) next.noteHistory = remember(d, { kind: 'edit', note: old })
+  if (old && changed) next.noteHistory = remember(d, { kind: 'edit', note: old }, at)
   return next
 }
 

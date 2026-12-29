@@ -25,7 +25,9 @@ import { Body } from './Notes'
 import { editable, uid } from './utils'
 import type { Note, Library } from './types'
 import { MaterialPicker, useMaterials, type Material } from './FlowMaterial'
-import { hasUnfinishedFlow, suggestedQuestion } from './flowSession'
+import { changedSource, hasUnfinishedFlow, startTime, suggestedQuestion } from './flowSession'
+import { sameSource } from './versions'
+import { CitationChange, FlowSourceReview } from './FlowSourceReview'
 import { FlowRelated } from './discovery/FlowRelated'
 import './flow.css'
 
@@ -58,7 +60,13 @@ export default function Flow() {
   } = useWorkspace()
   const session = data.flow
   const { current, items, notes, setSelected, move } = useMaterials(data, id)
-  const custom = current?.note?.question?.trim()
+  const change = changedSource(session, current?.note, data.noteHistory)
+  // A learner may revisit Read after writing. Keep the cue stable until
+  // they explicitly choose a different prompt or edit the later question.
+  const freshRead = session?.step === 0 && !hasUnfinishedFlow(session)
+  const revision = freshRead ? undefined : change
+  const reference = revision ? revision.earlier : current?.note
+  const custom = reference?.question?.trim()
   const prompt = session?.prompt ?? (custom ? 'custom' : 'explain')
   const question = prompt === 'custom' ? custom! : prompts[prompt]
   const [error, setError] = useState('')
@@ -71,9 +79,12 @@ export default function Flow() {
   const connect = useRef<HTMLHeadingElement>(null)
   const cue = useRef<HTMLTextAreaElement>(null)
   const [finding, find] = useState(false)
+  const [checking, check] = useState<Session>()
+  const reviseAnswer = useRef(false)
   const explanation = useRef<HTMLTextAreaElement>(null)
   const focusConnection = useRef(false)
   const step = session?.step ?? -1
+  const reviewing = step === 3 && !!revision && !!current?.note && checking === session
   const { status, disconnected } = store.snapshot()
   const waiting = status === 'saving' || (status === 'failed' && !disconnected)
   const publishing = step === 4 && store.committed().flow?.resultId !== session?.resultId
@@ -109,15 +120,34 @@ export default function Flow() {
   const book = data.books.find((b) => b.id === source?.bookId)
   const place = book && source ? (book.format === 'epub' ? '§ ' : 'p. ') + source.page : ''
   const reading = !current?.note && !!place
+  const citation =
+    revision && (!reference || !sameSource(reference.source, source)) ? (
+      <CitationChange
+        source={source}
+        location={book && place ? book.title + ' · ' + place : undefined}
+      />
+    ) : null
   const draft = session?.draft ?? ''
   const rationale = session?.rationale ?? ''
-  const fallbackTitle = ('Reflection on ' + (current?.title ?? 'this passage')).replace(/[\[\]\n]/g, ' ')
+  const topic = reference?.title ?? (revision ? 'this idea' : current?.title)
+  const fallbackTitle = ('Reflection on ' + (topic ?? 'this passage')).replace(/[\[\]\n]/g, ' ')
   const suggestion = useMemo(() => {
     if (step !== 3 || !current || session?.laterQuestion !== undefined) return
-    return prompt === 'custom'
-      ? question
-      : suggestedQuestion(session?.title, current.title, question, notes)
-  }, [step, current, prompt, question, notes, session?.title, session?.laterQuestion])
+    if (revision && !reference && (!session?.prompt || !session.title?.trim())) return
+    return prompt === 'custom' ? question : suggestedQuestion(session?.title, topic!, question, notes)
+  }, [
+    step,
+    current,
+    topic,
+    prompt,
+    question,
+    notes,
+    session?.title,
+    session?.laterQuestion,
+    session?.prompt,
+    reference,
+    !!revision,
+  ])
   const laterQuestion = session?.laterQuestion ?? suggestion ?? ''
   const original = current?.note ? (
     <Body text={current.body || source?.quote || current.title} />
@@ -169,7 +199,7 @@ export default function Flow() {
         ...(n.note ? { noteId: n.id } : { passage: n.source }),
         step: 0,
         draft: '',
-        started: Date.now(),
+        started: startTime(n.note, d.noteHistory),
       },
     }))
   }
@@ -204,6 +234,8 @@ export default function Flow() {
         return setError('Explain the connection or choose “No second note”.')
       const title = session?.title?.trim() || fallbackTitle
       if (/[\[\]\n]/.test(title)) return setError('Give your note a title without square brackets.')
+      if (revision && !reviewing) return check(session)
+      check(undefined)
       let label = title,
         number = 1
       const names = new Set(notes.map((n) => normalize(n.title)))
@@ -256,14 +288,20 @@ export default function Flow() {
       if (reading && source) openSource(source, 'continue')
       return
     }
-    patch({ step: step + 1, ...(step === 1 && !session?.first ? { first: draft.trim() } : {}) })
+    patch({
+      step: step + 1,
+      ...(step === 1 && !session?.first ? { first: draft.trim() } : {}),
+      ...(freshRead && change ? { started: startTime(current.note, data.noteHistory) } : {}),
+    })
   }
   useLayoutEffect(() => {
     // The whole scene scrolls on phones, only the writing pane on desktop.
     frame.current?.scrollTo(0, 0)
     panel.current?.scrollTo(0, 0)
-    if (step === 1) response.current?.focus()
-    else if (step === 3) connect.current?.focus({ preventScroll: true })
+    if (step === 1 || (step === 2 && reviseAnswer.current)) {
+      reviseAnswer.current = false
+      response.current?.focus()
+    } else if (step === 3) connect.current?.focus({ preventScroll: true })
     else if (
       step !== 2 &&
       document.activeElement instanceof HTMLElement &&
@@ -274,7 +312,7 @@ export default function Flow() {
   useLayoutEffect(() => {
     if (error) panel.current?.querySelector('[role=alert]')?.scrollIntoView({ block: 'nearest' })
   }, [error])
-  useStudyKeys(active && !finding, (e) => {
+  useStudyKeys(active && !finding && !reviewing, (e) => {
     if (e.repeat || e.altKey || !current) return
     if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
       e.preventDefault()
@@ -376,6 +414,24 @@ export default function Flow() {
                 ))}
               </div>
               <section className="flow-content">
+                {revision && (
+                  <div className="flow-revision" role="status">
+                    <strong>The starting note changed.</strong>{' '}
+                    {!reference && !session?.prompt
+                      ? 'The earlier prompt is no longer available. Check your answer before saving.'
+                      : step === 1
+                        ? 'Keep writing from memory. You can compare with the current note next.'
+                        : 'Check that your answer and question still fit the current note.'}
+                    {step === 2 &&
+                      current.note?.question &&
+                      current.note.question !== reference?.question && (
+                        <p>
+                          <strong>Current question</strong> {current.note.question}
+                        </p>
+                      )}
+                    {step === 2 && citation}
+                  </div>
+                )}
                 {step === -1 && (
                   <>
                     <h1>What will you remember?</h1>
@@ -427,7 +483,7 @@ export default function Flow() {
                 )}
                 {step === 1 && (
                   <>
-                    <h1>{current.title}</h1>
+                    <h1>{reference?.title ?? (revision ? 'Your explanation' : current.title)}</h1>
                     <p className="flow-question">{question}</p>
                     <textarea
                       ref={response}
@@ -445,7 +501,13 @@ export default function Flow() {
                     <p>Compare your answer with the source. Revise any gaps.</p>
                     <div className="flow-reading">
                       <div className="between flow-compare">
-                        <span>Original {current.note ? 'note' : 'passage'}</span>
+                        <span>
+                          {revision
+                            ? 'Current note'
+                            : current.note
+                              ? 'Original note'
+                              : 'Original passage'}
+                        </span>
                         <button
                           className="flow-jump"
                           onClick={() => {
@@ -485,7 +547,11 @@ export default function Flow() {
                       <div className="between wrap">
                         <label htmlFor="flow-title">Reflection title</label>
                         <small id="flow-title-hint">
-                          {current.note ? 'Original note linked' : 'Source citation kept'}
+                          {revision
+                            ? 'Current note linked'
+                            : current.note
+                              ? 'Original note linked'
+                              : 'Source citation kept'}
                         </small>
                       </div>
                       <input
@@ -678,6 +744,21 @@ export default function Flow() {
                   </p>
                 )}
               </section>
+              {reviewing && current.note && (
+                <FlowSourceReview
+                  note={current.note}
+                  question={laterQuestion.trim()}
+                  answer={draft.trim()}
+                  citation={citation}
+                  close={() => check(undefined)}
+                  revise={() => {
+                    reviseAnswer.current = true
+                    check(undefined)
+                    patch({ step: 2 })
+                  }}
+                  save={next}
+                />
+              )}
               <div className="flow-foot">
                 {step > 0 && step < 4 && (
                   <button className="flow-link" onClick={() => patch({ step: step - 1 })}>

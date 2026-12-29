@@ -30,3 +30,11 @@ Matches use literal words and title mentions. Similar wording can be a coinciden
 Switch workspaces and reopen Flow to continue. The saved draft includes your first attempt, revision, question and connection. **End session** asks before discarding your writing. A [library backup](backup.md) includes unfinished Flow work. Finish the reflection before moving to an older release that cannot read backups with unfinished questions.
 
 If the last change is still saving when you choose **Save reflection**, Flow waits for the complete text, including an intentionally cleared question. **Back** or editing before your draft finishes saving cancels the request. If storage fails, use **Retry**. Wait for **Complete** before closing the tab.
+
+## When the starting note changes
+
+Suppose you answer “Why does advection fog form?”, then edit the starting note to ask about radiation fog. On returning to Flow, you still see your earlier question during recall when the corresponding note version is available. The revised text stays hidden until **Check**. Review the current note and your explanation together. In **Connect**, you can change the question for later or leave it blank.
+
+Saving after the change brings up a final comparison. Expand **Current note** to see what you will link to. **Go back** keeps your writing so you can change the question. **Edit answer** takes you back to Check. Only **Save reflection** creates the note.
+
+Lumen uses recent note history and local edit times for this safeguard. If that version has expired and the note was updated since you started, you will see a warning. Without an earlier question or an explicit prompt choice, you can write a new cue yourself. Tags and manual links alone do not change the reference when the earlier version is available. If the source citation changed, check the new passage or the notice that the reflection will have no book citation. A renamed note keeps the earlier title in suggested cues while the original version is available. The app orders new edits to an active source after the session start even if a restored library comes from a faster clock. The completed reflection contains your own writing and links to the live starting note.
