@@ -1,8 +1,8 @@
 import { samePassage } from '../passages'
 export { samePassage } from '../passages'
-import { canUseWikiLink, indexNotes, wikiOrText, normalize } from '../links'
+import { canUseWikiLink, indexNotes, literal, wikiOrText, normalize } from '../links'
 import { createCard } from '../recall/scheduler'
-import type { Board, Evidence, EvidenceLane, Library, Note, Source } from '../types'
+import type { Board, Evidence, EvidenceLane, Library, Note, Source, Structure } from '../types'
 import { uid } from '../utils'
 
 export type Pin = { noteId: string; source?: never } | { source: Source; noteId?: never }
@@ -126,7 +126,17 @@ function materialStamp(data: Library, board: Board) {
         ]
       }),
   )
-  return stamp(JSON.stringify([board.title.trim(), columns]))
+  // Keep the exact pre-map stamp for existing Studio publications.
+  const inputs: unknown[] = [board.title.trim(), columns]
+  if (board.structure) {
+    const { kind, premise, steps } = board.structure
+    const ordered = steps.map(({ noteId, level = 0, reason }) => {
+      const note = notes.get(noteId)
+      return [noteId, level, reason?.trim() || '', note?.title, note?.body, citation(note?.source)]
+    })
+    inputs.push([kind, premise?.trim() || '', ordered])
+  }
+  return stamp(JSON.stringify(inputs))
 }
 
 function sameInputs(data: Library, board: Board, saved: Board['publication']) {
@@ -154,7 +164,13 @@ function passageNotes(notes: Note[]) {
   for (const note of notes) add(note)
   return {
     add,
-    find: (s: Source) => groups.get(key(s))?.find((n) => samePassage(n.source, s)),
+    find(s: Source) {
+      const group = groups.get(key(s))
+      return (
+        group?.find((n) => n.role === 'reference' && samePassage(n.source, s)) ??
+        group?.find((n) => samePassage(n.source, s))
+      )
+    },
   }
 }
 
@@ -166,31 +182,58 @@ export function passagesWithoutNotes(board: Board, notes: Note[]) {
   return missing
 }
 
-export function unavailableNotes(items: Evidence[], notes: Note[]) {
-  const missing = new Set<string>()
-  if (!items.some((item) => item.noteId)) return missing
+// Pin IDs cannot contain a slash. A member can also be pinned as evidence,
+// in which case that pin already accounts for its missing link.
+export const stepKey = (noteId: string) => 'step/' + noteId
+
+function noteIssues(items: Evidence[], structure: Structure | undefined, test: (id: string) => boolean) {
+  const keys = new Set<string>()
+  const pinned = new Set<string>()
+  for (const { id, noteId } of items) {
+    if (!noteId || !test(noteId)) continue
+    keys.add(id)
+    pinned.add(noteId)
+  }
+  for (const { noteId } of structure?.steps ?? [])
+    if (!pinned.has(noteId) && test(noteId)) keys.add(stepKey(noteId))
+  return keys
+}
+
+export function unavailableNotes(items: Evidence[], notes: Note[], structure?: Structure) {
+  if (!structure?.steps.length && !items.some((item) => item.noteId)) return new Set<string>()
   const { byId } = indexNotes(notes)
-  for (const item of items) if (item.noteId && !byId.has(item.noteId)) missing.add(item.id)
-  return missing
+  return noteIssues(items, structure, (id) => !byId.has(id))
 }
 
 export function publicationState(data: Library, board: Board) {
+  // Keep skipped members visible even after publishing the remaining steps.
+  // Repairing the links alone cannot restore those notes.
+  const availability: { unavailableSteps?: Set<string> } = {}
+  if (board.structure) {
+    const { byId } = indexNotes(data.notes)
+    availability.unavailableSteps = new Set()
+    for (const { noteId } of board.structure.steps)
+      if (!byId.has(noteId)) availability.unavailableSteps.add(noteId)
+  }
   if (!board.resultId || !sameInputs(data, board, board.publication))
-    return { status: 'changed' } as const
+    return { status: 'changed', ...availability } as const
   // A wiki title may now belong to another note. Even a restored source
   // elsewhere in the library only counts if this synthesis still links to it.
   const { byId, outgoing } = indexNotes(data.notes)
   const linked = outgoing.get(board.resultId)
-  if (!linked) return { status: 'changed' } as const
+  if (!linked) return { status: 'changed', ...availability } as const
   const passageGaps = passagesWithoutNotes(board, linked)
   const destinations = new Set(linked.map((note) => note.id))
-  const noteGaps = new Set<string>()
   // A missing note was already absent when these inputs were published.
-  // For live pins only the actual destination counts, even with identical titles.
-  for (const { id, noteId } of board.items)
-    if (noteId && byId.has(noteId) && !destinations.has(noteId)) noteGaps.add(id)
-  if (noteGaps.size || passageGaps.size) return { status: 'broken', noteGaps, passageGaps } as const
-  return { status: 'current' } as const
+  // For live pins and members, check actual destinations even with identical titles.
+  const noteGaps = noteIssues(
+    board.items,
+    board.structure,
+    (id) => byId.has(id) && !destinations.has(id),
+  )
+  if (noteGaps.size || passageGaps.size)
+    return { status: 'broken', noteGaps, passageGaps, ...availability } as const
+  return { status: 'current', ...availability } as const
 }
 
 export function matchesPublication(data: Library, board: Board) {
@@ -232,6 +275,31 @@ export type Publication = {
   includeOutline: boolean
   repairOf?: string
 }
+
+function mapOutline(structure: Structure, notes: Map<string, Note>, reference: (n: Note) => string) {
+  const { steps, kind, premise } = structure
+  const train = kind === 'train'
+  const lines: string[] = []
+  const indents = ['']
+  let number = 0
+  for (const { noteId, level = 0, reason } of steps) {
+    const member = notes.get(noteId)
+    const indent = indents[level]
+    // A missing parent cannot make its children part of the preceding branch.
+    indents[level + 1] = indent
+    if (!member) continue
+    const marker = train && !indent ? ++number + '. ' : '- '
+    const next = indent + ' '.repeat(marker.length)
+    indents[level + 1] = next
+    const label = reference(member) || 'Untitled note'
+    const detail = reason?.trim() ? ' — ' + literal(reason.trim()).replaceAll('\n', '\n' + next) : ''
+    lines.push(indent + marker + label + detail)
+  }
+  if (!lines.length && !premise?.trim()) return
+  const heading = train ? '### Train of thought' : '### Topic hub'
+  return [heading, literal(premise?.trim() || ''), lines.join('\n')].filter(Boolean).join('\n\n')
+}
+
 // A passage becomes its own source note so that every citation, even in a
 // synthesis involving several books, can be followed from the map and cards.
 // Publish the notes, optional card and board marker in one transaction.
@@ -269,6 +337,19 @@ export function publish(data: Library, board: Board, options: Publication) {
   const added: Note[] = []
   const links = new Set<string>()
   const outline: string[] = []
+  function reference(note: Note) {
+    // An explicit duplicate would survive removing the wiki link in Notes.
+    if (!options.includeOutline || !canUseWikiLink(note.title, data.notes)) links.add(note.id)
+    return options.includeOutline ? wikiOrText(note.title, data.notes) : ''
+  }
+  if (board.structure) {
+    if (options.includeOutline) {
+      const section = mapOutline(board.structure, index.byId, reference)
+      if (section) outline.push(section)
+    } else {
+      for (const { noteId } of board.structure.steps) if (index.byId.has(noteId)) links.add(noteId)
+    }
+  }
   for (const lane of lanes) {
     const lines: string[] = []
     for (const item of board.items.filter((i) => i.lane === lane)) {
@@ -291,6 +372,8 @@ export function publish(data: Library, board: Board, options: Publication) {
             title: uniqueTitle(label || pinLabel(data, item)),
             body: options.includeOutline ? item.memo || '' : '',
             tags: ['Sources'],
+            role: 'reference',
+            filed: true,
             links: [],
             source,
             created: t,
@@ -303,11 +386,7 @@ export function publish(data: Library, board: Board, options: Publication) {
         if (pinned && pinned !== ref) links.add(pinned.id)
       }
       if (!ref && item.noteId) continue
-      // Inline wiki links are already indexed. A second explicit link would
-      // survive deleting the reference from the outline.
-      const inline = options.includeOutline && ref && canUseWikiLink(ref.title, data.notes)
-      if (ref && !inline) links.add(ref.id)
-      const label = ref ? wikiOrText(ref.title, data.notes) : item.title
+      const label = ref ? reference(ref) : item.title
       if (label || item.memo)
         lines.push('- ' + [label, item.memo].filter(Boolean).join(' — ').replaceAll('\n', '\n  '))
     }
