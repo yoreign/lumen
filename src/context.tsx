@@ -46,6 +46,7 @@ export type Overlay =
   | { kind: 'linkNote' | 'removeNote'; id: string }
   | {
       kind: 'note'
+      quick?: boolean
       resume?: string
       draft: Partial<Note>
       extraction?: import('./zettel/passages').Extraction

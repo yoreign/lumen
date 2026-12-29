@@ -1,5 +1,7 @@
 import {
   FlaskConical,
+  Feather,
+  Inbox,
   PanelsTopLeft,
   CalendarDays,
   Compass,
@@ -31,6 +33,7 @@ import {
 import type { Hit, SearchAction } from './workspaceSearch'
 import { type Workspace, noteCard } from '../context'
 import { chooseAppearance } from '../appearance'
+import { jot } from '../zettel/roles'
 import { afterSave, type drafts } from '../drafts'
 import { fromHighlight } from '../passages'
 import { bookmarkSource } from '../reader/bookLog'
@@ -74,6 +77,13 @@ export function captureActions(w: Workspace, held: ReturnType<typeof drafts>) {
       key: 'I',
     },
     { label: 'New board', detail: 'Studio', icon: PanelsTopLeft, run: () => show({ kind: 'newBoard' }) },
+    {
+      label: 'Fleeting note',
+      detail: 'Jot a thought in your inbox',
+      icon: Feather,
+      key: 'G J',
+      run: () => show(jot()),
+    },
   ]
   for (const item of held) {
     const note = item.kind === 'note'
@@ -110,6 +120,13 @@ export function workspaceActions(w: Workspace, actions: Action[]) {
   } = w
   const commands: Action[] = [
     ...actions,
+    {
+      label: 'Inbox',
+      detail: 'Fleeting and reference notes',
+      icon: Inbox,
+      key: 'G I',
+      run: () => go('notes', 'inbox:'),
+    },
     {
       label: 'Desk',
       aliases: ['Home'],
@@ -229,7 +246,12 @@ export function workspaceActions(w: Workspace, actions: Action[]) {
 
 function passageActions(w: Workspace, source: Source, deck: string): Action[] {
   return [
-    { label: 'Write a cited note', icon: PenLine, key: 'N', run: () => w.edit({ source }) },
+    {
+      label: 'Write a cited note',
+      icon: PenLine,
+      key: 'N',
+      run: () => w.edit({ source, role: 'reference' }),
+    },
     {
       label: 'Cite in existing note',
       icon: Link2,

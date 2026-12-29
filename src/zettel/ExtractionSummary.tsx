@@ -33,9 +33,12 @@ export function ExtractionSummary({
           Linked to <b>{parent.title}</b>
         </span>
       </div>
-      <details>
+      <details open={origin.developing || undefined}>
         <summary>Original passage</summary>
         <p>{passage.text}</p>
+        {origin.developing && parent.source?.quote && parent.source.quote !== passage.text && (
+          <blockquote className="source-quote">{parent.source.quote}</blockquote>
+        )}
       </details>
       {parent.source && (
         <label>
@@ -55,7 +58,9 @@ export function ExtractionSummary({
           </span>
         </label>
       )}
-      {span && !locked ? (
+      {origin.developing ? (
+        <small>Your new idea will link back to the original. Its text stays intact.</small>
+      ) : span && !locked ? (
         <label>
           <input type="checkbox" checked={move} onChange={(e) => setMove(e.target.checked)} /> Replace
           the original passage with a link

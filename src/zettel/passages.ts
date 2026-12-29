@@ -11,7 +11,7 @@ export type Passage = {
   /** Only a complete, independent block has a replacement target. */
   span?: { start: number; end: number }
 }
-export type Extraction = { parent: Note; passage: Passage }
+export type Extraction = { parent: Note; passage: Passage; developing?: boolean }
 
 const parser = unified().use(parse).use(gfm).use(remarkStudyMath)
 const labels: Record<string, string> = {

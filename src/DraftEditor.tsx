@@ -15,6 +15,7 @@ import { currentOrigin } from './library/bookRecall'
 import type { Library } from './types'
 import { decodeFigure } from './figures'
 import CardForm from './recall/CardForm'
+import { Fleeting } from './zettel/Fleeting'
 import NoteForm from './NoteForm'
 import Modal from './Modal'
 
@@ -76,6 +77,7 @@ export default function DraftEditor({ overlay }: { overlay: Draft }) {
   }
   const holdNote = useCallback(
     (draft: Partial<import('./types').Note>) => {
+      if (overlay.kind === 'note' && overlay.quick && !draft.body?.trim()) return discard(key)
       const original = draft.id ? data.notes.find((n) => n.id === draft.id) : undefined
       hold({ key, kind: 'note', draft, baseLinks: original?.links, origin }, original)
     },
@@ -101,7 +103,9 @@ export default function DraftEditor({ overlay }: { overlay: Draft }) {
       {o.resume && o.draft.id && (
         <p className="resume-message">Resumed your unfinished edit. Cancel discards it.</p>
       )}
-      {o.kind === 'note' ? (
+      {o.kind === 'note' && overlay.kind === 'note' && overlay.quick && !o.draft.id ? (
+        <Fleeting draft={o.draft} onDraft={holdNote} onFinish={finish} />
+      ) : o.kind === 'note' ? (
         <NoteForm
           draft={o.draft}
           extraction={o.extraction}

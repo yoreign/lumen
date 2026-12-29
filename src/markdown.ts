@@ -1,5 +1,5 @@
 import { zipSync, strToU8 } from 'fflate'
-import type { Library, LinkDescription, Note } from './types'
+import type { Library, LinkDescription, Note, NoteRole } from './types'
 import { literal, normalize, wiki } from './links'
 import { uid } from './utils'
 
@@ -84,6 +84,8 @@ export function notesArchive(data: Library) {
     ]
     if (footer) lines.push('lumen-links-v1: ' + field(connections))
     if (n.question) lines.push('lumen-question: ' + field(n.question))
+    if (n.role) lines.push('lumen-role: ' + n.role)
+    if (n.filed && n.role && n.role !== 'main') lines.push('lumen-filed: true')
     lines.push('---')
     const parts = [lines.join('\n'), '# ' + literal(n.title)]
     if (n.source) {
@@ -125,7 +127,7 @@ function validConnections(value: Connections) {
 // Consume only Lumen's own front matter. Unfamiliar metadata stays in the note.
 function header(body: string) {
   const meta = body.match(
-    /^---\ntitle: (.+)\ntags: (.+)\ncreated: (.+)\nupdated: (.+)\n(?:lumen-links-v1: (.+)\n)?(?:lumen-question: (.+)\n)?---\n/,
+    /^---\ntitle: (.+)\ntags: (.+)\ncreated: (.+)\nupdated: (.+)\n(?:lumen-links-v1: (.+)\n)?(?:lumen-question: (.+)\n)?(?:lumen-role: (main|reference|fleeting)\n(?:lumen-filed: (true)\n)?)?---\n/,
   )
   if (!meta) return
   try {
@@ -138,6 +140,8 @@ function header(body: string) {
       new Date(meta[4]).toISOString() !== meta[4]
     )
       return
+    const role = meta[7] as NoteRole | undefined
+    if (role === 'main' && meta[8]) return
     const connections: Connections | undefined = meta[5] ? JSON.parse(meta[5]) : undefined
     if (meta[5] && (!connections || !validConnections(connections))) return
     const question: unknown = meta[6] ? JSON.parse(meta[6]) : undefined
@@ -145,6 +149,8 @@ function header(body: string) {
     return {
       body: body.slice(meta[0].length).trim(),
       tags: tags.filter((t) => t.trim()),
+      role,
+      filed: meta[8] ? true : undefined,
       connections,
       question,
     }
@@ -218,6 +224,8 @@ export async function readMarkdown(files: File[], existing: Note[], progress?: (
       title,
       tags: meta?.tags ?? [],
       question: meta?.question,
+      role: meta?.role,
+      filed: meta?.filed,
       links: [],
       body: meta?.body ?? body,
       created: updated,

@@ -1,0 +1,185 @@
+import type { Page } from '@playwright/test'
+import { expect, test } from './harness'
+import { downloadBackup } from './download'
+import { rejectWrite } from './blocked'
+
+const button = (p: Page, name: string) => p.getByRole('button', { name, exact: true })
+const field = (p: Page, name: string) => p.getByRole('textbox', { name, exact: true })
+const dialog = (p: Page) => p.getByRole('dialog')
+const notePage = (p: Page) => p.getByRole('article')
+async function jump(p: Page, key: string) {
+  await p.keyboard.press('g')
+  await p.keyboard.press(key)
+}
+async function shelf(p: Page) {
+  await p.goto('/#reader/guide-1')
+  await expect(button(p, 'Select text')).toBeVisible()
+}
+async function selection(p: Page, intent: string) {
+  await p.keyboard.press('s')
+  await p.keyboard.press('ArrowDown')
+  await expect(p.getByRole('group', { name: 'Passage actions' })).toBeVisible()
+  const quote = await p.evaluate(() => window.getSelection()?.toString().trim() ?? '')
+  expect(quote.length).toBeGreaterThan(20)
+  await p.keyboard.press(intent)
+  return quote
+}
+async function backup(p: Page) {
+  await button(p, 'Settings').click()
+  return (await downloadBackup(p)).data
+}
+const fleeting = 'Could an earlier change still be in transit?'
+const claim = 'A delay can hide the effect of an adjustment'
+const gloss =
+  'Changing the tap again before the last adjustment reaches my hand can lead to overshooting.'
+
+test('jot while reading, develop two ideas and file the original without losing links', async ({
+  page: p,
+}) => {
+  await shelf(p)
+  const location = p.url()
+  await jump(p, 'j')
+  const thought = field(p, 'Fleeting thought')
+  await expect(thought).toBeFocused()
+  await thought.fill(fleeting)
+  await thought.press('Control+Enter')
+  await expect(button(p, 'Open saved note')).toBeVisible()
+  expect(p.url()).toBe(location)
+  await jump(p, 'i')
+  const detail = notePage(p)
+  await expect(detail).toContainText(fleeting)
+  await expect(detail).toContainText('Fleeting note')
+  for (const title of [claim, 'Pauses improve some kinds of feedback']) {
+    await p.keyboard.press('x')
+    await expect(dialog(p)).toContainText('Develop a main note')
+    await expect(dialog(p)).toContainText(fleeting)
+    await expect(field(p, 'Note')).toHaveValue('')
+    await field(p, 'Note title').fill(title)
+    await field(p, 'Note').fill(gloss)
+    await p.keyboard.press('Control+Enter')
+    await expect(detail.getByRole('heading', { name: title })).toBeVisible()
+    await expect(detail).toContainText('Linked notes · 1')
+    await jump(p, 'i')
+    await expect(detail.getByRole('heading', { name: fleeting })).toBeVisible()
+  }
+  await expect(detail).toContainText('Backlinks · 2')
+  await button(p, 'File note').click()
+  await expect(p.getByRole('heading', { name: 'No captures waiting' })).toBeVisible()
+  await p.getByLabel('Filter note type').selectOption('fleeting')
+  await expect(detail).toContainText('Filed')
+  await p.reload()
+  await expect(detail).toContainText(fleeting)
+  await button(p, 'Return to inbox').click()
+  await expect(button(p, 'File note')).toBeVisible()
+  const data = await backup(p)
+  const capture = data.notes.find((n) => n.title === fleeting)!
+  expect(capture.role).toBe('fleeting')
+  expect(capture.filed).toBeFalsy()
+  expect(data.notes.filter((n) => n.links.includes(capture.id))).toHaveLength(2)
+  expect(data.noteHistory?.filter((h) => h.note.id === capture.id)).toHaveLength(2)
+  expect(data.cards).toHaveLength(12)
+})
+
+test('a single margin shortcut hands off the exact saved reference to a factual card', async ({
+  page: p,
+}) => {
+  await shelf(p)
+  const quote = await selection(p, 'm')
+  await field(p, 'Title for margin note').fill('Delayed feedback at home')
+  const body = field(p, 'Margin note')
+  await body.fill(gloss)
+  await body.press('Control+Shift+Enter')
+  await expect(field(p, 'Back')).toHaveValue(gloss)
+  await expect(p.getByLabel('Linked note', { exact: true })).toHaveValue(/.+/)
+  await field(p, 'Front').fill('What can a slow tap teach us about feedback?')
+  await p.keyboard.press('Control+Enter')
+  await expect(button(p, 'Practice saved card')).toBeVisible()
+  await expect(body).toHaveValue('')
+  // Dialogs restore keyboard focus to the margin. Esc exits typing mode.
+  await expect(body).toBeFocused()
+  await p.keyboard.press('Escape')
+  await expect(p.getByLabel('Reading area', { exact: true })).toBeFocused()
+  await jump(p, 'i')
+  await expect(notePage(p)).toContainText(quote)
+  await expect(notePage(p)).toContainText(gloss)
+  const data = await backup(p)
+  const note = data.notes.find((n) => n.body === gloss)!
+  expect(note.role).toBe('reference')
+  expect(note.source).toMatchObject({
+    bookId: 'guide-1',
+    page: 2,
+    quote,
+    start: expect.any(Number),
+    end: expect.any(Number),
+  })
+  const linked = data.cards.filter((c) => c.noteId === note.id)
+  expect(linked).toHaveLength(1)
+  expect(linked[0].source).toEqual(note.source)
+  expect(linked[0].schedule).toBeUndefined()
+  expect(data.logs).toEqual([])
+})
+
+test('margin Develop preserves source and observations independently of a new claim', async ({
+  page: p,
+}) => {
+  await shelf(p)
+  const quote = await selection(p, 'm')
+  await field(p, 'Margin note').fill(gloss)
+  await button(p, 'Develop').click()
+  await expect(dialog(p)).toContainText(gloss)
+  await expect(dialog(p)).toContainText(quote)
+  await field(p, 'Note title').fill(claim)
+  await field(p, 'Note').fill('Before acting, consider whether the prior change has arrived yet.')
+  await p.keyboard.press('Control+Enter')
+  await expect(p.getByText('Note saved', { exact: true })).toBeVisible()
+  await jump(p, 'o')
+  await expect(notePage(p)).toContainText(claim)
+  await expect(notePage(p)).toContainText(quote)
+  const data = await backup(p)
+  const reference = data.notes.find((n) => n.body === gloss)!
+  const main = data.notes.find((n) => n.title === claim)!
+  expect(reference.role).toBe('reference')
+  expect(main.role ?? 'main').toBe('main')
+  expect(main.source).toEqual(reference.source)
+  expect(main.links).toContain(reference.id)
+  expect(data.cards).toHaveLength(12)
+})
+
+test('a phone retains an interrupted fleeting draft and a reference can be reclassified after a rejected write', async ({
+  page: p,
+}) => {
+  await p.setViewportSize({ width: 320, height: 568 })
+  await shelf(p)
+  await jump(p, 'j')
+  await field(p, 'Fleeting thought').fill(fleeting)
+  await p.keyboard.press('Escape')
+  await p.reload()
+  await button(p, 'New').click()
+  await p.getByRole('button', { name: /Resume note/ }).click()
+  await expect(field(p, 'Note')).toHaveValue(fleeting)
+  await expect(p.getByLabel('Note type', { exact: true })).toHaveValue('fleeting')
+  expect(await dialog(p).evaluate((d) => d.scrollWidth - d.clientWidth)).toBeLessThanOrEqual(1)
+  await p.keyboard.press('Control+Enter')
+  await expect(button(p, 'Open saved note')).toBeVisible()
+  await selection(p, 'n')
+  await expect(p.getByLabel('Note type', { exact: true })).toHaveValue('reference')
+  await field(p, 'Note title').fill(claim)
+  await field(p, 'Note').fill(gloss)
+  await rejectWrite(p, 'notes')
+  await p.keyboard.press('Control+Enter')
+  await button(p, 'Retry').click()
+  await button(p, 'Open saved note').click()
+  await expect(notePage(p)).toContainText('Reference note')
+  await button(p, 'Edit').click()
+  await p.getByLabel('Note type', { exact: true }).selectOption('main')
+  await p.keyboard.press('Control+Enter')
+  await expect(p.getByText('Note saved', { exact: true })).toBeVisible()
+  await p.reload()
+  await expect(notePage(p)).toContainText(claim)
+  await expect(button(p, 'File note')).toHaveCount(0)
+  await jump(p, 'i')
+  const list = p.locator('.notes-list')
+  await expect(list).toContainText(fleeting)
+  await expect(list).not.toContainText(claim)
+  expect(await p.locator('main').evaluate((m) => m.scrollWidth - m.clientWidth)).toBeLessThanOrEqual(1)
+})

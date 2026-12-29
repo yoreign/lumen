@@ -150,7 +150,7 @@ export default function CitePassage({ source }: { source: Source }) {
             <button
               data-initial-focus={options.length ? undefined : true}
               className="inline-action cite-new"
-              onClick={() => edit({ source })}
+              onClick={() => edit({ source, role: 'reference' })}
             >
               <PenLine size={15} /> Write a new note
             </button>

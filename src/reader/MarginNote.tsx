@@ -1,6 +1,7 @@
 import { useLayoutEffect, useMemo, useReducer, useRef } from 'react'
-import { ArrowUpRight, MapPin, X } from 'lucide-react'
-import { useWorkspace } from '../context'
+import { ArrowUpRight, Layers, MapPin, Split, X } from 'lucide-react'
+import { noteCard, useWorkspace } from '../context'
+import { captureTitle, develop } from '../zettel/roles'
 import { discard, drafts, finishDraft, hold, transientOnly } from '../drafts'
 import { normalize } from '../links'
 import { saveNote } from '../versions'
@@ -18,7 +19,7 @@ type Props = {
 }
 
 export function MarginNote({ book, page, pageSource, visit, request, onHandled }: Props) {
-  const { data, show, store, write, toast } = useWorkspace()
+  const { data, show, store, write, toast, card } = useWorkspace()
   const key = 'margin-' + book.id
   // The full editor and New → Resume update this same draft. Read the latest
   // copy when returning to the reader, including tags and explicit links.
@@ -45,7 +46,12 @@ export function MarginNote({ book, page, pageSource, visit, request, onHandled }
   function change(fields: Partial<Note>) {
     // Read the viewport on the first edit, before the debounced library position
     // necessarily catches up. Later edits stay attached to the original place.
-    const next = { ...draft, source: draft.source ?? pageSource(), ...fields }
+    const next = {
+      role: 'reference' as const,
+      ...draft,
+      source: draft.source ?? pageSource(),
+      ...fields,
+    }
     if (
       !next.title &&
       !next.body &&
@@ -74,20 +80,14 @@ export function MarginNote({ book, page, pageSource, visit, request, onHandled }
     onHandled()
   }, [request])
 
-  function save() {
+  function save(next?: 'card' | 'main') {
     if (empty || writing || error) return
     const old = data.notes.find((note) => note.id === draft.id)
-    // Leave wiki markup untouched in the body while making the auto-title linkable.
-    const firstLine = (body.trim() || question || '')
-      .split('\n', 1)[0]
-      .replace(/^#+\s*/, '')
-      .replace(/[\[\]]/g, '')
-    const base = title.trim() || Array.from(firstLine).slice(0, 85).join('').trim() || label
-    let name = base
-    for (let i = 2; names.has(normalize(name)); i++) name = base + ' (' + i + ')'
+    const name = title.trim() || captureTitle(body.trim() || question || '', names, label)
     const now = Date.now()
     const note: Note = {
       ...old,
+      role: draft.role ?? 'reference',
       id: old?.id ?? uid(),
       title: name,
       body: body.trim(),
@@ -105,6 +105,8 @@ export function MarginNote({ book, page, pageSource, visit, request, onHandled }
       refresh()
       toast('Note saved · ' + label, { kind: 'note', id: note.id })
     })
+    if (next === 'card') card({ ...noteCard(note), deck: note.tags[0] || book.title })
+    if (next === 'main') show(develop(note))
   }
 
   const location = (
@@ -122,7 +124,13 @@ export function MarginNote({ book, page, pageSource, visit, request, onHandled }
         save()
       }}
       onKeyDown={(e) => {
-        if (e.key !== 'Enter' || e.nativeEvent.isComposing) return
+        if (e.nativeEvent.isComposing) return
+        if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === 'enter') {
+          e.preventDefault()
+          if (!e.repeat) save('card')
+          return
+        }
+        if (e.key !== 'Enter') return
         if (e.ctrlKey || e.metaKey) {
           e.preventDefault()
           if (!e.repeat) save()
@@ -208,7 +216,7 @@ export function MarginNote({ book, page, pageSource, visit, request, onHandled }
             show({
               kind: 'note',
               resume: key,
-              draft: { ...draft, source: draft.source ?? pageSource() },
+              draft: { role: 'reference', ...draft, source: draft.source ?? pageSource() },
             })
           }
         >
@@ -224,6 +232,30 @@ export function MarginNote({ book, page, pageSource, visit, request, onHandled }
           Save <kbd>{modifierKey} ↵</kbd>
         </button>
       </div>
+      {!empty && (
+        <div className="reader-margin-next">
+          <span>Save and</span>
+          <button
+            type="button"
+            disabled={writing || !!error}
+            title={'Make a card (' + modifierKey + '+Shift+Enter)'}
+            aria-keyshortcuts="Control+Shift+Enter Meta+Shift+Enter"
+            onClick={() => save('card')}
+          >
+            <Layers size={14} />
+            Make card
+          </button>
+          <button
+            type="button"
+            disabled={writing || !!error}
+            title="Write a linked main note"
+            onClick={() => save('main')}
+          >
+            <Split size={14} />
+            Develop
+          </button>
+        </div>
+      )}
     </form>
   )
 }

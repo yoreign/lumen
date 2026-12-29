@@ -5,6 +5,7 @@ import { useWorkspace } from './context'
 import { afterSave, detachChangedEdits } from './drafts'
 import { indexNotes, normalize } from './links'
 import { changesReferences, deletionFor, restoredTitle, restoreVersion, sameContent } from './versions'
+import { roleNames, roleOf, isCapture } from './zettel/roles'
 import './history.css'
 
 const timestamp = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'medium' })
@@ -212,6 +213,10 @@ export default function NoteHistory({ id }: { id?: string }) {
                 {timestamp.format(version.at)}
               </p>
               <h3>{note.title}</h3>
+              <p className="muted">
+                {roleNames[roleOf(note)]}
+                {isCapture(note) && (note.filed ? ' · Filed' : ' · Inbox')}
+              </p>
               {redirected && (
                 <p className="versions-links">
                   The text matches, but a link changed. Restore to recover the earlier destination or

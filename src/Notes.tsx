@@ -8,6 +8,10 @@ import gfm from 'remark-gfm'
 import { remarkStudyMath, mathComponents } from './math/markdown'
 import {
   CircleHelp,
+  Inbox,
+  Feather,
+  CheckCheck,
+  Undo2,
   ArrowLeft,
   ArrowUpRight,
   BookOpen,
@@ -34,7 +38,8 @@ import { editable } from './utils'
 import { indexNotes, normalize, wiki } from './links'
 import { useSuggestions } from './discovery/useSuggestions'
 import { clue } from './discovery/rank'
-import { setNoteLink } from './versions'
+import { setNoteLink, saveNote } from './versions'
+import { inInbox, isCapture, jot, roleNames, roleOf } from './zettel/roles'
 import { rankedMatches } from './search'
 import { Paged, PageButtons } from './Paged'
 import type { Note, Source } from './types'
@@ -42,6 +47,11 @@ import { canPractice } from './recall/scheduler'
 import { Tag } from './Desk'
 import './notes.css'
 import { ExtractAction } from './zettel/Extract'
+
+function notePreview(n: Note) {
+  if (isCapture(n) && n.body === n.title) return n.source?.quote
+  return n.body || n.source?.quote || 'Empty note'
+}
 
 export function Body({ text, preview = false }: { text: string; preview?: boolean }) {
   const { data, openNote, edit } = useWorkspace()
@@ -143,7 +153,15 @@ function Destination({
   )
 }
 
-export function NoteDetail({ n, toList }: { n: Note; toList: () => void }) {
+export function NoteDetail({
+  n,
+  toList,
+  inbox = false,
+}: {
+  n: Note
+  toList: () => void
+  inbox?: boolean
+}) {
   const { data, edit, openNote, card, write, show, go, review, toast, store } = useWorkspace()
   const index = indexNotes(data.notes)
   const wikiTitles = useMemo(
@@ -160,6 +178,11 @@ export function NoteDetail({ n, toList }: { n: Note; toList: () => void }) {
   }
   function remove() {
     show({ kind: 'removeNote', id: n.id })
+  }
+  function file() {
+    write((d) => saveNote(d, n, { ...n, filed: !n.filed || undefined, updated: Date.now() }))
+    if (inbox) go('notes', 'inbox:')
+    afterSave(store, () => toast(n.filed ? 'Returned to inbox' : 'Filed in Notes'))
   }
   return (
     <article className="note-detail stack">
@@ -230,6 +253,36 @@ export function NoteDetail({ n, toList }: { n: Note; toList: () => void }) {
         </div>
       </div>
       <div className="note-headline">
+        {isCapture(n) && (
+          <div className="between wrap capture-role">
+            <span className="eyebrow">
+              {n.role === 'fleeting' ? <Feather size={15} /> : <BookOpen size={15} />}
+              {roleNames[roleOf(n)]}
+              {n.filed ? ' · Filed' : ' · Inbox'}
+            </span>
+            <button
+              className="inline-action"
+              title={
+                n.filed
+                  ? 'Review this again in the inbox'
+                  : 'Keep the note and remove it from your inbox'
+              }
+              onClick={file}
+            >
+              {n.filed ? (
+                <>
+                  <Undo2 size={15} />
+                  Return to inbox
+                </>
+              ) : (
+                <>
+                  <CheckCheck size={16} />
+                  File note
+                </>
+              )}
+            </button>
+          </div>
+        )}
         <h1>{n.title}</h1>
         <div className="row wrap">
           {n.tags.map((t) => (
@@ -259,7 +312,7 @@ export function NoteDetail({ n, toList }: { n: Note; toList: () => void }) {
         </div>
       )}
       {n.source && <Citation source={n.source} />}
-      <Body text={n.body} />
+      {(!isCapture(n) || n.body !== n.title) && <Body text={n.body} />}
       <div className="connection-area stack">
         <div className="between wrap">
           <h3>Linked notes · {forward.length}</h3>
@@ -380,10 +433,20 @@ export default function Notes({ reopened }: { reopened: number }) {
   const { data, id, edit, openNote, go, active, card, show } = useWorkspace()
   const [query, setQuery] = useState('')
   const [filter, setFilter] = useState('')
+  const [lastType, setType] = useState('')
+  const viewing = id === 'inbox:' ? 'inbox' : id.startsWith('kind:') ? id.slice(5) : undefined
+  const type = viewing ?? (id && !id.startsWith('tag:') ? lastType : '')
+  const inboxSize = useMemo(() => data.notes.filter(inInbox).length, [data.notes])
+  function changeType(value: string) {
+    setQuery('')
+    setBrowse(undefined)
+    go('notes', value === 'inbox' ? 'inbox:' : value ? 'kind:' + value : '')
+  }
   const tag = id.startsWith('tag:') ? id.slice(4) : id ? filter : ''
   useEffect(() => {
-    if (id.startsWith('tag:') || !id) {
-      setFilter(id.slice(4))
+    if (id.startsWith('tag:') || !id || viewing !== undefined) {
+      setFilter(id.startsWith('tag:') ? id.slice(4) : '')
+      setType(viewing ?? '')
       setQuery('')
     }
   }, [id])
@@ -400,9 +463,13 @@ export default function Notes({ reopened }: { reopened: number }) {
   const ordered = useMemo(
     () =>
       data.notes
-        .filter((n) => !tag || n.tags.includes(tag))
+        .filter(
+          (n) =>
+            (!tag || n.tags.includes(tag)) &&
+            (!type || (type === 'inbox' ? inInbox(n) : roleOf(n) === type)),
+        )
         .sort((a, b) => Number(!!b.pinned) - Number(!!a.pinned) || byDate(a, b)),
-    [data.notes, tag],
+    [data.notes, tag, type],
   )
   const list = useMemo(() => {
     if (!query.trim()) return ordered
@@ -425,6 +492,7 @@ export default function Notes({ reopened }: { reopened: number }) {
   useEffect(() => {
     if (focus && !list.includes(focus)) {
       if (tag && !focus.tags.includes(tag)) setFilter('')
+      if (type && !ordered.includes(focus)) setType('')
       setQuery('')
     }
   }, [id, focus])
@@ -486,7 +554,7 @@ export default function Notes({ reopened }: { reopened: number }) {
     <div className={'notebook ' + (focus && !browsing ? 'note-open' : '')}>
       <section className="notes-index">
         <div className="between">
-          <h1 className="truncate">{tag || 'Notes'}</h1>
+          <h1 className="truncate">{tag || (type === 'inbox' ? 'Inbox' : 'Notes')}</h1>
           <button
             className="icon-btn"
             style={{ marginLeft: 'auto' }}
@@ -527,6 +595,35 @@ export default function Notes({ reopened }: { reopened: number }) {
             }}
           />
         </label>
+        {!tag && (
+          <div className="row note-views">
+            <select
+              value={type}
+              aria-label="Filter note type"
+              onChange={(e) => changeType(e.target.value)}
+            >
+              <option value="">All notes</option>
+              <option value="inbox">Inbox</option>
+              <option value="main">Main notes</option>
+              <option value="reference">Reference notes</option>
+              <option value="fleeting">Fleeting notes</option>
+            </select>
+            {type === 'inbox' ? (
+              <button className="inline-action" onClick={() => show(jot())}>
+                <Feather size={15} />
+                Jot a thought
+              </button>
+            ) : (
+              <button
+                className="inline-action"
+                title="Unfiled captures (G I)"
+                onClick={() => changeType('inbox')}
+              >
+                <Inbox size={16} /> Inbox <b>{inboxSize}</b>
+              </button>
+            )}
+          </div>
+        )}
         {tag && (
           <button className="inline-action" onClick={() => go('notes')}>
             <X size={15} />
@@ -549,8 +646,9 @@ export default function Notes({ reopened }: { reopened: number }) {
                 )}
                 <strong className="truncate">{n.title}</strong>
               </span>
-              <span className="truncate">{n.body || n.source?.quote || 'Empty note'}</span>
+              {notePreview(n) && <span className="truncate">{notePreview(n)}</span>}
               <span className="between">
+                {isCapture(n) ? roleNames[roleOf(n)] + ' · ' : ''}
                 {relative(n.updated)}
                 <span className="row">
                   <Link2 size={13} />
@@ -561,13 +659,26 @@ export default function Notes({ reopened }: { reopened: number }) {
           ))}
           {!list.length && (
             <p className="empty-state">
-              {data.notes.length ? 'No matching notes' : 'Create your first idea above.'}
+              {type === 'inbox' && !query
+                ? 'Your inbox is clear. Jot a thought or write in a book’s margin.'
+                : data.notes.length
+                  ? 'No matching notes'
+                  : 'Create your first idea above.'}
             </p>
           )}
         </div>
       </section>
       {current ? (
-        <NoteDetail key={current.id} n={current} toList={toList} />
+        <NoteDetail key={current.id} n={current} toList={toList} inbox={type === 'inbox'} />
+      ) : type === 'inbox' ? (
+        <div className="empty-state">
+          <Inbox size={30} />
+          <h2>No captures waiting</h2>
+          <p>Your filed references and fleeting notes are in All notes.</p>
+          <button className="btn" onClick={() => changeType('')}>
+            Show all notes
+          </button>
+        </div>
       ) : (
         <div className="empty-state">
           <NotebookPen size={32} />

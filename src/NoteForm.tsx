@@ -5,7 +5,8 @@ import { uid, modifierKey } from './utils'
 import { canUseWikiLink, normalize } from './links'
 import { titleMatches } from './search'
 import { saveNote } from './versions'
-import type { Note } from './types'
+import type { Note, NoteRole } from './types'
+import { roleNames } from './zettel/roles'
 import { ExtractionSummary } from './zettel/ExtractionSummary'
 import { hasOpenEdit } from './drafts'
 import type { Extraction } from './zettel/passages'
@@ -33,6 +34,11 @@ export default function NoteForm({
   const [keepSource, setKeepSource] = useState(true)
   const source = keepSource ? draft.source : undefined
   const [title, setTitle] = useState(draft.title ?? '')
+  const [role, setRole] = useState<NoteRole>(draft.role ?? 'main')
+  const typeFields = {
+    role: role === 'main' && !draft.role ? undefined : role,
+    filed: role === draft.role && role !== 'main' ? draft.filed : undefined,
+  }
   const [body, setBody] = useState(draft.body ?? '')
   const [question, setQuestion] = useState(draft.question ?? '')
   const [asking, setAsking] = useState(!!draft.question)
@@ -55,6 +61,7 @@ export default function NoteForm({
     }
     onDraft({
       ...draft,
+      ...typeFields,
       title,
       body,
       question,
@@ -62,7 +69,7 @@ export default function NoteForm({
       tags: tags.split(',').map((t) => t.trim()),
       links,
     })
-  }, [title, body, question, tags, links, source])
+  }, [title, body, question, tags, links, source, role])
   const old = data.notes.find((n) => n.id === draft.id)
   const options = useMemo(
     () => data.notes.filter((n) => n.id !== draft.id).sort(byDate),
@@ -113,6 +120,7 @@ export default function NoteForm({
     }
     const note: Note = {
       ...draft,
+      ...typeFields,
       source,
       id: draft.id ?? uid(),
       title: label,
@@ -149,7 +157,15 @@ export default function NoteForm({
       }}
     >
       <div className="between wrap note-heading">
-        <h2>{extraction ? 'Extract an idea' : draft.id ? 'Edit note' : 'New note'}</h2>
+        <h2>
+          {extraction?.developing
+            ? 'Develop a main note'
+            : extraction
+              ? 'Extract an idea'
+              : draft.id
+                ? 'Edit note'
+                : 'New note'}
+        </h2>
         {onCite && !title && !body && !tags && !asking && !links.length && !list && (
           <button type="button" className="inline-action" onClick={onCite}>
             <Link2 size={16} /> Cite in existing note
@@ -165,7 +181,9 @@ export default function NoteForm({
         className="note-title-input"
         autoFocus
         value={title}
-        placeholder="Give this idea a title"
+        placeholder={
+          extraction?.developing ? 'State your claim in one sentence' : 'Give this idea a title'
+        }
         aria-label="Note title"
         onChange={(e) => setTitle(e.target.value)}
       />
@@ -234,7 +252,11 @@ export default function NoteForm({
             id="note-text"
             rows={7}
             value={body}
-            placeholder="Explain one idea in your own words. Type [[ to link notes."
+            placeholder={
+              extraction?.developing
+                ? 'Explain why this matters. Add an example, exception or [[connection]].'
+                : 'Explain one idea in your own words. Type [[ to link notes.'
+            }
             onSelect={(e) => setCursor(e.currentTarget.selectionStart)}
             onChange={(e) => {
               setBody(e.target.value)
@@ -276,10 +298,32 @@ export default function NoteForm({
           </div>
         )}
       </div>
-      <label className="stack">
-        Topics
-        <input value={tags} placeholder="Memory, Psychology" onChange={(e) => setTags(e.target.value)} />
-      </label>
+      <div className="note-classification">
+        <label className="stack">
+          Topics
+          <input
+            value={tags}
+            placeholder="Memory, Psychology"
+            onChange={(e) => setTags(e.target.value)}
+          />
+        </label>
+        {!extraction && (
+          <label className="stack">
+            Note type
+            <select
+              aria-label="Note type"
+              value={role}
+              onChange={(event) => setRole(event.target.value as NoteRole)}
+            >
+              {Object.entries(roleNames).map(([value, label]) => (
+                <option key={value} value={value}>
+                  {label}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+      </div>
       <div className="row wrap">
         {linkedNotes
           .filter((n) => n.id !== extraction?.parent.id)

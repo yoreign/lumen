@@ -621,7 +621,7 @@ function App({ store, recovered }: { store: Store; recovered: Recovered[] }) {
             onDeleteHighlight={(key) =>
               write((d) => ({ ...d, highlights: d.highlights.filter((h) => h.id !== key) }))
             }
-            onNote={(source) => edit({ source })}
+            onNote={(source) => edit({ source, role: 'reference' })}
             onStudy={(source) => enterFlow(undefined, source)}
             onPin={(source) => show({ kind: 'pin', material: { source } })}
             onCite={(source) => show({ kind: 'cite', source })}

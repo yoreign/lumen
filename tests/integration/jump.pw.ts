@@ -75,7 +75,12 @@ test('go to and contextual help are accessible by keyboard at phone width', asyn
   await page.keyboard.press('g')
   const dialog = page.getByRole('dialog')
   const check = async () => {
-    const size = await dialog.evaluate((el) => [el.scrollWidth, el.clientWidth])
+    // The chord intentionally reveals the picker after a brief delay. Measure
+    // contrast once it is visible, rather than halfway through fading in.
+    const size = await dialog.evaluate(async (el) => {
+      await Promise.allSettled(el.getAnimations().map((a) => a.finished))
+      return [el.scrollWidth, el.clientWidth]
+    })
     expect(size[0]).toBeLessThanOrEqual(size[1] + 1)
     const issues = await new AxeBuilder({ page })
       .include('dialog')

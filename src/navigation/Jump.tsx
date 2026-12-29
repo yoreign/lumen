@@ -3,6 +3,8 @@ import {
   ArrowRight,
   Compass,
   FileText,
+  Feather,
+  Inbox,
   FlaskConical,
   Layers,
   LayoutDashboard,
@@ -16,6 +18,7 @@ import {
   SquareArrowOutUpRight,
 } from 'lucide-react'
 import { useWorkspace } from '../context'
+import { jot } from '../zettel/roles'
 import './jump.css'
 
 const places = [
@@ -31,6 +34,8 @@ const places = [
   ['p', 'Compare', 'compare', FlaskConical],
   ['b', 'Focus timer', 'timer', Timer],
   ['o', 'Last capture', 'recent', SquareArrowOutUpRight],
+  ['j', 'Jot a thought', 'jot', Feather],
+  ['i', 'Inbox', 'inbox', Inbox],
 ] as const
 
 // The picker mounts immediately so a fast second key is just as reliable
@@ -45,6 +50,8 @@ export default function Jump({ recent }: { recent: () => void }) {
   }, [])
   function choose(place: (typeof places)[number][2]) {
     if (place === 'timer') show({ kind: 'timer' })
+    else if (place === 'jot') show(jot())
+    else if (place === 'inbox') go('notes', 'inbox:')
     else if (place === 'recent') {
       show(null)
       recent()

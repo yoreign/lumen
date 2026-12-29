@@ -196,7 +196,14 @@ function releaseImage(key: string, held = heldDrafts()) {
 function editorFields(item: Note | Flashcard) {
   return JSON.stringify(
     'body' in item
-      ? [item.title, item.body, item.tags, item.source, ...(item.question ? [item.question] : [])]
+      ? [
+          item.title,
+          item.body,
+          item.tags,
+          item.source,
+          ...(item.question ? [item.question] : []),
+          ...(item.role && item.role !== 'main' ? [{ role: item.role }] : []),
+        ]
       : [item.front, item.back, item.deck, item.noteId, item.source, item.figure],
   )
 }
@@ -285,7 +292,7 @@ export function reopenDraft(request: Overlay, data: Library): Overlay {
       },
     }
   }
-  const { title, body, question, tags, links = [], source, id } = held.draft
+  const { title, body, question, tags, links = [], source, id, role } = held.draft
   const existing = id ? data.notes.find((n) => n.id === id) : undefined
   // Treat connections as edits relative to the opening state. Preserve new
   // Atlas links without reviving links removed while the editor was closed.
@@ -300,6 +307,7 @@ export function reopenDraft(request: Overlay, data: Library): Overlay {
       ...existing,
       title,
       body,
+      role: role ?? existing?.role,
       question,
       tags,
       source,
@@ -310,8 +318,8 @@ export function reopenDraft(request: Overlay, data: Library): Overlay {
 
 function asNew(item: Draft): Draft {
   if (item.kind === 'note') {
-    const { title, body, question, tags } = item.draft
-    return { key: uid(), kind: 'note', draft: { title, body, question, tags } }
+    const { title, body, question, tags, role } = item.draft
+    return { key: uid(), kind: 'note', draft: { title, body, question, tags, role } }
   }
   const { front, back, deck, figure, imageData } = item.draft
   // Never look up this figure by its old ID again. Even if its bytes are

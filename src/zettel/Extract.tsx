@@ -6,6 +6,7 @@ import { editable } from '../utils'
 import { PageButtons } from '../Paged'
 import type { Note } from '../types'
 import { passages, prepareIdea, selectedPassage } from './passages'
+import { develop, isCapture } from './roles'
 import './extract.css'
 
 function selectedInArticle(button: HTMLElement | null): string {
@@ -28,7 +29,9 @@ export function ExtractAction({ note }: { note: Note }) {
   const { active, show } = useWorkspace()
   const trigger = useRef<HTMLButtonElement>(null)
   const captured = useRef('')
+  const capture = isCapture(note)
   function start(text: string) {
+    if (capture) return show(develop(note))
     const rendered = trigger.current?.closest('article')?.querySelector(':scope > .prose')?.textContent
     const choice = selectedPassage(note.body, text, rendered ?? '')
     if (choice) show(prepareIdea(note, choice))
@@ -47,12 +50,16 @@ export function ExtractAction({ note }: { note: Note }) {
     e.preventDefault()
     if (!e.repeat) start(selectedInArticle(trigger.current))
   })
-  if (!note.body.trim()) return null
+  if (!capture && !note.body.trim()) return null
   return (
     <button
       className="btn small-btn extract-action"
-      aria-label="Extract idea"
-      title="Extract a selection or choose a passage (X)"
+      aria-label={capture ? 'Develop a main note' : 'Extract idea'}
+      title={
+        capture
+          ? 'Develop this into a separate linked claim (X)'
+          : 'Extract a selection or choose a passage (X)'
+      }
       ref={trigger}
       onPointerDown={() => {
         captured.current = selectedInArticle(trigger.current)
@@ -63,7 +70,7 @@ export function ExtractAction({ note }: { note: Note }) {
         start(text)
       }}
     >
-      <Split size={15} /> <span>Extract</span>
+      <Split size={15} /> <span>{capture ? 'Develop' : 'Extract'}</span>
     </button>
   )
 }

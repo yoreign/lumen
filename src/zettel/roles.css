@@ -1,0 +1,89 @@
+.jot-form h2 svg,
+.capture-role .eyebrow {
+  color: light-dark(#9d401b, #ffbc91);
+}
+.jot-form textarea {
+  padding: 16px;
+  font: 400 19px/1.62 var(--serif);
+  border-radius: 11px;
+}
+.jot-form p {
+  font-size: 13px;
+}
+.note-classification {
+  display: flex;
+  align-items: end;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.note-classification > label:first-child {
+  flex: 1 0 min(100%, 196px);
+}
+.note-classification > label:last-child:not(:only-child) {
+  flex: 0.4 0 min(100%, 154px);
+}
+.note-classification select,
+.note-classification input {
+  width: 100%;
+  height: 44px;
+  font-size: 14px;
+  padding-block: 0;
+}
+.capture-role {
+  margin: 0 0 12px;
+  gap: 4px 14px;
+}
+.capture-role .inline-action {
+  font-size: 13px;
+  min-height: 34px;
+}
+.note-views {
+  width: 100%;
+  margin-block: -7px;
+  gap: 8px;
+  justify-content: space-between;
+}
+.note-views select {
+  color: var(--ink);
+  font-size: 13px;
+  line-height: 1.3;
+  font-weight: 570;
+  max-width: 67%;
+  flex: 0 1 auto;
+  min-height: 36px;
+  background: transparent;
+  border-color: transparent;
+  margin-left: -7px;
+  padding: 0 4px;
+  text-overflow: ellipsis;
+}
+.note-views select:hover {
+  background: var(--soft);
+}
+.note-views .inline-action {
+  font-size: 13px;
+  min-height: 34px;
+  gap: 6px;
+  flex: none;
+}
+.note-views .inline-action b {
+  border-radius: 6px;
+  padding: 1px 6px;
+  font-size: 11px;
+  font-weight: 650;
+  color: light-dark(#993209, #ffc39f);
+  background: var(--peach);
+}
+@media (max-width: 680px) {
+  .note-classification {
+    gap: 8px;
+  }
+  .note-classification select,
+  .note-classification input {
+    height: 40px;
+    font-size: 16px;
+  }
+  .note-views select {
+    min-height: 40px;
+  }
+}

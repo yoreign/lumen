@@ -140,7 +140,7 @@ export function Highlights({
     if (item) openSource(fromHighlight(item.mark), 'preview')
   }
   function note() {
-    if (item) edit({ source: fromHighlight(item.mark) })
+    if (item) edit({ source: fromHighlight(item.mark), role: 'reference' })
   }
   function cite() {
     if (item) show({ kind: 'cite', source: fromHighlight(item.mark) })

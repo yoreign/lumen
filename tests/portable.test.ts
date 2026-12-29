@@ -38,6 +38,35 @@ it('round trips notes, tags, citations and manually linked notes via Markdown', 
   expect(dup.skipped).toBe(1)
 })
 
+it('retains capture roles and filing across Markdown transfers without trusting unfamiliar fields', async () => {
+  const { data } = seed()
+  data.notes = [
+    { ...idea('a', 'In passing', 'Think about this'), role: 'fleeting' },
+    {
+      ...idea('b', 'On reading', 'Precise context'),
+      role: 'reference',
+      filed: true,
+      question: 'Where?',
+    },
+    idea('c', 'Old idea', 'A main note'),
+  ]
+  const files = await vault(data)
+  const { notes } = await readMarkdown(files, [])
+  expect(notes[0]).toMatchObject({ role: 'fleeting', body: 'Think about this' })
+  expect(notes[0].filed).toBeUndefined()
+  expect(notes[1]).toMatchObject({
+    role: 'reference',
+    filed: true,
+    question: 'Where?',
+    body: 'Precise context',
+  })
+  expect(notes[2].role).toBeUndefined()
+  const edited = (await files[1].text()).replace('lumen-role: reference', 'lumen-role: external')
+  const unknown = (await readMarkdown([new File([edited], 'Unknown.md')], [])).notes[0]
+  expect(unknown.body).toContain('lumen-role: external')
+  expect(unknown.role).toBeUndefined()
+})
+
 it('keeps manual links distinct from labeled inline links across repeated transfers', async () => {
   const first = idea('a', 'Cause', 'See [[A:B]].')
   const second = idea('b', 'A:B')

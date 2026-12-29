@@ -81,6 +81,8 @@ export function sameContent(a: Note, b: Note) {
     a.title === b.title &&
     a.body === b.body &&
     a.question === b.question &&
+    (a.role ?? 'main') === (b.role ?? 'main') &&
+    !!a.filed === !!b.filed &&
     sameSource(a.source, b.source) &&
     sameList(a.tags, b.tags) &&
     sameList(a.links, b.links) &&
