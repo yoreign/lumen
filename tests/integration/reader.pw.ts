@@ -411,3 +411,47 @@ test('saved reader highlights launch Flow with their precise source', async ({ p
   await button(page, 'Read in Field Notes').click()
   await expect.poll(() => highlightText(page, 'target')).toEqual([quote])
 })
+
+test('EPUB search separates compact blocks and keeps earlier citations on the right paragraph', async ({
+  page,
+}) => {
+  await load(page, epubFixture())
+  const chapter = area(page).locator('.reader-body')
+  await expect(chapter).toContainText('The clearing Stars are visible after dusk.')
+  await page.keyboard.press('Control+k')
+  const search = page.getByRole('textbox', { name: 'Search workspace' })
+  await search.fill('clearing stars')
+  await search.press('Control+Enter')
+  await expect(page.getByRole('dialog').locator('mark')).toHaveText('clearing Stars')
+  await search.press('Enter')
+  await expect.poll(() => highlightText(page, 'target')).toEqual(['clearing\nStars'])
+
+  await button(page, 'Next section').click()
+  await expect(chapter.locator('p')).toHaveCount(66)
+  await expect(chapter).toContainText('Cumulus clouds Rain in the distance.')
+  // Simulate a pre-separator source in the middle of 65 identical paragraphs.
+  // The original XHTML has no whitespace between the repeated paragraphs.
+  const index = 47
+  await chapter.evaluate((root, index) => {
+    const paragraphs = root.querySelectorAll('p')
+    const quote = paragraphs[index].textContent!
+    const start = root.textContent!.indexOf(quote) + index * quote.length
+    const bookId = decodeURIComponent(location.hash.split('/')[1])
+    const target = { bookId, page: 2, quote, start, end: start + quote.length }
+    history.replaceState({ ...history.state, target }, '')
+  }, index)
+  await page.reload()
+  await expect
+    .poll(() =>
+      chapter.evaluate((root) => {
+        const [range] = CSS.highlights.get('reader-target') || []
+        const paragraphs = [...root.querySelectorAll('p')]
+        return range
+          ? paragraphs.findIndex(
+              (p) => p.contains(range.startContainer) && p.contains(range.endContainer),
+            )
+          : -1
+      }),
+    )
+    .toBe(index)
+})

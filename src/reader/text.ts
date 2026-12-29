@@ -4,6 +4,13 @@ export const colors = ['yellow', 'mint', 'rose'] as const
 export type MarkColor = (typeof colors)[number]
 export type Passage = Pick<Source, 'quote' | 'start' | 'end'>
 
+const insertedBreaks = new WeakSet<Text>()
+export function appendBlockBreak(parent: Node) {
+  const text = document.createTextNode('\n')
+  insertedBreaks.add(text)
+  parent.appendChild(text)
+}
+
 export function selectedText(root: HTMLElement) {
   const selection = window.getSelection()
   if (!selection?.rangeCount || selection.isCollapsed) return
@@ -38,11 +45,22 @@ export function findText(text: string, query: string, max = 200) {
 export function textIndex(root: HTMLElement) {
   const walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT)
   const nodes: { node: Text; start: number; end: number }[] = []
+  const breaks: number[] = []
   let text = ''
   for (let node = walk.nextNode() as Text | null; node; node = walk.nextNode() as Text | null) {
     if (!node.length) continue
+    if (insertedBreaks.has(node)) breaks.push(text.length)
     nodes.push({ node, start: text.length, end: text.length + node.length })
     text += node.data
+  }
+  // Earlier EPUB citations count only the book's own characters. Recover their
+  // precise occurrence before falling back to the first matching quote.
+  function fromOldOffset(offset: number, end = false) {
+    for (const at of breaks) {
+      if (at > offset || (end && at === offset)) break
+      offset++
+    }
+    return offset
   }
   function rangeAt(start: number, end: number) {
     const from = nodes.find((n) => start >= n.start && start < n.end)
@@ -55,8 +73,14 @@ export function textIndex(root: HTMLElement) {
   }
   function locate({ quote, start, end }: Passage) {
     const compact = (s: string) => s.replace(/\s/g, '')
-    if (start != null && end != null && compact(text.slice(start, end)) === compact(quote)) {
-      return rangeAt(start, end)
+    if (start != null && end != null) {
+      const matches = (a: number, b: number) => compact(text.slice(a, b)) === compact(quote)
+      if (matches(start, end)) return rangeAt(start, end)
+      if (breaks.length) {
+        const a = fromOldOffset(start)
+        const b = fromOldOffset(end, true)
+        if (matches(a, b)) return rangeAt(a, b)
+      }
     }
     const found = findText(text, quote.slice(0, 512), 1)[0]
     return found && rangeAt(found.start, found.end)

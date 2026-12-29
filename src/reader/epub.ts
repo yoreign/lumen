@@ -1,6 +1,7 @@
 import { unzip, type Unzipped } from 'fflate'
 import { staticFigure } from './figures'
 import { thumbnailOf, type ReadingDocument } from './document'
+import { appendBlockBreak } from './text'
 
 const MiB = 1024 * 1024
 
@@ -68,13 +69,16 @@ function markup(text: string) {
   return template.content
 }
 
-const tags = new Set(
+const blocks = new Set(
   (
     'p div section article header footer aside nav h1 h2 h3 h4 h5 h6 ' +
-    'strong em b i small blockquote cite q code pre kbd sup sub s span ruby rt rp abbr dfn ' +
-    'ul ol li dl dt dd table thead tbody tfoot caption tr th td hr br figure figcaption'
+    'blockquote pre ul ol li dl dt dd table thead tbody tfoot caption tr th td hr br figure figcaption'
   ).split(' '),
 )
+const tags = new Set([
+  ...blocks,
+  ...'strong em b i small cite q code kbd sup sub s span ruby rt rp abbr dfn'.split(' '),
+])
 const drop = new Set(
   'script style iframe frame object embed audio video canvas template head title link meta noscript'.split(
     ' ',
@@ -265,6 +269,17 @@ export async function openEpub(bytes: ArrayBuffer): Promise<ReadingDocument> {
         parent.appendChild(element)
       }
       for (const child of node.childNodes) copy(child, element || parent, depth + 1)
+      // Compact XHTML often has no whitespace between a heading and a paragraph.
+      // Keep the separation in both the rendered text and the search index.
+      const next = node.nextSibling
+      if (
+        blocks.has(tag) &&
+        next &&
+        !(next.nodeType === Node.TEXT_NODE && /^\s/.test(next.nodeValue || '')) &&
+        !original.parentElement?.closest('pre')
+      ) {
+        appendBlockBreak(parent)
+      }
     }
     for (const child of input.childNodes) copy(child, content, 0)
     return content

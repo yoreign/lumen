@@ -28,7 +28,7 @@ export function epubFixture() {
       <a href="https://unwanted.invalid/">External reference</a></body></html>`),
     'OPS/chapters/two.xhtml': strToU8(`<html><body><h1>After dark</h1>
       ${'<p>Follow the movement of a single cloud above the horizon.</p>'.repeat(65)}
-      <h2 id="clouds">Cumulus clouds</h2><p>Rain in the distance.</p></body></html>`),
+      <h2 id="clouds">Cumulus clouds</h2><!-- aside --><p>Rain in the distance.</p></body></html>`),
     'OPS/images/cover image.png': Buffer.from(
       'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=',
       'base64',
