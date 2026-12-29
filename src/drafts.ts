@@ -4,7 +4,7 @@ import type { Store } from './store'
 import type { Note, Library } from './types'
 import type { Flashcard } from './recall/types'
 
-type Draft = { key: string } & (
+type Draft = { key: string; original?: string } & (
   | { kind: 'note'; draft: Partial<Note>; baseLinks?: string[] }
   | { kind: 'card'; draft: Partial<Flashcard> }
 )
@@ -31,7 +31,15 @@ function store(next: Draft[]) {
     fallback = next
   }
 }
-export function hold(item: Draft) {
+function editorFields(item: Note | Flashcard) {
+  return JSON.stringify(
+    'body' in item
+      ? [item.title, item.body, item.tags, item.source]
+      : [item.front, item.back, item.deck, item.noteId, item.source],
+  )
+}
+export function hold(item: Draft, original?: Note | Flashcard) {
+  if (original) item.original = editorFields(original)
   store([item, ...drafts().filter((d) => d.key !== item.key)])
 }
 export function discard(key: string) {
@@ -87,19 +95,34 @@ export function reopenDraft(request: Overlay, data: Library): Overlay {
   }
 }
 
+function asNew(item: Draft): Draft {
+  if (item.kind === 'note') {
+    const { title, body, tags } = item.draft
+    return { key: uid(), kind: 'note', draft: { title, body, tags } }
+  }
+  const { front, back, deck } = item.draft
+  return { key: uid(), kind: 'card', draft: { front, back, deck } }
+}
 // Preserve writing as independent drafts when a new library takes over.
-// In particular, don't apply an old edit to another copy of the same record.
 export function detachDrafts() {
-  store(
-    drafts().map((item): Draft => {
-      if (item.kind === 'note') {
-        const { title, body, tags } = item.draft
-        return { key: uid(), kind: 'note', draft: { title, body, tags } }
-      }
-      const { front, back, deck } = item.draft
-      return { key: uid(), kind: 'card', draft: { front, back, deck } }
-    }),
-  )
+  store(drafts().map(asNew))
+}
+
+// A closed edit must never overwrite text changed elsewhere, including when a
+// tab reopens after those changes. Pins, schedules and flags are not edits.
+export function detachChangedEdits(next: Library) {
+  const held = drafts()
+  const checked = held.map((item) => {
+    if (!item.original || !item.draft.id) return item
+    const current = (item.kind === 'note' ? next.notes : next.cards).find((n) => n.id === item.draft.id)
+    if (current && item.original === editorFields(current)) return item
+    const copy = asNew(item)
+    if (copy.kind === 'note' && copy.draft.title) copy.draft.title += ' (local draft)'
+    return copy
+  })
+  const detached = held.some((item, i) => item !== checked[i])
+  if (detached) store(checked)
+  return detached
 }
 
 export function afterSave(library: Store, callback: () => void) {

@@ -1,4 +1,4 @@
-import { openDB, type DBSchema, type IDBPObjectStore } from 'idb'
+import { openDB, type DBSchema, type IDBPObjectStore, type IDBPTransaction } from 'idb'
 import type { Library, Write } from './types'
 import { seed, blank } from './seed'
 
@@ -117,6 +117,32 @@ async function encodeFiles(files: Record<string, Blob>, native: boolean) {
   return result
 }
 
+const stores = ['library', 'revision', 'parts', 'working', 'books'] as const
+
+async function readLibrary(tx: IDBPTransaction<Database, typeof stores, 'readonly' | 'readwrite'>) {
+  const data = blank()
+  const parts = tx.objectStore('parts')
+  const working = tx.objectStore('working')
+  const cursor = await parts.openCursor()
+  for (let row = cursor; row; row = await row.continue()) {
+    const [key, index] = row.key
+    const list: unknown[] = data[key]
+    if (list.length !== index) throw Error('Incomplete library records')
+    list.push(...row.value)
+  }
+  Object.assign(data, await working.get('positions'), await working.get('flow'))
+  return data
+}
+
+function revisionChannel() {
+  try {
+    if (typeof window !== 'undefined' && 'BroadcastChannel' in window)
+      return new BroadcastChannel('lumen-revision')
+  } catch {
+    // Browsers can allow IndexedDB while blocking cross-tab messaging.
+  }
+}
+
 export type Status = 'saved' | 'saving' | 'conflict' | 'failed'
 /** Serial transactions include both book bytes and the manifest. Check revision
  * inside the write transaction so two tabs cannot silently overwrite edits. */
@@ -125,21 +151,14 @@ export async function openLibrary(onBlocked?: () => void) {
   const native = await supportsFiles(conn)
   const starter = (await conn.get('revision', 'main')) ? undefined : seed()
   const initialFiles = starter ? await encodeFiles(starter.files, native) : {}
-  const tx = conn.transaction(['library', 'revision', 'parts', 'working', 'books'], 'readwrite')
+  const tx = conn.transaction(stores, 'readwrite')
   const meta = tx.objectStore('revision')
   const parts = tx.objectStore('parts')
   const working = tx.objectStore('working')
   let revision = (await meta.get('main')) ?? 0
   let data = blank()
   if (revision) {
-    const cursor = await parts.openCursor()
-    for (let row = cursor; row; row = await row.continue()) {
-      const [key, index] = row.key
-      const list: unknown[] = data[key]
-      if (list.length !== index) throw Error('Incomplete library records')
-      list.push(...row.value)
-    }
-    Object.assign(data, await working.get('positions'), await working.get('flow'))
+    data = await readLibrary(tx)
   } else {
     const old = await tx.objectStore('library').get('main')
     if (!old && !starter) throw Error('Missing library revision')
@@ -156,6 +175,7 @@ export async function openLibrary(onBlocked?: () => void) {
     })
   }
   await tx.done
+  const channel = revisionChannel()
   let committed = data
   let status: Status = 'saved'
   let snapshot = { data, status: status as Status }
@@ -198,7 +218,10 @@ export async function openLibrary(onBlocked?: () => void) {
         revision++
         committed = target
         for (const [key, val] of Object.entries(files)) if (pending[key] === val) delete pending[key]
-        if (target === data) notify('saved')
+        if (target === data) {
+          notify('saved')
+          channel?.postMessage(revision)
+        }
       } while (status === 'saving')
     } catch (err) {
       console.error(err)
@@ -219,8 +242,47 @@ export async function openLibrary(onBlocked?: () => void) {
     notify('saving')
     void flush()
   }
+  // Synchronize idle workspaces. An editor or active review detaches the
+  // observer; a write that raced with another tab still faces the revision
+  // check in the transaction above. Messages contain only the revision.
+  function followChanges(onUpdate: (next: Library) => void) {
+    let closed = false
+    let timer: number | undefined
+    const available = () => !closed && !writing && status === 'saved' && !document.hidden
+    async function pull() {
+      if (!available()) return
+      const tx = conn.transaction(stores, 'readonly')
+      const latest = await tx.objectStore('revision').get('main')
+      if (!latest || latest <= revision) return
+      const next = await readLibrary(tx)
+      await tx.done
+      if (!available() || latest <= revision) return
+      onUpdate(next)
+      revision = latest
+      data = committed = next
+      notify('saved')
+    }
+    const sync = () =>
+      void pull().catch((err) => console.warn('Could not refresh the library from this browser.', err))
+    const schedule = () => {
+      clearTimeout(timer)
+      timer = window.setTimeout(sync, 130)
+    }
+    channel?.addEventListener('message', schedule)
+    document.addEventListener('visibilitychange', sync)
+    window.addEventListener('focus', sync)
+    sync()
+    return () => {
+      closed = true
+      clearTimeout(timer)
+      channel?.removeEventListener('message', schedule)
+      document.removeEventListener('visibilitychange', sync)
+      window.removeEventListener('focus', sync)
+    }
+  }
   return {
     write,
+    followChanges,
     nativeBookFiles: native,
     retry: () => {
       if (status !== 'conflict') {
@@ -236,7 +298,10 @@ export async function openLibrary(onBlocked?: () => void) {
       }
     },
     snapshot: () => snapshot,
-    close: () => conn.close(),
+    close: () => {
+      channel?.close()
+      conn.close()
+    },
   }
 }
 export type Store = Awaited<ReturnType<typeof openLibrary>>

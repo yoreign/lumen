@@ -1,4 +1,5 @@
 import { readFile } from 'node:fs/promises'
+import type { Page } from '@playwright/test'
 import { downloadBackup } from './download'
 import { createNote, expect, goToDesk, test } from './harness'
 
@@ -59,6 +60,49 @@ test('a full backup restores notes, scheduling history and the original books', 
   )
 })
 
+async function holdOpenEditor(tab: Page, title: string, body: string) {
+  await tab.getByRole('button', { name: 'New note', exact: true }).first().click()
+  await tab.getByRole('textbox', { name: 'Note title' }).fill(title)
+  await tab.getByRole('textbox', { name: 'Note', exact: true }).fill(body)
+}
+
+test('an idle Atlas tab picks up saved notes and a closed draft cannot overwrite a newer edit', async ({
+  page,
+  context,
+}) => {
+  await page.goto('/#notes')
+  const other = await context.newPage()
+  await other.goto('/#atlas')
+  await expect(other.getByRole('textbox', { name: 'Find in map' })).toBeVisible()
+  await createNote(page, 'Cross-tab observation', 'The first idea.')
+  await other.bringToFront()
+  await expect(other.locator('.atlas-node').filter({ hasText: 'Cross-tab observation' })).toBeVisible()
+  await other.getByRole('button', { name: 'Notes', exact: true }).click()
+  await other
+    .locator('.notes-list')
+    .getByRole('button', { name: /Cross-tab observation/ })
+    .click()
+  const edit = (tab: Page) => tab.getByRole('button', { name: 'Edit', exact: true })
+  const body = (tab: Page) => tab.getByRole('textbox', { name: 'Note', exact: true })
+  await edit(other).click()
+  await body(other).fill('Unsaved writing in Atlas.')
+  await body(other).press('Escape')
+  await edit(page).click()
+  await body(page).fill('Newer saved version.')
+  await body(page).press('Control+Enter')
+  await expect(page.getByText('Note saved', { exact: true })).toBeVisible()
+  await other.bringToFront()
+  await expect(other.getByRole('article')).toContainText('Newer saved version.')
+  await other.getByRole('button', { name: 'New', exact: true }).click()
+  await other.getByRole('button', { name: /Resume note.*local draft/ }).click()
+  await expect(body(other)).toHaveValue('Unsaved writing in Atlas.')
+  await body(other).press('Control+Enter')
+  await expect(other.getByRole('heading', { name: 'Cross-tab observation (local draft)' })).toBeVisible()
+  await page.bringToFront()
+  await expect(page.locator('.notes-list')).toContainText('Cross-tab observation (local draft)')
+  await expect(page.getByRole('article')).toContainText('Newer saved version.')
+})
+
 test('two tabs warn on conflict and can recover the unsaved copy without overwriting', async ({
   page,
   context,
@@ -67,10 +111,11 @@ test('two tabs warn on conflict and can recover the unsaved copy without overwri
   const other = await context.newPage()
   await other.goto('/#notes')
   await expect(other.getByRole('heading', { name: 'Notes', exact: true })).toBeVisible()
+  await holdOpenEditor(other, 'Second copy', 'Keep my edits.')
   await createNote(page, 'First copy', 'Saved locally.')
   await page.getByRole('button', { name: 'Settings', exact: true }).click()
   await expect(page.getByRole('button', { name: 'Restore backup' })).toBeEnabled()
-  await createNote(other, 'Second copy', 'Keep my edits.')
+  await other.getByRole('textbox', { name: 'Note', exact: true }).press('Control+Enter')
   const conflict = other.getByRole('alert')
   await expect(conflict).toContainText(/another tab/i)
   await conflict.getByRole('button', { name: 'Backup' }).click()
@@ -108,6 +153,7 @@ test('a stale tab can still recover notes after another tab removes book files',
   const stale = await context.newPage()
   await stale.goto('/#notes')
   await expect(stale.getByRole('heading', { name: 'Notes', exact: true })).toBeVisible()
+  await holdOpenEditor(stale, 'Keep this observation', 'The old tab no longer has access to the books.')
   const settings = page.getByRole('button', { name: 'Settings', exact: true })
   await settings.click()
   const remove = page.getByRole('dialog').getByRole('button', { name: 'Remove examples' })
@@ -116,7 +162,7 @@ test('a stale tab can still recover notes after another tab removes book files',
   await expect(page.getByRole('heading', { name: 'Build your first deck' })).toBeVisible()
   await settings.click()
   await expect(page.getByRole('button', { name: 'Restore backup' })).toBeEnabled()
-  await createNote(stale, 'Keep this observation', 'The old tab no longer has access to the books.')
+  await stale.getByRole('textbox', { name: 'Note', exact: true }).press('Control+Enter')
   await stale.getByRole('alert').getByRole('button', { name: 'Backup' }).click()
   await stale.getByRole('button', { name: 'Export backup' }).click()
   await expect(stale.getByRole('dialog')).toContainText(/file unavailable/i)

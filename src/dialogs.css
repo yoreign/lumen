@@ -29,6 +29,7 @@
 }
 .modal-note,
 .modal-card,
+.modal-guide,
 .modal-science {
   width: min(94vw, 660px);
 }

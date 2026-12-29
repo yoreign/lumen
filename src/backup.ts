@@ -89,7 +89,11 @@ const manifest = z.object({
     positions: z.record(id, z.object({ x: z.number(), y: z.number() })),
     flow: z
       .object({
-        noteId: id,
+        noteId: id.optional(),
+        passage: source.optional(),
+        prompt: z.enum(['explain', 'apply', 'challenge']).optional(),
+        first: z.string().optional(),
+        title: z.string().optional(),
         step: num.max(4),
         draft: z.string(),
         started: time,
@@ -97,6 +101,7 @@ const manifest = z.object({
         rationale: z.string().optional(),
         resultId: id.optional(),
       })
+      .refine((f) => Boolean(f.noteId) !== Boolean(f.passage?.quote.trim()))
       .optional(),
   }),
 })

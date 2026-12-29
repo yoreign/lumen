@@ -22,7 +22,7 @@ import {
   TriangleAlert,
   ChevronDown,
 } from 'lucide-react'
-import { color, tagsOf, useWorkspace, type Page } from './context'
+import { color, tagsOf, useWorkspace } from './context'
 import './shell.css'
 
 const nav = [
@@ -141,12 +141,11 @@ export default function Shell({ children }: { children: ReactNode }) {
   const [collapsed, setCollapsed] = useState(false)
   const [mobile, setMobile] = useState(false)
   const [expand, setExpand] = useState(false)
-  const [variant, setVariant] = useState<Page>(page === 'atlas' || page === 'flow' ? page : 'desk')
+  const variant = page === 'atlas' || page === 'flow' ? page : 'desk'
   const status = store.snapshot().status
   const chosen = page === 'reader' ? 'library' : page === 'review' ? 'cards' : page
   const tags = useMemo(() => tagsOf(data.notes), [data.notes])
   useEffect(() => {
-    if (modes.some(([p]) => p === page)) setVariant(page)
     setMobile(false)
     document.querySelector('main')?.scrollTo(0, 0)
   }, [page, id])

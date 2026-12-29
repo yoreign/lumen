@@ -20,6 +20,7 @@ import { dueCards } from './recall/scheduler'
 import Shell from './Shell'
 import Desk, { LibraryView } from './Desk'
 import { editable } from './utils'
+import { detachChangedEdits } from './drafts'
 const Dialogs = lazy(() => import('./Dialogs'))
 const Reader = lazy(() => import('./reader/Reader'))
 const Flashcards = lazy(() => import('./recall/Flashcards'))
@@ -82,6 +83,18 @@ function App({ store }: { store: Store }) {
     clearTimeout(toastTimer.current)
     toastTimer.current = window.setTimeout(() => setNotice(''), 3200)
   }
+  const followTabs =
+    active &&
+    page !== 'reader' &&
+    page !== 'review' &&
+    !(page === 'flow' && data.flow && data.flow.step !== 4)
+  useLayoutEffect(() => {
+    if (!followTabs) return
+    return store.followChanges((next) => {
+      if (detachChangedEdits(next))
+        toast('An item changed elsewhere. Your earlier edit is a separate draft under New.')
+    })
+  }, [store, followTabs])
   function navigate(p: Page, ref = '', extra?: { target?: Source; options?: ReviewOptions }) {
     show(null)
     const hash = '#' + p + (ref ? '/' + encodeURIComponent(ref) : '')
@@ -92,26 +105,45 @@ function App({ store }: { store: Store }) {
     if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
     document.querySelector('main')?.scrollTo(0, 0)
   }
-  const go: Workspace['go'] = (p, ref) => {
+  function enterFlow(ref?: string, passage?: Source) {
     const session = data.flow
-    if (p === 'flow' && ref && session && (session.step === 4 || ref !== session.noteId)) {
-      const switchNote = () => {
-        write((d) => ({ ...d, flow: undefined }))
-        navigate(p, ref)
-      }
-      if (session.step !== 4 && (session.draft.trim() || session.rationale?.trim())) {
-        show({
-          kind: 'confirm',
-          title: 'Switch the note in Flow?',
-          description:
-            'You have an unfinished response. Switching notes discards it. Cancel and open the Flow tab to continue where you stopped.',
-          label: 'Discard and switch',
-          action: switchNote,
-        })
-      } else switchNote()
+    const previous = session?.passage
+    const same = passage
+      ? previous &&
+        previous.bookId === passage.bookId &&
+        previous.page === passage.page &&
+        previous.quote === passage.quote &&
+        previous.start === passage.start
+      : session?.noteId === ref
+    if (session && session.step !== 4 && same) {
+      navigate('flow', ref)
       return
     }
-    navigate(p, ref)
+    const switchSource = () => {
+      if (session || passage) {
+        const flow = passage ? { passage, step: 0, draft: '', started: Date.now() } : undefined
+        write((d) => ({ ...d, flow }))
+      }
+      navigate('flow', ref)
+    }
+    if (
+      session &&
+      session.step !== 4 &&
+      (session.draft.trim() || session.rationale?.trim() || session.title?.trim())
+    ) {
+      show({
+        kind: 'confirm',
+        title: 'Switch the material in Flow?',
+        description:
+          'You have an unfinished response. Switching sources discards it. Cancel and open the Flow tab to continue where you stopped.',
+        label: 'Discard and switch',
+        action: switchSource,
+      })
+    } else switchSource()
+  }
+  const go: Workspace['go'] = (p, ref) => {
+    if (p === 'flow' && ref) enterFlow(ref)
+    else navigate(p, ref)
   }
   const openNote = (id: string) => go('notes', id)
   function openSource(source: Source) {
@@ -320,6 +352,7 @@ function App({ store }: { store: Store }) {
               write((d) => ({ ...d, highlights: d.highlights.filter((h) => h.id !== key) }))
             }
             onNote={(source) => edit({ source })}
+            onStudy={(source) => enterFlow(undefined, source)}
             onCard={(source) => card({ source, deck: book.title })}
             openNote={openNote}
             onClose={() => back('library')}
@@ -364,13 +397,14 @@ openLibrary(() =>
     </div>,
   ),
 )
-  .then((store) =>
+  .then((store) => {
+    detachChangedEdits(store.snapshot().data)
     root.render(
       <Boundary>
         <App store={store} />
       </Boundary>,
-    ),
-  )
+    )
+  })
   .catch((error) => {
     console.error(error)
     root.render(

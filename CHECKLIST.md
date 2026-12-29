@@ -23,7 +23,7 @@
 - [x] Support Anki text imports and exports
 - [x] Portable Markdown and recovery if files go missing
 - [x] Test scale, accessibility, small screens and offline access
-- [ ] Verify release archive on a second browser origin
+- [x] Verify release archive on a second browser origin
 - [x] Build and exercise two-level maps and a comparison prompt
 - [x] Add tab-scoped drafts with explicit recovery
 - [x] Store changed library blocks and verify an upgrade from the original database
@@ -36,8 +36,8 @@
 - [x] Protect against stale drafts after replacing a library
 - [x] Review backup integrity and portability at scale
 - [x] Find a phrase across PDF and EPUB text from the command palette
-- [ ] Verify passage navigation, cancellation and empty results
-- [ ] Retest the full loop using a library without examples
+- [x] Verify passage navigation, cancellation and empty results
+- [x] Retest the full loop using a library without examples
 
 ### Study loop refinement
 - [x] Roll back synchronous storage failures and preserve drafts until commit
@@ -46,5 +46,9 @@
 - [x] Make PDF and EPUB passage selection keyboard-accessible
 - [ ] Support margin writing while reading
 - [ ] Offer bounded scheduled sessions on large queues
-- [ ] Evaluate and improve the guided session with a personal library
+- [x] Evaluate and improve the guided session with a personal library
 - [ ] Verify prototype layouts with small and large collections
+- [x] Keep idle browser tabs in step and preserve work when concurrent edits collide
+- [x] Make the ten-minute trial guide available inside the app
+- [ ] Reconstruct neighboring ideas in Atlas and practise missed cards
+- [ ] Recheck the trial with compact screen widths and keyboard-only controls

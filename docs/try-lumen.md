@@ -6,13 +6,15 @@ Open the three modes in the same browser profile. Your reading position, notes, 
 
 Press **Space** to begin. Try answering before you press **Space** again. Compare your answer with the reference. Press **1** for Again, **2** for Hard, **3** for Good or **4** for Easy. If you graded by mistake, press **Z**. Try **T** for written recall, then **Enter** to reveal. End the session with **Esc**. A partial session keeps the grades you gave.
 
-On **Flashcards**, open **Insights** to see what changed. Practice from a note or a group on the map is a rehearsal. Only scheduled reviews change intervals and history.
+On **Flashcards**, press **S** to choose a short scheduled review. Try five cards and cap how many can be new. Open **Insights** to see what changed. Practice from a note or a group on the map is a rehearsal. Only scheduled reviews change intervals and history.
 
 ## 2. Read and capture • two minutes
 
 On Desk open **Living Systems**. Press **Z** to focus. Select a sentence, press **H**, then **R** to cover the highlighted words. Reconstruct them and press **Space** to check. **B** saves the current position. Press **Shift+B** to see your bookmarks.
 
 For a keyboard-only selection press **S**, move with **↑/↓** and extend with **Shift+↑/↓**. This uses the book’s text layer, so try pointer selection if a PDF groups words in the wrong order. Select a sentence and press **N**. Give the note a unique title such as “Why a late signal leads to overshoot”. Write an explanation in your own words. Type **[[Feed** and choose **Feedback loops** to make a wiki link. Add the topic “Systems” and save with **Ctrl/⌘ + Enter**. The citation stays with the note. Press **Z** to leave focus mode.
+
+To write with the book in view, select another passage and press **M**. Your margin draft stays anchored to the page where you started it. **Ctrl/⌘ + Enter** saves it. The full editor adds topics, links and Markdown preview.
 
 To find a phrase without knowing the book, press **Ctrl/⌘ + K**, type “darker water” and press **Ctrl/⌘ + Enter**. Lumen reads one local book at a time. Use **↑/↓** and **Enter** to open the first matching excerpt on a page. Use **F** in the book for all occurrences. **Stop** keeps partial results and changing your query ends the scan.
 
@@ -29,9 +31,9 @@ From a note, choose **Show in Atlas**. Drag a node, pan the background or zoom w
 
 ## 4. Flow • three minutes
 
-Choose a starting note or shuffle. Read it once, hide it, and explain it to a friend from memory. Give an example the author did not use. Compare with the original and correct your account. Pick a second note and explain one relationship, or keep the reflection linked only to the first.
+Choose a starting note, saved highlight or shuffle. You can also select text in the reader and press **Shift+F** to begin with the exact passage. Choose **Explain it**, **Apply it** or **Test its limits**. Read the reference once and hide it. Explain it to a friend from memory. Give an example the author did not use. Compare with the original and correct your account. Pick a second note and explain one relationship, or keep the reflection linked only to the first.
 
-Press **Space** to advance outside inputs or **Ctrl/⌘ + Enter** while typing. Switch to Desk and back to resume an unfinished session. Saving creates a separate note and leaves the original intact.
+Name your reflection for the idea it expresses. Your first attempt stays available during revision. Press **Space** to advance outside inputs or **Ctrl/⌘ + Enter** while typing. Switch to Desk and back to resume an unfinished session. Saving creates a separate note and leaves the original intact.
 
 ## Start your own library
 
@@ -42,4 +44,4 @@ Press **Space** to advance outside inputs or **Ctrl/⌘ + Enter** while typing. 
 
 ## Keyboard reference
 
-Press **?** outside an input for the in-app guide. **G** followed by **D**, **L**, **N**, **M**, **C** or **F** navigates to Desk, Library, Notes, Atlas, Flashcards or Flow. **J/K** moves down/up in lists and reading. **/** searches the current view where supported. **Esc** in a note or card editor keeps your draft in that tab. **New → Resume** recovers it after refresh. Closing the tab can discard these temporary drafts. **Cancel** explicitly discards one. Reopening Edit resumes an unfinished edit. Grades, flags and pins you changed while the draft was closed are preserved.
+Press **?** outside an input for the in-app guide. **G** followed by **D**, **L**, **N**, **M**, **C** or **F** navigates to Desk, Library, Notes, Atlas, Flashcards or Flow. **J/K** moves down/up in lists and reading. **/** searches the current view where supported. **Esc** in a note or card editor keeps your draft in that tab. **New → Resume** recovers it after refresh. Closing the tab can discard these temporary drafts. Use one active editor or review session at a time. Idle workspaces refresh from the same browser. If two tabs save concurrently, back up any conflicting version before reloading. **Cancel** explicitly discards one. Reopening Edit resumes an unfinished edit. Grades, flags and pins you changed while the draft was closed are preserved.

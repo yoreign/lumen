@@ -334,3 +334,66 @@
     margin-top: 25px;
   }
 }
+.flow-kinds {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.flow-kinds button {
+  padding: 7px 12px;
+  font-size: 13px;
+  font-weight: 550;
+  color: var(--night-muted);
+  border: 1px solid var(--night-line);
+  border-radius: 20px;
+}
+.flow-kinds button:is(:hover, [aria-pressed='true']) {
+  color: var(--gold);
+  background: #ffdb9612;
+  border-color: #ffdb9666;
+}
+.flow-pick .flow-kinds {
+  margin-top: 15px;
+}
+.flow-source .flow-link {
+  padding: 0;
+  margin-left: auto;
+}
+.flow-excerpt,
+.flow-first p {
+  white-space: pre-wrap;
+  line-height: 1.75;
+}
+.flow-excerpt {
+  font-family: var(--serif);
+  font-size: 18px;
+}
+.flow-first {
+  color: var(--night-muted);
+  font-size: 14px;
+}
+.flow-first summary {
+  cursor: pointer;
+  color: var(--gold);
+}
+.flow-first p {
+  padding-top: 8px;
+}
+.flow-content input:not([type]) {
+  width: 100%;
+  color: #f9f7f1;
+  background: var(--night-paper);
+  font-weight: 400;
+  border: 1px solid var(--night-line);
+  font-size: 16px;
+  border-radius: 10px;
+  padding: 11px 14px;
+}
+.flow-content input:not([type])::placeholder {
+  color: #acb9cb;
+}
+.flow-content .flow-pick .flow-filter {
+  margin-top: 15px;
+  background: #101c2d;
+}

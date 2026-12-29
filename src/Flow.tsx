@@ -5,72 +5,89 @@ import {
   ArrowRight,
   BookOpen,
   Check,
-  ChevronsUpDown,
-  FileText,
   Layers,
-  Link2,
   Moon,
   NotebookPen,
   Play,
-  Shuffle,
   Waypoints,
   X,
 } from 'lucide-react'
-import { byDate, useWorkspace, noteCard } from './context'
+import { useWorkspace, noteCard } from './context'
 import { related, normalize } from './links'
 import { canPractice } from './recall/scheduler'
 import { Body } from './Notes'
 import { editable, uid } from './utils'
 import type { Note, Library } from './types'
+import { MaterialPicker, useMaterials, type Material } from './FlowMaterial'
 import './flow.css'
 
 const steps = ['Read', 'Recall', 'Check', 'Connect']
+const prompts = {
+  explain: 'How would you explain this idea to a friend? Give a concrete example.',
+  apply: 'Where could you use this idea? Predict an outcome and explain why it follows.',
+  challenge: 'Under what conditions might this idea fail? Give an example and explain the limit.',
+}
 type Session = NonNullable<Library['flow']>
 export default function Flow() {
   const { data, write, active, edit, openNote, openSource, card, go, id, review, show, now } =
     useWorkspace()
   const session = data.flow
-  const items = useMemo(() => data.notes.slice().sort(byDate), [data.notes])
-  const [selected, setSelected] = useState(id || items[0]?.id)
-  const [selecting, setSelecting] = useState(false)
+  const { current, items, notes, setSelected, move } = useMaterials(data, id)
+  const prompt = session?.prompt ?? 'explain'
   const [error, setError] = useState('')
   const panel = useRef<HTMLDivElement>(null)
   const step = session?.step ?? -1
-  const current =
-    items.find((n) => n.id === session?.noteId) ?? items.find((n) => n.id === selected) ?? items[0]
-  const result = items.find((n) => n.id === session?.resultId)
+  const result = notes.find((n) => n.id === session?.resultId)
   const cue = useMemo(
-    () => data.cards.find((c) => c.noteId === current?.id && canPractice(c, now)),
+    () =>
+      current?.note ? data.cards.find((c) => c.noteId === current.id && canPractice(c, now)) : undefined,
     [data.cards, current, now],
   )
-  const near = useMemo(() => (current ? related(current, items) : []), [current, items])
-  const links = useMemo(
-    () => [...near, ...items.filter((n) => n.id !== current?.id && !near.includes(n))],
-    [items, current, near],
+  const near = useMemo(
+    () =>
+      current?.note
+        ? related(current.note, notes)
+        : notes.filter((n) => n.source?.bookId === current?.source?.bookId),
+    [current, notes],
   )
+  const links = useMemo(() => {
+    const linked = new Set(near.map((n) => n.id))
+    return [...near, ...notes.filter((n) => n.id !== current?.id && !linked.has(n.id))]
+  }, [notes, current, near])
   const other = links.find((n) => n.id === session?.link)
   const source = current?.source
   const book = data.books.find((b) => b.id === source?.bookId)
   const draft = session?.draft ?? ''
   const rationale = session?.rationale ?? ''
-  const canSwitch = !!items.length && items.length > 1
+  const fallbackTitle = ('Reflection on ' + (current?.title ?? 'this passage')).replace(/[\[\]\n]/g, ' ')
+  const original = current?.note ? (
+    <Body text={current.body || source?.quote || current.title} />
+  ) : (
+    <p className="flow-excerpt">{current?.body}</p>
+  )
   function patch(partial: Partial<Session>) {
     setError('')
     write((d) => (d.flow ? { ...d, flow: { ...d.flow, ...partial } } : d))
   }
-  function start(n: Note) {
+  function start(n: Material) {
     setError('')
-    setSelecting(false)
-    write((d) => ({ ...d, flow: { noteId: n.id, step: 0, draft: '', started: Date.now() } }))
+    write((d) => ({
+      ...d,
+      flow: {
+        ...(n.note ? { noteId: n.id } : { passage: n.source }),
+        step: 0,
+        draft: '',
+        started: Date.now(),
+      },
+    }))
   }
   function reset() {
     setSelected(current?.id)
     write((d) => ({ ...d, flow: undefined }))
-    setSelecting(false)
     setError('')
   }
   function cancel() {
-    if ((!draft.trim() && !rationale.trim()) || step === 4) {
+    if ((!draft.trim() && !rationale.trim() && !session?.title?.trim()) || step === 4) {
       reset()
       return
     }
@@ -92,10 +109,11 @@ export default function Flow() {
     if (step === 3) {
       if (other && !rationale.trim())
         return setError('Explain the connection or choose “No second note”.')
-      const title = 'Reflection on ' + current.title
+      const title = session?.title?.trim() || fallbackTitle
+      if (/[\[\]\n]/.test(title)) return setError('Give your note a title without square brackets.')
       let label = title,
         number = 1
-      const names = new Set(items.map((n) => normalize(n.title)))
+      const names = new Set(notes.map((n) => normalize(n.title)))
       while (names.has(normalize(label))) label = title + ' (' + ++number + ')'
       const t = Date.now()
       const n: Note = {
@@ -106,8 +124,8 @@ export default function Flow() {
           (other ? '\n\n**Connection to [[' + other.title + ']]**\n\n' + rationale.trim() : ''),
         created: t,
         updated: t,
-        tags: [...current.tags],
-        links: [current.id, ...(other ? [other.id] : [])],
+        tags: current.note ? [...current.note.tags] : [],
+        links: [...(current.note ? [current.id] : []), ...(other ? [other.id] : [])],
         source,
       }
       write((d) => ({ ...d, notes: [...d.notes, n], flow: { ...session!, step: 4, resultId: n.id } }))
@@ -117,7 +135,7 @@ export default function Flow() {
       reset()
       return
     }
-    patch({ step: step + 1 })
+    patch({ step: step + 1, ...(step === 1 && !session?.first ? { first: draft.trim() } : {}) })
   }
   useEffect(() => {
     panel.current?.scrollTo(0, 0)
@@ -140,9 +158,7 @@ export default function Flow() {
       if (editable(e.target) || e.metaKey || e.ctrlKey) return
       if (step === -1 && (e.key === 'j' || e.key === 'k')) {
         e.preventDefault()
-        setSelected(
-          items[(items.indexOf(current) + (e.key === 'j' ? 1 : -1) + items.length) % items.length].id,
-        )
+        move(e.key === 'j' ? 1 : -1)
       }
       if (e.key === ' ' && !(e.target instanceof HTMLButtonElement)) {
         e.preventDefault()
@@ -153,10 +169,6 @@ export default function Flow() {
     window.addEventListener('keydown', key)
     return () => window.removeEventListener('keydown', key)
   })
-  const change = () => {
-    const rest = items.filter((n) => n !== current)
-    if (rest.length) setSelected(rest[Math.floor(Math.random() * rest.length)].id)
-  }
   return (
     <div className="flow">
       <aside className="moon-scene">
@@ -215,82 +227,50 @@ export default function Flow() {
                   <>
                     <h1>What will you remember?</h1>
                     <p>
-                      Read a note, explain it from memory, then check your answer and connect it to
-                      another idea.
+                      Read {current.note ? 'a note' : 'a passage'}, explain it from memory, then check
+                      your answer and connect it to another idea.
                     </p>
-                    <div className="flow-pick">
-                      <div className="between">
-                        <span>Starting note</span>
-                        {canSwitch && (
-                          <button onClick={change}>
-                            <Shuffle size={15} />
-                            Shuffle
-                          </button>
-                        )}
-                      </div>
-                      <button
-                        className="flow-choice"
-                        onClick={() => setSelecting(!selecting)}
-                        aria-expanded={selecting}
-                      >
-                        <FileText size={19} />
-                        <span className="grow truncate">{current.title}</span>
-                        <ChevronsUpDown size={17} />
-                      </button>
-                      {selecting && (
-                        <div className="flow-list">
-                          {items.map((n) => (
-                            <button
-                              key={n.id}
-                              onClick={() => {
-                                setSelected(n.id)
-                                setSelecting(false)
-                              }}
-                            >
-                              <span className="truncate">{n.title}</span>
-                              {n === current && <Check size={16} />}
-                            </button>
-                          ))}
-                        </div>
-                      )}
-                      {!selecting && (
-                        <div className="flow-source">
-                          {book && (
-                            <span className="row truncate">
-                              <BookOpen size={14} />
-                              {book.title}
-                            </span>
-                          )}
-                          <span className="row">
-                            <Link2 size={14} />
-                            {near.length} linked
-                          </span>
-                        </div>
-                      )}
-                    </div>
+                    <MaterialPicker
+                      current={current}
+                      items={items}
+                      book={book}
+                      linked={near.length}
+                      select={setSelected}
+                    />
                   </>
                 )}
                 {step === 0 && (
                   <>
                     <h1>{current.title}</h1>
-                    <div className="flow-reading">
-                      <Body text={current.body || source?.quote || current.title} />
-                    </div>
+                    <div className="flow-reading">{original}</div>
                     {book && source && (
                       <button className="flow-link" onClick={() => openSource(source)}>
                         <BookOpen size={15} />
                         Read in {book.title} <ArrowRight size={15} />
                       </button>
                     )}
-                    <p className="flow-prompt">
-                      When you’re ready, hide the note and explain its main idea.
-                    </p>
+                    <div className="flow-kinds" role="group" aria-label="Recall prompt">
+                      {(['explain', 'apply', 'challenge'] as const).map((kind) => (
+                        <button
+                          key={kind}
+                          aria-pressed={prompt === kind}
+                          onClick={() => patch({ prompt: kind })}
+                        >
+                          {kind === 'explain'
+                            ? 'Explain it'
+                            : kind === 'apply'
+                              ? 'Apply it'
+                              : 'Test its limits'}
+                        </button>
+                      ))}
+                    </div>
+                    <p className="flow-prompt">{prompts[prompt]}</p>
                   </>
                 )}
                 {step === 1 && (
                   <>
                     <h1>{current.title}</h1>
-                    <p>How would you explain this idea to a friend? Give a concrete example.</p>
+                    <p>{prompts[prompt]}</p>
                     <textarea
                       aria-label="Your explanation"
                       rows={6}
@@ -305,9 +285,15 @@ export default function Flow() {
                     <h1>What did you miss?</h1>
                     <p>Compare your explanation with the reference. Correct any gaps before saving.</p>
                     <div className="flow-reading">
-                      <span>Original note</span>
-                      <Body text={current.body || source?.quote || current.title} />
+                      <span>Original {current.note ? 'note' : 'passage'}</span>
+                      {original}
                     </div>
+                    {session?.first && session.first !== draft.trim() && (
+                      <details className="flow-first">
+                        <summary>Your first attempt</summary>
+                        <p>{session.first}</p>
+                      </details>
+                    )}
                     <label className="stack">
                       Your explanation
                       <textarea
@@ -322,23 +308,38 @@ export default function Flow() {
                   <>
                     <h1>Build a connection</h1>
                     <p>
-                      Choose an idea that supports or challenges “{current.title}”. Your response will
-                      become a linked note.
+                      {links.length
+                        ? 'Choose an idea that supports or challenges what you wrote.'
+                        : 'Save your explanation to start building a library.'}{' '}
+                      {current.note
+                        ? 'Your response will link back to the original note.'
+                        : 'Your response will keep its source citation.'}
                     </p>
                     <label className="stack">
-                      Connect with
-                      <select
-                        value={other?.id ?? ''}
-                        onChange={(e) => patch({ link: e.target.value || undefined })}
-                      >
-                        <option value="">No second note</option>
-                        {links.map((n) => (
-                          <option key={n.id} value={n.id}>
-                            {n.title}
-                          </option>
-                        ))}
-                      </select>
+                      Note title
+                      <input
+                        aria-label="Reflection title"
+                        placeholder={fallbackTitle}
+                        value={session?.title ?? ''}
+                        onChange={(e) => patch({ title: e.target.value })}
+                      />
                     </label>
+                    {!!links.length && (
+                      <label className="stack">
+                        Connect with
+                        <select
+                          value={other?.id ?? ''}
+                          onChange={(e) => patch({ link: e.target.value || undefined })}
+                        >
+                          <option value="">No second note</option>
+                          {links.map((n) => (
+                            <option key={n.id} value={n.id}>
+                              {n.title}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                    )}
                     {other && (
                       <>
                         <div className="flow-reading">
@@ -357,7 +358,13 @@ export default function Flow() {
                 )}
                 {step === 4 && (
                   <>
-                    <h1>{result ? 'Your idea is connected.' : 'Session complete'}</h1>
+                    <h1>
+                      {result
+                        ? result.links.length
+                          ? 'Your idea is connected.'
+                          : 'Your reflection is saved.'
+                        : 'Session complete'}
+                    </h1>
                     {result ? (
                       <>
                         <p>
@@ -414,7 +421,7 @@ export default function Flow() {
                   {
                     [
                       'Start session',
-                      'Hide note',
+                      current.note ? 'Hide note' : 'Hide passage',
                       'Check my recall',
                       'Connect ideas',
                       'Save reflection',
@@ -429,7 +436,12 @@ export default function Flow() {
           ) : (
             <section className="flow-content">
               <h1>Begin with one idea.</h1>
-              <p>Add a note to practice recalling and connecting it.</p>
+              <p>
+                Write a note, or highlight a passage in a book and return here to practise from memory.
+              </p>
+              <button className="flow-link" onClick={() => go('library')}>
+                <BookOpen size={17} /> Open library
+              </button>
               <button className="flow-next" onClick={() => edit()}>
                 New note <ArrowRight size={17} />
               </button>

@@ -7,7 +7,7 @@ export type Overlay =
   | { kind: 'connection'; left: string; right?: string }
   | { kind: 'note'; resume?: string; draft: Partial<Note> }
   | { kind: 'card'; resume?: string; draft: Partial<Flashcard> }
-  | { kind: 'search' | 'settings' | 'help' | 'create' | 'import' | 'science' | 'markdown' }
+  | { kind: 'search' | 'settings' | 'help' | 'create' | 'import' | 'science' | 'guide' | 'markdown' }
   | { kind: 'confirm'; title: string; description: string; label: string; action: () => void }
 export interface Workspace {
   data: Library

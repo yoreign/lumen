@@ -43,6 +43,7 @@ export interface ReaderProps {
   onHighlight: (h: Highlight) => void
   onDeleteHighlight: (id: string) => void
   onNote: (source: Source) => void
+  onStudy: (source: Source) => void
   onCard: (source: Source) => void
   openNote: (id: string) => void
   onClose: () => void
@@ -60,7 +61,11 @@ export interface Library {
   logs: ReviewLog[]
   positions: Record<string, Point>
   flow?: {
-    noteId: string
+    noteId?: string
+    passage?: Source
+    prompt?: 'explain' | 'apply' | 'challenge'
+    first?: string
+    title?: string
     step: number
     draft: string
     started: number

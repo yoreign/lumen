@@ -32,3 +32,7 @@ Extend search beyond titles and saved highlights so someone who remembers a phra
 - Recall engineer adds bounded study batches, aimed at large imports and shorter visits. All-due review and untracked practice remain available.
 - Integration lead checks pace, navigation and visual continuity. Explore making the spatial and guided modes useful from the first user book onward, including guided recall directly from book passages, and make long-term recovery clear.
 - Independent reliability review has reproduced and verified fixes for partial IndexedDB commits and silent file corruption. Include synthetic failures, a 500-book sequential backup test and a 50,000-card stress pass in verification.
+
+## Spatial recall and practical review
+
+With the reading-to-retrieval path tested on an empty library, evaluate how Atlas can turn exploration into a retrieval exercise of its own. Hide the labels of a note’s neighbors, allow reconstruction in the learner’s own words, and invite manual comparison. Offer untracked practice on missed items. Keep the distinction from scheduled reviews visible. Verify idle tabs versus active edits before directing the learner to all three modes.

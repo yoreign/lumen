@@ -51,6 +51,7 @@ import { inspectBook } from './reader/import'
 import { download } from './utils'
 import { seed } from './seed'
 import science from '../docs/science.md?raw'
+import guide from '../docs/try-lumen.md?raw'
 import './dialogs.css'
 
 type Action = {
@@ -156,6 +157,12 @@ function Palette({ create = false }: { create?: boolean }) {
           },
         ]
       : []),
+    {
+      label: 'Ten-minute guide',
+      detail: 'Try all three workspaces',
+      icon: BookOpen,
+      run: () => show({ kind: 'guide' }),
+    },
     { label: 'Learning science', icon: Lightbulb, run: () => show({ kind: 'science' }) },
     { label: 'Markdown import and export', icon: FileText, run: () => show({ kind: 'markdown' }) },
     { label: 'Settings and backup', icon: HardDrive, run: () => show({ kind: 'settings' }) },
@@ -460,7 +467,7 @@ function Settings() {
       title: samples ? 'Remove example library?' : 'Add example library?',
       description: samples
         ? 'This removes the starter books, highlights inside them, starter notes, cards and their history, including your edits to those examples. Your own notes, books and cards stay.' +
-          (data.flow?.noteId.startsWith('idea-') && data.flow.step < 4
+          (data.flow?.noteId?.startsWith('idea-') && data.flow.step < 4
             ? ' This also ends the open Flow session and removes its response.'
             : '')
         : 'Add three illustrated guides, 15 notes and 12 cards to your library.',
@@ -481,7 +488,7 @@ function Settings() {
                 .map((c) => ({ ...c, noteId: c.noteId && remove(c.noteId) ? undefined : c.noteId })),
               logs: d.logs.filter((l) => !l.cardId.startsWith('sample-')),
               positions: Object.fromEntries(Object.entries(d.positions).filter(([id]) => !remove(id))),
-              flow: d.flow && remove(d.flow.noteId) ? undefined : d.flow,
+              flow: d.flow?.noteId && remove(d.flow.noteId) ? undefined : d.flow,
             }
           })
         else {
@@ -586,6 +593,10 @@ function Settings() {
           {samples ? 'Remove examples' : 'Add examples'}
         </button>
       </div>
+      <button className="inline-action" onClick={() => show({ kind: 'guide' })}>
+        <BookOpen size={17} />
+        Ten-minute guide <ArrowRight size={15} />
+      </button>
       <button className="inline-action" onClick={() => show({ kind: 'science' })}>
         <Lightbulb size={17} />
         Learning science and references <ArrowRight size={15} />
@@ -622,6 +633,8 @@ function Help() {
       ['Bookmark or show bookmarks', 'B', 'Shift + B'],
       ['Hide highlights for recall', 'R'],
       ['Select a passage and move', 'S', '↑ / ↓'],
+      ['Write in the margin', 'M'],
+      ['Study selection in Flow', 'Shift + F'],
       ['Extend the selection', 'Shift + ↑ / ↓'],
       ['Highlight, note or card from selection', 'H', 'N', 'C'],
       ['Return', 'Esc'],
@@ -634,6 +647,7 @@ function Help() {
       ['Link notes', '[['],
       ['Save note', '⌘ / Ctrl + Enter'],
       ['Import in library', 'I'],
+      ['Short review in Flashcards', 'S'],
     ],
     [
       'Atlas & Flow',
@@ -676,6 +690,10 @@ function Help() {
           ))}
         </section>
       ))}
+      <button className="inline-action" onClick={() => show({ kind: 'guide' })}>
+        <BookOpen size={17} />
+        Ten-minute guide <ArrowRight size={15} />
+      </button>
       <button className="inline-action" onClick={() => show({ kind: 'science' })}>
         How Lumen supports learning <ArrowRight size={14} />
       </button>
@@ -706,12 +724,18 @@ export default function Dialogs({ overlay }: { overlay: Overlay }) {
     close()
   }
   const holdNote = useCallback(
-    (draft: Partial<import('./types').Note>) =>
-      hold({ key, kind: 'note', draft, baseLinks: data.notes.find((n) => n.id === draft.id)?.links }),
+    (draft: Partial<import('./types').Note>) => {
+      const original = draft.id ? data.notes.find((n) => n.id === draft.id) : undefined
+      hold({ key, kind: 'note', draft, baseLinks: original?.links }, original)
+    },
     [key],
   )
   const holdCard = useCallback(
-    (draft: Partial<import('./recall/types').Flashcard>) => hold({ key, kind: 'card', draft }),
+    (draft: Partial<import('./recall/types').Flashcard>) =>
+      hold(
+        { key, kind: 'card', draft },
+        draft.id ? data.cards.find((c) => c.id === draft.id) : undefined,
+      ),
     [key],
   )
   useLayoutEffect(() => {
@@ -753,6 +777,15 @@ export default function Dialogs({ overlay }: { overlay: Overlay }) {
         return <Settings />
       case 'help':
         return <Help />
+      case 'guide':
+        return (
+          <div className="stack">
+            <Body preview text={guide} />
+            <button className="inline-action" onClick={() => show({ kind: 'science' })}>
+              Learning science and references <ArrowRight size={16} />
+            </button>
+          </div>
+        )
       case 'science':
         return <Body text={science} />
       case 'import':

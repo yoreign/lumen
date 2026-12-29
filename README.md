@@ -2,7 +2,7 @@
 
 A personal, local-first study library with three ways to work. Desk starts with reading and due reviews. Atlas explores connections spatially. Flow guides an explanation from memory, comparison and revision.
 
-[Try all three in ten minutes](docs/try-lumen.md) · [Learning science](docs/science.md) · [Cards and Anki text exchange](docs/cards.md) · [Verification](docs/review.md)
+[Try all three in ten minutes](docs/try-lumen.md) · [Reading and margin notes](docs/reading.md) · [Learning science](docs/science.md) · [Cards and Anki text exchange](docs/cards.md) · [Verification](docs/review.md)
 
 ## Run the portable edition
 
@@ -34,9 +34,9 @@ For browser tests, run `npx playwright install chromium` when your system lacks 
 
 ## What is local
 
-- IndexedDB holds the library and book bytes. Updates check the last committed revision in a write transaction. Work in one tab at a time. If a second tab conflicts, export its unsaved work before reloading. The recovery copy is available when a book file disappeared.
+- IndexedDB holds the library and book bytes. Updates check the last committed revision in a write transaction. Idle workspaces refresh when they receive a revision from another tab. Work in one active editor, reader or review session at a time. If a second tab conflicts, export its unsaved work before reloading. The recovery copy is available when a book file disappeared.
 - The optional offline worker caches static app assets. No study content is sent to a server. External references open only when followed. Neither a browser profile nor a backup is an encrypted vault.
-- Backups include original book files. Use a private storage location. Clearing site data, browser eviction, private browsing and switching devices can make a library unavailable. Keep several generations of backup.
+- Backups include original book files. Version two checks the entire file with CRC-32 to detect accidental corruption. The app still reads version one. This check cannot authenticate a file, so use trusted backups. Use a private storage location. Clearing site data, browser eviction, private browsing and switching devices can make a library unavailable. Keep several generations of backup.
 - The study techniques have research support. This combination of features has not been tested for learning outcomes. Review estimates are model predictions and depend on honest grading.
 
 ## Format limits

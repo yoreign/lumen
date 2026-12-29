@@ -243,7 +243,8 @@
     padding: 0 9px;
   }
 }
-.map-layout[aria-pressed='true'] {
+.map-layout[aria-pressed='true'],
+.map-layout[aria-pressed='true']:hover:not(:disabled) {
   background: var(--ink);
   color: white;
 }
