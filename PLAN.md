@@ -29,6 +29,12 @@ The previous pause finished at `73b8c83`. On resuming, all four pending book rec
 - **Integrated checkpoint `905e262`.** The new map index, branches, search, topic and map practice, paired Flow, Studio outline, publication and export now work together. The 33 connected scenarios have passed on each of Chromium, Firefox and WebKit, including upgrading an existing board. Independent review is checking hidden sources and interrupted sessions.
 - **Next design pass.** Make it easy to continue a particular idea, choosing a follow-up or a side branch at composition time. Invite connection suggestions across the library with the evidence visible and no automatic links. Exercise one book all the way to a saved, restored piece of writing, using the journey to tune navigation and first use.
 
+### Connection and authoring pass
+
+- The empty-library PDF rehearsal now reaches a filed reference, an edited and rated card, a placement in a map, a paired explanation, Studio evidence and publication. Restoring to a fresh profile and returning through the citation preserved the exact line and the PDF bytes in all three browser engines.
+- **Continue thought** adds an editable main note after a chosen step or as a branch. **Find links** compares unlinked notes on the map and elsewhere. The learner can inspect a possible link in both directions, try a comparison or bring another note into the map without asserting a relationship.
+- **Two local options.** Keep deterministic card and discovery suggestions always available. Browser language generation is optional. Explicitly review the source excerpts and any required download before running the model. Six browser-contract tests pass in Chromium using a simulated provider. For a useful offline fallback in more browsers, test a bundled English semantic matching model on examples where related ideas use different vocabulary. Ship it only if the comparison, time and size checks support its use.
+
 ## Original prototype scope and record
 
 One local-first learning library. Compare the same material through four functional prototypes. Keep the path from a passage to a durable idea to retrieval short. The learner should be able to check a card against its source, and to come back a day later without rebuilding context.

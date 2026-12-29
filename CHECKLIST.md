@@ -13,18 +13,20 @@
 - [x] Process the inbox, develop multiple linked claims, file and reopen references
 - [x] Make editable cards from selections, reference notes, equations, claims and terms
 - [x] Check duplicates, context, answer leakage, schedules and suggestion quality
-- [ ] Offer optional on-device language assistance with an explicit review step and offline fallback
+- [x] Offer optional on-device language assistance with an explicit review step and offline fallback
 - [x] Build an index, topic hubs and ordered trains of thought with branches and reasons
 - [x] Connect the same named map to Atlas, main notes, Flow, group practice and Studio
 - [x] Preserve authored order across edits, changes of view, evidence classification and publication
 - [x] Practice by topic, book and map without duplicating or silently grading any cards
 - [x] Think through a pair of related ideas in Flow and save a reason or a linked claim
 - [x] Trace a published draft to its selected claims and sources and export the writing
-- [ ] Continue a thought directly from a map step, choosing a sibling or a branch
-- [ ] Surface promising links within and outside the chosen map, with reasons the reader can inspect
+- [x] Continue a thought directly from a map step, choosing a sibling or a branch
+- [x] Surface promising links within and outside the chosen map, with reasons the reader can inspect
+- [ ] Evaluate and package a small English text embedding model for offline links even without a browser language model
+- [ ] Show what evidence the suggestions used and distinguish semantic similarity from a factual claim
 - [ ] Protect blind Studio attempts and paused or interrupted comparisons across all entry points
 - [ ] Prevent example cleanup from removing user work, including archives with similar IDs
-- [ ] Exercise one continuous reading, making, thinking, writing and recovery session
+- [x] Exercise one continuous reading, making, thinking, writing and recovery session
 - [ ] Update navigation, study guide and starter material around one continuous journey
 - [ ] Test a novice and expert path, interruption, accessibility, dark mode and narrow phones
 - [ ] Resolve review findings, run the complete cross-engine gate, verify offline migration and fresh downloads
