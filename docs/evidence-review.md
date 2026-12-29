@@ -2,7 +2,11 @@
 
 Start with the [ten-minute tour](try-lumen.md). Once you know the controls, try comparing what you can explain and apply **two days later**. Research supports several activities in Lumen. None of the studies below compares the four modes.
 
-## A two-week personal check
+## Two ways to compare
+
+Press **G P** to try the [guided comparison](comparison.md) with eight original readings, self-scoring and delayed checks. It samples the four study routines in compact exercises. If you want to compare the full workspaces on material from your own courses, use the manual plan below.
+
+## A two-week check with your own sources
 
 Select eight unfamiliar, independent readings of similar difficulty, about two paragraphs each. Each should explain a relationship and have a separate application problem with an answer key. Keep both the problem and key unseen.
 

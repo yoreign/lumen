@@ -50,8 +50,13 @@ Open **Studio** or press **G S**. The example asks “What makes a memory last?�
 
 Choose **Hide sources**, write a short answer and use **Ctrl/⌘ + Enter** to compare it with the evidence. Revise your explanation. **Save synthesis** creates a linked note and an optional review card. Press **P** on a note, an Atlas selection or a passage to send it to your own board later.
 
+## Continuing with your own library
+
+When you move from the preview to the portable app, finish any half-written edits. In **Settings → Export backup**, download the .lumen file to a private folder. Open the installed copy at the address you plan to keep. Back up any existing work there too, because restoration replaces that library. In **Settings → Restore backup**, select the file you downloaded and check the counts. Open one book, a linked note and its card to verify the move. Keep the original backup. Two addresses maintain independent libraries.
+
 ## More to try
 
+- Press **G P** for the [two-week comparison](comparison.md). Choose **Try a sample** to practice any routine now. Only the full comparison delays each check by 48 hours.
 - Choose **Library → Import book → Try the field guide**. Page 2 has a feedback diagram. Press **I** to capture a region, **F** for the full page, then **Enter**. Mask the third step and test what happens when less sunlight is reflected.
 - In the Library press **B** on a selected book to find its saved material and rehearse associated questions.
 - Recover a recently edited or deleted idea with **Settings → Note history**. The history keeps the latest 50 changes within a size budget.

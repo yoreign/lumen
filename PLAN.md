@@ -92,3 +92,11 @@ Offer a second, opt-in check of learning after a delay. The reviewer prepares or
 ## Durability under everyday use
 
 The independent reviewer reproduced a tab with Settings open pairing older metadata with files restored later in another tab. Check the saved revision around every export, explain how to refresh safely, and preserve the ability to recover unsaved work on a conflicted tab. Verify with independent browser profiles and use synthetic data. Check typed responses, formulae, graphics, note links and offline assets after reloading or changing libraries. Keep the first running preview available until the new build passes.
+
+## Finding overlooked connections
+
+Keep the four main modes. Add a dedicated discovery view to Atlas with direct access from Notes. Prioritize passages where someone already mentioned another note by name without linking it. Also show uncommon shared language, shared topics or a mutual linked idea, with the evidence for each suggestion. Offer a separate cross-topic filter. Support keyboard comparison, direct linking in the chosen direction and explanation in a new bridge note. Do not add any link without the learner’s choice. Keep normal reading and note opening quick even when many thousands of notes exist.
+
+## Scanned reading
+
+The reader specialist is testing whether an optional recognition step can turn scanned material into editable text for cited notes and cards. Keep processing local and explicit. Check cancellation, model size, language limits, accuracy on a generated raster example and disconnected use before including the result. Preserve ordinary text selection and image masking as independent features.

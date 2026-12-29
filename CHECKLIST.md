@@ -130,16 +130,33 @@
 - [x] Check the guide on a fresh profile, personal notes, empty library and both themes
 - [x] Verify the matched readings, worked examples and unfamiliar applications
 - [x] Keep an immediate demo separate from the delayed records
-- [ ] Test a full simulated two-week sequence, reloads, feedback and recovery
-- [ ] Test transferring checked work to normal notes and cards
+- [x] Test a full simulated two-week sequence, reloads, feedback and recovery
+- [x] Test transferring checked work to normal notes and cards
 
 - [x] Inspect the personal comparison screens down to 320 px
-- [ ] Confirm keyboard flow after skipping an answer
-- [ ] Verify the comparison with automated accessibility checks in both palettes
+- [x] Confirm keyboard flow after skipping an answer
+- [x] Verify the comparison with automated accessibility checks in both palettes
 
 ### Durability and release
 
 - [x] Preserve the first working private preview during the final build
-- [ ] Guard backups against another open tab changing the source files
-- [ ] Test recovery for conflicted and unsaved tabs separately from ordinary exports
+- [x] Guard backups against another open tab changing the source files
+- [x] Test recovery for conflicted and unsaved tabs separately from ordinary exports
 - [ ] Verify delivery archives and a clean rebuild from the source package
+
+- [x] Validate generated archives with the same schema used for import
+- [x] Round-trip work after resuming a diagram draft from an older library
+- [ ] Confirm that retry after a failed save clears only the unchanged draft
+
+### Finding overlooked connections
+
+- [ ] Surface unlinked title mentions and quote the matching passage
+- [ ] Explain shared vocabulary, topics and indirect paths in plain language
+- [ ] Compare notes with J and K, filter by clue and search within suggestions
+- [ ] Connect in a chosen direction, undo it, label it or create a bridge note and card
+- [ ] Check performance on a large collection and test small screens, keyboards and both themes
+
+### Reading scanned pages
+
+- [ ] Check feasibility of local recognition with a compact model
+- [ ] Verify cancellation, corrections, citations, privacy and real offline behavior if supported

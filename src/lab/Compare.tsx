@@ -156,7 +156,8 @@ function RunList({ run }: { run: Comparison }) {
           </section>
           <p className="lab-advice">
             Compare one column at a time. Open any row to check the answer and your reasoning. An
-            asterisk marks previous familiarity or extra exposure. Results include only completed checks.
+            asterisk marks previous familiarity or extra exposure. Delay runs from finishing the reading
+            to opening its check. Results include only completed checks.
           </p>
         </>
       )}
