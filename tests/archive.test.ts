@@ -213,7 +213,7 @@ it('bounds declarations, rejects invalid UTF-8, unknown fields and truncated or 
     archive([...empty.slice(0, 2), frame(2, 1, '['.repeat(35) + ']'.repeat(35)), ...empty.slice(3)]),
   ])
     await expect(tiny.parseBackup(bad)).rejects.toThrow(/unchanged/)
-  await expect(parseBackup(new Blob(['LUMEN-7\n']))).rejects.toThrow(/newer/)
+  await expect(parseBackup(new Blob(['LUMEN-8\n']))).rejects.toThrow(/newer/)
 })
 it('validates counts, cross-frame uniqueness, position keys, history and file coverage', async () => {
   const { notes, logs } = library()
@@ -232,4 +232,33 @@ it('validates counts, cross-frame uniqueness, position keys, history and file co
     [...empty, ...history],
   ])
     await expect(tiny.parseBackup(archive(bad))).rejects.toThrow(/unchanged/)
+})
+
+it('preserves custom questions in unfinished sessions and protects them from older readers', async () => {
+  const data = library()
+  data.flow = {
+    noteId: 'n0',
+    step: 3,
+    started: 111,
+    draft: 'An observation.',
+    first: 'Earlier response.',
+    laterQuestion: 'Which observation would change this conclusion?',
+  }
+  for (const codec of [tiny, backupCodec()]) {
+    const file = await codec.exportBackup(data, get)
+    expect(await file.slice(0, 8).text()).toBe('LUMEN-7\n')
+    expect(await codec.estimateBackup(data)).toMatchObject({ version: 7, bytes: file.size - 12 })
+    expect((await parseBackup(file)).data).toEqual(data)
+    const earlier = seal([Buffer.from('LUMEN-6\n'), Buffer.from(await file.slice(8, -4).arrayBuffer())])
+    await expect(parseBackup(earlier)).rejects.toThrow(/unchanged/)
+    const corrupt = new Blob([file.slice(0, -4), word(0)])
+    await expect(parseBackup(corrupt)).rejects.toThrow(/unchanged/)
+  }
+  // Clearing an auto-suggestion is an intentional choice as well.
+  data.flow.laterQuestion = ''
+  const empty = await exportBackup(data, get)
+  expect((await parseBackup(empty)).data.flow?.laterQuestion).toBe('')
+  delete data.flow.laterQuestion
+  expect(await estimateBackup(data)).toMatchObject({ version: 2 })
+  expect(await tiny.estimateBackup(data)).toMatchObject({ version: 6 })
 })

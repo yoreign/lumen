@@ -19,7 +19,7 @@ export type BackupEstimate = {
   rowLimit: number
   files: number
   pressure: number
-  version: 2 | 3 | 4 | 5 | 6 | null
+  version: 2 | 3 | 4 | 5 | 6 | 7 | null
   error?: string
 }
 
@@ -95,7 +95,7 @@ function frame(code: number, count: number, bytes: number) {
   return header
 }
 
-// Produce the same normalized fragments for ordinary backups, v6 and estimates.
+// Produce the same normalized fragments for ordinary backups, frames and estimates.
 // Only the punctuation differs. Blobs can be shared by both candidate layouts.
 // The capacity scan keeps no serialized payloads and never opens files.
 export async function encodeMetadata(
@@ -178,15 +178,16 @@ export async function encodeMetadata(
     if (kind !== 'value') punctuation(kind === 'list' ? ']' : '}')
   }
   punctuation('}}')
-  const large = classicBytes > limits.legacyBytes
-  const bytes = large ? framedBytes : classicBytes
+  // v6 and later use one framing protocol at every library size.
+  const format = version >= 6 ? version : classicBytes > limits.legacyBytes ? 6 : version
+  const bytes = format >= 6 ? framedBytes : classicBytes
   const estimate: BackupEstimate = {
     bytes,
     limit: limits.metadataBytes,
     rows,
     rowLimit: limits.rows,
     files: sizes.length,
-    version: large ? 6 : version,
+    version: format,
     pressure: Math.max(
       bytes / limits.metadataBytes,
       rows / limits.rows,
@@ -194,7 +195,7 @@ export async function encodeMetadata(
       longest / limits.rowBytes,
     ),
   }
-  const parts = large ? [uint32(frames), ...framed] : [uint32(classicBytes), ...classic]
+  const parts = format >= 6 ? [uint32(frames), ...framed] : [uint32(classicBytes), ...classic]
   return { estimate, parts }
 }
 

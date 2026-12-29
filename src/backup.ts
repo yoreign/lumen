@@ -1,7 +1,7 @@
 import type { Library } from './types'
 import type { Figure } from './recall/types'
 import { imageInfo, maxImageBytes } from './figures'
-import { checkReferences, imageList } from './archive/schema'
+import { checkReferences, imageList, latestVersion } from './archive/schema'
 import {
   defaults,
   encodeMetadata,
@@ -71,7 +71,7 @@ export function backupCodec(policy: Partial<Limits> = {}) {
       files += images.length
       if (files > limits.rows) throw Error('Too many files for a single library backup.')
       const failure = invalid()
-      checkReferences(data, 6, files, images.length, failure)
+      checkReferences(data, latestVersion, files, images.length, failure)
       const sizes = new Array<number>(files).fill(256 * 1024 * 1024)
       return (await encodeMetadata(data, sizes, limits, failure, true)).estimate
     } catch (error) {
@@ -99,7 +99,7 @@ export function backupCodec(policy: Partial<Limits> = {}) {
     for (const book of data.books)
       blobs.push(await checkBook(await getBlob(book.id), book.format, bookError()))
     for (const figure of images) blobs.push(await checkFigure(await getBlob(figure.id), figure))
-    checkReferences(data, 6, blobs.length, images.length, failure)
+    checkReferences(data, latestVersion, blobs.length, images.length, failure)
     const sizes = blobs.map((blob) => blob.size)
     const { estimate, parts } = await encodeMetadata(data, sizes, limits, failure)
     const body = new Blob(['LUMEN-' + estimate.version + '\n', ...parts, ...blobs])
@@ -109,13 +109,14 @@ export function backupCodec(policy: Partial<Limits> = {}) {
   async function parseBackup(file: Blob, progress?: Progress) {
     const error = Error('Invalid or incomplete Lumen backup. Your library is unchanged.')
     const magic = await file.slice(0, 8).text()
-    if (/^LUMEN-[7-9]\n$/.test(magic))
-      throw Error('This backup needs a newer Lumen release. Your library is unchanged.')
-    if (!/^LUMEN-[1-6]\n$/.test(magic) || file.size < 16) throw error
+    if (!/^LUMEN-[1-9]\n$/.test(magic)) throw error
     const version = Number(magic[6])
+    if (version > latestVersion)
+      throw Error('This backup needs a newer Lumen release. Your library is unchanged.')
+    if (file.size < 16) throw error
     const blob = version >= 2 ? file.slice(0, -4) : file
     const n = new DataView(await blob.slice(8, 12).arrayBuffer()).getUint32(0)
-    if (version === 6 ? n > limits.frames : n > limits.legacyBytes || 12 + n > blob.size) throw error
+    if (version >= 6 ? n > limits.frames : n > limits.legacyBytes || 12 + n > blob.size) throw error
     if (version >= 2) {
       const trailer = new DataView(await file.slice(-4).arrayBuffer()).getUint32(0)
       if ((await checksum(blob, progress)) !== trailer) throw error
@@ -123,7 +124,7 @@ export function backupCodec(policy: Partial<Limits> = {}) {
     let decoded
     try {
       decoded =
-        version === 6
+        version >= 6
           ? await readFrames(blob, n, limits, error)
           : readLegacy(JSON.parse(await blob.slice(12, 12 + n).text()), version, 12 + n, error)
     } catch {

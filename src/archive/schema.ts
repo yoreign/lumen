@@ -180,7 +180,7 @@ const flow = z
   .refine((f) => Boolean(f.noteId) !== Boolean(f.passage?.quote.trim()))
 
 // Property order is part of the v2–5 JSON format. The same ordering defines
-// the v6 field codes. Each schema validates one row, including in old files.
+// the v6+ field codes. Each schema validates one row, including in old files.
 type Name = keyof Library | 'sizes'
 type Definition = {
   kind: 'list' | 'positions' | 'value'
@@ -235,6 +235,8 @@ export function imageList(data: Library) {
   return [...images.values()]
 }
 
+export const latestVersion = 7
+
 // Validate both directions with the same rules. A downloadable backup must
 // be restorable, including on a new profile with no previous attachments.
 export function checkReferences(
@@ -249,6 +251,7 @@ export function checkReferences(
     (images && version < 3) ||
     (data.comparison && version < 4) ||
     (data.forecast && version < 5) ||
+    (data.flow?.laterQuestion !== undefined && version < 7) ||
     (data.noteHistory?.length ?? 0) > 50 ||
     (active && !data.notes.some((n) => n.id === active.noteId)) ||
     files !== data.books.length + images ||
@@ -273,6 +276,8 @@ export function checkReferences(
 }
 
 export function ordinaryVersion(data: Library, images: number) {
+  // Readers through v6 silently strip custom questions in unfinished sessions.
+  if (data.flow?.laterQuestion !== undefined) return 7
   // Older readers ignore fields they don't know. Mark records they would
   // partially restore as v5 so they decline the whole backup instead.
   const needsV5 =

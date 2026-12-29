@@ -1,6 +1,6 @@
 # Keeping large libraries portable
 
-An ordinary `.lumen` file uses the existing v2–5 format through **128 MiB of UTF-8 JSON**. Above that, full and recovery exports automatically switch to v6. Install the same or a newer Lumen release at the destination before restoring. Keep several unencrypted copies private. CRC-32 detects accidental damage.
+Except for the unfinished session described below, an ordinary `.lumen` file uses the existing v2–5 format through **128 MiB of UTF-8 JSON**. Above that, full and recovery exports automatically switch to v6. Install the same or a newer Lumen release at the destination before restoring. Keep several unencrypted copies private. CRC-32 detects accidental damage.
 
 ## Why the format grows
 
@@ -14,6 +14,10 @@ The writer validates one record at a time and groups normalized JSON fragments. 
 2. Each frame contains a one-byte field code, uint32 row count, uint32 payload length and the UTF-8 payload. Codes 0–12 follow this fixed order — sizes, books, notes, cards, logs, highlights, positions, comparison, forecast, dailyNew, noteHistory, boards, flow.
 3. Join list elements or position object members with commas, omitting the surrounding brackets or braces. A scalar or saved session uses one complete JSON value. Required fields 0–6 must appear. Preserve an empty collection with one zero-row, zero-byte frame. Split collections into consecutive nonempty frames. Omit absent optional fields. A null daily limit is an explicit value.
 4. Append original books in order, then distinct card images in first-use order. Sizes follow that order. Append a big-endian CRC-32 of all preceding bytes. Validate records, cross-frame IDs, file coverage, content signatures and the checksum before offering replacement.
+
+## Format 7
+
+A custom question for a future review belongs to an unfinished Flow session until the user publishes the note. The export uses `LUMEN-7\n` followed by the same frames and checksum as format 6, including for small exports. Earlier releases used a schema that would discard this field on restore. They reject the new header before changing the library. The writer selects the previous compatible format again when this field is absent. The receiving app also rejects an older header carrying the new field.
 
 ## Limits and projection
 
