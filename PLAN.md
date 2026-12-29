@@ -287,3 +287,11 @@ When material changes, help the learner compare a linked card with its current n
 Two offline browser engines opened the single file and exported a real library into a fresh portable copy. After reopening and exporting, every byte matched. Native storage markers were unchanged. The managed Chromium policy here blocks local HTML, so exercise its installed edition over loopback. Review found that a draft alone can be lost before the first saved change. Check for unfinished drafts at the point of leaving the page and explain that they last only until reload. Document what browsers can and cannot guarantee.
 
 Three narrow fixes for native menus are in review. Confirm the guide, Library filters and Short review controls at phone widths. Finish the passage selection and worker checks, then compare the same portable build across engines. Use a separate clean installation to check that the published source reproduces the application and that prior offline libraries can upgrade.
+
+## Trial and named places
+
+The temporary file built from e5f9a59 is available with a tested transfer into the 1.2 app. Firefox and WebKit opened the same file with outside requests blocked. Each engine imported a new illustrated EPUB, a scanned PDF and twelve Anki cards. Both read all three test lines from the image. The trial guards a first draft before any other save. It stores topic names and passage details in memory, and stale history returns to the guide. All 75 measurements of native menus in Chromium and WebKit passed after three changes to vertical padding.
+
+Search now finds the learner’s own names for places across books. The first Chromium rehearsal revisited 25.37% of an EPUB section without moving the 84% reading position, then chose to adopt the saved position. Another case used a passage from preview in Flow. Check those actions on other engines alongside the next release.
+
+Independent review found two more continuity risks. Keep a changed Flow reference separate from the question originally answered, indicate when the citation changed and ask for review before publishing. In scheduled review, removing the last eligible missed card must preserve Undo and avoid offering an empty pass. Prioritize both before the next full rehearsal.

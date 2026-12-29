@@ -410,14 +410,20 @@
 - [x] Build an offline trial without a server, separate from the durable browser library
 - [x] Check that reload starts fresh and existing local library work never appears
 - [x] Show that the trial is temporary through all four modes and make a portable backup easy
-- [ ] Render the illustrated guides, load a PDF and EPUB, select text, save a note, link and review
+- [x] Render the illustrated guides, load a PDF and EPUB, select text, save a note, link and review
 - [x] Exercise offline trial reading, writing, review and backup with all external requests blocked
 - [x] Verify cross-engine behavior and import a trial backup into a clean portable copy
-- [ ] Verify a draft alone triggers the reload warning and canceling it clears that warning
-- [ ] Check native selectors and the temporary notice at phone widths on the final build
-- [ ] Recheck a package import, a new illustrated EPUB and text recognition from a scanned PDF
+- [x] Verify a draft alone triggers the reload warning and canceling it clears that warning
+- [x] Check native selectors and the temporary notice at phone widths on the final build
+- [x] Recheck a package import, a new illustrated EPUB and text recognition from a scanned PDF
 
 ### Integration and release
 - [ ] Repeat the end-to-end checks on the same frozen 1.3 build across three engines
 - [ ] Rebuild the standalone trial and both archives, test migration and restore, and verify the offline tour
-- [ ] Compare ways to return to specific places across several long books
+- [x] Compare ways to return to specific places across several long books
+- [x] Transfer a trial backup to the 1.2 download and re-export it unchanged on Firefox and WebKit
+- [x] Confirm that held drafts, topic names, citations and practice options stay out of native storage and history in the trial
+- [x] Test named bookmark preview, adoption and following a selection into Flow in Chromium
+- [ ] Confirm bookmark navigation in Firefox and WebKit
+- [ ] Recheck earlier cues, edited citations, source clock order and keyboard focus when revising the answer
+- [ ] Remove the empty Practice misses action without losing the chance to undo a burial
