@@ -6,11 +6,11 @@
 - [x] Compare the author’s public material with the existing workflow and independent learner critique
 - [x] Define the distinction between a capture, a main idea, a card, a connection and a map
 - [x] Document primary sources, adaptations and limits of research access
-- [ ] Protect optional note roles and map structures in local storage, history, drafts and backups
+- [x] Protect optional note roles and map structures in local storage, history, drafts and backups
 - [x] Surface the committed state before reloading a two-week journal
-- [ ] Capture a passing thought without a title, then return to the exact reading or working position
-- [ ] Save a margin comment as a reference and distinguish the reader’s words from the author’s
-- [ ] Process the inbox, develop multiple linked claims, file and reopen references
+- [x] Capture a passing thought without a title, then return to the exact reading or working position
+- [x] Save a margin comment as a reference and distinguish the reader’s words from the author’s
+- [x] Process the inbox, develop multiple linked claims, file and reopen references
 - [ ] Make editable cards from selections, reference notes, equations, claims and terms
 - [ ] Check duplicates, context, answer leakage, schedules and suggestion quality
 - [ ] Offer optional on-device language assistance with an explicit review step and offline fallback

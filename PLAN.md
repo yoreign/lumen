@@ -20,6 +20,14 @@ Use the lake field guide and a fresh book to exercise fact → card and observat
 
 The previous pause finished at `73b8c83`. On resuming, all four pending book recall tests passed in Chromium, Firefox and WebKit after making the Likely selector exact. The WebKit journal failure was reproduced by holding a database transaction. Show the distinction between a selected mark and its completed save before a deliberate reload.
 
+### Implementation record
+
+- **Capture and persistence.** Version 8 backup records preserve typed notes, earlier revisions and named outlines. Older untyped notes remain main notes. The capture inbox, filing and multi-claim development work across the reader and notes. G J opens a passing thought, G I opens the inbox and Esc leaves margin typing. Markdown carries note roles and filing. The full backup keeps live citations and attachments.
+- **Shared map identity.** Maps will have dedicated addresses in Atlas. A map ID also selects the writing board and the pair exercise. Preserve the last chosen member in this tab. Keep the existing network and individual Flow sessions reachable without changing the selected notes or overwriting work.
+- **Offline suggestions.** Begin with reversible prompts based on the learner’s own text. Model access is optional and limited to an explicit on-device request. No API keys, remote study data, or automatic links.
+
+## Original prototype scope and record
+
 One local-first learning library. Compare the same material through four functional prototypes. Keep the path from a passage to a durable idea to retrieval short. The learner should be able to check a card against its source, and to come back a day later without rebuilding context.
 
 1. **Desk** is a quiet daily home, with review queue, active books, recent notes and a live map. Start a review in one keystroke. Browse or import real books.
