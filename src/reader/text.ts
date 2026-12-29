@@ -1,3 +1,5 @@
+import { findText } from './findText'
+export { findText, textMatches } from './findText'
 import type { Highlight as SavedHighlight, Source } from '../types'
 
 export const colors = ['yellow', 'mint', 'rose'] as const
@@ -34,28 +36,6 @@ export function selectedText(root: HTMLElement, viewport: HTMLElement) {
   // Store offsets in the raw text, not the whitespace-normalized citation.
   const start = prefix.toString().length
   return { quote, start, end: start + range.toString().length, rect }
-}
-
-export function* textMatches(text: string, query: string, offset = 0) {
-  const terms = query
-    .trim()
-    .split(/\s+/)
-    .map((term) => term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
-  if (!terms[0]) return
-  // Adjacent PDF text spans can represent a wrapped line without an actual space.
-  const pattern = new RegExp(terms.join('\\s*'), 'giu')
-  pattern.lastIndex = offset
-  for (const match of text.matchAll(pattern))
-    yield { start: match.index, end: match.index + match[0].length }
-}
-
-export function findText(text: string, query: string, max = 200) {
-  const found: { start: number; end: number }[] = []
-  for (const match of textMatches(text, query)) {
-    found.push(match)
-    if (found.length >= max) break
-  }
-  return found
 }
 
 // The stored offsets count DOM characters. Browser selection may include
