@@ -217,3 +217,17 @@ The [keyboard search](docs/search.md) now waits for the correct results before a
 The earlier Chromium snapshot passed 234 of 237 tests. A comparison deletion succeeded on a complete replay and remains under observation. A first-frame route failure reproduced and passed after moving the listener earlier. The third failure involved forcing a reload before a note finished saving. Holding an actual database transaction reproduced the empty library and verified same-tab recovery of the exact draft. Check the committed version and the interrupted version separately in the next run.
 
 For Atlas, keep network positions stable while browsing. On phones, route selected edges through the gutter, mark their endpoints and distinguish indirect links. In the mind map, place the root above two columns of first-level branches, with further branches beyond each column. Try both layouts at 320, 360, 390 and 750 pixels with and without the inspector. Check real path geometry, zoom and motion, a manually moved note, a large neighborhood and a narrow night theme.
+
+## Desktop and phone integration
+
+The two-column phone map now exposes six full branches at 390 × 844 with the inspector closed. On desktop the force simulation still places each note. A second pass fits the actual rectangular labels, keeping manual placements fixed. Only the active routes take detours. Test all 15 selections against the rendered SVG and the note index, then verify pen, touch, mouse and keyboard input. The gallery rehearses the same musician example from §4 to its answer. It rejects a missing citation or a changed schedule.
+
+The 1.1 Chromium run found a difference between immediate visible feedback and a committed write. A normal reload now waits for the commit to check durable storage. A separate blocked-write exercise interrupts the editor on purpose and checks the recovery badge and saved text in the same tab. The first-use search review with 50,000 notes and 20,000 cards found unnecessary sorting before typing. Commands now run without indexing the note collection. Full-library searches still take time, with cancellation and a guard on Enter to protect against stale matches.
+
+## Primary-library review
+
+Next, focus on material imported from real reading workflows. An independent reading review reproduced false matches across two PDF columns and missed equivalents such as a decomposed accent. The citation review found an ambiguous text fallback above the recorded location of a scanned quotation. Test each against small known sources and keep the original text offsets compatible. Cover delayed EPUB images and target IDs too.
+
+For someone bringing existing notes, a saved highlight needs a path into an uncited idea. Start with one explicitly chosen note, preserve the note identity and history and verify the citation in the book notebook. For the learner revisiting two reflections from the same section, let them give each question a usable cue before saving it. Keep the current stages and avoid extra setup for short sessions.
+
+The keyboard review reproduced a blank topic after **J** then **N** inside the Memory topic. Notes now shares its current filter with the blank editor action used by the keyboard, New menu and in-page buttons. New notes can drop an unmatched search without clearing a valid topic. A browser test exercises all four entry points and checks the deck of the resulting card.

@@ -22,6 +22,8 @@ Run `npm run e2e` from the project root. The runner builds an isolated productio
 
 Tests run serially by default. For a targeted rerun, use a command such as `npx playwright test storage.pw`. Failure screenshots and traces are written to `test-results/`. Use synthetic test data, since those files may contain any text displayed during a failed test. The `.pw.ts` suffix keeps browser tests separate from unit tests.
 
+To check the other engines, install them with `npx playwright install firefox webkit` and use `LUMEN_BROWSER=firefox npm run test:browser` or `LUMEN_BROWSER=webkit npm run test:browser` in a POSIX shell. They each get an isolated directory and port. Run `npm test` for the unit and algorithm checks.
+
 ## Review findings
 
 - The new-note shortcut typed the letter N into the title field. The new-item menu also highlighted a second option while activating the first. Both paths now have keyboard checks.
@@ -42,4 +44,4 @@ Tests run serially by default. For a targeted rerun, use a command such as `npx 
 
 ## Verification scope
 
-Browser checks use a fresh Chromium context and synthetic materials. The responsive checks use emulated widths and Chromium touch events. The offline check relies on service workers at a secure origin or browser-trusted loopback address. It changes connectivity for a single test context. Automated accessibility tests cover serious and critical issues detected by axe’s WCAG 2.0 and 2.1 A/AA rules on the scanned pages. Physical touch devices, assistive technology and cross-browser compatibility still need manual evaluation.
+Browser checks use fresh Playwright contexts and synthetic materials. Responsive checks use emulated widths and touch events. The Atlas pen test uses browser pointer capture and simulates a stylus release between sampled moves. The offline check relies on service workers at a secure origin or browser-trusted loopback address. It changes connectivity for a single test context. Automated accessibility tests cover serious and critical issues detected by axe’s WCAG 2.0 and 2.1 A/AA rules on the scanned pages. Physical touch devices and pens, assistive technology and branded browsers on the target operating system still need manual evaluation.

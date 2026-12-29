@@ -13,7 +13,7 @@
 - [x] Flow guided recall, connection and practice
 - [x] FSRS flashcards, review and research guide
 - [x] Independent review and browser acceptance
-- [ ] Visual and accessibility refinement
+- [x] Visual and accessibility refinement
 - [ ] Production check, preview and handoff
 
 ### Refinement pass
@@ -29,7 +29,7 @@
 - [x] Store changed library blocks and verify an upgrade from the original database
 - [x] Verify WebKit startup with binary fallback
 - [ ] Complete cross-browser review and retest any failures
-- [ ] Deliver start guide, artwork, source, tests and compiled edition
+- [x] Deliver start guide, artwork, source, tests and compiled edition
 
 ### Daily-use pass
 - [x] Recover interrupted edits through regular Edit actions, including a pin or grade made after interruption
@@ -142,7 +142,7 @@
 - [x] Preserve the first working private preview during the final build
 - [x] Guard backups against another open tab changing the source files
 - [x] Test recovery for conflicted and unsaved tabs separately from ordinary exports
-- [ ] Verify delivery archives and a clean rebuild from the source package
+- [x] Verify delivery archives and a clean rebuild from the source package
 
 - [x] Validate generated archives with the same schema used for import
 - [x] Round-trip work after resuming a diagram draft from an older library
@@ -182,7 +182,7 @@
 - [x] Reproduce a touch selecting a newly appeared button and fix it without intercepting keyboard activation
 - [x] Keep the card editor button in view on a 940 × 660 screen
 - [x] Surface saved note locations inside PDF and EPUB text when the anchor can be verified
-- [ ] Retest touch, mouse, pen-like drag and keyboard gestures across engines
+- [x] Retest touch, mouse, pen-like drag and keyboard gestures across engines
 
 ### Restore timing
 - [x] Investigate the fresh-profile restore test with a reload immediately after confirmation
@@ -218,8 +218,9 @@
 - [x] Test delayed recall against known counts in a 100,000-grade shuffled history
 - [x] Keep the first pending draft recoverable while editing the same note again
 - [x] Retest a rejected first save, a cancelled second edit and recovery after reload
-- [ ] Run the complete 199-scenario baseline and record cross-engine results
-- [ ] Make the next verified version available privately and as a portable download
+- [x] Run the 199-scenario baseline in Chromium and Firefox and the expanded 219-scenario suite on WebKit
+- [ ] Refresh the complete cross-engine results with matching test and app snapshots
+- [x] Make the next verified version available privately and as a portable download
 
 ### Visual guide
 - [x] Capture the actual prototypes and exercises with the example library, at desktop and phone sizes
@@ -240,7 +241,7 @@
 - [x] Reproduce a missed first J with an immediate DOM event and rerun on the fix
 - [x] Keep all characters in the first Ctrl+K query with the editor files withheld
 - [x] Prevent duplicate Studio cards and make the current question visible above the phone editor
-- [ ] Let a phone user reach a paragraph after the current heading without keyboard keys
+- [x] Let a phone user reach a paragraph after the current heading without keyboard keys
 - [x] Keep the original Flow question during revision and in a follow-up question
 - [x] Suggest a note from the same section and continue reading after Flow
 - [x] Distinguish missing ideas from available cards and let the user act on an uncovered branch
@@ -315,10 +316,10 @@
 - [x] Test rapid input, composition, large query changes and book scans
 - [x] Reactivate the original selection after browsing in Atlas, Flow and Notes
 - [x] Keep draft names distinct and every page of drafts reachable under New
-- [ ] Separate phone branch paths from unrelated Atlas notes
+- [x] Separate phone branch paths from unrelated Atlas notes
 - [x] Test short and long responses through all Flow steps on narrow screens
 - [x] Keep the synthesis and its save action reachable from a long Studio board
-- [ ] Trace one idea through Desk, Notes and Practice in the offline walkthrough
+- [x] Trace one idea through Desk, Notes and Practice in the offline walkthrough
 - [ ] Repeat gallery and offline archive checks after integration
 
 ### Independent keyboard and persistence checks
@@ -327,6 +328,27 @@
 - [x] Preserve the typed answer when opening workspace search during review
 - [x] Use consistent paging before and after a large search settles
 - [x] Keep pending one-day answers out of incidental recent-note suggestions
-- [ ] Distinguish the committed save from a forced refresh before commit, including recovery on a phone
-- [ ] Measure 50,000 notes and 20,000 cards after removing duplicate sorts
+- [x] Distinguish the committed save from a forced refresh before commit, including recovery on a phone
+- [x] Measure 50,000 notes and 20,000 cards after removing duplicate sorts
 - [ ] Retest all three Chromium findings in the integrated build
+
+### Atlas and guided practice
+- [x] Exercise all 15 desktop selections, keeping each label in place and checking each selected path for unrelated obstructions
+- [x] Test 160-note hubs and chains with manual pins, including overlapping manual placements
+- [x] Check every branch page of a 400-note hub at phone spacing
+- [x] Reproduce a pen release between samples, then use the final coordinate and track the active pointer
+- [x] Use an actual sentence tap in the phone capture and check the practice note, source and unchanged schedule
+- [x] Verify phone instructions, keyboard hints and offline gallery operation at 320–1600 px
+- [x] Recheck revised Atlas gestures on the three engines
+- [ ] Verify the integrated release including the new gallery, launcher and an offline upgrade from 1.1
+
+### Primary-library review
+- [x] Investigate common reading and migration issues with two independent reviews
+- [ ] Keep repeated quotations, mixed scans and uncertain locations from silently jumping to the wrong text
+- [ ] Restore exact illustrated EPUB targets through image layout changes and constrain raster image sizes
+- [ ] Respect gutters between PDF text columns when selecting a line
+- [ ] Match equivalent Unicode book text while preserving exact UTF-16 source offsets and mathematical distinctions
+- [ ] Attach an existing highlight to an existing uncited idea with explicit confirmation and no loss of history
+- [ ] Make later recall cues distinct for two different reflections from the same section
+- [x] Keep the active topic for every blank note after browsing, searching and opening a second note
+- [x] Check that the saved note still appears in that topic and gives a linked card its default deck

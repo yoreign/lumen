@@ -20,7 +20,7 @@ To set aside time, press **G B** or open **Focus timer** from the toolbar or pho
 
 On Desk open **Living Systems**. Press **Z** to focus. Select a sentence and press **H** to highlight it. In browsers with CSS Custom Highlights, press **R** to cover the highlighted words on a page with text. Reconstruct them and press **Space** to check. **B** toggles a bookmark at the current position. Press **Shift+B** to see your bookmarks.
 
-For a keyboard-only selection press **S**, move with **↑/↓** and extend with **Shift+↑/↓**. This uses the book’s text layer, so try pointer selection if a PDF groups words in the wrong order. Select a sentence and press **N**. Give the note a unique title such as “Why a late signal leads to overshoot”. Write an explanation in your own words. Type **[[Feed** and choose **Feedback loops** to make a wiki link. Add the topic “Systems” and save with **Ctrl/⌘ + Enter**. The citation stays with the note. Press **Z** to leave focus mode. **Open note** on the save message or **G O** takes you to the note.
+For a keyboard-only selection press **S**, move with **↑/↓** and extend with **Shift+↑/↓**. This uses the book’s text layer, so try pointer selection if a PDF groups words in the wrong order. Select a sentence and press **N**. Give the note a unique title such as “Why a late signal leads to overshoot”. Write an explanation in your own words. Type **[[Feed** and choose **Feedback loops** to make a wiki link. Add the topic “Systems” and save with **Ctrl/⌘ + Enter**. The citation stays with the note. Press **Z** to leave focus mode. **Open saved note** on the save message or **G O** takes you to the note.
 
 To write with the book in view, select another passage and press **M**. Your margin draft stays anchored to the page where you started it. **Ctrl/⌘ + Enter** saves it. The full editor adds topics, links and Markdown preview.
 
@@ -30,7 +30,7 @@ Press **Ctrl/⌘ + K** and find the note by title. Open its source citation to c
 
 ## 3. Atlas • two minutes
 
-On a phone, the detail sheet keeps the selected neighborhood large enough to read. Drag the background to pan. Use **Fit to view** or **0** for the complete map. The comparison exercise shows existing links after you try writing a connection. Read the relationship and explanation in the order they were saved, including when you reach the link from the other end.
+On a phone, orange lines end at the selected idea’s neighbors. The ring around a topic dot is another way to find them. Tap **Mind map** for two columns of branches. Pan sideways or choose **Show both levels** to see their children when available. The detail sheet keeps the selected neighborhood large enough to read. Drag the background to pan. Use **Fit to view** or **0** for the complete map. The comparison exercise shows existing links after you try writing a connection. Read the relationship and explanation in the order they were saved, including when you reach the link from the other end.
 
 From a note, choose **Show in Atlas**. Drag a node, pan the background or zoom with a wheel or pinch. **0** fits the map. Use the arrow keys to move between nearby ideas and **Shift + arrows** to follow connected ideas. **Mind map** arranges two levels around the selected note. Select another note to change the center. **Network** restores the overview and saved positions.
 
