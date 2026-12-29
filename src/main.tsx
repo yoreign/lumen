@@ -215,6 +215,12 @@ function App({ store, recovered }: { store: Store; recovered: Recovered[] }) {
       return
     }
     const switchSource = () => {
+      // A reflection can finish saving while its switch prompt is open.
+      // Never let an older confirmation discard a different session.
+      if (store.snapshot().data.flow !== session) {
+        toast('Your Flow session changed. Check it in Flow before switching.')
+        return
+      }
       if (session || passage) {
         const flow = passage ? { passage, step: 0, draft: '', started: Date.now() } : undefined
         write((d) => ({ ...d, flow }))

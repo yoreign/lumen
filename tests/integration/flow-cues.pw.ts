@@ -1,4 +1,5 @@
 import { downloadBackup } from './download'
+import { withBlockedWrite } from './blocked'
 import { expect, test } from './harness'
 
 test('two passages on one page yield distinct questions on cards and one-day checks', async ({
@@ -137,4 +138,39 @@ test('cancelling End and a source switch keeps the first attempt while rewriting
   await expect(writing).toHaveValue('')
   await page.getByText('Your first attempt').click()
   await expect(page.getByText(first)).toBeVisible()
+})
+
+test('a switch confirmation cannot discard a session that finished saving while the dialog was open', async ({
+  page,
+}) => {
+  test.setTimeout(90_000)
+  await page.goto('/#flow/idea-0')
+  const button = (name: string) => page.getByRole('button', { name, exact: true })
+  const writing = page.getByRole('textbox', { name: 'Your explanation' })
+  await page.getByRole('button', { name: /Start session/ }).click()
+  await page.getByRole('button', { name: /Hide note/ }).click()
+  await writing.fill('Recall the claim, then check it against a reliable source.')
+  await writing.press('Control+Enter')
+  await page.getByRole('button', { name: /Connect ideas/ }).click()
+  const title = page.getByRole('textbox', { name: 'Reflection title' })
+  const heading = 'The difficult second attempt'
+  await expect(title).toBeVisible()
+  await withBlockedWrite(page, async () => {
+    await title.fill(heading)
+    await title.press('Control+Enter')
+    await expect(button('Saving…')).toBeDisabled()
+    await button('Notes').click()
+    await page
+      .locator('.notes-list')
+      .getByRole('button', { name: /^Feedback loops/ })
+      .click()
+    await button('Study in Flow').click()
+    await expect(button('Discard and switch')).toBeVisible()
+  })
+  await expect(page.locator('.notes-list')).toContainText(heading)
+  await button('Discard and switch').click()
+  await expect(page.getByText(/Your Flow session changed/)).toBeVisible()
+  await button('Flow').click()
+  await expect(button(heading)).toBeVisible()
+  await expect(page.getByRole('button', { name: /Done/ })).toBeEnabled()
 })
