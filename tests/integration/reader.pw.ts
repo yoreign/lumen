@@ -1,4 +1,5 @@
-import { expect, test, type Locator, type Page } from '@playwright/test'
+import type { Locator, Page } from '@playwright/test'
+import { expect, test } from './harness'
 import { epubFixture, pdfFixture } from '../reader/fixtures'
 
 test.describe.configure({ timeout: 60_000 })
@@ -147,4 +148,38 @@ test('narrow reader keeps selection tools and panels usable', async ({page}) => 
   await button(page,'Close preferences').click()
   await expect(page.locator('.reader')).toHaveAttribute('data-theme','night')
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
+})
+
+test('reader focus and named bookmarks keep two positions within a single section', async ({page}) => {
+  await load(page, epubFixture())
+  await button(page, 'Focus reader').click()
+  await expect(page.getByRole('navigation', {name: 'Study modes'})).not.toBeVisible()
+  await expect(button(page,'Exit focus')).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(button(page,'Focus reader')).toBeVisible()
+  await page.keyboard.press('z')
+  await expect(button(page,'Exit focus')).toBeVisible()
+  await button(page, 'Next section').click()
+  await expect(area(page).getByRole('heading',{name:'After dark'})).toBeInViewport()
+  await page.keyboard.press('b')
+  await expect(button(page, 'Remove bookmark')).toBeVisible()
+  await area(page).evaluate(el=>el.scrollTop=el.scrollHeight)
+  await expect(area(page).getByText('Cumulus clouds')).toBeInViewport()
+  await expect(button(page, 'Add bookmark')).toBeVisible()
+  await button(page, 'Add bookmark').click()
+  await page.keyboard.press('Shift+b')
+  await expect(page.getByRole('heading',{name:'Bookmarks'})).toBeVisible()
+  await page.getByRole('button',{name:'Rename bookmark'}).nth(1).click()
+  await page.getByLabel('Bookmark name',{exact:true}).fill('Final observation')
+  await page.keyboard.press('Enter')
+  await page.keyboard.press('1')
+  await expect(area(page).getByRole('heading',{name:'After dark'})).toBeInViewport()
+  await page.reload()
+  await button(page,'Contents').click()
+  await button(page,'Bookmarks (2)').click()
+  await page.getByText('Final observation').click()
+  await expect(area(page).getByText('Cumulus clouds')).toBeInViewport()
+  await button(page,'Remove bookmark').click()
+  await button(page,'Contents').click()
+  await expect(button(page,'Bookmarks (1)')).toBeVisible()
 })

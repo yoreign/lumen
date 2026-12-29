@@ -78,6 +78,12 @@ export function usePage(
   return { loaded, error }
 }
 
+export function scrollFraction(box: HTMLElement | null) {
+  if (!box) return 0
+  const remaining = box.scrollHeight - box.clientHeight
+  return remaining > 0 ? Math.max(0, Math.min(1, box.scrollTop / remaining)) : 0
+}
+
 export function usePosition({
   loaded, location, marks, query, viewport, fraction, onPosition, hidden,
 }: {
@@ -122,7 +128,7 @@ export function usePosition({
     if (!box || !loaded || loaded.page !== location.page) return
     const remaining = box.scrollHeight - box.clientHeight
     if (remaining > 0) {
-      const fraction = Math.max(0, Math.min(1, box.scrollTop / remaining))
+      const fraction = scrollFraction(box)
       if (Math.abs(fraction - track.current.fraction) > .0001) record(loaded.page, fraction)
     }
   }

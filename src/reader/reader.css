@@ -293,7 +293,7 @@
   .reader-name small { font-size: 11px }
   .reader-toggle span { display: none }
   .reader-toolbar .reader-toggle { padding: 0; margin-left: 1px; width: 35px; min-height: 35px }
-  .reader-display { right: -34px }
+  .reader-display { right: -62px }
   .reader-bottom { min-height: 52px; gap: 5px; padding: 4px 8px }
   .reader[data-format=epub] .reader-surface { padding-bottom: 48px }
   .reader-body h1 { font-size: 1.75em }
@@ -331,4 +331,63 @@
   .reader-bottom:has(.reader-mask) { justify-content: center }
   .reader-bottom:has(.reader-mask) .reader-finish { width: 30px; overflow: hidden; font-size: 0; right: 5px; gap: 0 }
   .reader-bottom:has(.reader-mask) .reader-picker span:first-child { display: none }
+}
+
+/* The storage warning remains visible in focus mode. */
+.shell:has(.reader[data-focus=true]) > .rail,
+.shell:has(.reader[data-focus=true]) > .work > .app-top { display: none }
+.reader[data-focus=true]:is([data-theme=night],[data-theme=sepia]) {
+  --paper: var(--page-bg);
+  --ink: var(--page-color);
+  --line: color-mix(in srgb, var(--page-color) 16%, var(--page-bg));
+  --soft: color-mix(in srgb, var(--page-color) 9%, var(--page-bg));
+  --muted: var(--reader-muted);
+  --peach: var(--soft);
+  color: var(--ink);
+}
+.reader[data-focus=true] :is(.btn, .reader-search) { border-color: var(--line) }
+.reader[data-focus=true] :is(.btn:hover,.icon-btn:hover,.reader-chapters button[aria-current]) {
+  background: var(--soft);
+  color: var(--ink);
+}
+.reader[data-focus=true][data-theme=night] :is(.reader-linked:hover strong,.reader-find > button:hover,.reader-finish:hover,.reader-quote-options button:hover) {
+  color: #ffbea7;
+}
+.reader-toolbar .reader-bookmark[aria-pressed=true] { color: var(--accent); background: var(--peach) }
+.reader-exit, .reader-focus { margin-left: 4px }
+.reader-navigation {
+  display: flex;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 550;
+  padding: 3px;
+  border-radius: 9px;
+  margin-bottom: 18px;
+  color: var(--muted);
+  background: var(--soft);
+}
+.reader-navigation button { flex: 1; min-height: 32px; border-radius: 6px }
+.reader-navigation button[aria-pressed=true] { background: var(--paper); color:var(--ink); box-shadow: var(--shadow) }
+.reader-bookmarks > p { margin: 12px 0 16px; font-size: 12px }
+.reader-place { border-top: 1px solid var(--line); display: flex; align-items: center; gap: 4px; padding: 10px 0 }
+.reader-place-link { text-align: left; flex-direction: column; gap: 5px; align-items: stretch; flex: 1; min-width: 0 }
+.reader-place-link small { display: flex; gap: 8px; align-items: center }
+.reader-place-link span { font-weight: 500; font-size: 13px; overflow-wrap: anywhere }
+.reader-place-link:is(:hover,[aria-current]) span { text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--accent) }
+.reader-place form, .reader-place > div { display: flex; gap: 2px }
+.reader-place form { width: 100%; align-items: center }
+.reader .reader-place input[aria-label] { font-size: 14px; padding: 7px 10px; width: 100%; color:var(--ink) }
+.reader-place .icon-btn { width: 28px; min-height: 32px }
+.reader-place .reader-remove-place { flex-direction: column; font-size: 12px; gap: 6px }
+.reader-remove-place button { min-height: 24px }
+.reader-remove-place button:first-child { color: var(--accent) }
+@container reading (width < 640px) {
+  .reader-exit span { display: none }
+  .reader-toolbar .reader-exit { padding: 0; width: 35px; min-height: 35px }
+  .reader-focus, .reader-exit { margin-left: 1px }
+}
+@container reading (width < 380px) {
+  .reader-toolbar .icon-btn, .reader-toolbar .reader-toggle, .reader-toolbar .reader-exit { width: 32px }
+  .reader-name { margin: 0 3px }
+  .reader-name small { display: none }
 }

@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
-import { ArrowLeft, BookOpen, Check, ChevronLeft, ChevronRight, Eye, EyeOff, List, NotebookPen, Search } from 'lucide-react'
+import { ArrowLeft, Bookmark as BookmarkIcon, BookOpen, Check, ChevronLeft, ChevronRight, Eye, EyeOff, List, Maximize2, Minimize2, NotebookPen, Search } from 'lucide-react'
 import type { ReaderProps, Source } from '../types'
 import { editable, uid } from '../utils'
 import { DisplayMenu, PagePicker, PassageActions, readDisplay, type Clip } from './Controls'
 import ReaderPanel, { type Panel } from './Panel'
 import { selectedText, type MarkColor } from './text'
-import { useBook, usePage, usePosition, useWidth, type Location } from './useDocument'
+import { scrollFraction, useBook, usePage, usePosition, useWidth, type Location } from './useDocument'
+import { bookmarkAt, byPosition, describePlace, type Bookmark } from './Bookmarks'
 import './reader.css'
 
 export default function Reader(props: ReaderProps) {
@@ -19,6 +20,7 @@ function OpenBook(props: ReaderProps) {
   const initial = target?.bookId === book.id ? target : undefined
   const [location, locate] = useState<Location>({ page: initial?.page || book.page, focus: initial })
   const { page } = location
+  const [focused, setFocused] = useState(false)
   const [attempt, setAttempt] = useState(0)
   const [panel, setPanel] = useState<Panel>()
   const [preferences, setPreferences] = useState(false)
@@ -130,6 +132,34 @@ function OpenBook(props: ReaderProps) {
     else box.scrollBy({ top: direction * Math.max(75, box.clientHeight * amount) })
   }
 
+  const bookmarks = book.bookmarks || []
+  const current = bookmarkAt(bookmarks, page, page === book.page ? book.fraction : 0)
+  function toggleBookmark() {
+    if (!loaded) return
+    const fraction = scrollFraction(viewport.current)
+    const place = bookmarkAt(bookmarks, page, fraction)
+    if (place) {
+      props.onBookmarks(bookmarks.filter(item => item !== place))
+      setNotice('Bookmark removed')
+    } else {
+      const name = describePlace(viewport.current, label + ' ' + page)
+      props.onBookmarks([...bookmarks, {page, fraction, label:name}].sort(byPosition))
+      setNotice('Bookmark saved · Shift+B to view')
+    }
+  }
+
+  function jump(place: Bookmark) {
+    setPanel(undefined)
+    visit(place.page, undefined, undefined, place.fraction)
+  }
+
+  function focus() {
+    clearClip()
+    setPreferences(false)
+    setPanel(undefined)
+    setFocused(value => !value)
+  }
+
   const canMask = !!pageMarks.length && 'highlights' in CSS && typeof Highlight === 'function'
   const recallLabel = hidden.size ? 'Reveal highlights' : 'Hide highlights'
   function recall() {
@@ -168,8 +198,15 @@ function OpenBook(props: ReaderProps) {
         else if (preferences) setPreferences(false)
         else if (panel) setPanel(undefined)
         else if (hidden.size) recall()
+        else if (focused) focus()
         else onClose()
       })
+      else if (panel === 'bookmarks' && /^[1-9]$/.test(key)) press(() => {
+        const place = [...bookmarks].sort(byPosition)[Number(key) - 1]
+        if (place) jump(place)
+      })
+      else if (key === 'b') press(() => e.shiftKey ? toggle('bookmarks') : toggleBookmark())
+      else if (key === 'z') press(focus)
       else if ((key === 'r' && canMask) || (key === ' ' && hidden.size)) press(recall)
       else if (key === 'f') press(() => toggle('search'))
       else if (key === 'a') press(() => setPreferences(prev => !prev))
@@ -186,11 +223,15 @@ function OpenBook(props: ReaderProps) {
 
   const issue = problem || error
   const completed = page === pages && book.fraction === 1 && book.page === page
-  return <div className="reader" ref={root} data-theme={display.theme} data-format={book.format}>
+  return <div className="reader" ref={root} data-focus={focused} data-theme={display.theme} data-format={book.format}>
     <div className="reader-toolbar">
       <button aria-label="Close reader" title="Close reader (Esc)" className="icon-btn" onClick={onClose}><ArrowLeft size={18} /></button>
       <div className="reader-name"><strong>{book.title}</strong><small>{book.author}</small></div>
-      <button aria-label="Contents" className="icon-btn" title="Contents" aria-pressed={panel === 'contents'} onClick={() => toggle('contents')}><List size={19} /></button>
+      <button aria-label={current ? 'Remove bookmark' : 'Add bookmark'} className="icon-btn reader-bookmark"
+        title={current ? 'Remove bookmark (B)' : 'Save bookmark (B)'} disabled={!loaded} aria-pressed={!!current} onClick={toggleBookmark}>
+        <BookmarkIcon size={17} fill={current ? 'currentColor' : 'none'} />
+      </button>
+      <button aria-label="Contents" className="icon-btn" title="Contents" aria-pressed={panel === 'contents' || panel === 'bookmarks'} onClick={() => toggle('contents')}><List size={19} /></button>
       <button aria-label="Find in book" className="icon-btn" title="Find in book (F)" aria-pressed={panel === 'search'} onClick={() => toggle('search')}><Search size={18} /></button>
       <div className="reader-prefs" ref={controls}>
         <button aria-label="Reading preferences" className="icon-btn" title="Reading preferences (A)" aria-expanded={preferences} onClick={() => setPreferences(!preferences)}>Aa</button>
@@ -202,6 +243,10 @@ function OpenBook(props: ReaderProps) {
       </div>
       <button aria-label="Notebook" aria-pressed={panel === 'notebook'} className="btn reader-toggle" title="Notebook" onClick={() => toggle('notebook')}>
         <NotebookPen size={16} /><span>Notebook</span>
+      </button>
+      <button className={focused ? 'btn reader-exit' : 'icon-btn reader-focus'} aria-label={focused ? 'Exit focus' : 'Focus reader'}
+        title={focused ? 'Exit focus (Z)' : 'Focus reader (Z)'} onClick={focus}>
+        {focused ? <><Minimize2 size={16}/><span>Exit focus</span></> : <Maximize2 size={17}/>}
       </button>
     </div>
     <div className="reader-main">
@@ -247,6 +292,7 @@ function OpenBook(props: ReaderProps) {
       {panel && doc && <>
         {narrow && <button aria-label="Dismiss panel" className="reader-scrim" onClick={() => setPanel(undefined)} />}
         <ReaderPanel {...props} panel={panel} doc={doc} marks={marks} related={related} page={page}
+          current={current} jump={jump} toggleBookmark={toggleBookmark} switchPanel={setPanel}
           query={query} onQuery={setQuery} onVisit={visit} onClose={() => setPanel(undefined)} />
       </>}
     </div>

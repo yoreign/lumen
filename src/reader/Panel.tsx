@@ -3,11 +3,16 @@ import { FileText, GalleryVerticalEnd, Highlighter, NotebookPen, Plus, Search, T
 import type { Highlight, Note, ReaderProps, Source } from '../types'
 import type { ReadingDocument, Section } from './document'
 import { colors, findText } from './text'
+import { BookmarkList, type Bookmark } from './Bookmarks'
 
-export type Panel = 'contents' | 'search' | 'notebook'
+export type Panel = 'contents' | 'search' | 'notebook' | 'bookmarks'
 
-type PanelProps = Pick<ReaderProps, 'book' | 'onNote' | 'onCard' | 'openNote' | 'onDeleteHighlight'> & {
+type PanelProps = Pick<ReaderProps, 'book' | 'onNote' | 'onCard' | 'openNote' | 'onDeleteHighlight' | 'onBookmarks'> & {
   panel: Panel
+  current?: Bookmark
+  toggleBookmark: () => void
+  jump: (place:Bookmark) => void
+  switchPanel: (name:Panel) => void
   doc: ReadingDocument
   marks: Highlight[]
   related: Note[]
@@ -148,9 +153,15 @@ function Notebook({ book, related, marks, onVisit, onNote, onCard, openNote, onD
 }
 
 export default function ReaderPanel(props: PanelProps) {
-  const title = props.panel === 'search' ? 'Find in book' : props.panel === 'contents' ? 'Contents' : 'Notebook'
+  const title = props.panel === 'search' ? 'Find in book' : props.panel === 'contents' ? 'Contents' : props.panel === 'bookmarks' ? 'Bookmarks' : 'Notebook'
   return <aside className="reader-panel" aria-label={title}>
     <header><h3>{title}</h3><button className="icon-btn" aria-label="Close panel" onClick={props.onClose}><X size={17} /></button></header>
-    {props.panel === 'search' ? <Find {...props} /> : props.panel === 'contents' ? <Contents {...props} /> : <Notebook {...props} />}
+    {(props.panel === 'contents' || props.panel === 'bookmarks') && <div className="reader-navigation">
+      <button aria-pressed={props.panel === 'contents'} onClick={()=>props.switchPanel('contents')}>Sections</button>
+      <button aria-pressed={props.panel === 'bookmarks'} onClick={()=>props.switchPanel('bookmarks')}>
+        Bookmarks ({props.book.bookmarks?.length || 0})
+      </button>
+    </div>}
+    {props.panel === 'bookmarks' ? <BookmarkList {...props} toggle={props.toggleBookmark} /> : props.panel === 'search' ? <Find {...props} /> : props.panel === 'contents' ? <Contents {...props} /> : <Notebook {...props} />}
   </aside>
 }
