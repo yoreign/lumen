@@ -12,6 +12,8 @@ export const NoteSelect = memo(function NoteSelect({
   optional = false,
   emptyLabel = 'No second note',
   placeholder = 'Find a note by title…',
+  initialFocus = false,
+  clearOnSearch = false,
 }: {
   items: Note[]
   value?: Note
@@ -20,6 +22,8 @@ export const NoteSelect = memo(function NoteSelect({
   optional?: boolean
   emptyLabel?: string
   placeholder?: string
+  initialFocus?: boolean
+  clearOnSearch?: boolean
 }) {
   const [term, setTerm] = useState('')
   const filter = items.length > 100
@@ -35,10 +39,14 @@ export const NoteSelect = memo(function NoteSelect({
       {filter && (
         <>
           <input
+            data-initial-focus={initialFocus || undefined}
             aria-label={'Filter notes for ' + label}
             placeholder={placeholder}
             value={term}
-            onChange={(e) => setTerm(e.target.value)}
+            onChange={(e) => {
+              setTerm(e.target.value)
+              if (clearOnSearch && value) choose('')
+            }}
             onKeyDown={(e) => {
               if (e.nativeEvent.isComposing) return
               if (e.key === 'Escape' && term) {
@@ -47,7 +55,7 @@ export const NoteSelect = memo(function NoteSelect({
               }
               if (e.key === 'Enter' && !e.ctrlKey && !e.metaKey) {
                 e.preventDefault()
-                if (matches[0]) chooseNote(matches[0].id)
+                if (!e.repeat && matches[0]) chooseNote(matches[0].id)
               }
             }}
           />
@@ -61,7 +69,12 @@ export const NoteSelect = memo(function NoteSelect({
           </small>
         </>
       )}
-      <select aria-label={label} value={value?.id ?? ''} onChange={(e) => chooseNote(e.target.value)}>
+      <select
+        aria-label={label}
+        data-initial-focus={(initialFocus && !filter) || undefined}
+        value={value?.id ?? ''}
+        onChange={(e) => chooseNote(e.target.value)}
+      >
         {optional && <option value="">{emptyLabel}</option>}
         {value && !list.includes(value) && (
           <option value={value.id}>{value.title || 'Untitled note'}</option>

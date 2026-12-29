@@ -3,8 +3,8 @@ import { useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { Copy, History, RotateCcw, Search, Trash2 } from 'lucide-react'
 import { useWorkspace } from './context'
 import { afterSave, detachChangedEdits } from './drafts'
-import { normalize } from './links'
-import { restoredTitle, restoreVersion, sameContent } from './versions'
+import { indexNotes, normalize } from './links'
+import { changesReferences, deletionFor, restoredTitle, restoreVersion, sameContent } from './versions'
 import './history.css'
 
 const timestamp = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'medium' })
@@ -51,7 +51,9 @@ export default function NoteHistory({ id }: { id?: string }) {
   const version = matches.find((v) => v.id === selected) ?? matches[0]
   const note = version?.note
   const current = note && live.get(note.id)
-  const unchanged = current && sameContent(current, note)
+  const same = current && sameContent(current, note)
+  const redirected = same && changesReferences(data.notes, version)
+  const unchanged = same && !redirected
   const book = note?.source && data.books.find((b) => b.id === note.source?.bookId)
   const { status } = store.snapshot()
   const blocked = status === 'failed' || status === 'conflict'
@@ -84,12 +86,20 @@ export default function NoteHistory({ id }: { id?: string }) {
   function restore(copy = false) {
     const title = restoredTitle(data.notes, note, copy)
     const renamed = !copy && title !== note.title
+    const lastTitle = !copy && !current ? deletionFor(data, version)?.note.title : undefined
+    const claimed = lastTitle && indexNotes(data.notes).byName.has(normalize(lastTitle))
     const label = copy ? 'Save copy' : current ? 'Restore version' : 'Restore note'
     const details = copy
       ? 'The copy will be a separate note. Existing notes and cards will stay in place.'
       : current
-        ? 'The current version of “' + current.title + '” will go into history.'
-        : 'Surviving links and cards that are still unlinked will reconnect.'
+        ? 'The current version of “' +
+          current.title +
+          '” will go into history.' +
+          (redirected ? ' This restores the original links where possible.' : '')
+        : 'Surviving manual links and cards that are still unlinked will reconnect.' +
+          (claimed
+            ? ' Links written as [[' + lastTitle + ']] still point to the note using that title.'
+            : '')
     show({
       kind: 'confirm',
       title: label + '?',
@@ -101,7 +111,9 @@ export default function NoteHistory({ id }: { id?: string }) {
         details,
       label,
       action: () => {
-        const result = restoreVersion(store.snapshot().data, version, copy)
+        if (store.snapshot().data !== data)
+          return toast('The library changed. Check the version again before restoring.')
+        const result = restoreVersion(data, version, copy)
         const detached = !copy && detachChangedEdits(result.data)
         write(() => result.data)
         openNote(result.note.id)
@@ -200,6 +212,12 @@ export default function NoteHistory({ id }: { id?: string }) {
                 {timestamp.format(version.at)}
               </p>
               <h3>{note.title}</h3>
+              {redirected && (
+                <p className="versions-links">
+                  The text matches, but a link changed. Restore to recover the earlier destination or
+                  leave the reference as plain text if that note is gone.
+                </p>
+              )}
               {note.tags.length > 0 && (
                 <p className="muted">{note.tags.map((tag) => '#' + tag).join(' ')}</p>
               )}

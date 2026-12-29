@@ -40,6 +40,7 @@ import {
   putBoard,
   shift,
   toggleTrial,
+  unavailableNotes,
 } from './model'
 import './boardDialogs.css'
 import './studio.css'
@@ -142,10 +143,11 @@ function StudioBoard({ board }: { board: Board }) {
     [board, data.notes, result],
   )
   const current = publication?.status === 'current'
-  const gaps = publication?.status === 'broken' ? publication.gaps : undefined
+  const broken = publication?.status === 'broken' ? publication : undefined
+  const unavailable = useMemo(() => unavailableNotes(board.items, data.notes), [board.items, data.notes])
   const missing = useMemo(
-    () => gaps && passagesWithoutNotes(board, data.notes),
-    [gaps, board, data.notes],
+    () => (broken?.passageGaps.size ? passagesWithoutNotes(board, data.notes) : undefined),
+    [broken, board, data.notes],
   )
   const opensNote = !!result && (current || legacy)
   const saveState = store.snapshot().status
@@ -158,8 +160,17 @@ function StudioBoard({ board }: { board: Board }) {
   function boardStatus() {
     if (board.hidden) return 'Writing from memory'
     if (saveState === 'failed' || saveState === 'conflict') return 'Changes not saved'
-    if (current) return saveState === 'saved' ? 'Saved' : 'Saving…'
-    if (gaps) return gaps.size === 1 ? '1 missing citation' : gaps.size + ' missing citations'
+    if (current && saveState !== 'saved') return 'Saving…'
+    if (current && unavailable.size)
+      return unavailable.size === 1 ? '1 note skipped' : unavailable.size + ' notes skipped'
+    if (current) return 'Saved'
+    if (broken) {
+      const notes = broken.noteGaps.size
+      const passages = broken.passageGaps.size
+      if (notes && passages) return notes + passages + ' missing links'
+      if (notes) return notes === 1 ? '1 unlinked note' : notes + ' unlinked notes'
+      return passages === 1 ? '1 missing citation' : passages + ' missing citations'
+    }
     if (legacy) return 'Earlier synthesis'
     if (result) return 'Revising synthesis'
     if (board.resultId) return 'Saved note removed'
@@ -171,9 +182,13 @@ function StudioBoard({ board }: { board: Board }) {
       return saveState === 'saving'
         ? 'Saving your synthesis. Keep this tab open.'
         : 'This synthesis is still in this tab. Back up your work before reloading.'
+    if (current && unavailable.size)
+      return 'This version skips unavailable notes. Check Note history to recover them before revising.'
     if (current)
       return 'Edit your draft or material to save a new version. The saved note stays separate.'
-    if (gaps)
+    if (broken?.noteGaps.size)
+      return 'The saved synthesis leaves out some pinned material. Save a new version to restore the links.'
+    if (broken)
       return 'The saved note no longer cites every passage. Save a new version to restore the links.'
     if (legacy) return 'Open the earlier synthesis to compare before saving a new version.'
     if (board.resultId && !result) return 'The saved note was removed. Your draft is still here.'
@@ -218,7 +233,7 @@ function StudioBoard({ board }: { board: Board }) {
     if (board.hidden) toggle()
     else if (opensNote && result) openNote(result.id)
     else if (board.draft.trim())
-      show({ kind: 'publish', boardId, repairOf: gaps ? board.resultId : undefined })
+      show({ kind: 'publish', boardId, repairOf: broken ? board.resultId : undefined })
     else writeNow()
   }
   function focus(id: string) {
@@ -347,7 +362,13 @@ function StudioBoard({ board }: { board: Board }) {
           <GripVertical size={15} />
         </span>
         <strong>{label}</strong>
-        {gaps?.has(item.id) && (
+        {(unavailable.has(item.id) || broken?.noteGaps.has(item.id)) && (
+          <span className="row studio-citation">
+            <Link2Off size={14} />
+            {unavailable.has(item.id) ? 'Note unavailable' : 'Note unlinked'}
+          </span>
+        )}
+        {broken?.passageGaps.has(item.id) && (
           <span className="row studio-citation">
             <Link2Off size={14} />
             {missing?.has(item.id) ? 'Citation missing' : 'Source unlinked'}

@@ -34,7 +34,7 @@ import { editable } from './utils'
 import { indexNotes, normalize, wiki } from './links'
 import { useSuggestions } from './discovery/useSuggestions'
 import { clue } from './discovery/rank'
-import { deleteNote, setNoteLink } from './versions'
+import { setNoteLink } from './versions'
 import { rankedMatches } from './search'
 import { Paged, PageButtons } from './Paged'
 import type { Note, Source } from './types'
@@ -159,36 +159,7 @@ export function NoteDetail({ n, toList }: { n: Note; toList: () => void }) {
     write((d) => ({ ...d, notes: replace(d.notes, { ...n, ...partial }) }))
   }
   function remove() {
-    show({
-      kind: 'confirm',
-      title: 'Delete this note?',
-      description:
-        '“' +
-        n.title +
-        '” and its map links will be removed. Your cards and books will stay. You can recover recent deletions from Note history in Settings. History is included in backups.' +
-        (data.forecast?.active?.noteId === n.id
-          ? ' This also closes your one-day check. Only scores you have already saved will remain.'
-          : '') +
-        (data.flow?.noteId === n.id && data.flow.step < 4
-          ? ' This also ends the open Flow session and removes its response.'
-          : ''),
-      label: 'Delete note',
-      action: () => {
-        if (indexNotes(store.snapshot().data.notes).byId.get(n.id) !== n)
-          return toast('This note changed. Check it again before deleting.')
-        write((d) => deleteNote(d, n.id))
-        go('notes')
-        // The list updates immediately. Confirm only the committed outcome,
-        // including after Retry. History may already have restored this note.
-        afterSave(
-          store,
-          () => {
-            if (!indexNotes(store.committed().notes).byId.has(n.id)) toast('Note deleted')
-          },
-          true,
-        )
-      },
-    })
+    show({ kind: 'removeNote', id: n.id })
   }
   return (
     <article className="note-detail stack">
@@ -290,28 +261,42 @@ export function NoteDetail({ n, toList }: { n: Note; toList: () => void }) {
       {n.source && <Citation source={n.source} />}
       <Body text={n.body} />
       <div className="connection-area stack">
-        <div className="between">
+        <div className="between wrap">
           <h3>Linked notes · {forward.length}</h3>
-          <button className="inline-action" onClick={() => edit({ links: [n.id], tags: n.tags })}>
-            <Plus size={15} />
-            New linked note
-          </button>
+          <div className="row wrap">
+            {data.notes.length > 1 && (
+              <button
+                className="inline-action"
+                title="Link an existing note (L)"
+                aria-keyshortcuts="L"
+                onClick={() => show({ kind: 'linkNote', id: n.id })}
+              >
+                <Link2 size={15} />
+                Link existing
+              </button>
+            )}
+            <button className="inline-action" onClick={() => edit({ links: [n.id], tags: n.tags })}>
+              <Plus size={15} />
+              New linked note
+            </button>
+          </div>
         </div>
         <Paged label="linked notes" items={forward}>
           {(m) => (
             <div className="row note-related" key={m.id}>
               <Destination here={n} there={m} />
               <DescribeButton here={n} there={m} direction="out" />
-              {n.links.includes(m.id) && !wikiTitles.has(normalize(m.title)) && (
-                <button
-                  className="icon-btn"
-                  title="Unlink"
-                  aria-label={'Unlink ' + m.title}
-                  onClick={() => write((d) => setNoteLink(d, n.id, m.id, false))}
-                >
-                  <Unlink size={14} />
-                </button>
-              )}
+              {n.links.includes(m.id) &&
+                (!wikiTitles.has(normalize(m.title)) || index.byName.get(normalize(m.title)) !== m) && (
+                  <button
+                    className="icon-btn"
+                    title="Unlink"
+                    aria-label={'Unlink ' + m.title}
+                    onClick={() => write((d) => setNoteLink(d, n.id, m.id, false))}
+                  >
+                    <Unlink size={14} />
+                  </button>
+                )}
             </div>
           )}
         </Paged>
@@ -352,7 +337,7 @@ export function NoteDetail({ n, toList }: { n: Note; toList: () => void }) {
                     className="btn small-btn"
                     onClick={() => {
                       write((d) => setNoteLink(d, n.id, m.id))
-                      toast('Connection added')
+                      afterSave(store, () => toast('Connection added'))
                     }}
                   >
                     <Plus size={14} />
@@ -474,6 +459,9 @@ export default function Notes({ reopened }: { reopened: number }) {
     } else if (e.key === 'q') {
       e.preventDefault()
       if (!e.repeat) show({ kind: 'forecast', noteId: current.id })
+    } else if (e.key === 'l' && data.notes.length > 1) {
+      e.preventDefault()
+      if (!e.repeat) show({ kind: 'linkNote', id: current.id })
     } else if (e.key === 'u') {
       e.preventDefault()
       if (!e.repeat) go('discover', current.id)

@@ -2,7 +2,7 @@ import { lazy, Suspense, useLayoutEffect, useMemo, useRef, useState } from 'reac
 import { CircleHelp, FileText, Link2, Plus, X } from 'lucide-react'
 import { byDate, useWorkspace } from './context'
 import { uid, modifierKey } from './utils'
-import { normalize } from './links'
+import { canUseWikiLink, normalize } from './links'
 import { titleMatches } from './search'
 import { saveNote } from './versions'
 import type { Note } from './types'
@@ -74,6 +74,11 @@ export default function NoteForm({
   const linkedNotes = useMemo(() => options.filter((n) => linked.has(n.id)), [linked, options])
   function insert(n: Note) {
     if (!match) return
+    if (!canUseWikiLink(n.title, data.notes)) {
+      setCursor(0)
+      return setError('This title cannot identify a single note. Use Link note or rename it first.')
+    }
+    setError('')
     const start = cursor - match[0].length
     const text = '[[' + n.title + ']]'
     setBody(body.slice(0, start) + text + body.slice(cursor).replace(/^\]\]/, ''))

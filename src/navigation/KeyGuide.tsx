@@ -96,6 +96,7 @@ const shortcuts: Record<Page, Section> = {
       ['Make a card from this note', 'C'],
       ['One-day recall check', 'Q'],
       ['Extract a linked idea', 'X'],
+      ['Link an existing note', 'L'],
       ['Discover connections', 'U'],
       ['Send note to Studio', 'P'],
       ['Link to a note while writing', '[['],

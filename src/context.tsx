@@ -43,6 +43,7 @@ export type Overlay =
   | { kind: 'recallMap'; id: string }
   | { kind: 'connection'; left: string; right?: string }
   | { kind: 'extract'; id: string }
+  | { kind: 'linkNote' | 'removeNote'; id: string }
   | {
       kind: 'note'
       resume?: string

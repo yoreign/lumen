@@ -2,14 +2,42 @@ import { rank, type SuggestionMode } from './discovery/rank'
 import type { Note, Library, LinkDescription } from './types'
 export const normalize = (s: string) => s.trim().toLowerCase()
 export const wiki = /\[\[([^\[\]\n]+)\]\]/g
+// Backslash-escaped brackets begin TeX, so quote ordinary text with
+// Markdown character references when it must not become a link.
+export function literal(text: string) {
+  return text.replace(/\r\n?/g, '\n').replace(/[\[\]\\`_*~&<>$|]/g, (c) => '&#' + c.charCodeAt(0) + ';')
+}
+export function canUseWikiLink(title: string, notes: Note[]) {
+  return (
+    !!title.trim() && !/[\[\]\r\n]/.test(title) && !indexNotes(notes).ambiguous.has(normalize(title))
+  )
+}
+export function wikiOrText(title: string, notes: Note[]) {
+  return canUseWikiLink(title, notes) ? '[[' + title + ']]' : literal(title).replaceAll('\n', ' ')
+}
+
+function targetIds(note: Note, byName: Map<string, Note>) {
+  const links = new Set(note.links)
+  for (const [, name] of note.body.matchAll(wiki)) {
+    const dest = byName.get(normalize(name))
+    if (dest) links.add(dest.id)
+  }
+  return links
+}
 export function related(n: Note, notes: Note[]) {
-  const names = new Set([...n.body.matchAll(wiki)].map((m) => normalize(m[1])))
-  return notes.filter((m) => n.id !== m.id && (n.links.includes(m.id) || names.has(normalize(m.title))))
+  const targets = targetIds(n, indexNotes(notes).byName)
+  return notes.filter((m) => n.id !== m.id && targets.has(m.id))
 }
 // Link topology is shared by Notes, Atlas, Flow and the command palette.
 // Edits use immutable arrays, so each version can reuse its index safely.
 function buildLinks(notes: Note[]) {
-  const byName = new Map(notes.map((n) => [normalize(n.title), n]))
+  const byName = new Map<string, Note>()
+  const ambiguous = new Set<string>()
+  for (const n of notes) {
+    const key = normalize(n.title)
+    if (byName.has(key)) ambiguous.add(key)
+    byName.set(key, n)
+  }
   const byId = new Map(notes.map((n) => [n.id, n]))
   const outgoing = new Map(notes.map((n) => [n.id, [] as Note[]]))
   const incoming = new Map(notes.map((n) => [n.id, [] as Note[]]))
@@ -17,11 +45,7 @@ function buildLinks(notes: Note[]) {
   const edges = new Map<string, [string, string]>()
   const labels = new Map<string, LinkDescription>()
   for (const n of notes) {
-    const links = new Set(n.links)
-    for (const m of n.body.matchAll(wiki)) {
-      const dest = byName.get(normalize(m[1]))
-      if (dest) links.add(dest.id)
-    }
+    const links = targetIds(n, byName)
     for (const d of n.descriptions ?? []) {
       if (links.has(d.to) && byId.has(d.to) && d.to !== n.id) labels.set(n.id + '/' + d.to, d)
     }
@@ -35,7 +59,7 @@ function buildLinks(notes: Note[]) {
       edges.set([n.id, id].sort().join('/'), [n.id, id])
     }
   }
-  return { byName, byId, outgoing, incoming, adjacent, labels, edges: [...edges.values()] }
+  return { byName, ambiguous, byId, outgoing, incoming, adjacent, labels, edges: [...edges.values()] }
 }
 const versions = new WeakMap<Note[], ReturnType<typeof buildLinks>>()
 export function indexNotes(notes: Note[]) {
@@ -49,13 +73,24 @@ export function indexNotes(notes: Note[]) {
 export const graph = (notes: Note[]) => indexNotes(notes).edges
 export function rename(notes: Note[], prev: Note | undefined, next: Note) {
   if (!prev) return [...notes, next]
+  // A legacy archive can contain names that compare equal. Only the
+  // current owner may take its wiki references along. A deleted note
+  // returning under an earlier name can also reclaim an unowned title.
+  const name = normalize(prev.title)
+  const changed = prev.title !== next.title
+  const owner = changed ? indexNotes(notes).byName.get(name) : undefined
+  const follow = changed && (!owner || owner.id === prev.id)
+  const replacement = follow ? wikiOrText(next.title, notes) : ''
   return notes.map((n) => {
     if (n.id === next.id) return next
-    if (prev.title === next.title) return n
+    if (!follow) return n
     const body = n.body.replace(wiki, (match, title: string) =>
-      normalize(title) === normalize(prev.title) ? '[[' + next.title + ']]' : match,
+      normalize(title) === name ? replacement : match,
     )
-    return body === n.body ? n : { ...n, body }
+    if (body === n.body) return n
+    if (!canUseWikiLink(next.title, notes) && !n.links.includes(next.id))
+      return { ...n, body, links: [...n.links, next.id] }
+    return { ...n, body }
   })
 }
 export function removeNote(d: Library, id: string) {

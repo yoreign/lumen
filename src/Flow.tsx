@@ -19,7 +19,7 @@ import {
 import { useWorkspace, noteCard } from './context'
 import { afterSave } from './drafts'
 import { NoteSelect } from './NoteSelect'
-import { indexNotes, normalize } from './links'
+import { indexNotes, wikiOrText, normalize } from './links'
 import { canPractice } from './recall/scheduler'
 import { Body } from './Notes'
 import { editable, uid } from './utils'
@@ -248,7 +248,7 @@ export default function Flow() {
         body:
           draft.trim() +
           (other
-            ? '\n\n**Connection to [[' + other.title + ']]**\n\n' + rationale.trim()
+            ? '\n\n**Connection to ' + wikiOrText(other.title, notes) + '**\n\n' + rationale.trim()
             : rationale.trim()
               ? '\n\n' + rationale.trim()
               : ''),

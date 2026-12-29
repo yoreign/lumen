@@ -39,6 +39,7 @@ import { BookDetails, ShelfForm } from './library/Organizers'
 import { MarkdownTransfer } from './MarkdownTransfer'
 import { Body } from './Notes'
 import { PassagePicker } from './zettel/Extract'
+import { NoteActions } from './zettel/NoteActions'
 import { download } from './utils'
 import { hasExamples } from './seed'
 import science from '../docs/science.md?raw'
@@ -400,6 +401,9 @@ export default function Dialogs({ overlay: o }: { overlay: Overlay }) {
         )
       case 'extract':
         return <PassagePicker id={o.id} />
+      case 'removeNote':
+      case 'linkNote':
+        return <NoteActions key={o.kind + o.id} id={o.id} remove={o.kind === 'removeNote'} />
       case 'bookDetails':
         return <BookDetails id={o.id} />
       case 'shelf':

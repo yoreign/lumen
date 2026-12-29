@@ -1,6 +1,6 @@
 import { zipSync, strToU8 } from 'fflate'
 import type { Library, LinkDescription, Note } from './types'
-import { normalize, wiki } from './links'
+import { literal, normalize, wiki } from './links'
 import { uid } from './utils'
 
 function safeName(title: string) {
@@ -12,12 +12,6 @@ function safeName(title: string) {
       .replace(/^\.+|[. ]+$/g, '')
       .trim() || 'Note'
   return /^(con|nul|prn|aux|lpt[1-9]|com[1-9])($|\.)/i.test(short) ? '_' + short : short
-}
-
-// Quotations and captions are plain text. Backslash-escaped brackets are
-// TeX delimiters in Lumen, so use Markdown character references instead.
-function literal(text: string) {
-  return text.replace(/\r\n?/g, '\n').replace(/[\[\]\\`_*~&<>$|]/g, (c) => '&#' + c.charCodeAt(0) + ';')
 }
 
 // Use the same file stems for the visible lists and their editable metadata.

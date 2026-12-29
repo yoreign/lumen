@@ -35,6 +35,7 @@ import {
   publish,
   putBoard,
   suggestTitle,
+  unavailableNotes,
   type Pin,
   type StudioAction,
 } from './model'
@@ -538,17 +539,16 @@ function Publish({ board, repairOf }: { board: Board; repairOf?: string }) {
   const [q, question] = useState(board.title)
   const duplicate = useMemo(() => hasSynthesisCard(data, q, board.draft), [data.cards, q, board.draft])
   const [create, make] = useState(!board.resultId && !duplicate)
-  const { sources, missing, relink, stale } = useMemo(() => {
+  const { sources, missing, relink, notes, stale } = useMemo(() => {
     const sources = passagesWithoutNotes(board, data.notes).size
-    const missing = board.items.filter(
-      (i) => i.noteId && !indexNotes(data.notes).byId.has(i.noteId),
-    ).length
+    const missing = unavailableNotes(board.items, data.notes).size
     const state =
       repairOf && repairOf === board.resultId && !board.hidden
         ? publicationState(data, board)
         : undefined
-    const relink = state?.status === 'broken' ? state.gaps.size - sources : 0
-    return { sources, missing, relink, stale: !!repairOf && state?.status !== 'broken' }
+    const broken = state?.status === 'broken' ? state : undefined
+    const relink = broken ? broken.passageGaps.size - sources : 0
+    return { sources, missing, relink, notes: broken?.noteGaps.size ?? 0, stale: !!repairOf && !broken }
   }, [board, data.notes, repairOf])
   const ok =
     !stale &&
@@ -587,11 +587,16 @@ function Publish({ board, repairOf }: { board: Board; repairOf?: string }) {
       ) : (
         <p>
           {repairOf
-            ? 'Save this board draft with its passage links restored. The earlier note keeps your edits and review schedule.'
+            ? 'The new version uses your board draft. The earlier note keeps your edits and review schedule.'
             : board.resultId
               ? 'This creates a separate note. Earlier notes and review schedules stay as they are.'
               : 'Save a new note linked to your material. Your board stays available.'}
         </p>
+      )}
+      {!!notes && (
+        <small className="board-info">
+          {notes} pinned {notes === 1 ? 'note' : 'notes'} will be linked again.
+        </small>
       )}
       {!!relink && (
         <small className="board-info">
@@ -610,10 +615,10 @@ function Publish({ board, repairOf }: { board: Board; repairOf?: string }) {
           with the original citation.
         </small>
       )}
-      {!!missing && (
+      {!stale && !!missing && (
         <small className="board-info">
-          {missing} missing {missing === 1 ? 'note' : 'notes'} will be skipped. Restore from Note history
-          to include them.
+          {missing} unavailable {missing === 1 ? 'note' : 'notes'} will be skipped. Check Note history
+          before saving if you need to recover them.
         </small>
       )}
       <label className="board-field">

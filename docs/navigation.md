@@ -19,6 +19,8 @@ The single-letter commands pause while you’re writing. Use **Tab** and **Shift
 
 Choose a topic in the sidebar and press **N** in Notes to add another idea to that topic. The New menu and both New note buttons use the same topic, even after you move with **J/K** or search within it. Edit **Topics** before saving to change it. Opening a draft keeps the topics you chose when you wrote it.
 
+In **Notes**, **L** [links two existing ideas](linked-ideas.md#link-two-existing-notes). Pick a destination and press **Ctrl/⌘ + Enter**. To start a new idea from part of a longer note, press **X**.
+
 In **Notes** or on **Desk**, **Q** opens a [one-day check](forecast.md). In Atlas, **Q** starts a different exercise, recalling the neighbors of a note.
 
 ## Pick a starting point

@@ -14,3 +14,11 @@ The default is a copy. A partial or ambiguous text selection, a block with share
 Cancel closes the editor without changing the original. **Esc** keeps edited text as a draft under **New** for this tab. Resuming always starts as a copy. An unfinished replacement is never automatically applied.
 
 Note history has a size and count limit, and is included in backups. See [what history retains](history.md).
+
+## Link two existing notes
+
+Open **Retrieval practice** in Notes. Press **L** or choose **Link existing**. Select an idea such as **Delays in a system**. Compare both previews and press **Ctrl/⌘ + Enter** to add the link. Each idea keeps its own sources and cards. For a long list, type part of a title and press **Enter** to preview the first match.
+
+Add a reason to the connection. A useful one here might be “Waiting before testing a memory can expose a gap that immediate repetition hides.” The second note shows a backlink. If the ideas are already connected in either direction, the picker offers **Describe link**.
+
+To undo a manual connection, choose **Unlink** beside the destination in the first note’s **Linked notes**. A reference written in the body as `[[title]]` stays active until you edit the text. If you imported two notes with the same name, give each a distinct title before linking them.

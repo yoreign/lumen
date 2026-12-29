@@ -41,6 +41,11 @@ async function openBoard(page: Page, includeOutline: boolean) {
     saved = restoreVersion(reused, deleted.noteHistory![0]).data
   }
   const backup = await exportBackup(saved, async (id) => files[id])
+  await restoreBoard(page, backup)
+  return { card, log, direct, original, source }
+}
+
+async function restoreBoard(page: Page, backup: Blob) {
   await goToDesk(page)
   await button(page, 'Settings').click()
   await page.getByLabel('Backup file').setInputFiles({
@@ -53,7 +58,6 @@ async function openBoard(page: Page, includeOutline: boolean) {
   await expect(page.getByText('Backup loaded', { exact: true })).toBeVisible()
   await button(page, 'Studio').click()
   await expect(page.getByRole('heading', { name: question })).toBeVisible()
-  return { card, log, direct, original, source }
 }
 
 for (const outline of [true, false]) {
@@ -145,3 +149,69 @@ for (const outline of [true, false]) {
     },
   )
 }
+
+test('a restored outline keeps two same-name pins distinct and reports each kind of missing link', async ({
+  page,
+}) => {
+  test.setTimeout(90_000)
+  const { data, files } = seed()
+  const source = data.notes[0].source!
+  const note = {
+    id: 'memory',
+    title: 'Recall',
+    body: 'Check the argument.',
+    tags: [],
+    links: [],
+    created: 1,
+    updated: 1,
+  }
+  const other = { ...note, id: 'another', title: 'RECALL', body: 'Test the details.' }
+  let board = { ...newBoard(question), draft: 'Explain the argument.' }
+  board = addPin(board, { noteId: note.id }, 'support')
+  board = addPin(board, { noteId: other.id }, 'challenge')
+  board = addPin(board, { source }, 'support')
+  board = addPin(board, { noteId: 'absent' }, 'question')
+  const first = publish({ ...blank(), books: [data.books[0]], notes: [note, other] }, board, {
+    title: question,
+    question,
+    includeOutline: true,
+  })
+  const direct = { ...first.note, body: 'My edits. [[Recall]] and [[RECALL]]', links: [] }
+  const edited = saveNote(first.data, first.note, direct)
+  const missing = deleteNote(edited, edited.notes.find((n) => n.source)!.id)
+  await restoreBoard(page, await exportBackup(missing, async (id) => files[id]))
+  await page.setViewportSize({ width: 320, height: 568 })
+  await expect(page.getByText('2 missing links')).toBeVisible()
+  await expect(page.getByRole('button', { name: /Note unlinked/ })).toContainText(note.body)
+  await expect(page.getByText('Citation missing')).toBeVisible()
+  await expect(page.getByText('Note unavailable')).toBeVisible()
+  const writer = page.getByRole('textbox', { name: 'Your synthesis' })
+  await writer.press('Control+Enter')
+  await expect(dialog(page)).toContainText('1 pinned note will be linked again')
+  await expect(dialog(page)).toContainText('1 passage will become a new source note')
+  await expect(dialog(page)).not.toContainText('existing source note')
+  await expect(dialog(page)).toContainText('1 unavailable note will be skipped')
+  expect(await dialog(page).evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThan(2)
+  await page.keyboard.press('Escape')
+  await expect(dialog(page)).toHaveCount(0)
+  await page.reload()
+  await expect(page.getByText('2 missing links')).toBeVisible()
+  await writer.press('Control+Enter')
+  await dialog(page).getByLabel('Note title').press('Control+Enter')
+  await expect(page.getByRole('heading', { name: question + ' (2)', exact: true })).toBeVisible()
+  await page.keyboard.press('g')
+  await page.keyboard.press('s')
+  await expect(page.getByText('1 note skipped')).toBeVisible()
+  await expect(button(page, 'Open saved synthesis')).toBeVisible()
+  await expect(button(page, 'Save new version')).toHaveCount(0)
+  await page.setViewportSize({ width: 1440, height: 960 })
+  await button(page, 'Settings').click()
+  const { data: repaired } = await downloadBackup(page)
+  const index = indexNotes(repaired.notes)
+  const latest = index.byId.get(repaired.boards![0].resultId!)!
+  expect(index.byId.get(direct.id)).toEqual(direct)
+  expect(latest.links).toEqual([note.id, other.id])
+  expect(latest.body).not.toMatch(/\[\[recall\]\]/i)
+  expect(index.outgoing.get(latest.id)).toMatchObject([note, other, { source }])
+  expect(repaired.cards).toEqual(first.data.cards)
+})

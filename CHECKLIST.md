@@ -440,11 +440,14 @@
 - [x] Compare designs for returning to an older book and recovering isolated notes
 
 ### Note continuity and recall from a book
-- [ ] Preview the effect of deletion on links, cards, sessions and boards
-- [ ] Offer a reversible manual link from Notes and the deletion review
-- [ ] Check restoration after reuse of the name at deletion and equal titles in legacy backups
-- [ ] Verify a published board still reaches the exact notes it cited
+- [x] Preview the effect of deletion on links, cards, sessions and boards
+- [x] Offer a reversible manual link from Notes and the deletion review
+- [x] Check restoration after reuse of the name at deletion and equal titles in legacy backups
+- [x] Verify a published board still reaches the exact notes it cited
 - [ ] Offer a closed-book explanation before showing notes or highlights
 - [ ] Preview a selected source, return to the attempt, write a correction and find it in the book
 - [ ] Confirm ordinary reading progress, unfinished sessions, grades and due dates stay intact
 - [ ] Compare the phone, desktop, keyboard and backup journeys with an independent learner
+- [ ] Test two attempts at one book after rejecting a write, including reload before retry
+- [ ] Keep the original attempt when cancelling a correction or losing a selected reference
+- [ ] Check a frozen one-day answer after its original note loses the quotation

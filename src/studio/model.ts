@@ -1,6 +1,6 @@
 import { samePassage } from '../passages'
 export { samePassage } from '../passages'
-import { indexNotes, normalize } from '../links'
+import { canUseWikiLink, indexNotes, wikiOrText, normalize } from '../links'
 import { createCard } from '../recall/scheduler'
 import type { Board, Evidence, EvidenceLane, Library, Note, Source } from '../types'
 import { uid } from '../utils'
@@ -166,15 +166,30 @@ export function passagesWithoutNotes(board: Board, notes: Note[]) {
   return missing
 }
 
+export function unavailableNotes(items: Evidence[], notes: Note[]) {
+  const missing = new Set<string>()
+  if (!items.some((item) => item.noteId)) return missing
+  const { byId } = indexNotes(notes)
+  for (const item of items) if (item.noteId && !byId.has(item.noteId)) missing.add(item.id)
+  return missing
+}
+
 export function publicationState(data: Library, board: Board) {
   if (!board.resultId || !sameInputs(data, board, board.publication))
     return { status: 'changed' } as const
   // A wiki title may now belong to another note. Even a restored source
   // elsewhere in the library only counts if this synthesis still links to it.
-  const linked = indexNotes(data.notes).outgoing.get(board.resultId)
+  const { byId, outgoing } = indexNotes(data.notes)
+  const linked = outgoing.get(board.resultId)
   if (!linked) return { status: 'changed' } as const
-  const gaps = passagesWithoutNotes(board, linked)
-  if (gaps.size) return { status: 'broken', gaps } as const
+  const passageGaps = passagesWithoutNotes(board, linked)
+  const destinations = new Set(linked.map((note) => note.id))
+  const noteGaps = new Set<string>()
+  // A missing note was already absent when these inputs were published.
+  // For live pins only the actual destination counts, even with identical titles.
+  for (const { id, noteId } of board.items)
+    if (noteId && byId.has(noteId) && !destinations.has(noteId)) noteGaps.add(id)
+  if (noteGaps.size || passageGaps.size) return { status: 'broken', noteGaps, passageGaps } as const
   return { status: 'current' } as const
 }
 
@@ -241,8 +256,9 @@ export function publish(data: Library, board: Board, options: Publication) {
   if (
     !options.repairOf &&
     result &&
-    previous.publication?.includeOutline === options.includeOutline &&
-    sameInputs(data, board, previous.publication)
+    sameInputs(data, board, previous.publication) &&
+    (previous.publication?.includeOutline === options.includeOutline ||
+      publicationState(data, previous).status === 'broken')
   )
     return { data, note: result }
   const t = Date.now()
@@ -257,7 +273,8 @@ export function publish(data: Library, board: Board, options: Publication) {
     const lines: string[] = []
     for (const item of board.items.filter((i) => i.lane === lane)) {
       const source = item.source
-      let ref = item.noteId ? index.byId.get(item.noteId) : undefined
+      const pinned = item.noteId ? index.byId.get(item.noteId) : undefined
+      let ref = pinned
       if (source && sources) {
         ref = sources.find(source)
         if (!ref) {
@@ -282,17 +299,15 @@ export function publish(data: Library, board: Board, options: Publication) {
           added.push(ref)
           sources.add(ref)
         }
+        // A restored board can carry a note ID and a separate passage on one pin.
+        if (pinned && pinned !== ref) links.add(pinned.id)
       }
       if (!ref && item.noteId) continue
       // Inline wiki links are already indexed. A second explicit link would
       // survive deleting the reference from the outline.
-      const inline =
-        options.includeOutline &&
-        ref?.title.trim() &&
-        !/[\[\]\r\n]/.test(ref.title) &&
-        (!index.byId.has(ref.id) || index.byName.get(normalize(ref.title)) === ref)
+      const inline = options.includeOutline && ref && canUseWikiLink(ref.title, data.notes)
       if (ref && !inline) links.add(ref.id)
-      const label = ref ? (inline ? '[[' + ref.title + ']]' : ref.title) : item.title
+      const label = ref ? wikiOrText(ref.title, data.notes) : item.title
       if (label || item.memo)
         lines.push('- ' + [label, item.memo].filter(Boolean).join(' — ').replaceAll('\n', '\n  '))
     }

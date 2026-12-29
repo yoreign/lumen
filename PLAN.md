@@ -315,3 +315,9 @@ When the writer opened from the bottom of a board, shrinking its field left cont
 An independent review found two title collisions. A rename could take another note’s references, and a returned note could have the right board pin while an outline reached its namesake. Keep one route for intentional repair. Preview the consequences of deleting a note, let the learner keep both ideas and explain their connection, and guard the same identities through recovery. An automatic merge could discard a citation, a schedule or an opposing board role.
 
 Two learning design passes converged on a closed-book exercise. In Library, choose a book, write a fresh example, then check it against one saved note or highlight. Preview the original passage without changing reading progress. Let the learner make a correction with that citation or simply leave. The comparison is for reflection, with no automatic grades or invented answers. Exercise an unfamiliar book, a saved passage and the starter thermostat example before adoption.
+
+## Links, history and a second attempt
+
+The eight focused browser cases for note identity and board citations passed in Chromium, Firefox and WebKit. These cover a short phone screen, typeahead with more than a hundred notes, an interrupted save, a prior title reused by a different idea, a changed link behind identical text and board repairs. The corresponding five unit suites passed all 53 checks. Make the consequences of deletion visible and keep **Cancel** as the first keyboard action.
+
+An independent reviewer found a risk in the first book exercise implementation. A second explanation could replace a submitted correction waiting for a successful disk write. Give each attempt a separate draft key. Keep Cancel distinct from finishing the exercise. Check recovery after a failed write and after a quoted passage or its source changes. Continue testing the frozen 1.3 archives independently of these changes.

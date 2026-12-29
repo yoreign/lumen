@@ -1,4 +1,4 @@
-import { indexNotes, normalize, removeNote, rename, wiki } from './links'
+import { canUseWikiLink, indexNotes, literal, normalize, removeNote, rename, wiki } from './links'
 import { uid } from './utils'
 import type { Library, Note, NoteVersion, Source, LinkDescription } from './types'
 
@@ -143,7 +143,7 @@ export function restoredTitle(notes: Note[], { id, title }: Note, copy = false) 
   return candidate
 }
 
-function restoredBody(notes: Note[], version: NoteVersion, title: string) {
+function restoredBody(notes: Note[], version: NoteVersion, title: string, links: Set<string>) {
   const { note, wikiTargets } = version
   if (!wikiTargets?.length) return note.body
   const targets = new Map(wikiTargets)
@@ -153,36 +153,54 @@ function restoredBody(notes: Note[], version: NoteVersion, title: string) {
     const id = targets.get(key)
     if (!id) return match // Unresolved names still work as ordinary wiki links.
     const target = id === note.id ? title : byId.get(id)?.title
-    if (target) return normalize(target) === key ? match : '[[' + target + ']]'
-    // A different note took a deleted target's name. Render literal text
-    // without connecting it to the replacement. Backslash brackets start TeX.
-    if (!byName.has(key)) return match
-    return match.replace(/[\[\]\\`_*~&<>$|]/g, (c: string) => '&#' + c.charCodeAt(0) + ';')
+    if (target) {
+      if (canUseWikiLink(target, notes) && (id === note.id || byName.get(normalize(target))?.id === id))
+        return normalize(target) === key ? match : '[[' + target + ']]'
+      // A restored library can contain two titles with the same spelling.
+      // Keep this target by identity instead of citing its namesake.
+      if (id !== note.id) links.add(id)
+    } else if (!byName.has(key)) return match
+    // Keep the old reference legible without making a link to another note.
+    // Backslash brackets start TeX.
+    return literal(match)
   })
+}
+
+/** Identical Markdown can point at another note after a title was reused. */
+export function changesReferences(notes: Note[], version: NoteVersion) {
+  const { note } = version
+  const links = new Set(note.links)
+  const before = links.size
+  return restoredBody(notes, version, note.title, links) !== note.body || links.size !== before
+}
+
+// An older edit may be selected instead of the final deletion. Use the
+// latest deletion for both the recovery notice and the links to restore.
+export function deletionFor(d: Library, version: NoteVersion) {
+  return (
+    d.noteHistory?.find((v) => v.note.id === version.note.id && v.kind === 'delete') ??
+    (version.kind === 'delete' ? version : undefined)
+  )
 }
 
 export function restoreVersion(d: Library, version: NoteVersion, copy = false) {
   const saved = version.note
   const current = copy ? undefined : d.notes.find((n) => n.id === saved.id)
-  // An older edit may have been selected instead of the final deletion. Use
-  // the latest deletion for the relationships that existed when it was removed.
-  const deleted =
-    !copy && !current
-      ? (d.noteHistory?.find((v) => v.note.id === saved.id && v.kind === 'delete') ??
-        (version.kind === 'delete' ? version : undefined))
-      : undefined
+  const deleted = !copy && !current ? deletionFor(d, version) : undefined
   const valid = indexNotes(d.notes).byId
   const now = Date.now()
   const title = restoredTitle(d.notes, saved, copy)
+  const links = new Set(saved.links.filter((id) => id !== saved.id && valid.has(id)))
+  const body = restoredBody(d.notes, version, title, links)
   const candidate: Note = {
     ...saved,
     id: copy ? uid() : saved.id,
     title,
-    body: restoredBody(d.notes, version, title),
+    body,
     created: copy ? now : (current?.created ?? saved.created),
     updated: now,
     pinned: copy ? false : (current ?? deleted?.note ?? saved).pinned,
-    links: [...new Set(saved.links.filter((id) => id !== saved.id && valid.has(id)))],
+    links: [...links],
   }
   const data = saveNote(d, current, candidate)
   // Use the filtered note again below, never the unvalidated snapshot.
