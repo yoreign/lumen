@@ -20,7 +20,7 @@ Use **Lumen-trial.html** to try all four workspaces before installing anything. 
 
 ## Reproduce the checks
 
-Build with `npm run trial`. Run `LUMEN_BROWSER=firefox node tests/trial.mjs` or choose `webkit` or `chromium` in a local Playwright environment. The test copies the trial into a temporary directory and exercises the file directly. It checks rendered study materials, scheduled recall, exported bytes, reload, restore, network requests and isolation from browser storage. The trial contains its own software notices, available from **Backup options**.
+Build with `npm run trial`. Run `LUMEN_BROWSER=firefox node tests/trial.mjs` or choose `webkit` or `chromium` in a local Playwright environment. The test copies the trial into a temporary directory and exercises the file directly. It checks rendered study materials, scheduled recall, an Anki import, a new illustrated EPUB, English OCR on a scanned PDF, exported bytes, reload, restore, network requests and isolation from browser storage. The trial contains its own software notices, available from **Backup options**.
 
 To also test the move to a permanent copy, build the portable app with `npm run build` and run `LUMEN_BROWSER=firefox node tests/trial.mjs release/Lumen-trial.html dist`. The extra check starts a temporary server on the loopback interface. It restores the actual file exported in the test into a fresh browser context, reloads, exports and compares every byte. It leaves any existing learner profile untouched.
 

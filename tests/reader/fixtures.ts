@@ -1,3 +1,4 @@
+import type { Page } from '@playwright/test'
 import { strToU8, zipSync } from 'fflate'
 
 /** Synthetic files built locally, independent of reader implementation and network. */
@@ -80,5 +81,28 @@ export function diagramFixture() {
       '0.50 0.46 0.72 rg 232 110 58 247 re f',
       '0.86 0.65 0.17 rg 308 110 58 363 re f',
     ].join('\n'),
+  )
+}
+
+// A real JPEG in a PDF image stream on page 3. No text layer or alternative text.
+export async function scannedPdf(page: Page) {
+  const encoded = await page.evaluate(() => {
+    const canvas = document.createElement('canvas')
+    canvas.width = 1290
+    canvas.height = 1800
+    const ctx = canvas.getContext('2d')!
+    ctx.fillStyle = 'white'
+    ctx.fillRect(0, 0, canvas.width, canvas.height)
+    ctx.fillStyle = 'black'
+    ctx.font = '65px sans-serif'
+    ctx.fillText('Sunlight warms the lake.', 120, 260)
+    ctx.fillText('Ice reflects light.', 120, 860)
+    ctx.fillText('Water stores heat.', 120, 1450)
+    return canvas.toDataURL('image/jpeg', 0.97).split(',')[1]
+  })
+  return pdfFixture(
+    'q 430 0 0 600 0 0 cm BI /W 1290 /H 1800 /CS /RGB /BPC 8 /F [/AHx /DCT] ID\n' +
+      Buffer.from(encoded, 'base64').toString('hex') +
+      '>\nEI Q',
   )
 }

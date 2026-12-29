@@ -9,6 +9,7 @@ import { pathToFileURL } from 'node:url'
 import { crc32 } from 'node:zlib'
 import { chromium, firefox, webkit, expect as playwrightExpect } from '@playwright/test'
 import { serve } from './local-server.mjs'
+import { epubFixture, scannedPdf } from './reader/fixtures.ts'
 
 const input = resolve(process.argv[2] || 'release/Lumen-trial.html')
 assert(existsSync(input), 'Missing trial file: ' + input)
@@ -347,7 +348,44 @@ try {
   books.forEach((book, i) =>
     assert(book.equals(restored.books[i]), 'Attachment changed: ' + data.books[i].title),
   )
+  // Exercise the actual offline workers under file: URLs. The test EPUB
+  // contains a network image and executable markup that must stay inert.
+  await key('Escape')
+  await key('g')
+  await key('c')
+  await button('Import or export cards').click()
+  const panel = page.getByRole('region', { name: 'Card transfer' })
+  await panel.getByLabel('Card file').setInputFiles('tests/fixtures/anki/mixed-modern.apkg')
+  await expect(panel.getByRole('status')).toHaveText('12 cards ready. 0 duplicates skipped.', {
+    timeout: 45_000,
+  })
+  await expect(panel.getByRole('list', { name: 'Skipped cards' })).toContainText('2 cards skipped')
+  await button('Import 12 cards').click()
+  await expect(page.getByText('12 cards imported', { exact: true })).toBeVisible()
+
+  async function openBook(file) {
+    await key('g')
+    await key('l')
+    await button('Import book').click()
+    await page.getByLabel('Import book file').setInputFiles(file)
+  }
+  await openBook(epubFixture())
+  await expect(heading('The clearing')).toBeVisible()
+  await expect(page.getByRole('img', { name: 'Embedded image' })).toHaveJSProperty('complete', true)
+  await openBook(await scannedPdf(page))
+  await expect(button('Capture diagram')).toBeEnabled({ timeout: 45_000 })
+  await button('Next page').click()
+  await button('Next page').click()
+  await expect(button('Read text from scan')).toBeVisible()
+  await key('s')
+  await expect(page.getByRole('group', { name: 'Crop area' })).toBeFocused()
+  await key('Enter')
+  await expect(page.getByRole('textbox', { name: 'Check the text' })).toHaveValue(
+    /Sunlight warms the lake.\s+Ice reflects light.\s+Water stores heat/i,
+    { timeout: 90_000 },
+  )
   await resources()
+  console.log(name, 'offline Anki import, illustrated EPUB and English OCR passed.')
 
   await writeFile(local, control)
   await page.reload()
