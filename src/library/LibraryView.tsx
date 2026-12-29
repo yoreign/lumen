@@ -17,6 +17,8 @@ import {
 import { useWorkspace } from '../context'
 import { Highlights, type HighlightView } from './Highlights'
 import { BookTile } from './BookTile'
+import BookRecall from './RecallBook'
+import { recallBooks } from './bookRecall'
 import { PageButtons } from '../Paged'
 import { dailyPlan } from '../recall/daily'
 import { canPractice } from '../recall/scheduler'
@@ -50,8 +52,18 @@ const views = new WeakMap<
 >()
 
 export default function LibraryView() {
+  const { id, data } = useWorkspace()
+  if (id.startsWith('recall:')) {
+    const book = data.books.find((b) => b.id === id.slice(7))
+    if (book) return <BookRecall book={book} />
+  }
+  return <Books />
+}
+
+function Books() {
   const { data, go, show, write, active, store, toast, review, now, edit } = useWorkspace()
   const books = data.books
+  const canRecall = useMemo(() => recallBooks(data), [books, data.notes, data.highlights, data.forecast])
   const [initial] = useState(() => {
     const view = views.get(store)
     return view && view.key === history.state?.key && view.count >= books.length ? view : undefined
@@ -118,6 +130,12 @@ export default function LibraryView() {
     remember(book.id)
     go('reader', book.id)
   }
+  function recall(book: Book) {
+    if (!canRecall.has(book.id))
+      return toast('Recall needs a saved note or highlight available outside any pending one-day check.')
+    remember(book.id)
+    go('library', 'recall:' + book.id)
+  }
   useLayoutEffect(() => {
     remember(which)
     if (returning.current) {
@@ -171,6 +189,7 @@ export default function LibraryView() {
     else if (e.key === 'h' && books.length) highlights()
     else if (e.key === 'Enter' && selected && !(e.target instanceof HTMLButtonElement)) read(selected)
     else if (e.key === 'b' && selected) show({ kind: 'bookNotebook', id: selected.id })
+    else if (e.key === 'q' && selected) recall(selected)
     else if (e.key === 'e' && selected) show({ kind: 'bookDetails', id: selected.id })
     else if (e.key === 'p' && selected && !selected.finished) pin(selected)
     else if (e.key.toLowerCase() === 's' && books.length) {
@@ -253,7 +272,12 @@ export default function LibraryView() {
                 id="book-query"
                 ref={search}
                 onKeyDown={(e) => {
-                  if (e.key === 'Enter' && list[0] && !e.nativeEvent.isComposing) {
+                  if (e.nativeEvent.isComposing) return
+                  if (e.key === 'ArrowDown' && list[0]) {
+                    e.preventDefault()
+                    focus(list[0])
+                  }
+                  if (e.key === 'Enter' && list[0]) {
                     e.preventDefault()
                     read(list[0])
                   }
@@ -387,6 +411,7 @@ export default function LibraryView() {
             book={b}
             onFocus={() => select(b.id)}
             read={() => read(b)}
+            recall={canRecall.has(b.id) ? () => recall(b) : undefined}
             pin={() => pin(b)}
             remove={() => remove(b)}
             switchShelf={switchShelf}

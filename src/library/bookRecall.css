@@ -1,0 +1,281 @@
+.book-recall {
+  container-type: inline-size;
+  max-width: 1110px;
+  padding-top: 22px;
+  overflow-wrap: anywhere;
+  --lagoon: light-dark(#176958, #a8e2d1);
+}
+.recall-top {
+  margin-bottom: 15px;
+}
+.recall-window {
+  display: flex;
+  flex-direction: column;
+  align-items: start;
+  justify-content: center;
+  isolation: isolate;
+  position: relative;
+  background: #0b2731;
+  color: #fff9e8;
+  padding: 22px 53% 22px 4.3%;
+  gap: 6px;
+  min-height: clamp(168px, 22cqw, 220px);
+  border-radius: 16px;
+  overflow: hidden;
+}
+.recall-window::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(to right, #0b2731 17%, transparent 51%),
+    url(/window.webp) right 56% / 80% auto no-repeat;
+  z-index: -1;
+}
+.recall-window .eyebrow {
+  color: #ffd994;
+  margin-bottom: 6px;
+}
+.recall-window h1 {
+  font: 500 clamp(30px, 4.7cqw, 50px) / 1.09 var(--serif);
+  letter-spacing: -0.043em;
+  text-wrap: balance;
+}
+.recall-window p {
+  color: #d2dede;
+}
+.book-recall h2 {
+  margin-top: clamp(18px, 3.3cqw, 36px);
+  font: 540 clamp(24px, 3.25cqw, 33px) / 1.13 var(--serif);
+  letter-spacing: -0.04em;
+}
+.recall-prompt {
+  margin-block: 8px 19px;
+}
+.recall-warning {
+  padding: 10px 14px;
+  border-radius: 10px;
+  margin-bottom: 18px;
+  background: var(--peach);
+  font-size: 13px;
+}
+.book-recall .recall-writing {
+  width: 100%;
+  min-height: clamp(150px, 26dvh, 298px);
+  padding: 18px 23px;
+  font: 400 19px/32px var(--serif);
+  border-radius: 14px;
+  background:
+    repeating-linear-gradient(
+        transparent 0 31px,
+        color-mix(in srgb, var(--line) 68%, transparent) 31px 32px
+      )
+      0 18px,
+    var(--paper);
+}
+.book-recall .recall-writing::placeholder {
+  color: var(--muted);
+}
+.recall-submit .btn {
+  min-height: 44px;
+}
+.recall-compare {
+  display: grid;
+  grid-template-columns: minmax(0, 0.83fr) minmax(0, 1.22fr);
+  gap: 18px;
+  align-items: start;
+}
+.recall-attempt,
+.recall-saved,
+.recall-paused {
+  padding: 21px;
+}
+.recall-paused {
+  margin-top: 20px;
+  text-align: center;
+}
+.recall-paused h2 {
+  margin-top: 6px;
+}
+.recall-paused p {
+  margin: 8px 0 16px;
+}
+.recall-attempt {
+  background: light-dark(#fffaf0, #2a2d2b);
+  border-color: light-dark(#eddfc7, #514738);
+}
+.recall-attempt h3 {
+  color: light-dark(#85470a, #f0c488);
+}
+.recall-attempt p,
+.recalled-source p {
+  white-space: pre-wrap;
+}
+.recall-attempt p {
+  font: 400 18px/1.62 var(--serif);
+  margin: 15px 0;
+}
+.recall-controls .field-search {
+  flex: 1;
+  width: auto;
+  min-width: min(100%, 165px);
+  gap: 6px;
+  font-size: 13px;
+}
+.recall-controls .field-search .icon-btn {
+  width: 26px;
+  margin-right: -7px;
+}
+.recall-controls nav {
+  font-size: 12px;
+  gap: 4px;
+}
+.recall-controls nav span {
+  font-variant-numeric: tabular-nums;
+}
+.recall-controls nav button {
+  width: 34px;
+}
+.recall-result {
+  margin-block: 18px;
+  border-radius: 4px;
+  outline-offset: 6px;
+  scroll-margin-top: 124px;
+}
+.recall-result:focus-visible {
+  outline-width: 2px;
+}
+.recalled-source > .eyebrow {
+  color: var(--lagoon);
+}
+.recalled-source h3 {
+  font: 550 21px/1.24 var(--serif);
+  margin: 11px 0 6px;
+  letter-spacing: -0.035em;
+}
+.recalled-source p {
+  line-height: 1.65;
+}
+.recalled-source blockquote {
+  margin: 14px 0 0;
+  padding: 2px 0 2px 14px;
+  border-left: 3px solid var(--lagoon);
+  font: 400 17px/1.5 var(--serif);
+}
+.recalled-source blockquote .eyebrow {
+  font-family: 'Inter Variable', sans-serif;
+  margin: 0 0 5px;
+}
+.recall-next {
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+.recall-citation {
+  font-size: 12px;
+  margin-top: 10px;
+}
+@container (width >= 798px) {
+  .book-recall:has(.recall-compare) .recall-window {
+    min-height: 145px;
+    padding-block: 16px;
+  }
+  .book-recall:has(.recall-compare) .recall-window h1 {
+    font-size: 34px;
+  }
+  .book-recall:has(.recall-compare) .recall-window::before {
+    background-size:
+      auto,
+      70% auto;
+    background-position:
+      right center,
+      right 61%;
+  }
+  .book-recall:has(.recall-compare) h2 {
+    margin-top: 22px;
+  }
+}
+@container (width < 798px) {
+  .recall-compare {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+  .recall-window {
+    padding-right: 47%;
+  }
+  .recall-window::before {
+    background:
+      linear-gradient(to right, #0b2731 26%, #0b2731ef 44%, transparent 69%),
+      url(/window.webp) right 54% / cover no-repeat;
+  }
+}
+@container (width < 500px) {
+  .recall-top .inline-action {
+    min-height: 36px;
+    font-size: 13px;
+  }
+  .recall-top {
+    margin-bottom: 8px;
+  }
+  .recall-top kbd {
+    display: none;
+  }
+  .recall-window {
+    min-height: 136px;
+    padding: 18px 31% 18px 17px;
+  }
+  .recall-window::before {
+    background:
+      linear-gradient(to right, #0b2731 6%, #0b2731ed 43%, #0b2731ad 64%, transparent 80%),
+      url(/window.webp) 58% 53% / cover no-repeat;
+  }
+  .recall-window h1 {
+    font-size: 27px;
+  }
+  .recall-window p {
+    font-size: 12px;
+  }
+  .recall-prompt {
+    margin-bottom: 15px;
+  }
+  .book-recall .recall-writing {
+    padding-inline: 16px;
+    font-size: 17px;
+  }
+  .recall-attempt,
+  .recall-saved {
+    padding: 16px;
+  }
+  .recall-attempt p {
+    margin: 9px 0;
+  }
+  .recall-controls {
+    flex-wrap: wrap;
+    gap: 3px 8px;
+  }
+  .recall-controls nav {
+    justify-content: space-between;
+    flex: auto;
+  }
+  .recall-controls .field-search {
+    flex-basis: 100%;
+  }
+  .recall-controls input {
+    font-size: 16px;
+  }
+  .recall-next button,
+  .recall-submit button {
+    flex: auto;
+    min-height: 42px;
+  }
+  .recall-submit {
+    flex-direction: column-reverse;
+    align-items: stretch;
+    text-align: center;
+  }
+  .recall-result {
+    margin-block: 10px 16px;
+  }
+  .recall-empty button {
+    white-space: normal;
+  }
+}

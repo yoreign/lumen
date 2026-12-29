@@ -5,9 +5,26 @@ import type { Overlay } from './context'
 import type { Store } from './store'
 import type { Note, Library } from './types'
 import type { Flashcard, CardDraft, Figure } from './recall/types'
+import type { RecallOrigin } from './library/bookRecall'
+
+// A book exercise holds its answer as note text so it can still be recovered
+// on its own if the source is removed or the library is replaced.
+export type BookAttempt = {
+  bookId: string
+  phase: 'write' | 'compare'
+  query: string
+  selected?: string
+}
 
 type Draft = { key: string; original?: string; imageKey?: string } & (
-  { kind: 'note'; draft: Partial<Note>; baseLinks?: string[] } | { kind: 'card'; draft: CardDraft }
+  | {
+      kind: 'note'
+      draft: Partial<Note>
+      baseLinks?: string[]
+      recall?: BookAttempt
+      origin?: RecallOrigin
+    }
+  | { kind: 'card'; draft: CardDraft }
 )
 const name = 'lumen-tab-drafts-v1'
 const imagePrefix = 'lumen-tab-figure-v1-'

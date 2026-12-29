@@ -70,8 +70,9 @@ const shortcuts: Record<Page, Section> = {
     name: 'Library',
     keys: [
       ['Move between books', 'J / K'],
-      ['Search the library', '/'],
+      ['Search the library and focus a result', '/', '↓'],
       ['Read selected book', 'Enter'],
+      ['Recall this book before reading', 'Q'],
       ['Open book notebook', 'B'],
       ['Open or close Highlights', 'H'],
       ['Move between highlights', 'J / K'],
@@ -204,17 +205,30 @@ const writing: Section = {
   ],
 }
 
+const bookRecall: Section = {
+  name: 'Book recall',
+  keys: [
+    ['Compare with saved material', save],
+    ['Search this book’s notes and highlights', '/'],
+    ['Focus the first match', '↓'],
+    ['Next or previous reference', 'J / K'],
+    ['Check the original passage', 'Enter'],
+    ['Revise in a note', 'N'],
+    ['Clear the search or go back', 'Esc'],
+  ],
+}
+
 export default function KeyGuide() {
-  const { page, show } = useWorkspace()
+  const { page, id, show } = useWorkspace()
   const [query, setQuery] = useState('')
   const [all, setAll] = useState(false)
-  const current = shortcuts[page]
+  const current = page === 'library' && id.startsWith('recall:') ? bookRecall : shortcuts[page]
   const term = query.trim().toLowerCase()
   const sections = [
     current,
     navigation,
     writing,
-    ...Object.values(shortcuts).filter((s) => s !== current),
+    ...[...Object.values(shortcuts), bookRecall].filter((s) => s !== current),
   ]
   const matches = sections
     .map(({ name, keys }) => ({

@@ -145,6 +145,41 @@
 }
 .library-book .library-actions {
   margin-top: auto;
+  gap: 4px;
+  container-type: inline-size;
+}
+.library-reading {
+  gap: 14px;
+  min-height: 36px;
+}
+.library-reading button {
+  min-height: 36px;
+}
+.library-reading .library-recall {
+  color: light-dark(#126856, #9ddcc9);
+  gap: 6px;
+}
+.library-reading .library-recall:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+@container (width < 340px) {
+  .library-reading {
+    gap: 10px;
+  }
+  .library-reading kbd {
+    display: none;
+  }
+  .library-actions > .row .icon-btn {
+    width: 32px;
+  }
+}
+@container (width < 287px) {
+  .library-reading:has(.library-recall),
+  .library-reading:has(.library-recall) + span.row {
+    width: 100%;
+    justify-content: space-between;
+  }
 }
 .library-pin {
   position: absolute;

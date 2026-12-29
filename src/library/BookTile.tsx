@@ -9,6 +9,7 @@ export function BookTile({
   book: b,
   onFocus,
   read,
+  recall,
   pin,
   remove,
   switchShelf,
@@ -16,6 +17,7 @@ export function BookTile({
   book: Book
   onFocus: () => void
   read: () => void
+  recall?: () => void
   pin: () => void
   remove: () => void
   switchShelf: (value: string) => void
@@ -77,10 +79,23 @@ export function BookTile({
         </div>
       )}
       <div className="between library-actions">
-        <button className="inline-action" onClick={read}>
-          {b.finished ? 'Open book' : status === 'Reading' ? 'Continue' : 'Start reading'}{' '}
-          <ChevronRight size={15} />
-        </button>
+        <div className="row library-reading">
+          <button className="inline-action" onClick={read}>
+            {b.finished ? 'Open book' : status === 'Reading' ? 'Continue' : 'Start reading'}{' '}
+            <ChevronRight size={15} />
+          </button>
+          {recall && (
+            <button
+              className="inline-action library-recall"
+              onClick={recall}
+              aria-label={'Recall ' + b.title}
+              aria-keyshortcuts="Q"
+              title="Recall this book (Q)"
+            >
+              Recall <kbd>Q</kbd>
+            </button>
+          )}
+        </div>
         <span className="row">
           <button
             className="icon-btn"

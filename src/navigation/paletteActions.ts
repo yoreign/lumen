@@ -77,6 +77,18 @@ export function captureActions(w: Workspace, held: ReturnType<typeof drafts>) {
   ]
   for (const item of held) {
     const note = item.kind === 'note'
+    if (note && item.recall) {
+      const book = w.data.books.find((b) => b.id === item.recall?.bookId)
+      if (book) {
+        actions.push({
+          label: 'Resume book recall',
+          detail: book.title,
+          icon: BookOpen,
+          run: () => w.go('library', 'recall:' + book.id),
+        })
+        continue
+      }
+    }
     const detail = note ? item.draft.title || item.draft.body : item.draft.front || item.draft.back
     actions.push({
       label: note ? 'Resume note' : 'Resume card',

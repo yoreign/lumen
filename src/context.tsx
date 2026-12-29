@@ -49,6 +49,7 @@ export type Overlay =
       resume?: string
       draft: Partial<Note>
       extraction?: import('./zettel/passages').Extraction
+      onCancel?: () => void
     }
   | { kind: 'card'; resume?: string; draft: CardDraft; compareLinked?: boolean }
   | { kind: 'search' | 'settings' | 'help' | 'create' | 'import' | 'science' | 'guide' | 'markdown' }

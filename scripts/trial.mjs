@@ -78,6 +78,7 @@ for (const image of [
   'atlas.webp',
   'crane.webp',
   'studio.webp',
+  'window.webp',
   'cover-0.webp',
   'cover-1.webp',
   'cover-2.webp',

@@ -2,6 +2,7 @@ import { useState, useCallback, useEffect } from 'react'
 import { useWorkspace, replace, type Overlay } from './context'
 import {
   hold,
+  drafts,
   discard,
   isDraftHeld,
   transientOnly,
@@ -10,6 +11,8 @@ import {
   draftFigure,
 } from './drafts'
 import { uid } from './utils'
+import { currentOrigin } from './library/bookRecall'
+import type { Library } from './types'
 import { decodeFigure } from './figures'
 import CardForm from './recall/CardForm'
 import NoteForm from './NoteForm'
@@ -17,9 +20,22 @@ import Modal from './Modal'
 
 type Draft = Extract<Overlay, { kind: 'note' | 'card' }>
 
+function openEditor(overlay: Draft, data: Library) {
+  const o = reopenDraft(overlay, data)
+  if (o.kind !== 'note' || !o.resume) return { o }
+  const held = drafts().find((d) => d.key === o.resume)
+  if (held?.kind !== 'note' || !held.origin) return { o }
+  const { origin } = held
+  if (currentOrigin(data, origin)) return { o, origin }
+  // After an intervening restore, the same ID may describe a different
+  // source. Retain the learner's text without attaching a stale reference.
+  const links = o.draft.links?.filter((id) => id !== origin.noteId)
+  return { o: { ...o, draft: { ...o.draft, source: undefined, links } }, detached: true }
+}
+
 export default function DraftEditor({ overlay }: { overlay: Draft }) {
   const { data, show, write, toast, store, page } = useWorkspace()
-  const [o] = useState(() => reopenDraft(overlay, data))
+  const [{ o, origin, detached }] = useState(() => openEditor(overlay, data))
   const close = () => show(null)
   const [key] = useState(() => o.resume || o.kind + '-' + (o.draft.id ?? uid()))
   const needsImage = !!(o.kind === 'card' && o.resume && o.draft.figure && !o.draft.imageData)
@@ -43,7 +59,10 @@ export default function DraftEditor({ overlay }: { overlay: Draft }) {
       finishDraft(store, key, () =>
         toast(kind === 'note' ? 'Note saved' : 'Card saved', offer ? { kind, id: savedId } : undefined),
       )
-    } else discard(key)
+    } else {
+      discard(key)
+      if (overlay.kind === 'note') overlay.onCancel?.()
+    }
     close()
   }
   const dismiss = () => {
@@ -58,7 +77,7 @@ export default function DraftEditor({ overlay }: { overlay: Draft }) {
   const holdNote = useCallback(
     (draft: Partial<import('./types').Note>) => {
       const original = draft.id ? data.notes.find((n) => n.id === draft.id) : undefined
-      hold({ key, kind: 'note', draft, baseLinks: original?.links }, original)
+      hold({ key, kind: 'note', draft, baseLinks: original?.links, origin }, original)
     },
     [key],
   )
@@ -73,6 +92,12 @@ export default function DraftEditor({ overlay }: { overlay: Draft }) {
   )
   return (
     <Modal kind={o.kind} dismiss={dismiss}>
+      {detached && (
+        <p role="alert" className="resume-message">
+          Your book reference changed or is unavailable. Check your text before saving without its
+          citation and automatic link.
+        </p>
+      )}
       {o.resume && o.draft.id && (
         <p className="resume-message">Resumed your unfinished edit. Cancel discards it.</p>
       )}

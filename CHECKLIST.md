@@ -450,4 +450,8 @@
 - [ ] Compare the phone, desktop, keyboard and backup journeys with an independent learner
 - [ ] Test two attempts at one book after rejecting a write, including reload before retry
 - [ ] Keep the original attempt when cancelling a correction or losing a selected reference
-- [ ] Check a frozen one-day answer after its original note loses the quotation
+- [x] Check a frozen one-day answer after its original note loses the quotation
+- [x] Pause at user request with the last packaged downloads unchanged and local test evidence preserved
+- [ ] Reproduce the WebKit two-week journal failure and verify the Missed selection
+- [ ] Run the four new book exercise browser scenarios and extend coverage for changed sources
+- [ ] Check that cancelling a correction, source removal and below-fold shelf returns preserve the learner’s place

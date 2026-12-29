@@ -77,6 +77,21 @@
 .manage-note [role='status']:empty {
   display: none;
 }
+@media (max-height: 640px) {
+  .manage-note .pair-preview {
+    padding: 10px 12px;
+  }
+  .manage-note .pair-preview p {
+    -webkit-line-clamp: 2;
+    font-size: 13px;
+  }
+  .manage-note .pair-preview small {
+    margin-top: 4px;
+  }
+  .manage-note .pair-preview strong {
+    font-size: 18px;
+  }
+}
 @media (max-width: 410px) {
   .manage-note {
     gap: 11px;
