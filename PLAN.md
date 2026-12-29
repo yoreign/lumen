@@ -165,3 +165,11 @@ An optional confidence prediction is worth exploring after these six issues. It 
 ## Daily plan durability
 
 The first combined pass on Chromium exposed an immediate reload restoring the old daily allowance. Commit the new allowance before publishing it on Desk and keep a live review mounted while saving. The focused nine-case Chromium run passed, including a held write, an injected storage error, a retry during a revealed card and the original midnight scenario. Keep the test in the ongoing cross-browser pass.
+
+## Preserve an editable question with the answer
+
+A Flow reflection and any ordinary note can carry an optional recall question. Keep it separate from the answer through draft recovery, history, the reading log, Markdown transfer and the library backup. Use it as the optional cue in a later Flow session or as the starting question on a new card. Existing scheduled cards retain their wording. Show a section-specific connection after recall and make returning to the passage possible in one step. Offer an explicit action for a missed map branch even when that branch has no flashcard.
+
+## Capture without waiting for an editor download
+
+Holding back the editor and Markdown files reproduced lost first letters for both N and A. Make the fields available with the app shell, keep expensive previews optional, and share native dialog controls. Keep existing editor drafts, keyboard behavior, math, extraction and guard behavior. Compare the first-load bundle before and after the change. Run the next production gates from one snapshot of both product and test code.

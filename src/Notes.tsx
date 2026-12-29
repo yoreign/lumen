@@ -8,6 +8,7 @@ import Markdown from 'react-markdown'
 import gfm from 'remark-gfm'
 import { remarkStudyMath, mathComponents } from './math/markdown'
 import {
+  CircleHelp,
   ArrowLeft,
   ArrowUpRight,
   BookOpen,
@@ -137,6 +138,9 @@ export function NoteForm({
   const source = keepSource ? draft.source : undefined
   const [title, setTitle] = useState(draft.title ?? '')
   const [body, setBody] = useState(draft.body ?? '')
+  const [question, setQuestion] = useState(draft.question ?? '')
+  const [asking, setAsking] = useState(!!draft.question)
+  const cue = useRef<HTMLTextAreaElement>(null)
   const [tags, setTags] = useState(draft.tags?.join(', ') ?? '')
   const [links, setLinks] = useState(draft.links ?? [])
   const [query, setQuery] = useState('')
@@ -152,8 +156,16 @@ export function NoteForm({
       initial.current = false
       return
     }
-    onDraft({ ...draft, title, body, source, tags: tags.split(',').map((t) => t.trim()), links })
-  }, [title, body, tags, links, source])
+    onDraft({
+      ...draft,
+      title,
+      body,
+      question,
+      source,
+      tags: tags.split(',').map((t) => t.trim()),
+      links,
+    })
+  }, [title, body, question, tags, links, source])
   const old = data.notes.find((n) => n.id === draft.id)
   const options = useMemo(
     () => data.notes.filter((n) => n.id !== draft.id).sort(byDate),
@@ -203,6 +215,7 @@ export function NoteForm({
       id: draft.id ?? uid(),
       title: label,
       body: body.trim(),
+      question: question.trim() || undefined,
       links,
       tags: [
         ...new Set(
@@ -258,6 +271,35 @@ export function NoteForm({
             (data.books.find((b) => b.id === draft.source?.bookId)?.title ?? 'Source') +
               ' · ' +
               draft.source.page}
+        </div>
+      )}
+      {asking && (
+        <div className="note-question stack">
+          <div className="between">
+            <label htmlFor="note-question">Recall question</label>
+            <button
+              type="button"
+              className="icon-btn"
+              title="Remove question"
+              aria-label="Remove recall question"
+              onClick={() => {
+                setQuestion('')
+                setAsking(false)
+              }}
+            >
+              <X size={15} />
+            </button>
+          </div>
+          <textarea
+            id="note-question"
+            ref={cue}
+            rows={2}
+            value={question}
+            maxLength={4000}
+            placeholder="What would you like to remember about this idea?"
+            onChange={(event) => setQuestion(event.target.value)}
+          />
+          <small>Used in Flow and on the front of new cards. Existing cards stay as written.</small>
         </div>
       )}
       <div className="composer">
@@ -334,6 +376,18 @@ export function NoteForm({
           <Link2 size={16} />
           Link note
         </button>
+        {!asking && (
+          <button
+            className="inline-action"
+            type="button"
+            onClick={() => {
+              setAsking(true)
+              requestAnimationFrame(() => cue.current?.focus())
+            }}
+          >
+            <CircleHelp size={16} /> Add question
+          </button>
+        )}
       </div>
       {list && (
         <div className="link-picker">
@@ -519,6 +573,15 @@ export function NoteDetail({ n, toList }: { n: Note; toList: () => void }) {
           <span>Edited {relative(n.updated)}</span>
         </div>
       </div>
+      {n.question && (
+        <div className="note-question">
+          <div className="eyebrow">
+            <CircleHelp size={14} />
+            Recall question
+          </div>
+          <p>{n.question}</p>
+        </div>
+      )}
       {n.source && <Citation source={n.source} />}
       <Body text={n.body} />
       <div className="connection-area stack">
@@ -651,7 +714,7 @@ export default function Notes() {
     for (const n of ordered)
       rank.add(
         n.title,
-        () => [n.body, n.tags.join(' '), n.source?.quote, searchDescriptions(n)].join(' '),
+        () => [n.body, n.question, n.tags.join(' '), n.source?.quote, searchDescriptions(n)].join(' '),
         () => n,
       )
     return rank.results()

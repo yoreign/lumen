@@ -89,6 +89,7 @@ export function notesArchive(data: Library) {
       'updated: ' + new Date(n.updated).toISOString(),
     ]
     if (footer) lines.push('lumen-links-v1: ' + field(connections))
+    if (n.question) lines.push('lumen-question: ' + field(n.question))
     lines.push('---')
     const parts = [lines.join('\n'), '# ' + literal(n.title)]
     if (n.source) {
@@ -130,7 +131,7 @@ function validConnections(value: Connections) {
 // Consume only Lumen's own front matter. Unfamiliar metadata stays in the note.
 function header(body: string) {
   const meta = body.match(
-    /^---\ntitle: (.+)\ntags: (.+)\ncreated: (.+)\nupdated: (.+)\n(?:lumen-links-v1: (.+)\n)?---\n/,
+    /^---\ntitle: (.+)\ntags: (.+)\ncreated: (.+)\nupdated: (.+)\n(?:lumen-links-v1: (.+)\n)?(?:lumen-question: (.+)\n)?---\n/,
   )
   if (!meta) return
   try {
@@ -145,7 +146,14 @@ function header(body: string) {
       return
     const connections: Connections | undefined = meta[5] ? JSON.parse(meta[5]) : undefined
     if (meta[5] && (!connections || !validConnections(connections))) return
-    return { body: body.slice(meta[0].length).trim(), tags: tags.filter((t) => t.trim()), connections }
+    const question: unknown = meta[6] ? JSON.parse(meta[6]) : undefined
+    if (question !== undefined && (typeof question !== 'string' || question.length > 4000)) return
+    return {
+      body: body.slice(meta[0].length).trim(),
+      tags: tags.filter((t) => t.trim()),
+      connections,
+      question,
+    }
   } catch {
     return
   }
@@ -215,6 +223,7 @@ export async function readMarkdown(files: File[], existing: Note[], progress?: (
       id: names.get(normalize(title))!,
       title,
       tags: meta?.tags ?? [],
+      question: meta?.question,
       links: [],
       body: meta?.body ?? body,
       created: updated,

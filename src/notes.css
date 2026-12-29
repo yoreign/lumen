@@ -255,3 +255,33 @@
 .note-related.row {
   gap: 4px;
 }
+.note-question {
+  background: light-dark(#f7f1e9, #26333c);
+  border-radius: 12px;
+  padding: 13px 16px;
+  overflow-wrap: anywhere;
+}
+.note-question .eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: light-dark(#844522, #ffc496);
+}
+.note-question p {
+  margin-top: 7px;
+  white-space: pre-wrap;
+  line-height: 1.6;
+  font-size: 16px;
+}
+.note-question.stack {
+  gap: 7px;
+  padding: 8px 13px 11px;
+}
+.note-question small {
+  color: light-dark(#605c50, #bcc9cd);
+}
+.note-question textarea {
+  font-size: 14px;
+  width: 100%;
+  min-height: 4.7em;
+}

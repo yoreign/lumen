@@ -72,7 +72,7 @@ export interface Workspace {
   now: number
   go: (page: Page, id?: string) => void
   openNote: (id: string) => void
-  openSource: (source: Source & { fraction?: number }) => void
+  openSource: (source: Source, intent?: 'continue') => void
   edit: (draft?: Partial<Note>) => void
   card: (draft?: CardDraft) => void
   review: (options?: ReviewOptions) => void
@@ -110,6 +110,7 @@ export function relative(t: number, now = Date.now()) {
   return new Date(t).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
 }
 export const noteCard = (n: Note) => ({
+  front: n.question?.trim() || undefined,
   deck: n.tags[0],
   noteId: n.id,
   source: n.source,

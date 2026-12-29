@@ -15,3 +15,7 @@ Select related files together when possible. A batch accepts up to 2,000 `.md` o
 Quotations and book references become readable block quotes. Brackets in quotations and descriptions are escaped so they cannot add unintended wiki links. The main text keeps its Markdown. Lumen reads topic tags from its own header and leaves unfamiliar front matter in the body.
 
 Use **Settings → Export backup** to preserve the whole library, including books, exact citation jumps, note history, map positions, boards, cards and schedules. Keep both exports private because they can include your writing and quoted material.
+
+## Recall questions
+
+A question from Flow or **Add question** in the note editor travels in the `lumen-question` field of the exported Markdown file. Lumen reads this field in its own front matter. It keeps the answer in the body and treats any brackets in the question as literal text. The book’s Markdown reading log also prints each saved question beside its note.

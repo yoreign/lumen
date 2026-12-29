@@ -4,7 +4,7 @@
 
 Select text in a book and press **C** to make a card. The selected passage fills the back and the source travels with the card. You can also press **A** on the Flashcards page or make a card from a note. The deck field accepts an existing name or a new one.
 
-When you start from a note, its text fills the back. **My note** and **Source quote** switch between the two when both are available. **Edited answer** restores the last answer you wrote before switching within this editor. Saving keeps the answer that is currently displayed. **Tab** takes you from Front to Back. **Shift + Tab** returns to the question.
+When you start from a note, its text fills the back. If the note has a recall question it fills the front. You can add one in the note editor or save a reflection from Flow. Name the topic in your question so it makes sense outside the book. Changes to the note do not rewrite previously saved cards. **My note** and **Source quote** switch between the two when both are available. **Edited answer** restores the last answer you wrote before switching within this editor. Saving keeps the answer that is currently displayed. **Tab** takes you from Front to Back. **Shift + Tab** returns to the question.
 
 From the save message, **Practice** lets you rehearse that one card without changing any grades or intervals. You can also press **G O** after the message disappears to open the last new note or rehearse the last new card created with the editor on this page. This shortcut resets on reload. After a Flow session, **Practice reflection** uses the new reflection’s cards. If there are none available, **Practice source** uses the original note’s cards.
 

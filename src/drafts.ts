@@ -44,7 +44,7 @@ function store(next: Draft[]) {
 function editorFields(item: Note | Flashcard) {
   return JSON.stringify(
     'body' in item
-      ? [item.title, item.body, item.tags, item.source]
+      ? [item.title, item.body, item.tags, item.source, ...(item.question ? [item.question] : [])]
       : [item.front, item.back, item.deck, item.noteId, item.source, item.figure],
   )
 }
@@ -102,7 +102,7 @@ export function reopenDraft(request: Overlay, data: Library): Overlay {
       },
     }
   }
-  const { title, body, tags, links = [], source, id } = held.draft
+  const { title, body, question, tags, links = [], source, id } = held.draft
   const existing = id ? data.notes.find((n) => n.id === id) : undefined
   // Treat connections as edits relative to the opening state. Preserve new
   // Atlas links without reviving links removed while the editor was closed.
@@ -113,14 +113,22 @@ export function reopenDraft(request: Overlay, data: Library): Overlay {
   return {
     kind: 'note',
     resume: held.key,
-    draft: { ...existing, title, body, tags, source, links: [...combined].filter((k) => valid.has(k)) },
+    draft: {
+      ...existing,
+      title,
+      body,
+      question,
+      tags,
+      source,
+      links: [...combined].filter((k) => valid.has(k)),
+    },
   }
 }
 
 function asNew(item: Draft): Draft {
   if (item.kind === 'note') {
-    const { title, body, tags } = item.draft
-    return { key: uid(), kind: 'note', draft: { title, body, tags } }
+    const { title, body, question, tags } = item.draft
+    return { key: uid(), kind: 'note', draft: { title, body, question, tags } }
   }
   const { front, back, deck, figure, imageData } = item.draft
   // Only an image present in the draft can follow the text to a new library.

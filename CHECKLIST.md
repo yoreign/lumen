@@ -232,18 +232,18 @@
 - [x] Prevent a partial command from grading a review card, abandoning an editor or taking over while typing
 - [x] Make keyboard help searchable and start in the current workspace
 - [x] Let the learner pick their opening workspace and keep all direct links intact
-- [ ] Follow internal book references without losing the current paragraph
-- [ ] Verify deliberate jumps, return from a citation, malformed links, keyboard and small screens
+- [x] Follow internal book references without losing the current paragraph
+- [x] Verify deliberate jumps, return from a citation, malformed links, keyboard and small screens
 
 ### Independent learner walkthrough
 - [x] Record first-use observations separately in docs/usability.md
 - [x] Reproduce a missed first J with an immediate DOM event and rerun on the fix
 - [x] Keep all characters in the first Ctrl+K query with the editor files withheld
-- [ ] Prevent duplicate Studio cards and make the current question visible above the phone editor
+- [x] Prevent duplicate Studio cards and make the current question visible above the phone editor
 - [ ] Let a phone user reach a paragraph after the current heading without keyboard keys
-- [ ] Keep the original Flow question during revision and in a follow-up question
-- [ ] Suggest a note from the same section and continue reading after Flow
-- [ ] Distinguish missing ideas from available cards and let the user act on an uncovered branch
+- [x] Keep the original Flow question during revision and in a follow-up question
+- [x] Suggest a note from the same section and continue reading after Flow
+- [x] Distinguish missing ideas from available cards and let the user act on an uncovered branch
 - [ ] Recheck all six corrections together with fresh eyes
 
 ### Daily plan reliability
@@ -252,3 +252,10 @@
 - [x] Reject and retry an edit with the answer visible during a review
 - [x] Check a first load, immediate refresh and simulated local midnight together
 - [ ] Repeat with the other engines on the combined build
+
+### First-keystroke capture
+- [x] Demonstrate that N and A lose input when the editor files have not arrived
+- [ ] Show the writing fields in the original page load
+- [ ] Keep heavy rendering and parsing deferred
+- [ ] Verify rapid typing, Tab and draft recovery, then exercise math, archive transfer and extraction
+- [ ] Run matching product and test code from a frozen snapshot

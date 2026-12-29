@@ -130,7 +130,7 @@ function Palette({ create = false }: { create?: boolean }) {
     for (const n of data.notes.slice().sort(byDate)) {
       matches.add(
         n.title,
-        () => [n.tags.join(' '), n.body, n.source?.quote, searchDescriptions(n)].join(' '),
+        () => [n.tags.join(' '), n.body, n.question, n.source?.quote, searchDescriptions(n)].join(' '),
         () => ({
           label: n.title,
           detail: n.tags.length ? 'Note · ' + n.tags.join(', ') : 'Note',

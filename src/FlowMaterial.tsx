@@ -82,7 +82,9 @@ export function MaterialPicker({
       ranked.add(
         item.note ? item.title : item.body,
         () =>
-          item.note ? [item.body, item.note.tags.join(' '), item.source?.quote].join(' ') : item.title,
+          item.note
+            ? [item.body, item.note.question, item.note.tags.join(' '), item.source?.quote].join(' ')
+            : item.title,
         () => item,
       )
       if (ranked.full()) break

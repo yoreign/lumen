@@ -243,9 +243,10 @@ function App({ store }: { store: Store }) {
     }
   }
   const openNote = (id: string) => go('notes', id)
-  function openSource(source: Source) {
+  function openSource(source: Source, intent?: 'continue') {
     if (!data.books.some((b) => b.id === source.bookId)) return toast('The original book was removed.')
     const checkingSource =
+      intent !== 'continue' &&
       overlay?.kind !== 'search' &&
       overlay?.kind !== 'bookNotebook' &&
       ['notes', 'atlas', 'cards', 'review', 'flow', 'studio', 'discover'].includes(page)

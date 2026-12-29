@@ -48,6 +48,7 @@ const note = z.object({
   id,
   title: z.string(),
   body: z.string(),
+  question: z.string().max(4000).optional(),
   tags: z.array(z.string()),
   links: z.array(id),
   descriptions: z

@@ -403,3 +403,35 @@
 .flow-content .flow-connect {
   gap: 10px;
 }
+.flow-content .flow-question {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.flow-content .flow-reminder {
+  color: #ffe1a9;
+  font-size: 14px;
+  line-height: 1.6;
+  margin-bottom: -8px;
+}
+.flow-local {
+  min-width: 0;
+  max-width: 100%;
+  align-self: stretch;
+  background: #ffffff09;
+  border: 1px solid var(--night-line);
+  padding: 10px 12px;
+  border-radius: 9px;
+  color: var(--night-muted);
+  text-align: left;
+  font-size: 13px;
+}
+.flow-local strong {
+  font-weight: 600;
+  color: #ffe1a9;
+}
+.flow-local:hover {
+  background: #ffffff12;
+}
+.flow-local span {
+  flex: none;
+}

@@ -1,6 +1,6 @@
 import { useStudyKeys } from './navigation/useStudyKeys'
 import { modifierKey } from './utils'
-import { useMemo, useEffect, useState, useRef } from 'react'
+import { useMemo, useLayoutEffect, useState, useRef } from 'react'
 import {
   ArrowLeft,
   ArrowRight,
@@ -35,7 +35,9 @@ export default function Flow() {
     useWorkspace()
   const session = data.flow
   const { current, items, notes, setSelected, move } = useMaterials(data, id)
-  const prompt = session?.prompt ?? 'explain'
+  const custom = current?.note?.question?.trim()
+  const prompt = session?.prompt ?? (custom ? 'custom' : 'explain')
+  const question = prompt === 'custom' ? custom! : prompts[prompt]
   const [error, setError] = useState('')
   const panel = useRef<HTMLDivElement>(null)
   const step = session?.step ?? -1
@@ -61,8 +63,14 @@ export default function Flow() {
     return [...near, ...notes.filter((n) => n.id !== current?.id && !linked.has(n.id))]
   }, [notes, current, near])
   const other = links.find((n) => n.id === session?.link)
+  const localIdea =
+    !current?.note && current?.source
+      ? near.find((n) => n.source?.page === current.source?.page)
+      : undefined
   const source = current?.source
   const book = data.books.find((b) => b.id === source?.bookId)
+  const place = book && source ? (book.format === 'epub' ? '§ ' : 'p. ') + source.page : ''
+  const reading = !current?.note && !!place
   const draft = session?.draft ?? ''
   const rationale = session?.rationale ?? ''
   const fallbackTitle = ('Reflection on ' + (current?.title ?? 'this passage')).replace(/[\[\]\n]/g, ' ')
@@ -74,6 +82,12 @@ export default function Flow() {
   function patch(partial: Partial<Session>) {
     setError('')
     write((d) => (d.flow ? { ...d, flow: { ...d.flow, ...partial } } : d))
+  }
+  function choosePrompt(kind?: Session['prompt']) {
+    patch({ prompt: kind })
+    // After a pointer choice, let Space advance as advertised on the main
+    // action. The browser would otherwise press the selected option again.
+    panel.current?.querySelector<HTMLButtonElement>('.flow-next')?.focus({ preventScroll: true })
   }
   const priorLink = useRef<string | undefined>(undefined)
   function chooseConnection(id: string) {
@@ -146,6 +160,7 @@ export default function Flow() {
       const n: Note = {
         id: uid(),
         title: label,
+        question: prompt === 'custom' ? question : current.title.slice(0, 220) + '\n\n' + question,
         body:
           draft.trim() +
           (other
@@ -164,11 +179,12 @@ export default function Flow() {
     }
     if (step === 4) {
       reset()
+      if (reading && source) openSource(source, 'continue')
       return
     }
     patch({ step: step + 1, ...(step === 1 && !session?.first ? { first: draft.trim() } : {}) })
   }
-  useEffect(() => {
+  useLayoutEffect(() => {
     panel.current?.scrollTo(0, 0)
     if (step === 1) panel.current?.querySelector('textarea')?.focus()
     else if (
@@ -232,7 +248,7 @@ export default function Flow() {
             </div>
             {session ? (
               <button onClick={cancel} className="flow-exit">
-                {step === 4 ? 'Finish' : 'End session'}
+                {step === 4 ? (reading ? 'Study another' : 'Finish') : 'End session'}
                 <X size={15} />
               </button>
             ) : (
@@ -277,11 +293,16 @@ export default function Flow() {
                       </button>
                     )}
                     <div className="flow-kinds" role="group" aria-label="Recall prompt">
+                      {custom && (
+                        <button aria-pressed={prompt === 'custom'} onClick={() => choosePrompt()}>
+                          My question
+                        </button>
+                      )}
                       {(['explain', 'apply', 'challenge'] as const).map((kind) => (
                         <button
                           key={kind}
                           aria-pressed={prompt === kind}
-                          onClick={() => patch({ prompt: kind })}
+                          onClick={() => choosePrompt(kind)}
                         >
                           {kind === 'explain'
                             ? 'Explain it'
@@ -291,13 +312,13 @@ export default function Flow() {
                         </button>
                       ))}
                     </div>
-                    <p className="flow-prompt">{prompts[prompt]}</p>
+                    <p className="flow-prompt flow-question">{question}</p>
                   </>
                 )}
                 {step === 1 && (
                   <>
                     <h1>{current.title}</h1>
-                    <p>{prompts[prompt]}</p>
+                    <p className="flow-question">{question}</p>
                     <textarea
                       aria-label="Your explanation"
                       rows={6}
@@ -310,7 +331,7 @@ export default function Flow() {
                 {step === 2 && (
                   <>
                     <h1>What did you miss?</h1>
-                    <p>Compare your explanation with the reference. Correct any gaps before saving.</p>
+                    <p>Compare your answer with the source. Revise any gaps.</p>
                     <div className="flow-reading">
                       <span>Original {current.note ? 'note' : 'passage'}</span>
                       {original}
@@ -321,6 +342,7 @@ export default function Flow() {
                         <p>{session.first}</p>
                       </details>
                     )}
+                    <p className="flow-question flow-reminder">{question}</p>
                     <label className="stack">
                       Your explanation
                       <textarea
@@ -361,6 +383,14 @@ export default function Flow() {
                           optional
                           choose={chooseConnection}
                         />
+                        {localIdea && !other && !rationale.trim() && (
+                          <button className="flow-local" onClick={() => chooseConnection(localIdea.id)}>
+                            <NotebookPen size={15} />
+                            <span>From {place}</span>
+                            <strong className="grow truncate">{localIdea.title}</strong>
+                            <ArrowRight size={15} />
+                          </button>
+                        )}
                       </div>
                     )}
                     {other && (
@@ -457,7 +487,7 @@ export default function Flow() {
                       'Check my recall',
                       'Connect ideas',
                       'Save reflection',
-                      'Done',
+                      reading ? 'Continue reading ' + place : 'Done',
                     ][step + 1]
                   }
                   <ArrowRight size={18} />

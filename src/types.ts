@@ -36,6 +36,7 @@ export interface Note {
   id: string
   title: string
   body: string
+  question?: string
   tags: string[]
   links: string[]
   descriptions?: LinkDescription[]

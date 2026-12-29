@@ -66,6 +66,7 @@ export function matches(row: Entry, query: string) {
   if (row.kind === 'note')
     return (
       row.note.body.toLowerCase().includes(query) ||
+      row.note.question?.toLowerCase().includes(query) ||
       row.note.tags.some((t) => t.toLowerCase().includes(query))
     )
   if (row.kind === 'card')
@@ -109,6 +110,7 @@ export function downloadLog(book: Book, rows: Entry[]) {
     if (row.kind === 'note') {
       result.push('### ' + line(row.title))
       if (row.source.quote) result.push(quote(row.source.quote))
+      if (row.note.question) result.push('**Recall question**\n\n' + literal(row.note.question))
       if (row.note.body) result.push(literal(row.note.body))
       if (row.note.tags.length) result.push(row.note.tags.map(line).join(' · '))
     }

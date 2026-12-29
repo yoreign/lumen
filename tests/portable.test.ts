@@ -201,3 +201,20 @@ it('preserves input order and first occurrence through parallel Markdown batches
   expect(progress.at(-1)).toBe(44)
   expect(notes.map((n) => n.body)).toEqual(files.map((_, i) => 'Body ' + i))
 })
+
+it('carries recall questions as metadata without adding a link or putting the prompt in the answer', async () => {
+  const data = blank()
+  const note = idea('a', 'A useful question', 'Because of a delay.')
+  const question = 'What if [[Timing]] changes?\n\nGive an example of “more” < “less”.'
+  note.question = question
+  const other = idea('b', 'Timing')
+  data.notes = [note, other]
+  const files = await vault(data)
+  expect(await files[0].text()).not.toContain('[[Timing]]')
+  const { notes } = await readMarkdown(files, [])
+  expect(notes[0].question).toBe(question)
+  expect(notes[0].body).not.toContain('What if')
+  expect(notes[0].body).toContain(note.body)
+  expect(related(notes[0], notes)).toEqual([])
+  expect(notes[1].question).toBeUndefined()
+})

@@ -36,6 +36,7 @@ export default function NoteHistory({ id }: { id?: string }) {
           note.title,
           current?.title,
           note.body,
+          note.question,
           note.source?.quote,
           searchDescriptions(note),
           ...(incomingDescriptions?.flatMap(({ description }) => [
@@ -213,6 +214,11 @@ export default function NoteHistory({ id }: { id?: string }) {
                       : 'Source removed'}
                   </p>
                 </blockquote>
+              )}
+              {note.question && (
+                <p className="versions-body">
+                  <strong>{note.question}</strong>
+                </p>
               )}
               <p className="versions-body">{note.body}</p>
               {note.descriptions?.map((d) => (
