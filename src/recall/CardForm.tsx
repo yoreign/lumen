@@ -1,6 +1,7 @@
 import { useLayoutEffect, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
 import { ArrowDownUp, BookOpen, Brackets, ImagePlus, Undo2, X } from 'lucide-react'
 import { prepareFigure } from '../figures'
+import { uid } from '../utils'
 import { NoteSelect } from '../NoteSelect'
 import FigureEditor from './FigureEditor'
 import EquationField from './EquationField'
@@ -19,7 +20,8 @@ export default function CardForm({
   onSave,
   onDraft,
   getBlob,
-}: CardFormProps) {
+  missingImage,
+}: CardFormProps & { missingImage?: boolean }) {
   const { imageData: incoming, ...initial } = draft
   const frontInput = useRef<HTMLTextAreaElement>(null)
   const backInput = useRef<HTMLTextAreaElement>(null)
@@ -28,6 +30,7 @@ export default function CardForm({
   const upload = useRef(0)
   const [figure, setFigure] = useState(draft.figure)
   const [imageData, setImageData] = useState(incoming)
+  const reattach = missingImage && figure && !imageData
   const [preparing, setPreparing] = useState(false)
   const [focusImage, setFocusImage] = useState(false)
   const [imageError, setImageError] = useState('')
@@ -98,22 +101,29 @@ export default function CardForm({
   const duplicate = prompt && prompts.has(prompt)
 
   function save() {
-    if (preparing) return
+    if (preparing || reattach) return
     if (!front.trim() || !back.trim()) {
       setError('Write both a prompt and an answer before saving.')
       if (!front.trim()) frontInput.current?.focus()
       else backInput.current?.focus()
       return
     }
+    const saved = cards.find((card) => card.id === draft.id)
+    // The file namespace can include an attachment or book from a
+    // replacement library that happened to use the same identifier.
+    const needsId =
+      imageData &&
+      figure &&
+      (cards.some((card) => card.figure?.id === figure.id) || books.some((b) => b.id === figure.id))
     onSave(
       createCard({
         // A recovered edit must not rewind grades or flags recorded in the meantime.
-        ...(cards.find((card) => card.id === draft.id) ?? initial),
+        ...(saved ?? initial),
         front,
         back,
         deck,
         source,
-        figure,
+        figure: needsId ? { ...figure, id: 'fig-' + uid() } : figure,
         noteId: linkedNote?.id,
         updated: Date.now(),
       }),
@@ -129,8 +139,14 @@ export default function CardForm({
     try {
       const next = await prepareFigure(file)
       if (token !== upload.current) return
+      if (reattach && (next.figure.width !== figure.width || next.figure.height !== figure.height)) {
+        setImageError(
+          'The dimensions differ. Choose the original image or remove the masks and image first.',
+        )
+        return
+      }
       setFocusImage(!pasted)
-      setFigure(next.figure)
+      setFigure((current) => (reattach && current ? { ...current, id: next.figure.id } : next.figure))
       setImageData(next.imageData)
     } catch (err) {
       if (token === upload.current)
@@ -339,6 +355,13 @@ export default function CardForm({
             )}
           </div>
           {preparing && <p role="status">Preparing image…</p>}
+          {reattach && (
+            <p role="alert" className="lc-form-error">
+              The original image is missing from this draft. Use Replace image to reattach the same{' '}
+              {figure.width} × {figure.height} picture and keep the masks and descriptions, or remove the
+              image before saving.
+            </p>
+          )}
           {imageError && (
             <p role="alert" className="lc-form-error">
               {imageError}
@@ -385,7 +408,7 @@ export default function CardForm({
         <button type="button" className="btn" onClick={onClose}>
           Cancel
         </button>
-        <button type="submit" className="btn primary" disabled={preparing}>
+        <button type="submit" className="btn primary" disabled={preparing || reattach}>
           Save card <kbd aria-hidden="true">⌘ / Ctrl ↵</kbd>
         </button>
       </div>

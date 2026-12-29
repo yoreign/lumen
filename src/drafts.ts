@@ -1,13 +1,111 @@
 import { uid } from './utils'
+import { imageInfo, maxImageBytes } from './figures'
 import type { Overlay } from './context'
 import type { Store } from './store'
 import type { Note, Library } from './types'
-import type { Flashcard, CardDraft } from './recall/types'
+import type { Flashcard, CardDraft, Figure } from './recall/types'
 
-type Draft = { key: string; original?: string } & (
+type Draft = { key: string; original?: string; imageKey?: string } & (
   { kind: 'note'; draft: Partial<Note>; baseLinks?: string[] } | { kind: 'card'; draft: CardDraft }
 )
 const name = 'lumen-tab-drafts-v1'
+const imagePrefix = 'lumen-tab-figure-v1-'
+type ReadImage = (id: string) => Promise<Blob>
+// Only saved figures with a real edit need a copy. The token is private to
+// this draft, independent of card and file IDs that a restore can reuse.
+type Picture = {
+  blob?: Promise<Blob | undefined>
+  copying?: Promise<string | undefined>
+  temporary?: string
+}
+const pictures = new Map<string, Picture>()
+
+function storedImage(key: string) {
+  try {
+    const value = sessionStorage.getItem(imagePrefix + key)
+    if (!value || value.length > 4 * Math.ceil(maxImageBytes / 3) + 32) return
+    return /^data:image\/(?:png|jpeg);base64,[a-zA-Z0-9+/]+={0,2}$/.test(value) ? value : undefined
+  } catch {
+    return undefined
+  }
+}
+
+async function originalImage(load: ReadImage, id: string) {
+  try {
+    return await load(id)
+  } catch {
+    return undefined
+  }
+}
+
+async function encode(blob: Blob, figure: Figure) {
+  if (!blob.size || blob.size > maxImageBytes) return
+  const { width, height, type } = await imageInfo(blob)
+  if (width !== figure.width || height !== figure.height || type === 'image/webp') return
+  // Preserve the exact compressed file. Drawing a JPEG again would lose detail.
+  return new Promise<string>((resolve, reject) => {
+    const reader = new FileReader()
+    reader.onload = () => resolve(String(reader.result))
+    reader.onerror = reader.onabort = () => reject()
+    reader.readAsDataURL(blob.slice(0, blob.size, type))
+  })
+}
+
+function copyImage(key: string, picture: Picture, figure: Figure) {
+  if (picture.copying) return picture.copying
+  const copy = async () => {
+    const blob = await picture.blob
+    if (pictures.get(key) !== picture) return
+    const url = picture.temporary ?? (blob && (await encode(blob, figure)))
+    if (!url || pictures.get(key) !== picture) return
+    try {
+      sessionStorage.setItem(imagePrefix + key, url)
+      pictures.delete(key)
+    } catch {
+      // A large image can exceed the tab quota. Keep editing possible in
+      // memory, and require a successful retry before replacing the library.
+      picture.temporary = url
+      picture.blob = undefined
+    }
+    return url
+  }
+  picture.copying = copy()
+    .catch(() => undefined)
+    .finally(() => {
+      picture.copying = undefined
+    })
+  return picture.copying
+}
+
+export async function draftFigure(key: string) {
+  const item = heldDrafts().find((d) => d.key === key)
+  if (item?.kind !== 'card' || !item.imageKey || !item.draft.figure) return
+  const picture = pictures.get(item.imageKey)
+  return picture ? copyImage(item.imageKey, picture, item.draft.figure) : storedImage(item.imageKey)
+}
+
+// Wait for only the images that could be lost by a library replacement. A
+// missing token on reload cannot authorize a lookup in a different library.
+export async function protectDraftFigures(load: ReadImage): Promise<boolean> {
+  for (const item of drafts()) {
+    if (item.kind !== 'card' || !item.draft.figure || item.draft.imageData) continue
+    if (!item.imageKey) return false
+    const picture = pictures.get(item.imageKey)
+    if (picture) {
+      if (!picture.blob && !picture.temporary && item.draft.id && item.original)
+        picture.blob = originalImage(load, item.draft.figure.id)
+      await copyImage(item.imageKey, picture, item.draft.figure)
+    }
+  }
+  // Recheck the current list in case a second edit arrived while reading.
+  if (fallback) store(fallback, fallback)
+  return drafts().every(
+    (item) =>
+      item.kind !== 'card' ||
+      !item.draft.figure ||
+      (!fallback && !!(item.draft.imageData || (item.imageKey && storedImage(item.imageKey)))),
+  )
+}
 // Isolate half-written edits from the library and from other tabs. Closing the
 // tab ends this recovery session. An in-memory fallback covers restricted storage.
 let fallback: Draft[] | undefined
@@ -25,7 +123,7 @@ function heldDrafts(): Draft[] {
 // Submitted copies remain recoverable on reload until IndexedDB commits.
 // They are not unfinished edits. Reopening the same note starts from the
 // current in-memory version, which may have normalized fields or new links.
-const submitted = new Map<string, { content: string | undefined }>()
+const submitted = new Map<string, { content: string | undefined; imageKey?: string }>()
 function inProgress(item: Draft) {
   const pending = submitted.get(item.key)
   return !!pending && pending.content === JSON.stringify(item)
@@ -33,12 +131,23 @@ function inProgress(item: Draft) {
 export function drafts(): Draft[] {
   return heldDrafts().filter((item) => !inProgress(item))
 }
-function store(next: Draft[]) {
+function store(next: Draft[], before: Draft[]) {
   try {
     sessionStorage.setItem(name, JSON.stringify(next))
     fallback = undefined
   } catch {
     fallback = next
+  }
+  for (const { imageKey } of before) if (imageKey) releaseImage(imageKey, next)
+}
+function releaseImage(key: string, held = heldDrafts()) {
+  if (held.some((item) => item.imageKey === key)) return
+  for (const pending of submitted.values()) if (pending.imageKey === key) return
+  pictures.delete(key)
+  try {
+    sessionStorage.removeItem(imagePrefix + key)
+  } catch {
+    // Storage may be unavailable for this tab.
   }
 }
 function editorFields(item: Note | Flashcard) {
@@ -48,23 +157,48 @@ function editorFields(item: Note | Flashcard) {
       : [item.front, item.back, item.deck, item.noteId, item.source, item.figure],
   )
 }
-export function hold(item: Draft, original?: Note | Flashcard) {
+export function hold(item: Draft, original?: Note | Flashcard, load?: ReadImage) {
   if (original) item.original = editorFields(original)
-  store([item, ...heldDrafts().filter((d) => d.key !== item.key)])
+  const held = heldDrafts()
+  if (item.kind === 'card' && item.draft.figure) {
+    const figure = item.draft.figure
+    const previous = held.find((other) => other.key === item.key)
+    if (previous?.kind === 'card' && previous.imageKey && previous.draft.figure?.id === figure.id) {
+      // A resumed editor can display the data URL. Keep those bytes out of
+      // the draft list that is serialized after every keystroke.
+      item.imageKey = previous.imageKey
+      item.draft = { ...item.draft, imageData: undefined }
+    } else if (
+      !item.draft.imageData &&
+      original &&
+      'figure' in original &&
+      original.figure?.id === figure.id
+    ) {
+      item.imageKey = uid()
+      const picture: Picture = {}
+      pictures.set(item.imageKey, picture)
+      if (load) {
+        picture.blob = originalImage(load, figure.id)
+        void copyImage(item.imageKey, picture, figure)
+      }
+    }
+  }
+  store([item, ...held.filter((d) => d.key !== item.key)], held)
 }
 export function discard(key: string) {
-  const others = heldDrafts().filter((d) => d.key !== key)
+  const held = heldDrafts()
+  const others = held.filter((d) => d.key !== key)
   const pending = submitted.get(key)?.content
   // Cancel only discards the current edit. Restore the earlier submitted
   // value if a second edit replaced it before its write could be retried.
   if (pending) others.unshift(JSON.parse(pending) as Draft)
-  store(others)
+  store(others, held)
 }
 export function isDraftHeld(key: string) {
   return drafts().some((d) => d.key === key)
 }
 export function transientOnly() {
-  return !!fallback
+  return !!fallback || [...pictures.values()].some((p) => !!p.temporary)
 }
 
 // Resolve both the Edit button and New → Resume through one path. Only the
@@ -83,7 +217,10 @@ export function reopenDraft(request: Overlay, data: Library): Overlay {
   if (!held) return request
   const valid = new Set(data.notes.map((n) => n.id))
   if (held.kind === 'card') {
-    const { front, back, deck, source, noteId, id, figure, imageData } = held.draft
+    const { front, back, deck, source, noteId, id, figure } = held.draft
+    const imageData = held.imageKey
+      ? (pictures.get(held.imageKey)?.temporary ?? storedImage(held.imageKey))
+      : held.draft.imageData
     const existing = id ? data.cards.find((c) => c.id === id) : undefined
     return {
       kind: 'card',
@@ -134,13 +271,25 @@ function asNew(item: Draft): Draft {
     return { key: uid(), kind: 'note', draft: { title, body, question, tags } }
   }
   const { front, back, deck, figure, imageData } = item.draft
-  // Only an image present in the draft can follow the text to a new library.
-  const image = imageData && figure ? { figure: { ...figure, id: 'fig-' + uid() }, imageData } : {}
-  return { key: uid(), kind: 'card', draft: { front, back, deck, ...image } }
+  // Never look up this figure by its old ID again. Even if its bytes are
+  // unavailable, keep masks and clues for explicit reattachment.
+  return {
+    key: uid(),
+    kind: 'card',
+    imageKey: item.imageKey,
+    draft: {
+      front,
+      back,
+      deck,
+      figure: figure && { ...figure, id: 'fig-' + uid() },
+      imageData,
+    },
+  }
 }
 // Preserve writing as independent drafts when a new library takes over.
 export function detachDrafts() {
-  store(heldDrafts().map(asNew))
+  const held = heldDrafts()
+  store(held.map(asNew), held)
 }
 
 // A closed edit must never overwrite text changed elsewhere, including when a
@@ -156,7 +305,7 @@ export function detachChangedEdits(next: Library) {
     return copy
   })
   const detached = held.some((item, i) => item !== checked[i])
-  if (detached) store(checked)
+  if (detached) store(checked, held)
   return detached
 }
 
@@ -182,9 +331,12 @@ export function afterSave(library: Store, callback: () => void, waitForRetry = f
 }
 
 export function finishDraft(library: Store, key: string, notify: () => void) {
-  const content = () => JSON.stringify(heldDrafts().find((d) => d.key === key))
-  const attempt = { content: content() }
+  const current = () => heldDrafts().find((d) => d.key === key)
+  const item = current()
+  const attempt = { content: JSON.stringify(item), imageKey: item?.imageKey }
+  const previous = submitted.get(key)
   submitted.set(key, attempt)
+  if (previous?.imageKey) releaseImage(previous.imageKey)
   whenSettled(
     library,
     (saved) => {
@@ -192,7 +344,8 @@ export function finishDraft(library: Store, key: string, notify: () => void) {
       // must never clear the newer draft, including through a retry.
       if (submitted.get(key) !== attempt) return
       submitted.delete(key)
-      if (!saved || attempt.content !== content()) return
+      if (attempt.imageKey) releaseImage(attempt.imageKey)
+      if (!saved || attempt.content !== JSON.stringify(current())) return
       if (attempt.content) discard(key)
       notify()
     },

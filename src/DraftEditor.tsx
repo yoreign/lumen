@@ -1,6 +1,14 @@
-import { useState, useCallback } from 'react'
+import { useState, useCallback, useEffect } from 'react'
 import { useWorkspace, replace, type Overlay } from './context'
-import { hold, discard, isDraftHeld, transientOnly, reopenDraft, finishDraft } from './drafts'
+import {
+  hold,
+  discard,
+  isDraftHeld,
+  transientOnly,
+  reopenDraft,
+  finishDraft,
+  draftFigure,
+} from './drafts'
 import { uid } from './utils'
 import { decodeFigure } from './figures'
 import CardForm from './recall/CardForm'
@@ -14,6 +22,20 @@ export default function DraftEditor({ overlay }: { overlay: Draft }) {
   const [o] = useState(() => reopenDraft(overlay, data))
   const close = () => show(null)
   const [key] = useState(() => o.resume || o.kind + '-' + (o.draft.id ?? uid()))
+  const needsImage = !!(o.kind === 'card' && o.resume && o.draft.figure && !o.draft.imageData)
+  const [recovery, setRecovery] = useState<{ imageData?: string }>()
+  useEffect(() => {
+    if (needsImage) void draftFigure(key).then((imageData) => setRecovery({ imageData }))
+  }, [key, needsImage])
+  // Keep the same immutable Blob for the image on screen and a possible
+  // draft. A resumed draft must never fetch a reused ID from another library.
+  const [loadImage] = useState(() => {
+    let opened: Promise<Blob> | undefined
+    return (id: string) => {
+      if (needsImage) return Promise.reject(Error('Original image unavailable'))
+      return (opened ??= store.getBlob(id))
+    }
+  })
   const finish = (savedId?: string) => {
     if (savedId) {
       const kind = o.kind
@@ -45,8 +67,9 @@ export default function DraftEditor({ overlay }: { overlay: Draft }) {
       hold(
         { key, kind: 'card', draft },
         draft.id ? data.cards.find((c) => c.id === draft.id) : undefined,
+        loadImage,
       ),
-    [key],
+    [key, loadImage],
   )
   return (
     <Modal kind={o.kind} dismiss={dismiss}>
@@ -55,12 +78,15 @@ export default function DraftEditor({ overlay }: { overlay: Draft }) {
       )}
       {o.kind === 'note' ? (
         <NoteForm draft={o.draft} extraction={o.extraction} onDraft={holdNote} onFinish={finish} />
+      ) : needsImage && !recovery ? (
+        <p role="status">Recovering the card image…</p>
       ) : (
         <CardForm
-          draft={o.draft}
+          draft={recovery ? { ...o.draft, ...recovery } : o.draft}
+          missingImage={needsImage && !recovery?.imageData}
           {...data}
           onDraft={holdCard}
-          getBlob={store.getBlob}
+          getBlob={loadImage}
           onSave={(c, imageData) => {
             const files = c.figure && imageData ? { [c.figure.id]: decodeFigure(imageData) } : undefined
             write((d) => ({ ...d, cards: replace(d.cards, c) }), files)
