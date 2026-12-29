@@ -13,6 +13,12 @@
 7. Check the source passages and revise. A helpful answer might distinguish what changes the absorbed sunlight from what determines the temperature change. Use the example and its assumptions to check your reasoning.
 8. Choose **Save synthesis**. Edit the title for the new note. If making a card, narrow the question to something you can grade quickly, such as “In the lake model, how does less ice increase absorption?” You can edit the card after saving to keep its answer concise.
 
+## Move between evidence and writing
+
+On a wide screen, **Write** focuses the paper beside the evidence. In a narrow window, the paper follows the evidence. The controls stay in reach as you scroll through **Supports**, **Complicates** and **Open questions**. Choose **Write** to start or **Resume draft** to revise. Use **↑ Evidence** beside **Your synthesis** to return to your place on the board.
+
+Use **Hide sources** for a separate attempt from memory. After **Check against sources**, choose **Resume draft** to continue your earlier work or **Edit draft** for a published synthesis. Open **Compare with first attempt** to read your earlier response and append the latest attempt if useful.
+
 ## What gets saved
 
 - A note on a board is a live reference. If you edit the note later, the board shows the new text. Choose the item to open the note or its source, add a comment, or move it to a different column.

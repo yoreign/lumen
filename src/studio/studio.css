@@ -1,6 +1,7 @@
 .view-studio {
   container: studio / inline-size;
-  background: light-dark(#faf9f5, #151e21);
+  --studio-bg: light-dark(#faf9f5, #151e21);
+  background: var(--studio-bg);
 }
 .studio {
   padding: clamp(22px, 2.4cqw, 36px) clamp(22px, 3.6cqw, 54px) 56px;
@@ -99,6 +100,9 @@
 .studio-tools {
   margin: 21px 0 25px;
   gap: 8px;
+}
+.studio .studio-stacked {
+  display: none;
 }
 .studio .btn {
   font-size: 13px;
@@ -364,6 +368,32 @@
   font-size: 19px;
 }
 @container studio (width < 1010px) {
+  .studio .studio-wide {
+    display: none;
+  }
+  .studio .studio-stacked {
+    display: inline-flex;
+  }
+  .studio-return {
+    min-height: 36px;
+    margin-block: -7px;
+    margin-left: auto;
+    gap: 4px;
+  }
+  .studio-tools[data-hidden='false'] {
+    position: sticky;
+    z-index: 1;
+    top: 0;
+    background: var(--studio-bg);
+    margin: 13px -8px 17px;
+    padding: 8px;
+  }
+  .studio-space[data-hidden='false'] :is(button, textarea, summary, .studio-paper) {
+    scroll-margin-block: 60px 12px;
+  }
+  .studio-space[data-hidden='false'] textarea {
+    height: clamp(124px, 32dvh, 217px);
+  }
   .studio-space[data-hidden='true'] .studio-paper textarea {
     height: clamp(124px, 39dvh, 310px);
     scroll-margin-block: min(22dvh, 125px);
@@ -455,6 +485,9 @@
   .studio-tools {
     margin: 15px 0 18px;
   }
+  .studio-tools[data-hidden='false'] {
+    margin-block: 7px 10px;
+  }
   .studio-tools .row {
     gap: 7px;
   }
@@ -482,9 +515,6 @@
     width: 36px;
     height: 33px;
   }
-  .studio-write {
-    position: relative;
-  }
 }
 @container studio (width < 440px) {
   .studio-selector svg:first-child {
@@ -504,12 +534,17 @@
     font-size: 11px;
   }
 }
-@container studio (width < 375px) {
-  .studio {
-    padding-inline: 12px;
+@container studio (width < 390px) {
+  .studio-tools .btn {
+    padding-inline: 6px;
   }
   .studio-tools .btn svg {
     display: none;
+  }
+}
+@container studio (width < 375px) {
+  .studio {
+    padding-inline: 12px;
   }
   .studio-selector {
     border: none;

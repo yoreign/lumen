@@ -1,6 +1,7 @@
 import { useStudyKeys } from '../navigation/useStudyKeys'
 import { useMemo, useRef, useState, type DragEvent } from 'react'
 import {
+  ArrowUp,
   ArrowUpRight,
   BookOpen,
   CheckCircle2,
@@ -121,6 +122,8 @@ function StudioBoard({ board }: { board: Board }) {
   const [moving, setMoving] = useState('')
   const refs = useRef(new Map<string, HTMLButtonElement>())
   const editor = useRef<HTMLTextAreaElement>(null)
+  const paper = useRef<HTMLElement>(null)
+  const evidenceScroll = useRef(0)
   const lastItem = useRef('')
   const result = board.resultId && indexNotes(data.notes).byId.get(board.resultId)
   // Older boards have a note ID but no record of what was published.
@@ -162,18 +165,37 @@ function StudioBoard({ board }: { board: Board }) {
   function save(changes: Partial<Board>) {
     write((d) => putBoard(d, { ...board, ...changes }))
   }
-  function writeNow() {
+  function rememberEvidence() {
+    const field = editor.current
+    const view = field?.closest('.view-studio')
+    // Keep the reading position when the paper is partially in view below
+    // the last item, but don't overwrite it while already writing.
+    if (field && view && field.getBoundingClientRect().bottom > view.getBoundingClientRect().bottom)
+      evidenceScroll.current = view.scrollTop
+  }
+  function focusWriter() {
     editor.current?.focus({ preventScroll: true })
+    // Show the question and the save button together where they fit. On a
+    // short screen or with the comparison expanded, prioritize the editor.
+    paper.current?.scrollIntoView({ block: 'nearest' })
     editor.current?.scrollIntoView({ block: 'nearest' })
   }
+  function writeNow() {
+    if (!board.hidden) rememberEvidence()
+    focusWriter()
+  }
+  function backToEvidence() {
+    const view = paper.current?.closest('.view-studio')
+    controls.current?.focus({ preventScroll: true })
+    view?.scrollTo(0, evidenceScroll.current)
+    if (!evidenceScroll.current)
+      view?.querySelector('.studio-item, .studio-prompt')?.scrollIntoView({ block: 'nearest' })
+    controls.current?.scrollIntoView({ block: 'nearest' })
+  }
   function toggle() {
+    if (!board.hidden) rememberEvidence()
     save(toggleTrial(board))
-    requestAnimationFrame(() => {
-      if (board.hidden) {
-        controls.current?.focus({ preventScroll: true })
-        controls.current?.scrollIntoView({ block: 'nearest' })
-      } else writeNow()
-    })
+    requestAnimationFrame(board.hidden ? backToEvidence : focusWriter)
   }
   function saveOrReveal() {
     if (board.hidden) toggle()
@@ -297,7 +319,7 @@ function StudioBoard({ board }: { board: Board }) {
   return (
     <>
       <BoardHeader board={board} status={boardStatus()} />
-      <div className="between studio-tools">
+      <div className="between studio-tools" data-hidden={!!board.hidden}>
         <div className="row">
           <button ref={controls} className="btn" onClick={toggle} title="Recall without looking (Space)">
             {board.hidden ? <Eye size={16} /> : <EyeOff size={16} />}
@@ -326,7 +348,14 @@ function StudioBoard({ board }: { board: Board }) {
             title="Write your synthesis (W)"
           >
             <PenLine size={16} />
-            Write
+            {!board.hidden && board.draft.trim() ? (
+              <>
+                <span className="studio-wide">Write</span>
+                <span className="studio-stacked">{opensNote ? 'Edit draft' : 'Resume draft'}</span>
+              </>
+            ) : (
+              'Write'
+            )}
           </button>
         </div>
       </div>
@@ -373,10 +402,19 @@ function StudioBoard({ board }: { board: Board }) {
             })}
           </div>
         )}
-        <section className="studio-paper" aria-label="Synthesis">
+        <section ref={paper} className="studio-paper" aria-label="Synthesis">
           <div className="row">
             <PenLine size={17} />
             <h3>{board.hidden ? 'Write from memory' : 'Your synthesis'}</h3>
+            {!board.hidden && (
+              <button
+                className="inline-action studio-stacked studio-return"
+                aria-label="Back to evidence"
+                onClick={backToEvidence}
+              >
+                <ArrowUp size={14} /> Evidence
+              </button>
+            )}
           </div>
           <p id="studio-guidance" className={board.hidden ? 'studio-question' : undefined}>
             {guidance()}
