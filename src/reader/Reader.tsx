@@ -96,7 +96,8 @@ function OpenBook(props: ReaderProps) {
   }, [notice])
 
   function liveSelection(): Clip | undefined {
-    const selected = loaded && selectedText(loaded.content)
+    const selected =
+      loaded?.page === page && viewport.current && selectedText(loaded.content, viewport.current)
     if (!selected) return
     const { rect, ...passage } = selected
     return { rect, source: { ...passage, bookId: book.id, page } }
@@ -174,7 +175,14 @@ function OpenBook(props: ReaderProps) {
   function chooseText(direction: 1 | -1 = 1, extend = false) {
     if (!loaded || !viewport.current || hidden.size || (panel && narrow)) return
     const fresh = !cursor.current
-    cursor.current = movePassage(loaded.content, viewport.current, direction, extend, cursor.current)
+    cursor.current = movePassage(
+      loaded.content,
+      loaded.index,
+      viewport.current,
+      direction,
+      extend,
+      cursor.current,
+    )
     if (!cursor.current) {
       setNotice('No selectable text. Press N to write a page note.')
       return
@@ -473,14 +481,10 @@ function OpenBook(props: ReaderProps) {
             role="region"
             onScroll={() => {
               scroll()
-              if (!clip) return
+              if (!clip && !cursor.current) return
               const selection = liveSelection()
-              const box = viewport.current?.getBoundingClientRect()
-              setClip(
-                selection && box && selection.rect.top < box.bottom && selection.rect.bottom > box.top
-                  ? selection
-                  : undefined,
-              )
+              if (!selection) cursor.current = undefined
+              setClip(selection)
             }}
           >
             <div

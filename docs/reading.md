@@ -4,7 +4,7 @@ Open **Library** and choose a book, or try **The Art of Memory** from the starte
 
 ## Capture one idea
 
-1. Select a passage with your pointer, or press **S** and move with **↑/↓**. Use **Shift+↑/↓** to extend the selection. Check the selected words, especially in multi-column PDFs.
+1. Select a passage with your pointer, or press **S** and move with **↑/↓**. Long EPUB paragraphs break into smaller selections near the visible line. Use **Shift+↑/↓** to extend the selection. Check the selected words, especially in multi-column PDFs. Once you scroll the passage out of view, shortcuts stop using it.
 2. Press **M**. The margin editor keeps a copy of the selected passage and its location. Without a selection, it starts a page or section note. Try explaining the idea in one sentence and adding an example of your own.
 3. Press **Esc** to return to reading. The draft keeps its original location even if you turn the page. Choose the underlined page or section in the draft to return to it. Press **M** again to keep writing.
 4. Use **Ctrl/⌘ + Enter** or **Save** to add the note to your library. Leave the title blank to use the first line. Type an existing title inside double brackets, such as **[[Feedback loops]]**, to link ideas. Choose **Full editor** for topics, link suggestions and a Markdown preview.

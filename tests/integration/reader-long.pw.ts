@@ -98,3 +98,51 @@ test('the margin keeps the first writing position and an unquoted card has its o
   await button(page, 'Section 1').click()
   await expect.poll(() => position(page)).toBeCloseTo(0.58, 2)
 })
+
+test('scrolling away releases a keyboard passage and S starts near the current line', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 745 })
+  await load(page)
+  await page.keyboard.press('s')
+  const actions = page.getByRole('group', { name: 'Passage actions' })
+  await expect(actions).toBeVisible()
+  await scroll(page, 0.74)
+  await expect(actions).toHaveCount(0)
+  await page.keyboard.press('n')
+  const dialog = page.getByRole('dialog')
+  await expect(dialog.locator('.source-quote')).toContainText(dailyTitle)
+  await expect(dialog.locator('.source-quote')).not.toContainText('Getting started')
+  await button(page, 'Cancel').click()
+
+  const paragraph = area(page).locator('[data-anchor-id=deep]')
+  await paragraph.evaluate((el) => {
+    const view = el.closest('.reader-scroll')!
+    view.scrollTop +=
+      el.getBoundingClientRect().top - view.getBoundingClientRect().top + el.clientHeight * 0.7
+  })
+  const prior = await position(page)
+  await page.keyboard.press('s')
+  await expect(actions).toBeVisible()
+  const selected = () => page.evaluate(() => window.getSelection()?.toString() || '')
+  const first = await selected()
+  expect(first).toMatch(
+    /^Observation 3\d describes how incoming sunlight changed during a cold morning\.$/,
+  )
+  expect(Math.abs(prior - (await position(page)))).toBeLessThan(0.025)
+  await page.keyboard.press('Shift+ArrowDown')
+  await expect.poll(selected).toMatch(/^Observation 3\d.*Observation 3\d.*morning\.$/)
+  const extended = await selected()
+  await page.keyboard.press('h')
+  await expect(page.getByText('Highlight saved to notebook')).toBeVisible()
+  await notebook(page)
+  await page
+    .getByRole('region', { name: 'Book notebook' })
+    .getByRole('button', { name: extended })
+    .click()
+  await expect
+    .poll(() =>
+      page.evaluate(() => [...(CSS.highlights.get('reader-target') || [])].map((r) => r.toString())),
+    )
+    .toEqual([extended])
+})

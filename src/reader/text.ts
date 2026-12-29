@@ -11,11 +11,20 @@ export function appendBlockBreak(parent: Node) {
   parent.appendChild(text)
 }
 
-export function selectedText(root: HTMLElement) {
+export function selectedText(root: HTMLElement, viewport: HTMLElement) {
   const selection = window.getSelection()
   if (!selection?.rangeCount || selection.isCollapsed) return
   const range = selection.getRangeAt(0)
   if (!root.contains(range.commonAncestorContainer)) return
+  const rect = range.getBoundingClientRect()
+  const bounds = viewport.getBoundingClientRect()
+  if (
+    rect.top >= bounds.bottom ||
+    rect.bottom <= bounds.top ||
+    rect.left >= bounds.right ||
+    rect.right <= bounds.left
+  )
+    return
   const quote = selection.toString().replace(/\s+/g, ' ').trim()
   if (!quote) return
   const prefix = document.createRange()
@@ -23,7 +32,7 @@ export function selectedText(root: HTMLElement) {
   prefix.setEnd(range.startContainer, range.startOffset)
   // Store offsets in the raw text, not the whitespace-normalized citation.
   const start = prefix.toString().length
-  return { quote, start, end: start + range.toString().length, rect: range.getBoundingClientRect() }
+  return { quote, start, end: start + range.toString().length, rect }
 }
 
 export function findText(text: string, query: string, max = 200) {
@@ -62,10 +71,21 @@ export function textIndex(root: HTMLElement) {
     }
     return offset
   }
+  function nodeAt(offset: number) {
+    let lo = 0,
+      hi = nodes.length
+    while (lo < hi) {
+      const mid = Math.floor((lo + hi) / 2)
+      if (nodes[mid].end <= offset) lo = mid + 1
+      else hi = mid
+    }
+    return nodes[lo]
+  }
   function rangeAt(start: number, end: number) {
-    const from = nodes.find((n) => start >= n.start && start < n.end)
-    const to = nodes.find((n) => end > n.start && end <= n.end)
-    if (!from || !to || start >= end) return
+    if (start < 0 || start >= end || end > text.length) return
+    const from = nodeAt(start)
+    const to = nodeAt(end - 1)
+    if (!from || !to) return
     const range = document.createRange()
     range.setStart(from.node, start - from.start)
     range.setEnd(to.node, end - to.start)
