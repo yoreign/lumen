@@ -13,3 +13,23 @@ export function rankedMatches<T>(query: string, limit = Infinity) {
   }
   return { add, results: () => tiers.flat().slice(0, limit), full: () => tiers[0].length >= limit }
 }
+
+// Prefer the intended reference even when many newer titles start with it.
+export function titleMatches<T extends { id: string; title: string }>(
+  items: T[],
+  query: string,
+  limit: number,
+  skip?: Set<string>,
+) {
+  const matches = rankedMatches<T>(query, limit)
+  for (const item of items) {
+    if (skip?.has(item.id)) continue
+    matches.add(
+      item.title,
+      () => '',
+      () => item,
+    )
+    if (matches.full()) break
+  }
+  return matches.results()
+}

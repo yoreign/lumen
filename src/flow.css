@@ -397,3 +397,9 @@
   margin-top: 15px;
   background: #101c2d;
 }
+.flow-content .note-select small {
+  color: #b1bfd2;
+}
+.flow-content .flow-connect {
+  gap: 10px;
+}

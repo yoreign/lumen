@@ -13,7 +13,8 @@ import {
   X,
 } from 'lucide-react'
 import { useWorkspace, noteCard } from './context'
-import { related, normalize } from './links'
+import { NoteSelect } from './NoteSelect'
+import { indexNotes, normalize } from './links'
 import { canPractice } from './recall/scheduler'
 import { Body } from './Notes'
 import { editable, uid } from './utils'
@@ -46,7 +47,7 @@ export default function Flow() {
   const near = useMemo(
     () =>
       current?.note
-        ? related(current.note, notes)
+        ? (indexNotes(data.notes).outgoing.get(current.note.id) ?? [])
         : notes.filter((n) => n.source?.bookId === current?.source?.bookId),
     [current, notes],
   )
@@ -325,20 +326,16 @@ export default function Flow() {
                       />
                     </label>
                     {!!links.length && (
-                      <label className="stack">
+                      <div className="stack flow-connect">
                         Connect with
-                        <select
-                          value={other?.id ?? ''}
-                          onChange={(e) => patch({ link: e.target.value || undefined })}
-                        >
-                          <option value="">No second note</option>
-                          {links.map((n) => (
-                            <option key={n.id} value={n.id}>
-                              {n.title}
-                            </option>
-                          ))}
-                        </select>
-                      </label>
+                        <NoteSelect
+                          items={links}
+                          value={other}
+                          label="Connect with"
+                          optional
+                          choose={(id) => patch({ link: id || undefined })}
+                        />
+                      </div>
                     )}
                     {other && (
                       <>

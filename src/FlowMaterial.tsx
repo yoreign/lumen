@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { BookOpen, Check, ChevronsUpDown, FileText, Highlighter, Link2, Shuffle } from 'lucide-react'
 import { byDate } from './context'
-import { normalize } from './links'
+import { rankedMatches } from './search'
 import type { Book, Library, Note, Source } from './types'
 
 export type Material = {
@@ -74,14 +74,21 @@ export function MaterialPicker({
   const [q, setQ] = useState('')
   const [passages, showPassages] = useState(!current.note)
   const both = !!items[0]?.note && !items.at(-1)?.note
-  const term = normalize(q)
-  const matches = open
-    ? items.filter(
-        (item) =>
-          (!both || !!item.note !== passages) &&
-          (!term || normalize(item.title + ' ' + item.body).includes(term)),
+  const matches = useMemo(() => {
+    if (!open) return []
+    const ranked = rankedMatches<Material>(q, 61)
+    for (const item of items) {
+      if (both && !!item.note === passages) continue
+      ranked.add(
+        item.note ? item.title : item.body,
+        () =>
+          item.note ? [item.body, item.note.tags.join(' '), item.source?.quote].join(' ') : item.title,
+        () => item,
       )
-    : []
+      if (ranked.full()) break
+    }
+    return ranked.results()
+  }, [items, q, both, passages, open])
   function pick(id: string) {
     select(id)
     setOpen(false)

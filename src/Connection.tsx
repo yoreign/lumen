@@ -1,7 +1,9 @@
 import { useMemo, useState } from 'react'
 import { Waypoints, ArrowRight, ArrowLeftRight, FileText, Layers, Shuffle } from 'lucide-react'
 import { color, useWorkspace } from './context'
-import { normalize, graph } from './links'
+import { normalize, indexNotes } from './links'
+import { NoteSelect } from './NoteSelect'
+import { Paged } from './Paged'
 import { shortestPath } from './layout'
 import { Body } from './Notes'
 import { hold, discard, finishDraft } from './drafts'
@@ -10,20 +12,17 @@ import type { Note } from './types'
 
 export function Connection({ left, right }: { left: string; right?: string }) {
   const { data, write, openNote, show, toast, store } = useWorkspace()
-  const a = data.notes.find((n) => n.id === left)!
-  const others = data.notes.filter((n) => n.id !== left)
+  const { byId, adjacent } = indexNotes(data.notes)
+  const a = byId.get(left)
+  const others = useMemo(() => data.notes.filter((n) => n.id !== left), [data.notes, left])
   const [id, setId] = useState(right)
   const candidates = useMemo(() => {
     // Prefer a different topic with a two-step connection. This makes the
     // hidden common note useful feedback after the learner tries an explanation.
-    const all = data.notes
-    const routes = new Map(all.map((n) => [n.id, new Set<string>()]))
-    for (const [s, t] of graph(all)) {
-      routes.get(s)?.add(t)
-      routes.get(t)?.add(s)
-    }
-    const direct = routes.get(left)!
-    const second = new Set([...direct].flatMap((mid) => [...(routes.get(mid) ?? [])]))
+    if (!a) return []
+    const direct = adjacent.get(left)!
+    const second = new Set<string>()
+    for (const mid of direct) for (const id of adjacent.get(mid) ?? []) second.add(id)
     return others
       .map((n) => ({
         n,
@@ -33,14 +32,17 @@ export function Connection({ left, right }: { left: string; right?: string }) {
           Number(!n.tags.some((t) => a.tags.includes(t))) * 2,
       }))
       .sort((x, y) => y.score - x.score)
-  }, [a, data.notes, left])
-  const b = others.find((n) => n.id === id) ?? candidates[0]?.n
+  }, [a, adjacent, left, others])
+  const b = (id ? byId.get(id) : undefined) ?? candidates[0]?.n
   const [answer, setAnswer] = useState('')
   const [shown, reveal] = useState(false)
   const [make, setMake] = useState(true)
   const [key] = useState(() => uid())
-  const route = useMemo(() => (b ? shortestPath(data.notes, a.id, b.id) : []), [a, b, data.notes])
-  const names = new Map(data.notes.map((n) => [n.id, n.title]))
+  const route = useMemo(
+    () => (a && b && shown ? shortestPath(data.notes, a.id, b.id) : []),
+    [a, b, data.notes, shown],
+  )
+
   if (!a || !b) return <p>Make at least two notes to try this exercise.</p>
   const title = a.title + ' × ' + b.title
   const prompt = 'How does “' + a.title + '” relate to “' + b.title + '”?'
@@ -88,7 +90,7 @@ export function Connection({ left, right }: { left: string; right?: string }) {
     <div
       className="stack connection"
       onKeyDown={(e) => {
-        if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+        if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && !e.repeat && !e.nativeEvent.isComposing) {
           e.preventDefault()
           if (!shown) reveal(true)
           else save()
@@ -113,15 +115,7 @@ export function Connection({ left, right }: { left: string; right?: string }) {
           </p>
           {!answer && others.length > 1 && (
             <div className="row">
-              <label className="grow">
-                <select aria-label="Compare with" value={b.id} onChange={(e) => setId(e.target.value)}>
-                  {others.map((n) => (
-                    <option key={n.id} value={n.id}>
-                      {n.title}
-                    </option>
-                  ))}
-                </select>
-              </label>
+              <NoteSelect label="Compare with" items={others} value={b} choose={setId} />
               <button
                 className="btn"
                 onClick={() =>
@@ -143,12 +137,14 @@ export function Connection({ left, right }: { left: string; right?: string }) {
           <small>{route.length ? 'Existing path' : 'These notes have no existing path.'}</small>
           {!!route.length && (
             <div className="row wrap">
-              {route.map((key, i) => (
-                <span key={key} className="row">
-                  {i !== 0 && <ArrowRight size={14} />}
-                  {names.get(key)}
-                </span>
-              ))}
+              <Paged items={route} label="connection path" size={18}>
+                {(key) => (
+                  <span key={key} className="row">
+                    {key !== route[0] && <ArrowRight size={14} />}
+                    {byId.get(key)?.title}
+                  </span>
+                )}
+              </Paged>
             </div>
           )}
           {[a, b].map((n) => (
