@@ -43,3 +43,23 @@ test('Extract accepts X at the first visible note, before its next paint', async
   await expect(page.getByRole('dialog').getByRole('heading', { name: 'Extract an idea' })).toBeVisible()
   await expect(page.locator('.passage-options > button').first()).toBeFocused()
 })
+
+test('a history event on the first Atlas frame reaches Library', async ({ page }) => {
+  await page.addInitScript(() => {
+    const observer = new MutationObserver(() => {
+      if (document.title !== 'Atlas · Lumen') return
+      observer.disconnect()
+      // Deliver the same pair as a completed same-document history traversal
+      // at the first observable frame, before passive effects can run.
+      history.pushState(null, '', '#library')
+      window.dispatchEvent(new PopStateEvent('popstate'))
+    })
+    observer.observe(document, { childList: true, subtree: true })
+  })
+  await page.goto('/#atlas')
+  await expect(page).toHaveURL(/#library$/)
+  await expect(page).toHaveTitle('Library · Lumen')
+  await expect(page.getByRole('heading', { name: 'Library' })).toBeVisible()
+  await page.goBack()
+  await expect(page).toHaveTitle('Atlas · Lumen')
+})

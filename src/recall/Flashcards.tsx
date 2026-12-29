@@ -416,6 +416,7 @@ export default function Flashcards(props: FlashcardsProps) {
                     setSearch(e.target.value)
                   }}
                   onKeyDown={(e) => {
+                    if (e.nativeEvent.isComposing) return
                     if (e.key === 'Escape') {
                       setSearch('')
                       resetList()

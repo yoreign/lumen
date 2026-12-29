@@ -90,7 +90,8 @@ function ChooseBoard() {
             value={term}
             onChange={(e) => setTerm(e.target.value)}
             onKeyDown={(e) => {
-              if (e.key === 'Enter' && available[0]) go('studio', available[0].id)
+              if (!e.nativeEvent.isComposing && e.key === 'Enter' && available[0])
+                go('studio', available[0].id)
             }}
           />
         </label>

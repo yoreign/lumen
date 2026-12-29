@@ -1,4 +1,4 @@
-import { createContext, useContext } from 'react'
+import { createContext, useContext, useLayoutEffect, type RefObject } from 'react'
 import type { Book, Library, Note, Source, Write } from './types'
 import type { dailyPlan } from './recall/daily'
 import type { ReviewOptions, CardDraft } from './recall/types'
@@ -74,6 +74,7 @@ export interface Workspace {
   id: string
   now: number
   go: (page: Page, id?: string) => void
+  selectedNote: RefObject<string | undefined>
   openNote: (id: string) => void
   openSource: (source: Source, intent?: 'continue' | 'preview') => void
   studyPassage: (source: Source) => void
@@ -86,6 +87,17 @@ export interface Workspace {
 }
 export const Context = createContext<Workspace>(null!)
 export const useWorkspace = () => useContext(Context)
+// Atlas can move without rewriting the route. Expose its selection to
+// command callbacks, without rerendering the shell on every arrow press.
+export function useSelectedNote(id?: string) {
+  const { selectedNote } = useWorkspace()
+  useLayoutEffect(() => {
+    selectedNote.current = id
+    return () => {
+      selectedNote.current = undefined
+    }
+  }, [id, selectedNote])
+}
 export function byDate<T extends { updated: number }>(a: T, b: T) {
   return b.updated - a.updated
 }

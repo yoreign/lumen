@@ -116,6 +116,7 @@ function App({ store }: { store: Store }) {
   // Keep the same landing page when using Back to return to the plain URL.
   const [start] = useState(() => opening(data))
   const [route, setRoute] = useState(() => getRoute(start))
+  const [reopened, reopen] = useState(0)
   const { page, id, target, options } = route
   useEffect(() => {
     if (!route.checkingSource) remember(page, id)
@@ -189,9 +190,13 @@ function App({ store }: { store: Store }) {
   ) {
     show(null)
     const hash = '#' + p + (ref ? '/' + encodeURIComponent(ref) : '')
-    if (hash !== location.hash || extra) {
+    if (hash !== location.hash || extra || (p === 'reader' && route.checkingSource)) {
       history.pushState({ ...extra, key: Date.now(), internal: true }, '', hash)
       setRoute(getRoute())
+    } else if (ref && (p === 'atlas' || p === 'flow' || (p === 'notes' && overlay?.kind === 'search'))) {
+      // Browsing a graph, a Flow picker or a filtered list doesn't rewrite
+      // the URL. Honor a repeated target without creating a duplicate Back step.
+      reopen((n) => n + 1)
     }
     if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
     document.querySelector('main')?.scrollTo(0, 0)
@@ -338,7 +343,9 @@ function App({ store }: { store: Store }) {
     go('desk')
     if (kind === 'backup') toast('Backup loaded')
   }
+  const selectedNote = useRef<string | undefined>(undefined)
   const ctx: Workspace = {
+    selectedNote,
     store,
     guidePractice: guideNote ? { title: guideNote.title, count: practiceIds.length } : undefined,
     restoreBackup: (next) => updateCollection('backup', next),
@@ -378,7 +385,9 @@ function App({ store }: { store: Store }) {
     active,
     now,
   }
-  useEffect(() => {
+  // Title and keyboard shortcuts are observable in the first committed
+  // frame. A same-document navigation must be live by then, too.
+  useLayoutEffect(() => {
     const pop = () => {
       setRoute(getRoute(start))
       show(null)
@@ -387,6 +396,8 @@ function App({ store }: { store: Store }) {
     const tick = setInterval(refresh, 15000)
     document.addEventListener('visibilitychange', refresh)
     window.addEventListener('popstate', pop)
+    const opened = getRoute(start)
+    if (opened.page !== route.page || opened.id !== route.id || opened.key !== route.key) pop()
     return () => {
       clearInterval(tick)
       document.removeEventListener('visibilitychange', refresh)
@@ -609,7 +620,7 @@ function App({ store }: { store: Store }) {
     <Context.Provider value={ctx}>
       <TimerProvider>
         <Shell>
-          <Boundary key={page === 'notes' ? page : page + id}>
+          <Boundary key={reopened + ':' + (page === 'notes' ? page : page + id)}>
             <Suspense fallback={<div className="empty-state">Opening…</div>}>{content()}</Suspense>
           </Boundary>
         </Shell>

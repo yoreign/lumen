@@ -35,7 +35,7 @@ import {
 } from 'lucide-react'
 import type { Note, Point } from './types'
 import { setNoteLink } from './versions'
-import { color, noteCard, useWorkspace } from './context'
+import { color, noteCard, useWorkspace, useSelectedNote } from './context'
 import { graph, indexNotes, wiki } from './links'
 import { rankedMatches } from './search'
 import { PageButtons, Paged } from './Paged'
@@ -82,6 +82,7 @@ export default function Atlas() {
   )
   const { byId, adjacent } = indexNotes(notes)
   const current = byId.get(selection) ?? notes[0]
+  useSelectedNote(current?.id)
   useLayoutEffect(() => {
     detail.current?.scrollTo(0, 0)
   }, [current?.id])
@@ -472,11 +473,11 @@ export default function Atlas() {
                 value={query}
                 onChange={(e) => search(e.target.value)}
                 onKeyDown={(e) => {
+                  if (e.nativeEvent.isComposing) return
                   if (e.key === 'Escape') {
                     search('')
                     e.currentTarget.blur()
                   }
-                  if (e.nativeEvent.isComposing) return
                   if (query && (e.key === 'ArrowUp' || e.key === 'ArrowDown') && results.length) {
                     e.preventDefault()
                     const size = Math.min(12, results.length)

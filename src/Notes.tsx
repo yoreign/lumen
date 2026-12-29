@@ -28,7 +28,7 @@ import {
   NotebookPen,
   Moon,
 } from 'lucide-react'
-import { byDate, color, noteCard, relative, replace, useWorkspace } from './context'
+import { byDate, color, noteCard, relative, replace, useWorkspace, useSelectedNote } from './context'
 import { editable } from './utils'
 import { indexNotes, normalize, wiki } from './links'
 import { useSuggestions } from './discovery/useSuggestions'
@@ -430,6 +430,7 @@ export default function Notes() {
   const last = Math.max(0, Math.ceil(list.length / size) - 1)
   const page = browsing ? Math.min(browse.page, last) : Math.max(0, Math.floor(selected / size))
   const current = selected >= 0 && Math.floor(selected / size) === page ? focus : list[page * size]
+  useSelectedNote(current?.id)
   const toList = () => setBrowse({ id, page })
   function jump(next: number) {
     if (matchMedia('(max-width:775px), (min-width:901px) and (max-width:978px)').matches)
@@ -500,6 +501,7 @@ export default function Notes() {
             value={query}
             id="notes-query"
             onKeyDown={(e) => {
+              if (e.nativeEvent.isComposing) return
               if (e.key === 'Enter' && list[0]) {
                 e.preventDefault()
                 pick(list[0].id)
