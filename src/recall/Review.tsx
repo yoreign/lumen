@@ -24,6 +24,7 @@ import {
 } from './scheduler'
 import { RatingCounts, ratings, References, useClock, useMotions } from './shared'
 import { advanceQueue, introducedToday, newSlots, planDue } from './daily'
+import { compareText, type TextRun } from './compareText'
 import FigureView from './FigureView'
 import { MathText } from '../math/MathText'
 import type { Flashcard, Grade, ReviewLog, ReviewOptions, ReviewProps } from './types'
@@ -54,12 +55,25 @@ function startPass({ cards, logs, dailyNew }: ReviewProps, options: ReviewOption
     ids: queue.map((card) => card.id),
     history: [] as Entry[],
     practice: !!options.practice,
+    compare: false,
     options,
   }
 }
 
 function freshAttempt(typing = false): Attempt {
   return { started: Date.now(), answer: '', typing }
+}
+
+function answerLine(text: string, runs?: TextRun[]) {
+  return (
+    <p dir="auto">
+      {runs ? (
+        runs.map((run, i) => (run.changed ? <mark key={i}>{run.text}</mark> : run.text))
+      ) : (
+        <MathText text={text} />
+      )}
+    </p>
+  )
 }
 
 function changedPrompt(before: Flashcard, after: Flashcard) {
@@ -138,6 +152,10 @@ export default function Review(props: ReviewProps) {
   const stage = useRef<HTMLDivElement>(null)
   const busy = useRef(false)
   const reveal = attempt.revealed !== undefined
+  const comparison = useMemo(() => {
+    if (reveal && attempt.typing && card) return compareText(attempt.answer, card.back)
+  }, [reveal, attempt.typing, attempt.answer, card?.back])
+  const marks = pass.compare ? comparison : undefined
   const intervals = useMemo(() => {
     if (card && attempt.revealed !== undefined && !pass.practice)
       return previewIntervals(card, attempt.revealed)
@@ -146,7 +164,7 @@ export default function Review(props: ReviewProps) {
   useLayoutEffect(() => {
     busy.current = false
     if (stage.current) stage.current.scrollTop = 0
-  }, [pass])
+  }, [pass.ids])
 
   // Settings can open while the learner is still in a review. A lower
   // allowance applies before another introduction. Never add extra cards
@@ -192,7 +210,7 @@ export default function Review(props: ReviewProps) {
       ? Math.min(bounds.bottom - bottom + 12, bounds.top - top - height * 0.35)
       : bounds.top - top - 20
     box.scrollTop += Math.max(0, distance)
-  }, [reveal, card?.id, card?.figure, attempt.typing])
+  }, [reveal, card?.id, card?.figure, attempt.typing, marks])
 
   function show() {
     if (!reveal) setAttempt({ ...attempt, revealed: Date.now() })
@@ -255,6 +273,10 @@ export default function Review(props: ReviewProps) {
     setAttempt({ ...attempt, typing: !attempt.typing })
   }
 
+  function toggleComparison() {
+    setSession({ pass: { ...pass, compare: !pass.compare }, attempt })
+  }
+
   useMotions(active, (key) => {
     if (key === 'escape') onClose()
     else if (key === 'z') undo()
@@ -270,6 +292,7 @@ export default function Review(props: ReviewProps) {
     else if (key === 'i' && card.figure)
       stage.current?.querySelector<HTMLButtonElement>('[data-lc-zoom]')?.click()
     else if (key === 't' && !reveal) toggleTyping()
+    else if (key === 't' && comparison) toggleComparison()
     else if (reveal && ['1', '2', '3', '4'].includes(key)) finishCard(Number(key) as Grade)
     else return false
     return true
@@ -472,18 +495,41 @@ export default function Review(props: ReviewProps) {
             <div className="lc-solution" ref={answer}>
               {attempt.typing && attempt.answer.trim() && (
                 <div className="lc-response">
-                  <span className="lc-cue">Your answer</span>
-                  <p>
-                    <MathText text={attempt.answer} />
-                  </p>
+                  <div className="lc-response-head">
+                    <span className="lc-cue">Your answer</span>
+                    {comparison && (
+                      <button
+                        className="lc-compare"
+                        aria-keyshortcuts="T"
+                        aria-pressed={pass.compare}
+                        onClick={toggleComparison}
+                      >
+                        Compare text <kbd aria-hidden="true">T</kbd>
+                      </button>
+                    )}
+                  </div>
+                  {answerLine(attempt.answer, marks?.typed)}
                 </div>
               )}
               <div className="lc-answer-copy">
                 <span className="lc-cue">Answer</span>
-                <p>
-                  <MathText text={card.back} />
-                </p>
+                {answerLine(card.back, marks?.expected)}
               </div>
+              {comparison && (
+                <span className="lc-text-status" role="status">
+                  {marks &&
+                    (marks.firstDifference ? (
+                      <>
+                        Text differs · Check the meaning
+                        <span className="sr-only">
+                          . First difference at character {marks.firstDifference}.
+                        </span>
+                      </>
+                    ) : (
+                      'Same text'
+                    ))}
+                </span>
+              )}
               <References {...props} card={card} />
             </div>
           )}

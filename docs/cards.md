@@ -34,6 +34,10 @@ Find these cards in **Cards → With images** or search the description. During 
 
 Start a scheduled review from Desk with **Space**. On Flashcards choose **Review now** for the current selection, or **Review** on an individual deck. To use the keyboard, press **/**, type a search, press **Enter** to focus a result, then press **R** to study the matching cards. Press **T** to type your answer from memory, **Enter** to reveal and **Shift + Enter** for a new line. Typing mode stays on between cards. Press **Esc** while typing to switch back to mental recall.
 
+For spelling or exact terms, press **T** again after revealing a short typed answer, or choose **Compare text**. Dashed underlines mark differences in your attempt. Solid underlines mark differences in the saved answer. You judge the meaning and choose the grade. While the button has focus, **Enter** and **Space** toggle it and **1–4** grade the card. The comparison stays on for this pass until you toggle it off. Lumen keeps your attempt and this setting out of your saved library.
+
+Both answers must be one line of plain text, limited to 80 visible characters and 256 UTF-16 code units per line. Case, accents and spaces count. A letter with a separate combining accent matches the same accented letter entered as one character. Delimited equations, longer answers and browsers without Unicode grapheme support keep the usual display.
+
 | Key | Action |
 | --- | --- |
 | Space or Enter | Reveal the answer. After revealing, grade it Good. |

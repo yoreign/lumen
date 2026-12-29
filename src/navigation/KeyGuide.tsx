@@ -156,7 +156,7 @@ const shortcuts: Record<Page, Section> = {
     keys: [
       ['Reveal or rate Good', 'Space', 'Enter'],
       ['Again, Hard, Good, Easy', '1', '2', '3', '4'],
-      ['Type answer', 'T'],
+      ['Type answer or compare text after reveal', 'T'],
       ['Edit card', 'E'],
       ['Enlarge or fit a card image', 'I'],
       ['Bury or flag', 'B', 'F'],
