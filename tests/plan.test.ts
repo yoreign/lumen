@@ -1,3 +1,4 @@
+import { fixtureArchive } from './backup-fixture'
 import { expect, it } from 'vitest'
 import { seed } from '../src/seed'
 import { gradeCard, tomorrow } from '../src/recall/scheduler'
@@ -39,7 +40,10 @@ it('keeps limit and introduction flags in full backups, including pause and unli
     expect(copy.data.logs.map((l) => l.introduced)).toEqual([true, false])
   }
   for (const dailyNew of [-1, 1.3, 1000]) {
-    const invalid = await exportBackup({ ...data, dailyNew }, async (key) => files[key])
+    await expect(exportBackup({ ...data, dailyNew }, async (key) => files[key])).rejects.toThrow(
+      /Invalid/,
+    )
+    const invalid = await fixtureArchive({ ...data, dailyNew }, files)
     await expect(parseBackup(invalid)).rejects.toThrow()
   }
 })

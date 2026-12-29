@@ -75,7 +75,17 @@ const mask = z
   })
   .refine(({ x, y, w, h }) => x + w <= 1.000001 && y + h <= 1.000001)
 const figure = z.object({
-  id: id.refine((s) => s.startsWith('fig-')),
+  // A detached draft from the early v3 reader could have a bare UUID.
+  // Preserve that image while moving it into the dedicated file namespace.
+  id: id
+    .transform((value) =>
+      /^(?:[a-f0-9]{32}|[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12})$/.test(
+        value,
+      )
+        ? 'fig-' + value
+        : value,
+    )
+    .refine((s) => s.startsWith('fig-')),
   width: page.max(maxSide),
   height: page.max(maxSide),
   masks: z.array(mask).max(40),
@@ -218,6 +228,41 @@ async function checkFigure(blob: Blob, figure: Figure) {
     throw error
   return blob.slice(0, blob.size, info.type)
 }
+// Validate both directions with the same rules. A downloadable backup must
+// be restorable, including on a new profile with no previous attachments.
+function validateManifest(input: unknown, failure: Error) {
+  const result = manifest.safeParse(input)
+  if (!result.success) throw failure
+  const { data, sizes, version } = result.data
+  const images = imageList(data)
+  if (
+    (images.length && version < 3) ||
+    (data.comparison && version < 4) ||
+    sizes.length !== data.books.length + images.length ||
+    data.books.some((b) => b.page > b.pages)
+  )
+    throw failure
+  for (const arr of [
+    data.notes,
+    data.books,
+    data.logs,
+    data.cards,
+    data.highlights,
+    data.noteHistory ?? [],
+    data.boards ?? [],
+  ]) {
+    if (new Set(arr.map((x) => x.id)).size !== arr.length) throw failure
+  }
+  return { ...result.data, images }
+}
+async function checkBook(file: Blob, format: 'pdf' | 'epub', failure: Error) {
+  const intro = await file.slice(0, 1024).text()
+  if (format === 'pdf' ? !intro.includes('%PDF-') : !intro.startsWith('PK')) throw failure
+  return file
+}
+const bookError = () =>
+  Error('A book file is missing or unreadable. Save a recovery copy to keep your other files.')
+
 /** A length-prefixed JSON manifest followed by the original files. Keep only
  * one pending read on the live database and a small checksum window. */
 export async function exportBackup(
@@ -236,10 +281,15 @@ export async function exportBackup(
       ? 3
       : 2
   const blobs: Blob[] = []
-  for (const book of data.books) blobs.push(await getBlob(book.id))
+  for (const book of data.books)
+    blobs.push(await checkBook(await getBlob(book.id), book.format, bookError()))
   for (const figure of images) blobs.push(await checkFigure(await getBlob(figure.id), figure))
+  const checked = validateManifest(
+    { version, sizes: blobs.map((b) => b.size), data },
+    Error('Invalid library metadata. Export a recovery copy before making further changes.'),
+  )
   const header = new TextEncoder().encode(
-    JSON.stringify({ version, sizes: blobs.map((b) => b.size), data }),
+    JSON.stringify({ version, sizes: checked.sizes, data: checked.data }),
   )
   if (header.length > maxHeader) throw Error('Library metadata exceeds 128 MiB.')
   const body = new Blob([format[version], uint32(header.length), header, ...blobs])
@@ -258,46 +308,24 @@ export async function parseBackup(file: Blob, progress?: Progress) {
     const trailer = new DataView(await file.slice(-4).arrayBuffer()).getUint32(0)
     if ((await checksum(blob, progress)) !== trailer) throw error
   }
-  let parsed
+  let input: unknown
   try {
-    parsed = manifest.parse(JSON.parse(await blob.slice(12, 12 + n).text()))
+    input = JSON.parse(await blob.slice(12, 12 + n).text())
   } catch {
     throw error
   }
-  if (parsed.version !== version) throw error
-  const { data, sizes } = parsed
-  const images = imageList(data)
-  if (
-    (images.length && version < 3) ||
-    (data.comparison && version < 4) ||
-    sizes.length !== data.books.length + images.length ||
-    sizes.reduce((s, n) => s + n, 12 + n) !== blob.size
-  )
-    throw error
-  for (const arr of [
-    data.notes,
-    data.books,
-    data.logs,
-    data.cards,
-    data.highlights,
-    data.noteHistory ?? [],
-    data.boards ?? [],
-  ]) {
-    if (new Set(arr.map((x) => x.id)).size !== arr.length) throw error
-  }
+  const { data, sizes, images, version: declared } = validateManifest(input, error)
+  if (declared !== version || sizes.reduce((sum, size) => sum + size, 12 + n) !== blob.size) throw error
   let start = 12 + n
   const files: Record<string, Blob> = {}
   for (const [index, b] of data.books.entries()) {
-    if (b.page > b.pages) throw error
     const pdf = b.format === 'pdf'
     const file = blob.slice(
       start,
       start + sizes[index],
       pdf ? 'application/pdf' : 'application/epub+zip',
     )
-    const intro = await file.slice(0, 1024).text()
-    if (pdf ? !intro.includes('%PDF-') : !intro.startsWith('PK')) throw error
-    files[b.id] = file
+    files[b.id] = await checkBook(file, b.format, error)
     start += file.size
   }
   for (const [index, figure] of images.entries()) {
@@ -314,7 +342,7 @@ export async function recoveryBackup(data: Library, getBlob: (id: string) => Pro
   const available = new Map<string, Blob>()
   for (const book of data.books) {
     try {
-      available.set(book.id, await getBlob(book.id))
+      available.set(book.id, await checkBook(await getBlob(book.id), book.format, bookError()))
     } catch {
       /* Keep its citation text. */
     }

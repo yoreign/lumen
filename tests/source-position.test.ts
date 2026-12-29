@@ -1,3 +1,4 @@
+import { fixtureArchive } from './backup-fixture'
 import { expect, it } from 'vitest'
 import { exportBackup, parseBackup } from '../src/backup'
 import { seed } from '../src/seed'
@@ -21,5 +22,6 @@ it('preserves page positions through note edits, backup and recovery without cha
 it.each([-0.01, 1.01])('rejects an invalid source fraction of %s', async (fraction) => {
   const { data, files } = seed()
   data.notes[0].source!.fraction = fraction
-  await expect(parseBackup(await exportBackup(data, async (id) => files[id]))).rejects.toThrow(/Invalid/)
+  await expect(exportBackup(data, async (id) => files[id])).rejects.toThrow(/Invalid/)
+  await expect(parseBackup(await fixtureArchive(data, files))).rejects.toThrow(/Invalid/)
 })

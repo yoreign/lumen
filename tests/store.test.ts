@@ -1,3 +1,4 @@
+import { fixtureArchive } from './backup-fixture'
 import 'fake-indexeddb/auto'
 import { it, expect, vi } from 'vitest'
 import { openLibrary } from '../src/store'
@@ -30,7 +31,8 @@ it('round trips study history, rejects truncation, malformed headers and unsafe 
   for (const bad of [blob.slice(0, blob.size - 1), new Blob(['LUMEN-1\nABCD']), new Blob(['{}'])])
     await expect(parseBackup(bad)).rejects.toThrow()
   data.books[0].cover = 'https://example.org/image'
-  await expect(parseBackup(await exportBackup(data, async (id) => files[id]))).rejects.toThrow()
+  await expect(exportBackup(data, async (id) => files[id])).rejects.toThrow(/Invalid/)
+  await expect(parseBackup(await fixtureArchive(data, files))).rejects.toThrow()
 })
 
 it('preserves block boundaries and the most recent draft during rapid changes', async () => {

@@ -73,7 +73,12 @@ export function reopenDraft(request: Overlay, data: Library): Overlay {
         ...existing,
         front,
         back,
-        figure,
+        // Older tab drafts gave detached images a bare UUID. Replace that
+        // key only when the draft still contains the original image bytes.
+        figure:
+          imageData && figure && !figure.id.startsWith('fig-')
+            ? { ...figure, id: 'fig-' + uid() }
+            : figure,
         imageData,
         deck,
         source,
@@ -103,7 +108,7 @@ function asNew(item: Draft): Draft {
   }
   const { front, back, deck, figure, imageData } = item.draft
   // Only an image present in the draft can follow the text to a new library.
-  const image = imageData && figure ? { figure: { ...figure, id: uid() }, imageData } : {}
+  const image = imageData && figure ? { figure: { ...figure, id: 'fig-' + uid() }, imageData } : {}
   return { key: uid(), kind: 'card', draft: { front, back, deck, ...image } }
 }
 // Preserve writing as independent drafts when a new library takes over.

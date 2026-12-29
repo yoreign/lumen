@@ -1,3 +1,4 @@
+import { fixtureArchive } from './backup-fixture'
 import { describe, expect, it } from 'vitest'
 import { exportBackup, parseBackup } from '../src/backup'
 import { seed } from '../src/seed'
@@ -163,5 +164,6 @@ it('round-trips a saved result, partial checks and a study draft through a porta
   expect(copy.cards.at(-1)?.noteId).toBe(copy.comparison!.trials[0].savedId)
   expect(copy.notes.at(-1)?.body).toContain('My response to application')
   delete copy.comparison!.trials[0].text.application
-  await expect(parseBackup(await exportBackup(copy, async (id) => files[id]))).rejects.toThrow(/Invalid/)
+  await expect(exportBackup(copy, async (id) => files[id])).rejects.toThrow(/Invalid/)
+  await expect(parseBackup(await fixtureArchive(copy, files))).rejects.toThrow(/Invalid/)
 })
