@@ -1,6 +1,7 @@
 import { openDB, type DBSchema, type IDBPObjectStore, type IDBPTransaction } from 'idb'
 import type { Library, Write } from './types'
 import { seed, blank } from './seed'
+import { trial } from './edition'
 
 const groups = ['books', 'cards', 'notes', 'highlights', 'logs', 'boards'] as const
 type Group = (typeof groups)[number]
@@ -154,6 +155,7 @@ async function readLibrary(tx: IDBPTransaction<Database, typeof stores, 'readonl
 }
 
 function revisionChannel() {
+  if (trial) return
   try {
     if (typeof window !== 'undefined' && 'BroadcastChannel' in window)
       return new BroadcastChannel('lumen-revision')

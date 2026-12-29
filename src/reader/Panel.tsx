@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { assetUrl } from '../edition'
 import { FileText, GalleryVerticalEnd, Highlighter, Moon, NotebookPen, Trash2, X } from 'lucide-react'
 import { useWorkspace } from '../context'
 import { fromHighlight } from '../passages'
@@ -69,7 +70,7 @@ function Contents({ doc, page, onVisit, book, anchor }: PanelProps) {
   return (
     <div className="reader-chapters">
       <div className="reader-book-info">
-        {book.cover && <img src={book.cover} alt="" />}
+        {book.cover && <img src={assetUrl(book.cover)} alt="" />}
         <div>
           <strong>{book.title}</strong>
           <span>{book.author}</span>

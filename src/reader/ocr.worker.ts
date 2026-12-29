@@ -1,4 +1,5 @@
 import type { OcrReply, OcrRequest } from './ocr'
+import { trial, assetUrl } from '../edition'
 
 // Classic, same-origin web worker. These are the only bindings we use from
 // tesseract.js-core. No third-party worker, CDN loader or persistent cache.
@@ -34,11 +35,13 @@ self.onmessage = async ({ data }: MessageEvent<OcrRequest>) => {
   try {
     const { base, png, dpi, full } = data
     const directory = new URL(base)
-    if (directory.origin !== self.location.origin) throw Error()
-    importScripts(new URL('tesseract-core-lstm.js', directory).href)
+    if (!trial && directory.origin !== self.location.origin) throw Error()
+    const local = (name: string) =>
+      trial ? new URL(assetUrl('/ocr/' + name)) : new URL(name, directory)
+    if (!trial) importScripts(local('tesseract-core-lstm.js').href)
     const [wasmBinary, model] = await Promise.all([
-      bytes(new URL('tesseract-core-lstm.wasm', directory)),
-      bytes(new URL('eng.bin', directory), true),
+      bytes(local('tesseract-core-lstm.wasm')),
+      bytes(local('eng.bin'), true),
     ])
     let last = -1
     const core = await TesseractCore({

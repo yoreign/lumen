@@ -1,3 +1,4 @@
+import { trial } from '../edition'
 import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { ArrowRight, Sunrise } from 'lucide-react'
 import { byDate, useWorkspace } from '../context'
@@ -81,7 +82,9 @@ function Wait({
       <p>
         {ready
           ? 'Before opening the question, put your notes aside.'
-          : 'Your question will appear here after a full day. Press Q on Desk to return.'}
+          : trial
+            ? 'Before closing, export a backup and restore it in the portable edition. Press Q on Desk after 24 hours to try your question.'
+            : 'Your question will appear here after a full day. Press Q on Desk to return.'}
       </p>
       <p className="muted">
         {time >= lateAt(c)

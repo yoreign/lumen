@@ -1,3 +1,4 @@
+import { trial } from '../edition'
 import { useLayoutEffect, useMemo, useRef } from 'react'
 import { Download, FileArchive } from 'lucide-react'
 import { useWorkspace } from '../context'
@@ -47,7 +48,9 @@ export function RestorePreview({
         Restore backup?
       </h2>
       <p>
-        This replaces the entire library in this browser. Only the contents of the backup will remain.
+        {trial
+          ? 'This replaces the temporary trial library. Reloading still clears your work.'
+          : 'This replaces the entire library in this browser. Only the contents of the backup will remain.'}
       </p>
       <div className="restore-name row">
         <FileArchive size={18} aria-hidden="true" />
@@ -87,8 +90,9 @@ export function RestorePreview({
       </div>
       {outdated ? (
         <p role="alert" className="danger-text">
-          The library changed. Cancel and finish your edits. If another tab saved changes, reload this
-          tab before choosing the file again.
+          {trial
+            ? 'The trial changed. Cancel and finish your edits before choosing the file again.'
+            : 'The library changed. Cancel and finish your edits. If another tab saved changes, reload this tab before choosing the file again.'}
         </p>
       ) : (
         <button className="btn restore-export" disabled={busy} onClick={() => backup()}>

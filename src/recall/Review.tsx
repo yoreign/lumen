@@ -1,4 +1,5 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { updateVisit } from '../navigation/visit'
 import {
   ArrowLeft,
   CalendarClock,
@@ -300,7 +301,7 @@ export default function Review(props: ReviewProps) {
 
   function restart(settings: ReviewOptions) {
     // A reload must never turn a practice pass into a scheduled review.
-    if (settings.practice) history.replaceState({ ...history.state, options: settings }, '')
+    if (settings.practice) updateVisit({ options: settings })
     setSession({ pass: startPass(props, settings), attempt: freshAttempt(attempt.typing) })
   }
 

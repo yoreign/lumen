@@ -5,10 +5,8 @@
 import assert from 'node:assert/strict'
 import { existsSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
-import { spawn } from 'node:child_process'
-import { once } from 'node:events'
-import { createInterface } from 'node:readline'
-import { relative, resolve } from 'node:path'
+import { resolve } from 'node:path'
+import { serve } from './local-server.mjs'
 import { chromium, expect } from '@playwright/test'
 
 const [previous, current = 'dist'] = process.argv.slice(2)
@@ -16,28 +14,6 @@ assert(previous, 'Supply an older compiled directory and the new one')
 const executablePath =
   process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH ||
   (existsSync('/usr/bin/chromium') ? '/usr/bin/chromium' : undefined)
-
-async function serve(path, port = '0') {
-  const child = spawn(
-    process.execPath,
-    ['serve.mjs', '--port', port, '--dir', relative(process.cwd(), resolve(path))],
-    { stdio: ['ignore', 'pipe', 'inherit'] },
-  )
-  for await (const line of createInterface({ input: child.stdout })) {
-    const address = line.match(/^Lumen is ready at (http:\/\/127\.0\.0\.1:\d+\/)$/)
-    if (!address) continue
-    return {
-      origin: address[1],
-      async stop() {
-        if (child.exitCode !== null || child.signalCode) return
-        const stopped = once(child, 'exit')
-        child.kill('SIGTERM')
-        await stopped
-      },
-    }
-  }
-  throw Error('Lumen did not start from ' + path)
-}
 
 const button = (p, name) => p.getByRole('button', { name, exact: true })
 const entry = (p) => p.locator('script[src][type="module"]').first().getAttribute('src')

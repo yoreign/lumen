@@ -10,6 +10,7 @@
     "postinstall": "node scripts/assets.mjs",
     "e2e": "playwright test",
     "start": "node serve.mjs",
+    "trial": "node scripts/trial.mjs",
     "release": "npm run build && node scripts/package.mjs",
     "test:browser": "playwright test -c playwright.engines.ts"
   },

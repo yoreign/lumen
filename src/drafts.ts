@@ -1,3 +1,4 @@
+import { trial } from './edition'
 import { uid } from './utils'
 import { imageInfo, maxImageBytes } from './figures'
 import type { Overlay } from './context'
@@ -223,7 +224,7 @@ export function isDraftHeld(key: string) {
   return drafts().some((d) => d.key === key)
 }
 export function transientOnly() {
-  return !!fallback || [...pictures.values()].some((p) => !!p.temporary)
+  return trial || !!fallback || [...pictures.values()].some((p) => !!p.temporary)
 }
 
 // Resolve both the Edit button and New → Resume through one path. Only the

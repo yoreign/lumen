@@ -1,4 +1,5 @@
 import { RestorePreview, type Replacement } from './storage/RestorePreview'
+import { trial, assetUrl } from './edition'
 import { Opening } from './navigation/Opening'
 import ForecastDialog from './forecast/ForecastDialog'
 import { TimerPanel } from './FocusClock'
@@ -142,7 +143,7 @@ function Settings() {
       )
       if (!file) {
         setStatus(
-          store.snapshot().status === 'saved'
+          !trial && store.snapshot().status === 'saved'
             ? 'The library changed. Reload this tab, then export again.'
             : 'The library changed. Keep this tab open and try exporting again.',
         )
@@ -233,19 +234,24 @@ function Settings() {
     <div className="settings stack">
       <h2>Settings</h2>
       <AppearanceSetting />
-      <Opening />
+      {!trial && <Opening />}
       <PlanSetting />
       <div className="stack">
         <h3 className="row">
           <HardDrive size={18} />
-          Local library
+          {trial ? 'Temporary library' : 'Local library'}
         </h3>
         <p>
           {data.books.length} books · {data.notes.length} notes · {data.cards.length} cards ·{' '}
           {data.logs.length} reviews
         </p>
-        {saveState === 'saved' && <LastBackupCheck />}
-        {unsaved ? (
+        {!trial && saveState === 'saved' && <LastBackupCheck />}
+        {trial ? (
+          <p>
+            Closing or reloading this file clears your work. Save your drafts and export a backup before
+            leaving. Restore the file in Lumen’s portable edition for everyday use.
+          </p>
+        ) : unsaved ? (
           <p className="danger-text">
             This copy includes unsaved work from this tab. Another tab may have replaced books or
             diagrams. Check the files before relying on this copy and back up the saved library too.
@@ -303,7 +309,8 @@ function Settings() {
           </div>
         )}
         <button className="inline-action" onClick={() => show({ kind: 'storage' })}>
-          <ShieldCheck size={16} /> Verify backup and check storage <ArrowRight size={14} />
+          <ShieldCheck size={16} /> {trial ? 'Verify backup' : 'Verify backup and check storage'}{' '}
+          <ArrowRight size={14} />
         </button>
         <button className="inline-action" onClick={() => show({ kind: 'markdown' })}>
           <FileText size={16} />
@@ -313,7 +320,13 @@ function Settings() {
           <History size={16} /> Note history <ArrowRight size={14} />
         </button>
       </div>
-      <Offline />
+      {trial ? (
+        <a href={assetUrl('/licenses.txt')} download="Lumen-notices.txt">
+          Download third-party notices
+        </a>
+      ) : (
+        <Offline />
+      )}
       <div className="stack">
         <h3>Example library</h3>
         <p className="muted">
@@ -445,7 +458,9 @@ export default function Dialogs({ overlay: o }: { overlay: Overlay }) {
             <h2>Backup was not restored</h2>
             <p role="alert">
               {o.changed
-                ? 'The library changed while this backup was open. Save or copy unfinished work, then reload this tab before choosing the file again.'
+                ? trial
+                  ? 'The trial changed. Finish your edits and choose the backup again without reloading.'
+                  : 'The library changed while this backup was open. Save or copy unfinished work, then reload this tab before choosing the file again.'
                 : 'The browser could not save the replacement. Your previous library and drafts are unchanged. Check available storage and try again.'}
             </p>
             <div className="modal-actions">

@@ -1,6 +1,7 @@
 import {
   getDocument,
   GlobalWorkerOptions,
+  PDFWorker,
   PasswordException,
   TextLayer,
   VerbosityLevel,
@@ -14,8 +15,15 @@ import type { ReadingDocument, Section } from './document'
 import { scanLayout } from './ocr'
 import { layerBreaks, pdfColumns } from './pdfColumns'
 import { attachPdfLinks, internalDestination } from './pdfLinks'
+import { trial } from '../edition'
+import { EmbeddedPdfAssets } from '../trial/pdfAssets'
 
 GlobalWorkerOptions.workerSrc = worker
+// Give the single-file trial a module worker directly. On an opaque file
+// origin, a second worker cannot import the first worker's blob address.
+// Documents share the external worker, so closing one cannot destroy a
+// concurrent book inspection or text search.
+let embeddedWorker: PDFWorker | undefined
 
 async function outline(pdf: PDFDocumentProxy): Promise<Section[]> {
   const items = ((await pdf.getOutline()) || []).slice(0, 2000)
@@ -65,6 +73,13 @@ export async function openPdf(data: ArrayBuffer): Promise<ReadingDocument> {
     standardFontDataUrl: assets + 'standard_fonts/',
     wasmUrl: assets + 'wasm/',
     iccUrl: assets + 'iccs/',
+    ...(trial && {
+      worker: (embeddedWorker ??= PDFWorker.create({ port: new Worker(worker, { type: 'module' }) })),
+      disableWorkerRendering: true,
+      useSystemFonts: false,
+      useWorkerFetch: false,
+      BinaryDataFactory: EmbeddedPdfAssets,
+    }),
     maxImageSize: 50_000_000,
     enableXfa: false,
     verbosity: VerbosityLevel.ERRORS,

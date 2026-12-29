@@ -1,3 +1,4 @@
+import { trial } from '../edition'
 import { useStudyKeys } from '../navigation/useStudyKeys'
 import { useTour } from '../tour/run'
 import { useEffect, useMemo, useRef, useState, type DragEvent } from 'react'
@@ -484,7 +485,9 @@ function StudioBoard({ board }: { board: Board }) {
             {writing && (
               <span>
                 {saveState === 'saved'
-                  ? 'Saved locally'
+                  ? trial
+                    ? 'Saved in trial'
+                    : 'Saved locally'
                   : saveState === 'saving'
                     ? 'Saving…'
                     : 'Not saved'}

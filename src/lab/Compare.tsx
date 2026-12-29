@@ -1,3 +1,4 @@
+import { trial } from '../edition'
 import { useStudyKeys } from '../navigation/useStudyKeys'
 import { useState } from 'react'
 import {
@@ -200,6 +201,11 @@ function Welcome() {
               {run.trials.filter((t) => t.completed !== undefined).length} of 8 checks complete
             </p>
           </div>
+          {trial && (
+            <p className="lab-advice">
+              To return for your checks, export a backup and restore it in the portable edition.
+            </p>
+          )}
           <RunList run={run} />
         </>
       ) : (
@@ -225,6 +231,7 @@ function Welcome() {
               </div>
               <span className="lab-advice">
                 The sample opens the check immediately and stays out of your results.
+                {trial && ' Use the portable edition to keep your work over two weeks.'}
               </span>
             </div>
             <div className="lab-art" aria-hidden="true">
@@ -276,8 +283,8 @@ function Welcome() {
         </p>
         <p>
           This comparison uses the device clock. Elapsed time includes breaks. Exercises and answers stay
-          in this browser and in backups. They enter your regular notes or review queue only when you
-          choose to keep them.
+          in {trial ? 'this temporary library' : 'this browser'} and in backups. They enter your regular
+          notes or review queue only when you choose to keep them.
         </p>
       </details>
     </div>

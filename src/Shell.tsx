@@ -1,4 +1,5 @@
 import { TimerButton } from './FocusClock'
+import { trial, assetUrl } from './edition'
 import { pendingChecks } from './lab/records'
 import { TourRibbon } from './tour/run'
 import { useGuide } from './tour/useGuide'
@@ -115,7 +116,7 @@ export default function Shell({ children }: { children: ReactNode }) {
       <aside className="rail" aria-label="Sidebar">
         <div className="brand-row between">
           <button onClick={() => go('desk')}>
-            <img src="/sun.svg" width={33} height={33} alt="" />
+            <img src={assetUrl('/sun.svg')} width={33} height={33} alt="" />
             Lumen
           </button>
           <button
@@ -270,6 +271,14 @@ export default function Shell({ children }: { children: ReactNode }) {
             )}
           </div>
         </header>
+        {trial && (
+          <div className="trial-bar">
+            <span>
+              <strong>Temporary trial</strong> · Reloading clears this library.
+            </span>
+            <button onClick={() => modal('settings')}>Backup options</button>
+          </div>
+        )}
         <TourRibbon />
         {status === 'saving' && <PendingSave />}
         {status === 'conflict' || status === 'failed' ? (

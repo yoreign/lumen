@@ -1,4 +1,5 @@
 import { samePassage } from './passages'
+import { trial } from './edition'
 import { hasUnfinishedFlow } from './flowSession'
 import { TimerProvider } from './FocusClock'
 import {
@@ -37,7 +38,7 @@ import { canPractice } from './recall/scheduler'
 import { prepareFigure } from './figures'
 import type { Source, Library } from './types'
 import { toggleExamples } from './seed'
-import type { ReviewOptions, Flashcard } from './recall/types'
+import type { Flashcard } from './recall/types'
 import { dailyPlan } from './recall/daily'
 import Shell from './Shell'
 import Jump from './navigation/Jump'
@@ -45,10 +46,11 @@ import Commands from './navigation/Commands'
 import DraftEditor from './DraftEditor'
 import CitePassage from './library/CitePassage'
 import { opening, remember, type Landing } from './navigation/start'
+import { visit, visitHash, pushVisit, updateVisit, type Visit } from './navigation/visit'
 import { TourProvider, useTour, practiceFor } from './tour/run'
 import Desk from './Desk'
 import { editable } from './utils'
-import { afterSave, detachChangedEdits, detachDrafts, protectDraftFigures } from './drafts'
+import { afterSave, detachChangedEdits, detachDrafts, draftCount, protectDraftFigures } from './drafts'
 const LibraryView = lazy(() => import('./library/LibraryView'))
 const Dialogs = lazy(() => import('./Dialogs'))
 const Reader = lazy(() => import('./reader/Reader'))
@@ -77,7 +79,8 @@ const pages: Page[] = [
   'discover',
 ]
 function getRoute(start?: Landing) {
-  const [name, ref] = location.hash.slice(1).split('/')
+  const { target, checkingSource, options } = visit()
+  const [name, ref] = visitHash().slice(1).split('/')
   const page = name ? (pages.find((p) => p === name) ?? 'desk') : (start?.page ?? 'desk')
   let id = ''
   try {
@@ -88,9 +91,9 @@ function getRoute(start?: Landing) {
   return {
     page,
     id,
-    target: history.state?.target as Source | undefined,
-    checkingSource: !!history.state?.checkingSource,
-    options: (history.state?.options ?? {}) as ReviewOptions,
+    target,
+    checkingSource: !!checkingSource,
+    options: options ?? {},
     key: history.state?.key ?? 0,
   }
 }
@@ -103,7 +106,11 @@ class Boundary extends Component<{ children: ReactNode }, { error: boolean }> {
     return this.state.error ? (
       <div className="empty-state">
         <h2>This view could not load</h2>
-        <p>Try reloading Lumen. Your saved work is stored in this browser.</p>
+        <p>
+          {trial
+            ? 'Reloading clears your trial. Use Backup options first if you can.'
+            : 'Try reloading Lumen. Your saved work is stored in this browser.'}
+        </p>
         <button className="btn" onClick={() => location.reload()}>
           Reload
         </button>
@@ -117,10 +124,12 @@ function App({ store, recovered }: { store: Store; recovered: Recovered[] }) {
   const [recovery, setRecovery] = useState(recovered)
   useLayoutEffect(() => watchInterruptions(store), [store])
   const { data, status } = useSyncExternalStore(store.subscribe, store.snapshot)
+  const [initialTrial] = useState(() => (trial ? data : undefined))
+  const changedTrial = trial && initialTrial !== data
   const { write } = store
   const { run, update: updateTour } = useTour()
   // Keep the same landing page when using Back to return to the plain URL.
-  const [start] = useState(() => opening(data))
+  const [start] = useState<Landing>(() => (trial ? { page: 'tour', id: '' } : opening(data)))
   const [route, setRoute] = useState(() => getRoute(start))
   const [reopened, reopen] = useState(0)
   const { page, id, target, options } = route
@@ -189,15 +198,11 @@ function App({ store, recovered }: { store: Store; recovered: Recovered[] }) {
         toast('An item changed elsewhere. Your earlier edit is a separate draft under New.')
     })
   }, [store, followTabs])
-  function navigate(
-    p: Page,
-    ref = '',
-    extra?: { target?: Source; options?: ReviewOptions; checkingSource?: boolean },
-  ) {
+  function navigate(p: Page, ref = '', extra?: Visit) {
     show(null)
     const hash = '#' + p + (ref ? '/' + encodeURIComponent(ref) : '')
-    if (hash !== location.hash || extra || (p === 'reader' && route.checkingSource)) {
-      history.pushState({ ...extra, key: Date.now(), internal: true }, '', hash)
+    if (hash !== visitHash() || extra || (p === 'reader' && route.checkingSource)) {
+      pushVisit(hash, extra)
       setRoute(getRoute())
     } else if (ref && (p === 'atlas' || p === 'flow' || (p === 'notes' && overlay?.kind === 'search'))) {
       // Browsing a graph, a Flow picker or a filtered list doesn't rewrite
@@ -423,11 +428,16 @@ function App({ store, recovered }: { store: Store; recovered: Recovered[] }) {
     }
   }, [])
   useLayoutEffect(() => {
-    if (status === 'saved' && !operation) return
-    const block = (e: BeforeUnloadEvent) => e.preventDefault()
+    const pending = status !== 'saved' || !!operation || changedTrial
+    if (!pending && !trial) return
+    // Drafts may be the only writing in a fresh trial. Check at unload
+    // because edits outside the library do not rerender the workspace.
+    const block = (e: BeforeUnloadEvent) => {
+      if (pending || (trial && draftCount())) e.preventDefault()
+    }
     window.addEventListener('beforeunload', block)
     return () => window.removeEventListener('beforeunload', block)
-  }, [status, operation])
+  }, [status, operation, changedTrial])
   useLayoutEffect(() => {
     document.title =
       (page === 'cards' ? 'Flashcards' : page[0].toUpperCase() + page.slice(1)) + ' · Lumen'
@@ -593,11 +603,8 @@ function App({ store, recovered }: { store: Store; recovered: Recovered[] }) {
             }
             onPosition={(page, fraction) => {
               // The saved position takes over after a citation jump, even within a chapter.
-              if (target && history.state?.key === route.key && history.state?.target?.bookId === id)
-                history.replaceState(
-                  { ...history.state, target: undefined, checkingSource: undefined },
-                  '',
-                )
+              if (target && history.state?.key === route.key && visit().target?.bookId === id)
+                updateVisit({ target: undefined, checkingSource: undefined })
               write((d) => {
                 const b = d.books.find((b) => b.id === id)
                 if (!b || (b.page === page && b.fraction === fraction)) return d
@@ -698,7 +705,9 @@ openLibrary(() =>
         <p>
           {newer
             ? 'Your saved work is intact. Close old tabs and open the latest release on this address. Keep your browser’s site data.'
-            : 'Lumen needs IndexedDB storage. Allow site data in your browser and try again.'}
+            : trial
+              ? 'Try opening the downloaded trial in a current browser on your computer.'
+              : 'Lumen needs IndexedDB storage. Allow site data in your browser and try again.'}
         </p>
         <button className="btn" onClick={() => location.reload()}>
           Try again

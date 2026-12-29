@@ -3,6 +3,7 @@ import { ArrowLeft, CircleCheck, FolderOpen, HardDrive, ShieldCheck } from 'luci
 import { useWorkspace } from '../context'
 import type { Library } from '../types'
 import { estimateBackup, type BackupEstimate } from '../backup'
+import { trial } from '../edition'
 import { compareBackup, inspectBackup, type Match } from './verify'
 import { fileSize } from './files'
 import { inventory } from './inventory'
@@ -11,8 +12,9 @@ import { BackupTable } from './BackupTable'
 const results: Record<Match, string> = {
   identical: 'Exact match. This file is byte for byte the same as a new backup of this library.',
   different: 'The files differ. Content, record order, or backup format may have changed since export.',
-  changed:
-    'The library changed or is still saving. Finish your edits. If another tab saved changes, reload this tab before comparing again.',
+  changed: trial
+    ? 'The trial changed or is still saving. Finish your edits and compare again.'
+    : 'The library changed or is still saving. Finish your edits. If another tab saved changes, reload this tab before comparing again.',
 }
 
 function LocalStorage() {
@@ -262,7 +264,8 @@ export default function StoragePanel() {
           {match ? (
             <>
               <p role="status">{results[match.result]}</p>
-              {match.result === 'identical' &&
+              {!trial &&
+                match.result === 'identical' &&
                 (remembered === 'recorded' ? (
                   <p role="status">Check date saved on this device.</p>
                 ) : remembered === 'unavailable' ? (
@@ -281,7 +284,7 @@ export default function StoragePanel() {
           )}
         </section>
       )}
-      <LocalStorage />
+      {!trial && <LocalStorage />}
     </div>
   )
 }

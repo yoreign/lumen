@@ -8,6 +8,10 @@ A personal, local-first study library with four ways to work. Desk starts with r
 
 [Keyboard navigation](docs/navigation.md) · [Search](docs/search.md) · [Import books](docs/importing.md) · [Build a shelf](docs/shelves.md) · [Work through highlights](docs/highlights.md) · [Extract a linked idea](docs/linked-ideas.md) · [Read your review results](docs/insights.md)
 
+## Open the temporary trial
+
+Download **Lumen-trial.html** and open the saved file in a recent desktop browser. The interactive Study guide lets you follow one idea through all four modes. No installation or internet connection is needed. **Closing or reloading the trial clears your work.** Finish drafts, then choose **Backup options → Export backup** to take the library with you. See [keeping trial work](docs/trial.md) before a restore.
+
 ## Run the portable edition
 
 Extract **Lumen-local.zip** first. You'll need a current browser and either Node.js 22.18+ or Python 3.8+. The compiled app needs no package installation.
@@ -39,6 +43,8 @@ npm start
 The development server and production server are separate foreground processes. Stop each with Ctrl+C. The production server reads dist at startup. After rebuilding, restart it and close earlier tabs if an offline worker is active.
 
 For browser tests, run `npx playwright install chromium` when your system lacks Chromium, then `npm run e2e`. To exercise extra engines with Playwright dependencies installed, run `LUMEN_BROWSER=firefox npm run test:browser` or `LUMEN_BROWSER=webkit npm run test:browser`. See [review notes](docs/review.md) for environment details.
+
+To build the optional self-contained HTML trial from source, run `npm run trial` after `npm ci`. The output is `release/Lumen-trial.html`. `node tests/trial.mjs` exercises an isolated file copy in a browser that permits local HTML. The [trial notes](docs/trial.md) cover the available engines and scope.
 
 ## Rebuild the visual guide
 

@@ -1,4 +1,5 @@
 import { latest, pendingAnswer } from './recentNotes'
+import { assetUrl } from './edition'
 import {
   ArrowRight,
   CalendarDays,
@@ -25,7 +26,7 @@ export function BookCover({ book }: { book: Book }) {
   return (
     <span className="book-cover">
       {book.cover ? (
-        <img alt="" src={book.cover} />
+        <img alt="" src={assetUrl(book.cover)} />
       ) : (
         <span>
           <BookOpen size={21} />
