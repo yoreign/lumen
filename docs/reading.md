@@ -16,6 +16,12 @@ Notes and cards made without selecting text remember your scroll position within
 
 Drafts normally survive a reload in the same tab. If browser storage is restricted, **Draft · until reload** means the draft lives in memory. Save before closing the tab. Temporary drafts are outside your library backup.
 
+## Reopen a note while reading
+
+A dotted underline marks a passage you cited in a saved note. Tap or click the words and choose a title. If you also highlighted those words, the highlight tools appear below the titles. **A → Underline linked notes** turns the marks on or off for this browser. Hiding highlights for recall temporarily hides the underlines too.
+
+Press **Shift+N** to list all notes on this page or section, even with underlines turned off. Use **↑/↓** or **J/K** to move, **Enter** to open and **Esc** to return to reading. **Notebook → Linked notes** lists notes for the whole book. Both lists include page notes, scan transcriptions and passages that Lumen cannot match reliably. They also work in browsers without text marking support.
+
 ## Check a citation without losing your place
 
 Open a source from a note, flashcard, review, Flow or Studio. **Citation preview** shows the place kept for **Continue reading**. Scroll within that PDF page or EPUB section, zoom in, highlight a line or add a bookmark. Use the top-left arrow or **Esc** to return. During review you can check a source and come back to the same revealed answer before grading.

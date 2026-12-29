@@ -1,6 +1,15 @@
-import { useEffect, useState } from 'react'
 import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type KeyboardEvent,
+} from 'react'
+import {
+  ArrowUpRight,
   Check,
+  FileText,
   GalleryVerticalEnd,
   Highlighter,
   Minus,
@@ -12,6 +21,7 @@ import {
   X,
 } from 'lucide-react'
 import type { Source } from '../types'
+import type { NoteChoices } from './noteAnchors'
 import { colors, type MarkColor } from './text'
 
 export const themes = ['paper', 'sepia', 'night'] as const
@@ -20,6 +30,7 @@ export type Display = {
   serif: boolean
   fontSize: number
   scale: number
+  noteMarks: boolean
 }
 
 export function readDisplay(): Display {
@@ -28,6 +39,7 @@ export function readDisplay(): Display {
     serif: true,
     fontSize: 20,
     scale: 100,
+    noteMarks: true,
   }
   try {
     const stored = JSON.parse(localStorage.getItem('lumen.reader') || '{}')
@@ -35,6 +47,7 @@ export function readDisplay(): Display {
     if (typeof stored.serif === 'boolean') defaults.serif = stored.serif
     if (stored.fontSize >= 14 && stored.fontSize <= 30) defaults.fontSize = Number(stored.fontSize)
     if (stored.scale >= 50 && stored.scale <= 250) defaults.scale = Number(stored.scale)
+    if (stored.noteMarks === false) defaults.noteMarks = false
   } catch {
     /* Browser storage may be disabled. */
   }
@@ -113,14 +126,109 @@ export function DisplayMenu({
           </button>
         ))}
       </div>
+      {'highlights' in CSS && typeof Highlight === 'function' && (
+        <button
+          className="reader-note-switch"
+          role="switch"
+          aria-checked={settings.noteMarks}
+          title="Shift+N lists linked notes for this page or section"
+          onClick={() => update({ ...settings, noteMarks: !settings.noteMarks })}
+        >
+          Underline linked notes <i aria-hidden />
+        </button>
+      )}
     </div>
   )
 }
 
 export type Clip = { source: Source; rect: DOMRect }
 
+function LinkedNotes({
+  choices,
+  open,
+  close,
+}: {
+  choices: NoteChoices
+  open: (id: string) => void
+  close?: () => void
+}) {
+  const first = useRef<HTMLButtonElement>(null)
+  useLayoutEffect(() => {
+    if (!choices.point) first.current?.focus({ preventScroll: true })
+  }, [choices])
+  function keydown(e: KeyboardEvent<HTMLElement>) {
+    if (e.altKey || e.metaKey || e.ctrlKey || e.nativeEvent.isComposing) return
+    const key = e.key.toLowerCase()
+    const down = key === 'arrowdown' || key === 'j'
+    if (!down && key !== 'arrowup' && key !== 'k') return
+    e.preventDefault()
+    e.stopPropagation()
+    const items = Array.from(e.currentTarget.querySelectorAll<HTMLButtonElement>('button[data-note]'))
+    const i = items.indexOf(e.target as HTMLButtonElement)
+    items[Math.max(0, Math.min(items.length - 1, i + (down ? 1 : -1)))]?.focus()
+  }
+  return (
+    <section
+      className="reader-note-links"
+      aria-label="Linked notes"
+      aria-description="Use arrows or J and K to move. Enter opens a note. Esc returns to reading."
+      onKeyDown={keydown}
+    >
+      <header>
+        <span>Linked notes · {choices.notes.length}</span>
+        {close && (
+          <button aria-label="Close linked notes" title="Close (Esc)" onClick={close}>
+            <X size={15} />
+          </button>
+        )}
+      </header>
+      <div>
+        {choices.notes.map((note, i) => (
+          <button
+            key={note.id}
+            data-note
+            ref={i === 0 ? first : undefined}
+            onClick={() => open(note.id)}
+            title={note.title}
+          >
+            <FileText size={15} />
+            <span>{note.title || 'Untitled note'}</span>
+            <ArrowUpRight size={15} />
+          </button>
+        ))}
+      </div>
+    </section>
+  )
+}
+
+function actionPosition(bounds: DOMRect, clip?: Clip, choices?: NoteChoices): CSSProperties {
+  if (choices?.point) {
+    const x = choices.point.x - bounds.left
+    const y = choices.point.y - bounds.top
+    const above = y > bounds.height / 2
+    const edge = Math.min(clip ? 260 : 184, bounds.width / 2)
+    return {
+      left: Math.max(edge, Math.min(bounds.width - edge, x)),
+      top: y + (above ? -22 : 22),
+      translate: above ? '-50% -100%' : '-50% 0',
+      maxHeight: Math.max(76, (above ? y : bounds.height - y) - 30),
+    }
+  }
+  if (!clip) return { left: '50%', top: '50%', translate: '-50% -50%', maxHeight: 'calc(100% - 28px)' }
+  const x = clip.rect.left + clip.rect.width / 2 - bounds.left
+  const y = clip.rect.top - bounds.top
+  const above = y > 75
+  return {
+    left: Math.max(260, Math.min(bounds.width - 260, x)),
+    top: above ? y - 12 : Math.min(bounds.height - 64, clip.rect.bottom - bounds.top + 12),
+    translate: above ? '-50% -100%' : '-50% 0',
+  }
+}
+
 export function PassageActions({
   clip,
+  choices,
+  openNote,
   bounds,
   highlight,
   note,
@@ -130,7 +238,9 @@ export function PassageActions({
   pin,
   close,
 }: {
-  clip: Clip
+  clip?: Clip
+  choices?: NoteChoices
+  openNote: (id: string) => void
   bounds: DOMRect
   highlight: (color: MarkColor) => void
   note: () => void
@@ -140,61 +250,57 @@ export function PassageActions({
   pin: () => void
   close: () => void
 }) {
-  const x = clip.rect.left + clip.rect.width / 2 - bounds.left
-  const y = clip.rect.top - bounds.top
-  const above = y > 75
   return (
     <div
       className="reader-actions"
-      role="group"
-      aria-label="Passage actions"
-      style={{
-        left: Math.max(260, Math.min(bounds.width - 260, x)),
-        top: above ? y - 12 : Math.min(bounds.height - 64, clip.rect.bottom - bounds.top + 12),
-        translate: above ? '-50% -100%' : '-50% 0',
-      }}
+      style={actionPosition(bounds, clip, choices)}
       onMouseDown={(e) => e.preventDefault()}
     >
-      {clip.source.highlightId ? (
-        <span className="reader-already">
-          <Check size={16} /> Saved
-        </span>
-      ) : (
-        <>
-          <button title="Highlight (H)" onClick={() => highlight('yellow')}>
-            <Highlighter size={16} /> <span>Highlight</span>
+      {choices && <LinkedNotes choices={choices} open={openNote} close={clip ? undefined : close} />}
+      {clip && (
+        <div className="reader-action-buttons" role="group" aria-label="Passage actions">
+          {clip.source.highlightId ? (
+            <span className="reader-already">
+              <Check size={16} /> Saved
+            </span>
+          ) : (
+            <>
+              <button title="Highlight (H)" onClick={() => highlight('yellow')}>
+                <Highlighter size={16} /> <span>Highlight</span>
+              </button>
+              <div className="reader-swatches">
+                {colors.map((color) => (
+                  <button
+                    key={color}
+                    data-highlight={color}
+                    onClick={() => highlight(color)}
+                    aria-label={'Highlight in ' + color}
+                    title={'Highlight in ' + color}
+                  />
+                ))}
+              </div>
+            </>
+          )}
+          <button title="New note (N)" onClick={note}>
+            <NotebookPen size={16} /> <span>Note</span>
           </button>
-          <div className="reader-swatches">
-            {colors.map((color) => (
-              <button
-                key={color}
-                data-highlight={color}
-                onClick={() => highlight(color)}
-                aria-label={'Highlight in ' + color}
-                title={'Highlight in ' + color}
-              />
-            ))}
-          </div>
-        </>
+          <button title="Create card (C)" onClick={card}>
+            <GalleryVerticalEnd size={16} /> <span>Card</span>
+          </button>
+          <button title="Write in the margin (M)" aria-label="Write in the margin" onClick={margin}>
+            <PanelRightOpen size={16} />
+          </button>
+          <button title="Study in Flow (Shift+F)" aria-label="Study in Flow" onClick={study}>
+            <Moon size={16} />
+          </button>
+          <button title="Add to Studio (P)" aria-label="Add to Studio" onClick={pin}>
+            <PanelsTopLeft size={16} />
+          </button>
+          <button title="Dismiss" aria-label="Dismiss" onClick={close}>
+            <X size={15} />
+          </button>
+        </div>
       )}
-      <button title="New note (N)" onClick={note}>
-        <NotebookPen size={16} /> <span>Note</span>
-      </button>
-      <button title="Create card (C)" onClick={card}>
-        <GalleryVerticalEnd size={16} /> <span>Card</span>
-      </button>
-      <button title="Write in the margin (M)" aria-label="Write in the margin" onClick={margin}>
-        <PanelRightOpen size={16} />
-      </button>
-      <button title="Study in Flow (Shift+F)" aria-label="Study in Flow" onClick={study}>
-        <Moon size={16} />
-      </button>
-      <button title="Add to Studio (P)" aria-label="Add to Studio" onClick={pin}>
-        <PanelsTopLeft size={16} />
-      </button>
-      <button title="Dismiss" aria-label="Dismiss" onClick={close}>
-        <X size={15} />
-      </button>
     </div>
   )
 }

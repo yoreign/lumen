@@ -57,6 +57,35 @@ export function findText(text: string, query: string, max = 200) {
   return found
 }
 
+// The stored offsets count DOM characters. Browser selection may include
+// visual whitespace between PDF spans which is absent from the DOM stream.
+export function verifiedSpan(
+  text: string,
+  { quote, start, end }: Passage,
+  oldOffset?: (offset: number, end?: boolean) => number,
+) {
+  if (
+    start == null ||
+    end == null ||
+    !Number.isInteger(start) ||
+    !Number.isInteger(end) ||
+    start < 0 ||
+    end <= start ||
+    end > text.length
+  )
+    return
+  const compact = quote.replace(/\s/g, '')
+  if (!compact) return
+  const matches = (a: number, b: number) =>
+    b <= text.length && text.slice(a, b).replace(/\s/g, '') === compact
+  if (matches(start, end)) return { start, end }
+  if (oldOffset) {
+    const a = oldOffset(start)
+    const b = oldOffset(end, true)
+    if (matches(a, b)) return { start: a, end: b }
+  }
+}
+
 export function textIndex(root: HTMLElement) {
   const walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT)
   const nodes: { node: Text; start: number; end: number }[] = []
@@ -97,18 +126,10 @@ export function textIndex(root: HTMLElement) {
     range.setEnd(to.node, end - to.start)
     return range
   }
-  function locate({ quote, start, end }: Passage) {
-    const compact = (s: string) => s.replace(/\s/g, '')
-    if (start != null && end != null) {
-      const matches = (a: number, b: number) => compact(text.slice(a, b)) === compact(quote)
-      if (matches(start, end)) return rangeAt(start, end)
-      if (breaks.length) {
-        const a = fromOldOffset(start)
-        const b = fromOldOffset(end, true)
-        if (matches(a, b)) return rangeAt(a, b)
-      }
-    }
-    const found = findText(text, quote.slice(0, 512), 1)[0]
+  const verified = (passage: Passage) =>
+    verifiedSpan(text, passage, breaks.length ? fromOldOffset : undefined)
+  function locate(passage: Passage) {
+    const found = verified(passage) ?? findText(text, passage.quote.slice(0, 512), 1)[0]
     return found && rangeAt(found.start, found.end)
   }
   function hitTest(marks: SavedHighlight[], x: number, y: number) {
@@ -120,7 +141,7 @@ export function textIndex(root: HTMLElement) {
       )
     })
   }
-  return { locate, rangeAt, hitTest, text }
+  return { locate, verified, rangeAt, hitTest, text }
 }
 
 export type TextIndex = ReturnType<typeof textIndex>

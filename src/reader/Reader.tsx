@@ -27,6 +27,7 @@ import { selectedText, type MarkColor } from './text'
 import { scrollFraction, useBook, usePage, usePosition, useWidth, type Location } from './useDocument'
 import { bookmarkAt, byPosition, describePlace, type Bookmark } from './Bookmarks'
 import { movePassage, type PassageCursor } from './passages'
+import { notesAt, useNoteAnchors, type NoteChoices } from './noteAnchors'
 import Capture, { type CaptureTarget } from './Capture'
 import { available, graphics } from './crop'
 import './reader.css'
@@ -54,6 +55,7 @@ function OpenBook(props: ReaderProps) {
   const [preferences, setPreferences] = useState(false)
   const [display, setDisplay] = useState(readDisplay)
   const [clip, setClip] = useState<Clip>()
+  const [choices, setChoices] = useState<NoteChoices>()
   const [capture, setCapture] = useState<CaptureTarget>()
   const [hidden, setHidden] = useState<Set<string>>(new Set())
   const [notice, setNotice] = useState('')
@@ -84,6 +86,22 @@ function OpenBook(props: ReaderProps) {
   const related = useMemo(
     () => notes.filter((note) => note.source?.bookId === book.id),
     [book.id, notes],
+  )
+  const pageNotes = useMemo(
+    () =>
+      related
+        .filter((note) => note.source?.page === page)
+        .sort(
+          (a, b) =>
+            (a.source?.start ?? Infinity) - (b.source?.start ?? Infinity) || b.updated - a.updated,
+        ),
+    [related, page],
+  )
+  const anchors = useNoteAnchors(
+    loaded?.page === page ? loaded.index : undefined,
+    pageNotes,
+    book.format,
+    display.noteMarks && !hidden.size,
   )
   const { scroll, record, preview } = usePosition({
     loaded,
@@ -116,9 +134,25 @@ function OpenBook(props: ReaderProps) {
   function clearClip() {
     cursor.current = undefined
     setClip(undefined)
+    setChoices(undefined)
     const selection = window.getSelection()
     if (selection?.anchorNode && surface.current?.contains(selection.anchorNode))
       selection.removeAllRanges()
+  }
+
+  function closeActions() {
+    clearClip()
+    if (choices) viewport.current?.focus({ preventScroll: true })
+  }
+
+  function linkedNotes() {
+    if (choices && !choices.point) return closeActions()
+    if (hidden.size) return setNotice('Reveal highlights to view linked notes')
+    if (!pageNotes.length) return setNotice('No linked notes for this ' + label.toLowerCase())
+    clearClip()
+    setPreferences(false)
+    if (narrow) setPanel(undefined)
+    setChoices({ notes: pageNotes })
   }
 
   function pageSource(): Source {
@@ -174,10 +208,12 @@ function OpenBook(props: ReaderProps) {
     if (!active || !loaded) {
       cursor.current = undefined
       setClip(undefined)
+      setChoices(undefined)
       return
     }
     function select() {
       const selection = liveSelection()
+      if (selection) setChoices(undefined)
       setClip((previous) => selection || (previous?.source.highlightId ? previous : undefined))
     }
     function outside(e: PointerEvent) {
@@ -185,17 +221,23 @@ function OpenBook(props: ReaderProps) {
       if (!e.target.closest('.reader-actions')) {
         cursor.current = undefined
         setClip(undefined)
+        setChoices(undefined)
       }
       if (!controls.current?.contains(e.target)) setPreferences(false)
     }
+    function focusOutside(e: FocusEvent) {
+      if (e.target instanceof Element && !e.target.closest('.reader-actions')) setChoices(undefined)
+    }
     document.addEventListener('selectionchange', select)
     document.addEventListener('pointerdown', outside)
+    document.addEventListener('focusin', focusOutside)
     // PDF.js can expose selectable spans before the canvas finishes painting.
     // Catch selections made while this page was still rendering.
     select()
     return () => {
       document.removeEventListener('selectionchange', select)
       document.removeEventListener('pointerdown', outside)
+      document.removeEventListener('focusin', focusOutside)
     }
   }, [active, loaded, page, book.id])
 
@@ -328,6 +370,7 @@ function OpenBook(props: ReaderProps) {
   }
 
   function toggle(name: Panel) {
+    setChoices(undefined)
     setPreferences(false)
     if (hidden.size) setHidden(new Set())
     setPanel((current) => (current === name ? undefined : name))
@@ -362,7 +405,7 @@ function OpenBook(props: ReaderProps) {
       }
       if (key === 'escape')
         press(() => {
-          if (clip) clearClip()
+          if (clip || choices) closeActions()
           else if (preferences) setPreferences(false)
           else if (panel) setPanel(undefined)
           else if (hidden.size) recall()
@@ -381,12 +424,17 @@ function OpenBook(props: ReaderProps) {
         press(() => chooseText(key === 'arrowup' ? -1 : 1, e.shiftKey))
       else if (key === 'z') press(focus)
       else if (key === 'm') press(() => create('margin'))
+      else if (key === 'n' && e.shiftKey) press(linkedNotes)
       else if (key === 'p' && (clip || liveSelection())) press(() => create('pin'))
       else if (key === 'f' && e.shiftKey && (clip || liveSelection())) press(() => create('study'))
       else if (key === 'r' && e.shiftKey && checking) press(readHere)
       else if ((key === 'r' && canMask) || (key === ' ' && hidden.size)) press(recall)
       else if (key === 'f' || key === '/') press(() => toggle('search'))
-      else if (key === 'a') press(() => setPreferences((prev) => !prev))
+      else if (key === 'a')
+        press(() => {
+          setChoices(undefined)
+          setPreferences((prev) => !prev)
+        })
       else if (key === 'arrowleft' || key === '[') press(() => visit(page - 1))
       else if (key === 'arrowright' || key === ']') press(() => visit(page + 1))
       else if (key === 'k' || key === 'j') press(() => scrollBy(key === 'k' ? -1 : 1, 0.26))
@@ -537,12 +585,13 @@ function OpenBook(props: ReaderProps) {
             ref={viewport}
             tabIndex={0}
             aria-label="Reading area"
-            aria-keyshortcuts={checking ? 'S M Shift+F I Shift+R' : 'S M Shift+F I'}
+            aria-keyshortcuts={'S M Shift+N Shift+F I' + (checking ? ' Shift+R' : '')}
             aria-describedby={checking ? 'reader-check-place' : undefined}
-            aria-description="S selects a passage or opens the crop on a scanned page. Use up and down to move. Hold Shift to extend. H highlights, N adds a note, M writes in the margin, C makes a card, P sends it to Studio and Shift+F studies a selection in Flow. I captures a diagram. In PDF capture, T reads printed English."
+            aria-description="S selects a passage or opens the crop on a scanned page. Use up and down to move. Hold Shift to extend. H highlights, N adds a note, Shift+N lists linked notes here, M writes in the margin, C makes a card, P sends it to Studio and Shift+F studies a selection in Flow. I captures a diagram. In PDF capture, T reads printed English."
             role="region"
             onScroll={() => {
               scroll()
+              if (choices) setChoices(undefined)
               if (!clip && !cursor.current) return
               const selection = liveSelection()
               if (!selection) cursor.current = undefined
@@ -566,6 +615,9 @@ function OpenBook(props: ReaderProps) {
                   setNotice('')
                   return
                 }
+                const linked = notesAt(anchors, event.clientX, event.clientY)
+                if (linked.length)
+                  setChoices({ notes: linked, point: { x: event.clientX, y: event.clientY } })
                 const rect = mark && loaded.index.locate(mark)?.getBoundingClientRect()
                 if (mark && rect)
                   setClip({
@@ -750,9 +802,11 @@ function OpenBook(props: ReaderProps) {
           close={() => setCapture(undefined)}
         />
       )}
-      {clip && root.current && active && (
+      {(clip || choices) && root.current && active && (
         <PassageActions
           clip={clip}
+          choices={choices}
+          openNote={props.openNote}
           bounds={root.current.getBoundingClientRect()}
           highlight={highlight}
           note={() => create('note')}
@@ -760,7 +814,7 @@ function OpenBook(props: ReaderProps) {
           margin={() => create('margin')}
           study={() => create('study')}
           pin={() => create('pin')}
-          close={clearClip}
+          close={closeActions}
         />
       )}
       <span className="reader-announce" aria-live="polite">
