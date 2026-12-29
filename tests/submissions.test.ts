@@ -121,3 +121,35 @@ it('preserves a conflicting submission for recovery, detached from another tabâ€
   expect(drafts()[0].draft).toMatchObject({ body: a.body, title: original.title + ' (local draft)' })
   expect(drafts()[0].draft.id).toBeUndefined()
 })
+
+it('retains pending margin A alongside B, then retires only A when retry succeeds', () => {
+  const task = pending(),
+    notify = vi.fn(),
+    shared = 'margin-guide-1'
+  hold({ key: shared, kind: 'note', draft: a })
+  finishDraft(task.store, shared, notify)
+  task.status('failed')
+  hold({ key: shared, kind: 'note', draft: b })
+  expect(JSON.parse(storage)).toHaveLength(2)
+  expect(storage).toContain(a.body)
+  expect(drafts()).toHaveLength(1)
+  expect(drafts()[0].draft).toMatchObject({ body: b.body })
+  task.status('saving')
+  task.status('saved')
+  expect(notify).toHaveBeenCalledOnce()
+  expect(JSON.parse(storage)).toEqual(drafts())
+  expect(drafts()[0]).toMatchObject({ key: shared, draft: { body: b.body } })
+})
+
+it('resumes with the current filing unless the learner has changed the capture type', () => {
+  const filed = { ...a, role: 'reference' as const, filed: true }
+  const request = { kind: 'note' as const, draft: filed }
+  const data = { ...old, notes: [filed] }
+  hold({ key, kind: 'note', draft: { ...b, role: 'fleeting' } }, filed)
+  expect(reopenDraft(request, data)).toMatchObject({ draft: { role: 'fleeting', filed: undefined } })
+  const open = { ...filed, filed: false }
+  hold({ key, kind: 'note', draft: { ...open, body: b.body } }, open)
+  expect(reopenDraft(request, data)).toMatchObject({
+    draft: { body: b.body, role: 'reference', filed: true },
+  })
+})

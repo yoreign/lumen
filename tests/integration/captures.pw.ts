@@ -183,3 +183,46 @@ test('a phone retains an interrupted fleeting draft and a reference can be recla
   await expect(list).not.toContainText(claim)
   expect(await p.locator('main').evaluate((m) => m.scrollWidth - m.clientWidth)).toBeLessThanOrEqual(1)
 })
+
+for (const via of ['margin', 'full editor']) {
+  test(
+    'failed ' + via + ' submission and next margin draft survive a forced reload separately',
+    async ({ page: p }) => {
+      await shelf(p)
+      const quote = await selection(p, 'm')
+      const title = 'The first observation'
+      const second = 'Check the water on the far side of the pot too.'
+      const body = field(p, 'Margin note')
+      await body.fill(gloss)
+      await field(p, 'Title for margin note').fill(title)
+      if (via === 'full editor') {
+        await button(p, 'Full editor').click()
+        await expect(field(p, 'Note')).toHaveValue(gloss)
+      }
+      await rejectWrite(p, 'notes')
+      await p.keyboard.press('Control+Enter')
+      await expect(button(p, 'Retry')).toBeVisible()
+      await expect(body).toHaveValue('')
+      await body.fill(second)
+      await expect(button(p, 'New')).toHaveAccessibleDescription(/1 unfinished/)
+      p.once('dialog', (prompt) => prompt.accept())
+      await p.reload()
+      const menu = button(p, 'New')
+      await expect(menu).toHaveAccessibleDescription(/2 unfinished/)
+      await menu.click()
+      await p.getByRole('button', { name: /Resume note.*The first observation/i }).click()
+      await expect(field(p, 'Note')).toHaveValue(gloss)
+      await expect(p.getByLabel('Note type', { exact: true })).toHaveValue('reference')
+      await p.keyboard.press('Control+Enter')
+      await expect(button(p, 'Open saved note')).toBeVisible()
+      await p.keyboard.press('m')
+      await expect(body).toHaveValue(second)
+      await body.press('Control+Enter')
+      await expect(menu).not.toHaveAccessibleDescription(/unfinished/)
+      await expect(p.getByText('Note saved · Section 2', { exact: true })).toBeVisible()
+      const data = await backup(p)
+      expect(data.notes.filter((n) => n.body === gloss || n.body === second)).toHaveLength(2)
+      expect(data.notes.find((n) => n.title === title)?.source?.quote).toBe(quote)
+    },
+  )
+}

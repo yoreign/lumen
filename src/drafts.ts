@@ -308,6 +308,9 @@ export function reopenDraft(request: Overlay, data: Library): Overlay {
       title,
       body,
       role: role ?? existing?.role,
+      // Filing belongs to the current capture type. A deliberate type change
+      // reopens the inbox, including after dismissing and resuming an edit.
+      filed: role && role !== existing?.role ? undefined : existing?.filed,
       question,
       tags,
       source,
@@ -382,8 +385,19 @@ export function afterSave(library: Store, callback: () => void, waitForRetry = f
 }
 
 export function finishDraft(library: Store, key: string, notify: () => void) {
-  const before = heldDrafts()
-  const item = before.find((d) => d.key === key)
+  let before = heldDrafts()
+  let item = before.find((d) => d.key === key)
+  // A book reuses a single key for every new margin draft, including when
+  // the previous one was submitted from the full editor. Keep that earlier
+  // recovery copy independently until its own write actually commits.
+  if (item?.kind === 'note' && key.startsWith('margin-')) {
+    key = 'submitted-' + uid()
+    const snapshot = { ...item, key }
+    const next = before.map((draft) => (draft === item ? snapshot : draft))
+    store(next, before)
+    before = next
+    item = snapshot
+  }
   const attempt = { content: JSON.stringify(item), imageKey: item?.imageKey }
   const previous = submitted.get(key)
   submitted.set(key, attempt)
