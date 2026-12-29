@@ -25,7 +25,7 @@ Start a scheduled review from Desk with **Space**. On Flashcards choose **Review
 
 A session covers the cards due when you start. The summary offers another review if more cards have become due. Choose **Practice** to rehearse without changing the schedule. **Practice misses** gives you an extra pass over the prompts you graded Again. The [learning science guide](science.md) describes the scheduler and evidence behind these choices.
 
-Use **J** and **K** to move through decks or cards, **Enter** to open one and **/** to search locally. Open a row to edit it or follow a linked note or passage. A suspended card stays out of review and practice. Find it under **Cards → Suspended**, then choose **Resume**. Insights counts scheduled attempts and shows the next due date for each active card. The forecast changes as you review.
+Use **J** and **K** to move through decks or cards, **Enter** to open one and **/** to search locally. Open a row to edit it or follow a linked note or passage. A suspended card stays out of review and practice. Find it under **Cards → Suspended**, then choose **Resume**. Insights counts scheduled attempts and shows the next due date for each active card. The forecast changes as you review. **Repeated misses** finds cards graded Again at least twice during the last seven local calendar days. This filter is a prompt to inspect the wording. It never changes your schedule or suspends cards automatically.
 
 ## Move cards between Lumen and Anki
 

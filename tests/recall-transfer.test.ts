@@ -81,6 +81,12 @@ describe('plain-text deck transfer', () => {
     expect(() => parseDeck(text)).toThrow(message)
   })
 
+  it('limits column counts and deck names before constructing an oversized preview', () => {
+    expect(() => parseDeck('#columns:' + 'A\t'.repeat(514) + '\nQ\tA')).toThrow('Too many column names')
+    expect(() => parseDeck('A\t'.repeat(512) + 'Z')).toThrow('Too many columns')
+    expect(() => parseDeck('#deck:' + 'a'.repeat(513) + '\nQ\tA')).toThrow('512 characters')
+  })
+
   it('rejects binary data, invalid encoding and oversize input', async () => {
     await expect(readDeck(new File(['binary'], 'test.apkg'))).rejects.toThrow('plain text')
     await expect(readDeck(new File([new Uint8Array([0xff])], 'bad.txt'))).rejects.toThrow('UTF-8')

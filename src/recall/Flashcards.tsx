@@ -1,6 +1,7 @@
 import { useMemo, useRef, useState } from 'react'
 import { ArrowLeft, ArrowRight, ArrowRightLeft, Layers, Plus, Search, X } from 'lucide-react'
 import { dueCards, isDue, nextDue, reviewQueue } from './scheduler'
+import { recentReviews, type RecentReviews } from './statistics'
 import { useClock, useMotions } from './shared'
 import CardRow from './CardRow'
 import DeckTile from './DeckTile'
@@ -17,6 +18,7 @@ const states = [
   'Learning',
   'Review',
   'Missed today',
+  'Repeated misses',
   'Flagged',
   'Buried',
   'Suspended',
@@ -25,7 +27,7 @@ type Tab = (typeof tabs)[number]
 type Filter = (typeof states)[number]
 const pageSize = 40
 
-function matches(card: Flashcard, filter: Filter, now: number, misses: Set<string>) {
+function matches(card: Flashcard, filter: Filter, now: number, history: RecentReviews) {
   switch (filter) {
     case 'Due now':
       return isDue(card, now)
@@ -42,7 +44,9 @@ function matches(card: Flashcard, filter: Filter, now: number, misses: Set<strin
     case 'Buried':
       return !!card.buriedUntil && card.buriedUntil > now
     case 'Missed today':
-      return misses.has(card.id)
+      return history.missedToday.has(card.id)
+    case 'Repeated misses':
+      return history.repeated.has(card.id)
     default:
       return true
   }
@@ -63,10 +67,7 @@ export default function Flashcards(props: FlashcardsProps) {
   const container = useRef<HTMLDivElement>(null)
   const searchBox = useRef<HTMLInputElement>(null)
   const start = new Date(now).setHours(0, 0, 0, 0)
-  const misses = useMemo(
-    () => new Set(logs.filter((log) => log.grade === 1 && log.at >= start).map((log) => log.cardId)),
-    [logs, start],
-  )
+  const history = useMemo(() => recentReviews(logs, start), [logs, start])
   const groups = useMemo(() => {
     const result = new Map<string, Flashcard[]>()
     for (const card of cards) {
@@ -82,7 +83,7 @@ export default function Flashcards(props: FlashcardsProps) {
       ? cards.filter(
           (card) =>
             (!deckFilter || card.deck === deckFilter) &&
-            matches(card, filter, now, misses) &&
+            matches(card, filter, now, history) &&
             (!query ||
               [card.front, card.back, card.deck, card.source?.quote].some((value) =>
                 value?.toLowerCase().includes(query),
@@ -262,9 +263,9 @@ export default function Flashcards(props: FlashcardsProps) {
           {tab === 'Insights' ? (
             <Insights
               cards={cards}
-              logs={logs}
+              history={history}
               now={now}
-              showMisses={() => navigate('Cards', '', 'Missed today')}
+              showMisses={(status) => navigate('Cards', '', status)}
             />
           ) : (
             <>
@@ -338,6 +339,12 @@ export default function Flashcards(props: FlashcardsProps) {
                     </button>
                   )}
                 </div>
+              )}
+              {filter === 'Repeated misses' && (
+                <p className="lc-repeat-hint">
+                  At least two Again ratings in the last seven days. Try narrowing each question to one
+                  idea.
+                </p>
               )}
               {rows.length ? (
                 <div className="panel lc-rows">

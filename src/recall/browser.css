@@ -447,6 +447,16 @@
 }
 
 @media (max-width: 350px) {
-  .lc-browser .page-head .btn svg { display: none; }
-  .lc-browser .page-head .row { gap: 6px; }
+  .lc-browser .page-head .btn svg {
+    display: none;
+  }
+  .lc-browser .page-head .row {
+    gap: 6px;
+  }
+}
+
+.lc-repeat-hint {
+  color: var(--muted);
+  font-size: 13px;
+  margin: 0 0 16px;
 }

@@ -2,29 +2,10 @@ import { useMemo } from 'react'
 import { ArrowRight, History, CalendarDays } from 'lucide-react'
 import { useWorkspace } from '../context'
 import { RatingCounts } from './shared'
-import { nextDue } from './scheduler'
-import type { Flashcard, ReviewLog } from './types'
+import { forecast, type RecentReviews } from './statistics'
+import type { Flashcard } from './types'
 
-function bars(start: number, offset: number) {
-  return Array.from({ length: 7 }, (_, index) => {
-    const day = new Date(start)
-    day.setDate(day.getDate() + index + offset)
-    return {
-      day: day.getTime(),
-      name: day.toLocaleDateString(undefined, { weekday: 'short' }),
-      count: 0,
-    }
-  })
-}
-
-/** Use local calendar boundaries even over a daylight-saving transition. */
-function add(buckets: ReturnType<typeof bars>, time: number) {
-  const day = new Date(time).setHours(0, 0, 0, 0)
-  const bucket = buckets.find((item) => item.day === day)
-  if (bucket) bucket.count++
-}
-
-function Week({ data }: { data: ReturnType<typeof bars> }) {
+function Week({ data }: { data: RecentReviews['past'] }) {
   const max = Math.max(1, ...data.map((bar) => bar.count))
   return (
     <div className="lc-week">
@@ -43,27 +24,17 @@ function Week({ data }: { data: ReturnType<typeof bars> }) {
 
 interface InsightsProps {
   cards: Flashcard[]
-  logs: ReviewLog[]
+  history: RecentReviews
   now: number
-  showMisses: () => void
+  showMisses: (filter: 'Missed today' | 'Repeated misses') => void
 }
 
-export default function Insights({ cards, logs, now, showMisses }: InsightsProps) {
+export default function Insights({ cards, history, now, showMisses }: InsightsProps) {
   const { show } = useWorkspace()
   const start = new Date(now).setHours(0, 0, 0, 0)
-  const { past, future, recent } = useMemo(() => {
-    const past = bars(start, -6)
-    const future = bars(start, 0)
-    const recent = logs.filter((log) => log.at >= start)
-    for (const log of logs) {
-      if (log.at >= past[0].day) add(past, log.at)
-    }
-    for (const card of cards) {
-      if (!card.suspended) add(future, Math.max(start, nextDue(card)))
-    }
-    return { past, future, recent }
-  }, [cards, logs, start])
-
+  const future = useMemo(() => forecast(cards, start), [cards, start])
+  const { past, today: recent, missedToday, repeated } = history
+  const repeatedCount = cards.filter((card) => repeated.has(card.id)).length
   const distinct = new Set(recent.map((log) => log.cardId)).size
 
   return (
@@ -77,8 +48,8 @@ export default function Insights({ cards, logs, now, showMisses }: InsightsProps
               {distinct === 1 ? 'card' : 'cards'}.
             </p>
             <RatingCounts grades={recent.map((log) => log.grade)} />
-            {recent.some((log) => log.grade === 1 && cards.some((card) => card.id === log.cardId)) && (
-              <button className="inline-action" onClick={showMisses}>
+            {cards.some((card) => missedToday.has(card.id)) && (
+              <button className="inline-action" onClick={() => showMisses('Missed today')}>
                 See today’s misses <ArrowRight size={15} />
               </button>
             )}
@@ -96,6 +67,12 @@ export default function Insights({ cards, logs, now, showMisses }: InsightsProps
         </h2>
         <p>Scheduled review attempts, including today.</p>
         <Week data={past} />
+        {repeatedCount > 0 && (
+          <button className="inline-action" onClick={() => showMisses('Repeated misses')}>
+            See {repeatedCount} {repeatedCount === 1 ? 'card' : 'cards'} missed at least twice{' '}
+            <ArrowRight size={15} />
+          </button>
+        )}
       </section>
       <section className="panel lc-forecast">
         <h2>

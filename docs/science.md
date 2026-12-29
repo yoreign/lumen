@@ -14,10 +14,12 @@ An annotated reading list and a practical guide to the study loop. The studies b
 
 Suppose a source explains that the ocean warms more slowly than land. Write the claim in your own words. Link it to a note on specific heat capacity and explain how that property contributes to smaller coastal temperature swings. Test the connection.
 
-**Front**  
+**Front**
+
 If identical amounts of heat enter equal masses of water and dry sand, which warms more, and why?
 
-**Back**  
+**Back**
+
 Dry sand. Its specific heat capacity is lower, so the same energy per unit mass produces a larger temperature change, assuming no phase changes or heat loss.
 
 This cue asks for a prediction *and* a mechanism. If the mechanism proves hard to retrieve, separate it into a second question and keep the original for application practice.
@@ -31,11 +33,11 @@ This cue asks for a prediction *and* a mechanism. If the mechanism proves hard t
 | 3 · Good | I got it right with normal effort. |
 | 4 · Easy | I got it right immediately and confidently. |
 
-Use **Again** for a miss. **Hard** still signals a successful retrieval. When you repeatedly miss the same card, check for an ambiguous cue, an overly broad answer or a missing prerequisite.
+Use **Again** for a miss. **Hard** still signals a successful retrieval. When you repeatedly miss the same card, check for an ambiguous cue, an overly broad answer or a missing prerequisite. In **Flashcards → Cards**, the **Repeated misses** filter finds cards rated Again at least twice in the last seven local calendar days. This threshold is a practical reminder to check the prompt. It has no effect on the schedule.
 
 ## How scheduling works
 
-Lumen uses the [Free Spaced Repetition Scheduler](https://open-spaced-repetition.github.io/ts-fsrs/guide/scheduler/) with the FSRS-6 model and its preset weights. It updates the card's estimated stability and difficulty after each scheduled review. The target retention is 90%. This is the model's scheduling target, not a measured result or a promise that 90% of answers will be correct.
+Lumen uses the [Free Spaced Repetition Scheduler](https://open-spaced-repetition.github.io/ts-fsrs/guide/scheduler/) with the FSRS-6 model and its preset weights. It updates the card's estimated stability and difficulty after each scheduled review. The model aims for 90% recall at review time. Actual recall can differ across people, topics and cards.
 
 The learning steps are 1 and 10 minutes. On a new card, **Again** schedules one minute, **Hard** schedules five and a half minutes, **Good** schedules ten minutes and **Easy** graduates the card. A missed review returns to a ten-minute relearning step. The exact review intervals then depend on each card's history. The app shows rounded intervals, stores precise due times and uses no random interval adjustment.
 
