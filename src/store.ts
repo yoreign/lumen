@@ -13,21 +13,29 @@ interface Database extends DBSchema {
   library: { key: string; value: { data: Library; revision: number } }
   books: { key: string; value: Blob | { bytes: ArrayBuffer; type: string } }
 }
-const db = (blocked?: () => void) =>
-  openDB<Database>('lumen-library', 2, {
+const stores = ['library', 'revision', 'parts', 'working', 'books'] as const
+// An older writer can silently discard new fields even when the layout is
+// unchanged. Version 3 deliberately leaves every version 2 record in place.
+const db = (blocked: (() => void) | undefined, disconnect: () => void) =>
+  openDB<Database>('lumen-library', 3, {
     blocked,
-    upgrade(db, version) {
-      if (!version) {
-        db.createObjectStore('library')
-        db.createObjectStore('books')
+    upgrade(db, version, _, transaction) {
+      // The open request reports upgrade failures to the caller. idb also
+      // exposes a separate transaction promise which rejects on cancellation.
+      void transaction.done.catch(() => {})
+      const required = version === 0 ? [] : version === 1 ? (['library', 'books'] as const) : stores
+      if (required.some((name) => !db.objectStoreNames.contains(name))) {
+        // An incomplete existing database must never look like a new one.
+        transaction.abort()
+        return
       }
-      db.createObjectStore('revision')
-      db.createObjectStore('parts')
-      db.createObjectStore('working')
+      for (const name of stores) if (!db.objectStoreNames.contains(name)) db.createObjectStore(name)
     },
     blocking(_version, _newVersion, event) {
       ;(event.target as IDBDatabase).close()
+      disconnect()
     },
+    terminated: disconnect,
   })
 
 type Queue = (request: Promise<unknown>) => void
@@ -130,8 +138,6 @@ async function encodeFiles(files: Record<string, Blob>, native: boolean) {
   return result
 }
 
-const stores = ['library', 'revision', 'parts', 'working', 'books'] as const
-
 async function readLibrary(tx: IDBPTransaction<Database, typeof stores, 'readonly' | 'readwrite'>) {
   const data = blank()
   const parts = tx.objectStore('parts')
@@ -156,27 +162,48 @@ function revisionChannel() {
   }
 }
 
-export type Status = 'saved' | 'saving' | 'conflict' | 'failed' | 'restoring'
-/** Serial transactions include both book bytes and the manifest. Check revision
- * inside the write transaction so two tabs cannot silently overwrite edits. */
-export async function openLibrary(onBlocked?: () => void) {
-  const conn = await db(onBlocked)
+function validLegacyManifest({ revision, data }: Database['library']['value']) {
+  return (
+    Number.isSafeInteger(revision) &&
+    revision >= 1 &&
+    !!data?.positions &&
+    groups.every((key) => Array.isArray(data[key]) || (key === 'boards' && data.boards === undefined))
+  )
+}
+
+async function loadLibrary(conn: Awaited<ReturnType<typeof db>>) {
   const native = await supportsFiles(conn)
-  const starter = (await conn.get('revision', 'main')) ? undefined : seed()
+  const starter =
+    (await conn.getKey('revision', 'main')) || (await conn.getKey('library', 'main'))
+      ? undefined
+      : seed()
   const initialFiles = starter ? await encodeFiles(starter.files, native) : {}
   const tx = conn.transaction(stores, 'readwrite')
   const meta = tx.objectStore('revision')
   const parts = tx.objectStore('parts')
   const working = tx.objectStore('working')
-  let revision = (await meta.get('main')) ?? 0
-  let data = blank()
-  if (revision) {
+  const saved = await meta.get('main')
+  let revision: number
+  let data: Library
+  if (saved !== undefined) {
+    if (!Number.isSafeInteger(saved) || saved < 1) throw Error('Invalid library revision')
+    revision = saved
     data = await readLibrary(tx)
   } else {
+    // A failed v1 conversion can leave an intact manifest in a newer
+    // schema. Retry it atomically, but never seed over surviving records.
     const old = await tx.objectStore('library').get('main')
-    if (!old && !starter) throw Error('Missing library revision')
+    const initial = old ?? starter
+    if (
+      !initial ||
+      (await parts.count()) ||
+      (await working.count()) ||
+      (!old && (await tx.objectStore('books').count()))
+    )
+      throw Error('Missing library revision')
+    if (old && !validLegacyManifest(old)) throw Error('Invalid library manifest')
+    data = initial.data
     revision = (old?.revision ?? 0) + 1
-    data = old?.data ?? starter!.data
     await writeBatch(tx, (add) => {
       add(meta.put(revision, 'main'))
       for (const key of fields) if (data[key] !== undefined) add(working.put({ [key]: data[key] }, key))
@@ -187,15 +214,38 @@ export async function openLibrary(onBlocked?: () => void) {
     })
   }
   await tx.done
+  return { native, revision, data }
+}
+
+export type Status = 'saved' | 'saving' | 'conflict' | 'failed' | 'restoring'
+/** Serial transactions include both book bytes and the manifest. Check revision
+ * inside the write transaction so two tabs cannot silently overwrite edits. */
+export async function openLibrary(onBlocked?: () => void) {
+  let disconnected = false
+  let onDisconnect: (() => void) | undefined
+  const conn = await db(onBlocked, () => {
+    disconnected = true
+    onDisconnect?.()
+  })
+  let { native, revision, data } = await loadLibrary(conn).catch((error) => {
+    conn.close()
+    throw error
+  })
   const channel = revisionChannel()
   let committed = data
-  let status: Status = 'saved'
-  let snapshot = { data, status: status as Status }
+  let status: Status = disconnected ? 'failed' : 'saved'
+  let snapshot = { data, status: status as Status, disconnected }
   const listeners = new Set<() => void>()
   const notify = (next: Status) => {
-    status = next
-    snapshot = { data, status }
+    // A transaction already in progress may still complete after close().
+    // Its result must never make this obsolete tab look writable again.
+    status = disconnected ? 'failed' : next
+    snapshot = { data, status, disconnected }
     listeners.forEach((fn) => fn())
+  }
+  onDisconnect = () => {
+    channel?.close()
+    if (status !== 'restoring') notify('failed')
   }
   let writing = false
   let pending: Record<string, Blob> = {}
@@ -296,8 +346,8 @@ export async function openLibrary(onBlocked?: () => void) {
     if (data === next && !files) return
     data = next
     if (files) pending = { ...pending, ...files }
-    if (status === 'conflict') {
-      notify('conflict')
+    if (disconnected || status === 'conflict') {
+      notify(status)
       return
     }
     notify('saving')
@@ -385,7 +435,7 @@ export async function openLibrary(onBlocked?: () => void) {
     followChanges,
     nativeBookFiles: native,
     retry: () => {
-      if (status !== 'conflict' && status !== 'restoring') {
+      if (!disconnected && status !== 'conflict' && status !== 'restoring') {
         notify('saving')
         void flush()
       }
