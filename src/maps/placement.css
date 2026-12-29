@@ -1,0 +1,115 @@
+.note-form.continuing {
+  gap: 13px;
+}
+.modal-note:has(.map-placement) {
+  scroll-padding-bottom: 68px;
+}
+.continuing .modal-actions {
+  position: sticky;
+  bottom: -1px;
+  padding-block: 8px;
+  background: var(--paper);
+  box-shadow: 0 -14px 7px -7px var(--paper);
+}
+.continuing .composer textarea {
+  min-height: 118px;
+}
+.continuing .small-btn {
+  max-width: 100%;
+}
+.map-placement {
+  --placement-ink: light-dark(#22634f, #aae2ce);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  background: light-dark(#edf5f0, #213934);
+  padding: 12px 14px;
+  border-radius: 12px;
+}
+.placement-from {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.placement-from .row {
+  color: var(--placement-ink);
+  font-size: 12px;
+  font-weight: 540;
+  gap: 6px;
+}
+.placement-from strong {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  font-weight: 610;
+  line-height: 1.4;
+  margin-top: 3px;
+}
+.placement-from [role='group'] {
+  display: flex;
+  gap: 3px;
+  padding: 3px;
+  background: light-dark(#dceae1, #162723);
+  border-radius: 10px;
+}
+.placement-from button {
+  flex: 1;
+  gap: 5px;
+  border-radius: 7px;
+  font-size: 13px;
+  font-weight: 560;
+  min-height: 34px;
+  padding-inline: 11px;
+}
+.placement-from button:not(:disabled):hover {
+  color: var(--placement-ink);
+}
+.placement-from [aria-pressed='true'] {
+  color: var(--placement-ink);
+  background: var(--paper);
+  box-shadow: var(--shadow);
+}
+.map-placement small {
+  color: light-dark(#475f53, #c0d7ce);
+  font-size: 12px;
+}
+.map-placement label {
+  display: flex;
+  align-items: center;
+}
+.map-placement textarea {
+  flex: 1;
+  min-height: 38px;
+  padding: 8px 10px;
+  font-size: 14px;
+  font-weight: 400;
+}
+.placement-fallback {
+  display: grid;
+  justify-items: start;
+}
+.placement-fallback button {
+  color: var(--placement-ink);
+  min-height: 34px;
+  font-weight: 630;
+}
+@media (max-width: 520px) {
+  .map-placement {
+    gap: 6px;
+    padding: 10px;
+  }
+  .placement-from,
+  .map-placement label {
+    align-items: stretch;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .placement-from button {
+    min-height: 38px;
+  }
+  .map-placement textarea {
+    flex: none;
+    font-size: 16px;
+  }
+}

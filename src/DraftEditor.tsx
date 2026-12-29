@@ -13,6 +13,7 @@ import {
 import { uid } from './utils'
 import { currentOrigin } from './library/bookRecall'
 import type { Library } from './types'
+import type { Placement } from './maps/model'
 import { decodeFigure } from './figures'
 import CardForm from './recall/CardForm'
 import { Fleeting } from './zettel/Fleeting'
@@ -35,7 +36,7 @@ function openEditor(overlay: Draft, data: Library) {
 }
 
 export default function DraftEditor({ overlay }: { overlay: Draft }) {
-  const { data, show, write, toast, store, page } = useWorkspace()
+  const { data, show, write, toast, store, page, go } = useWorkspace()
   const [{ o, origin, detached }] = useState(() => openEditor(overlay, data))
   const close = () => show(null)
   const [key] = useState(() => o.resume || o.kind + '-' + (o.draft.id ?? uid()))
@@ -76,11 +77,14 @@ export default function DraftEditor({ overlay }: { overlay: Draft }) {
     close()
   }
   const holdNote = useCallback(
-    (draft: Partial<import('./types').Note>) => {
+    (draft: Partial<import('./types').Note>, placement?: Placement) => {
       if (overlay.kind === 'note' && overlay.quick && !draft.body?.trim()) return discard(key)
       const original = draft.id ? data.notes.find((n) => n.id === draft.id) : undefined
-      const mapId = o.kind === 'note' ? o.mapId : undefined
-      hold({ key, kind: 'note', draft, mapId, baseLinks: original?.links, origin }, original)
+      const intent =
+        o.kind === 'note' && (!o.continueFrom || placement)
+          ? { mapId: o.mapId, continueFrom: o.continueFrom, placement }
+          : {}
+      hold({ key, kind: 'note', draft, ...intent, baseLinks: original?.links, origin }, original)
     },
     [key],
   )
@@ -93,6 +97,22 @@ export default function DraftEditor({ overlay }: { overlay: Draft }) {
       ),
     [key, loadImage],
   )
+  if (o.kind === 'note' && o.continueFrom && data.boards?.some((b) => b.id === o.mapId && b.hidden)) {
+    return (
+      <Modal kind="note" dismiss={close}>
+        <h2>Sources hidden</h2>
+        <p>Show sources in Studio before continuing this thought. Your draft stays in this tab.</p>
+        <div className="modal-actions">
+          <button className="btn" onClick={close}>
+            Close
+          </button>
+          <button className="btn primary" onClick={() => go('studio', o.mapId)}>
+            Resume in Studio
+          </button>
+        </div>
+      </Modal>
+    )
+  }
   return (
     <Modal kind={o.kind} dismiss={dismiss}>
       {detached && (
@@ -111,6 +131,8 @@ export default function DraftEditor({ overlay }: { overlay: Draft }) {
           draft={o.draft}
           extraction={o.extraction}
           mapId={o.mapId}
+          continueFrom={o.continueFrom}
+          placement={o.placement}
           onDraft={holdNote}
           onFinish={finish}
           onCite={

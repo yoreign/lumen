@@ -91,6 +91,8 @@ export function captureActions(w: Workspace, held: ReturnType<typeof drafts>) {
   ]
   for (const item of held) {
     const note = item.kind === 'note'
+    if (note && item.continueFrom && w.data.boards?.some((b) => b.id === item.mapId && b.hidden))
+      continue
     if (note && item.recall) {
       const book = w.data.books.find((b) => b.id === item.recall?.bookId)
       if (book) {

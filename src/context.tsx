@@ -41,7 +41,7 @@ export type Overlay =
   | { kind: 'bookNotebook'; id: string }
   | { kind: 'cite'; source: Source }
   | { kind: 'mapCard'; id: string; hide?: string }
-  | { kind: 'describe'; from: string; to?: string; directed?: boolean }
+  | { kind: 'describe'; from: string; to?: string; directed?: boolean; proposed?: string }
   | { kind: 'history'; id?: string }
   | { kind: 'recallMap'; id: string }
   | { kind: 'connection'; left: string; right?: string }
@@ -51,6 +51,8 @@ export type Overlay =
       kind: 'note'
       quick?: boolean
       mapId?: string
+      continueFrom?: string
+      placement?: import('./maps/model').Placement
       resume?: string
       draft: Partial<Note>
       extraction?: import('./zettel/passages').Extraction

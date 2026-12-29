@@ -1,6 +1,6 @@
 import { samePassage } from '../passages'
 import type { Flashcard } from '../recall/types'
-import { newBoard } from '../studio/boards'
+import { getBoard, newBoard } from '../studio/boards'
 import type { Board, Library, MapStep, Source, Structure } from '../types'
 
 export const mapLimit = 500
@@ -45,6 +45,48 @@ function afterBranch(steps: MapStep[], start: number) {
   let end = start + 1
   while (end < steps.length && level(steps[end]) > depth) end++
   return end
+}
+
+export type Placement = { mode: 'follow' | 'branch'; reason: string }
+
+// Recompute against the current tree, never a position captured when the
+// writer opened. Neither choice moves existing children under the new note.
+export function planContinuation(data: Library, mapId: string | undefined, from: string) {
+  const board = mapId ? getBoard(data, mapId) : undefined
+  if (board?.hidden) return { problem: 'Show sources in Studio before adding to this map.' }
+  if (!board || !board.structure) return { problem: 'This map is no longer available.' }
+  const structure = board.structure
+  const { steps } = structure
+  if (steps.length >= mapLimit)
+    return { problem: 'This map has reached its limit of ' + mapLimit + ' notes.' }
+  const index = steps.findIndex((step) => step.noteId === from)
+  if (index < 0) return { problem: 'The starting note is no longer on this map.' }
+  const anchor = data.notes.find((note) => note.id === from)
+  if (!anchor)
+    return { problem: 'The starting note has been removed. You can restore it from note history.' }
+  const depth = level(steps[index])
+  const canBranch = depth < maxLevel
+  const insert = (noteId: string, placement: Placement): Board | undefined => {
+    if (
+      !noteId ||
+      steps.some((step) => step.noteId === noteId) ||
+      data.notes.some((n) => n.id === noteId)
+    )
+      return
+    if (placement.mode === 'branch' && !canBranch) return
+    const reason = placement.reason.trim()
+    if (reason.length > 2000) return
+    const next: MapStep = { noteId }
+    const indentation = depth + Number(placement.mode === 'branch')
+    if (indentation) next.level = indentation
+    if (reason) next.reason = reason
+    const at = afterBranch(steps, index)
+    return {
+      ...board,
+      structure: { ...structure, steps: [...steps.slice(0, at), next, ...steps.slice(at)] },
+    }
+  }
+  return { anchor, canBranch, insert }
 }
 
 function shiftLevel(steps: MapStep[], by: 1 | -1) {

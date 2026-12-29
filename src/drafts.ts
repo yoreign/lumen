@@ -22,6 +22,8 @@ type Draft = { key: string; original?: string; imageKey?: string } & (
       draft: Partial<Note>
       baseLinks?: string[]
       mapId?: string
+      continueFrom?: string
+      placement?: import('./maps/model').Placement
       recall?: BookAttempt
       bridge?: import('./maps/pair').PairThought
       origin?: RecallOrigin
@@ -305,7 +307,14 @@ export function reopenDraft(request: Overlay, data: Library): Overlay {
   return {
     kind: 'note',
     resume: held.key,
-    mapId: data.boards?.some((b) => b.id === held.mapId && b.structure) ? held.mapId : undefined,
+    // A missing anchor or map needs an explicit choice in the editor. Never
+    // silently turn a continuation into an append or a standalone save.
+    mapId:
+      held.continueFrom || data.boards?.some((b) => b.id === held.mapId && b.structure)
+        ? held.mapId
+        : undefined,
+    continueFrom: held.continueFrom,
+    placement: held.placement,
     draft: {
       ...existing,
       title,
@@ -322,9 +331,18 @@ export function reopenDraft(request: Overlay, data: Library): Overlay {
   }
 }
 
+// Detaching a new note must not discard the learner's own placement text.
+// This remains an editable draft until they choose to save it.
+export function detachedBody(body: string, reason: string) {
+  return reason.trim() ? [body, reason].filter(Boolean).join('\n\n') : body
+}
+
 function asNew(item: Draft): Draft {
   if (item.kind === 'note') {
-    const { title, body, question, tags, role } = item.draft
+    const { title, question, tags, role } = item.draft
+    const body = item.placement
+      ? detachedBody(item.draft.body ?? '', item.placement.reason)
+      : item.draft.body
     return { key: uid(), kind: 'note', draft: { title, body, question, tags, role } }
   }
   const { front, back, deck, figure, imageData } = item.draft

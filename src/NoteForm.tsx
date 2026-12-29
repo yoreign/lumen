@@ -1,5 +1,14 @@
 import { lazy, Suspense, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { CircleHelp, FileText, Link2, Plus, X } from 'lucide-react'
+import {
+  ArrowDown,
+  CircleHelp,
+  CornerDownRight,
+  FileText,
+  Link2,
+  Map as MapIcon,
+  Plus,
+  X,
+} from 'lucide-react'
 import { byDate, useWorkspace } from './context'
 import { uid, modifierKey } from './utils'
 import { canUseWikiLink, normalize } from './links'
@@ -8,13 +17,14 @@ import { saveNote } from './versions'
 import type { Note, NoteRole } from './types'
 import { roleNames, inInbox } from './zettel/roles'
 import { ExtractionSummary } from './zettel/ExtractionSummary'
-import { hasOpenEdit } from './drafts'
+import { detachedBody, hasOpenEdit } from './drafts'
 import type { Extraction } from './zettel/passages'
 import { saveIdea } from './zettel/save'
 import { getBoard, putBoard } from './studio/boards'
-import { appendSteps, mapLimit } from './maps/model'
+import { appendSteps, mapLimit, planContinuation, type Placement } from './maps/model'
 import { rememberStep } from './maps/workspace'
 import './notes.css'
+import './maps/placement.css'
 
 // Loading a Markdown renderer should never delay a learner’s first letter.
 const Body = lazy(async () => ({ default: (await import('./Notes')).Body }))
@@ -22,6 +32,8 @@ const Body = lazy(async () => ({ default: (await import('./Notes')).Body }))
 export default function NoteForm({
   draft,
   mapId,
+  continueFrom,
+  placement: held,
   extraction,
   onDraft,
   onCite,
@@ -29,20 +41,37 @@ export default function NoteForm({
 }: {
   draft: Partial<Note>
   mapId?: string
+  continueFrom?: string
+  placement?: Placement
   extraction?: Extraction
-  onDraft: (draft: Partial<Note>) => void
+  onDraft: (draft: Partial<Note>, placement?: Placement) => void
   onCite?: () => void
   onFinish: (savedId?: string) => void
 }) {
   const { data, write, page, openNote, store } = useWorkspace()
   const map = mapId ? getBoard(data, mapId) : undefined
   const addToMap =
-    map?.structure && !map.hidden && map.structure.steps.length < mapLimit ? map : undefined
+    !continueFrom && map?.structure && !map.hidden && map.structure.steps.length < mapLimit
+      ? map
+      : undefined
+  const [placement, setPlacement] = useState<Placement | undefined>(() =>
+    continueFrom ? (held ?? { mode: 'follow', reason: '' }) : undefined,
+  )
+  const target = useMemo(
+    () => (continueFrom ? planContinuation(data, mapId, continueFrom) : undefined),
+    [data.boards, data.notes, mapId, continueFrom],
+  )
+  const placementIssue =
+    placement &&
+    (target?.problem ||
+      (placement.mode === 'branch' && !target?.canBranch
+        ? 'This step is now at the deepest level. Choose Follow or continue outside the map.'
+        : ''))
   const [move, setMove] = useState(false)
   const [keepSource, setKeepSource] = useState(true)
   const source = keepSource ? draft.source : undefined
   const [title, setTitle] = useState(draft.title ?? '')
-  const [role, setRole] = useState<NoteRole>(draft.role ?? 'main')
+  const [role, setRole] = useState<NoteRole>(continueFrom ? 'main' : (draft.role ?? 'main'))
   const typeFields = {
     role: role === 'main' && !draft.role ? undefined : role,
     filed: role === draft.role && role !== 'main' ? draft.filed : undefined,
@@ -67,17 +96,20 @@ export default function NoteForm({
       initial.current = false
       return
     }
-    onDraft({
-      ...draft,
-      ...typeFields,
-      title,
-      body,
-      question,
-      source,
-      tags: tags.split(',').map((t) => t.trim()),
-      links,
-    })
-  }, [title, body, question, tags, links, source, role])
+    onDraft(
+      {
+        ...draft,
+        ...typeFields,
+        title,
+        body,
+        question,
+        source,
+        tags: tags.split(',').map((t) => t.trim()),
+        links,
+      },
+      placement,
+    )
+  }, [title, body, question, tags, links, source, role, placement])
   const old = data.notes.find((n) => n.id === draft.id)
   const options = useMemo(
     () => data.notes.filter((n) => n.id !== draft.id).sort(byDate),
@@ -105,6 +137,7 @@ export default function NoteForm({
   }
   const canFile = extraction?.developing && inInbox(extraction.parent)
   function save(file = false) {
+    if (placementIssue) return
     const label =
       title.trim() ||
       body
@@ -149,18 +182,32 @@ export default function NoteForm({
       created: draft.created ?? Date.now(),
       updated: Date.now(),
     }
-    if (addToMap) rememberStep(store, addToMap.id, note.id)
-    write((d) => {
-      const next = extraction ? saveIdea(d, extraction, note, move, file) : saveNote(d, old, note)
-      return addToMap ? putBoard(next, appendSteps(addToMap, [note.id])) : next
-    })
+    if (placement && continueFrom && mapId) {
+      // The note and its place commit together. Recheck the live board in
+      // the write, so a concurrent move cannot leave a stray note or link.
+      let inserted = false
+      write((d) => {
+        const updated = planContinuation(d, mapId, continueFrom).insert?.(note.id, placement)
+        if (!updated) return d
+        inserted = true
+        return putBoard(saveNote(d, undefined, note), updated)
+      })
+      if (!inserted) return setError('The map changed. Check this placement before saving.')
+      rememberStep(store, mapId, note.id)
+    } else {
+      if (addToMap) rememberStep(store, addToMap.id, note.id)
+      write((d) => {
+        const next = extraction ? saveIdea(d, extraction, note, move, file) : saveNote(d, old, note)
+        return addToMap ? putBoard(next, appendSteps(addToMap, [note.id])) : next
+      })
+    }
     onFinish(note.id)
     if (file && extraction?.afterFile) extraction.afterFile()
     else if (page === 'notes') openNote(note.id)
   }
   return (
     <form
-      className={extraction ? 'note-form stack extracting' : 'note-form stack'}
+      className={'note-form stack' + (placement ? ' continuing' : extraction ? ' extracting' : '')}
       onSubmit={(e) => {
         e.preventDefault()
         save()
@@ -174,13 +221,15 @@ export default function NoteForm({
     >
       <div className="between wrap note-heading">
         <h2>
-          {extraction?.developing
-            ? 'Develop a main note'
-            : extraction
-              ? 'Extract an idea'
-              : draft.id
-                ? 'Edit note'
-                : 'New note'}
+          {placement
+            ? 'Continue a thought'
+            : extraction?.developing
+              ? 'Develop a main note'
+              : extraction
+                ? 'Extract an idea'
+                : draft.id
+                  ? 'Edit note'
+                  : 'New note'}
         </h2>
         {onCite && !title && !body && !tags && !asking && !links.length && !list && (
           <button type="button" className="inline-action" onClick={onCite}>
@@ -193,7 +242,7 @@ export default function NoteForm({
           </button>
         )}
       </div>
-      {mapId && (
+      {mapId && !continueFrom && (
         <span className="muted">
           {addToMap
             ? 'Adding to ' + addToMap.title
@@ -210,6 +259,74 @@ export default function NoteForm({
         aria-label="Note title"
         onChange={(e) => setTitle(e.target.value)}
       />
+      {placement && target && (
+        <section className="map-placement" aria-label="Map placement">
+          <div className="placement-from">
+            <div className="grow">
+              {map && (
+                <span className="row">
+                  <MapIcon size={14} />
+                  <span className="truncate">{map.title}</span>
+                </span>
+              )}
+              {target.anchor && <strong title={target.anchor.title}>{target.anchor.title}</strong>}
+            </div>
+            <div role="group" aria-label="Place new note" aria-describedby="placement-help">
+              <button
+                type="button"
+                aria-pressed={placement.mode === 'follow'}
+                disabled={!target.anchor}
+                onClick={() => setPlacement({ ...placement, mode: 'follow' })}
+              >
+                <ArrowDown size={14} /> Follow
+              </button>
+              <button
+                type="button"
+                aria-pressed={placement.mode === 'branch'}
+                disabled={!target.canBranch}
+                onClick={() => setPlacement({ ...placement, mode: 'branch' })}
+              >
+                <CornerDownRight size={14} /> Branch
+              </button>
+            </div>
+          </div>
+          <small id="placement-help" role="status">
+            {placementIssue ||
+              (placement.mode === 'branch'
+                ? 'One level deeper, after the existing branches.'
+                : target.canBranch
+                  ? 'After this step and its branches, at the same level.'
+                  : 'At the same level. This step is too deep for another branch.')}
+          </small>
+          <label>
+            Why here
+            <textarea
+              aria-label="Why here"
+              placeholder="Optional reason for this step"
+              maxLength={2000}
+              rows={1}
+              value={placement.reason}
+              onChange={(e) => setPlacement({ ...placement, reason: e.target.value })}
+            />
+          </label>
+          {placementIssue && (
+            <div className="placement-fallback">
+              <button
+                type="button"
+                className="inline-action"
+                onClick={() => {
+                  setBody(detachedBody(body, placement.reason))
+                  setPlacement(undefined)
+                  setError('')
+                }}
+              >
+                Continue without map
+              </button>
+              <small>Keep writing as a separate note. Any reason moves into the note text.</small>
+            </div>
+          )}
+        </section>
+      )}
       {extraction && (
         <ExtractionSummary
           origin={extraction}
@@ -273,7 +390,7 @@ export default function NoteForm({
           <textarea
             ref={area}
             id="note-text"
-            rows={7}
+            rows={placement ? 5 : 7}
             value={body}
             placeholder={
               extraction?.developing
@@ -330,7 +447,7 @@ export default function NoteForm({
             onChange={(e) => setTags(e.target.value)}
           />
         </label>
-        {!extraction && (
+        {!extraction && !placement && (
           <label className="stack">
             Note type
             <select
@@ -447,7 +564,7 @@ export default function NoteForm({
             Save &amp; file<kbd aria-hidden="true">{modifierKey} ⇧ ↵</kbd>
           </button>
         )}
-        <button className="btn primary">
+        <button className="btn primary" disabled={!!placementIssue}>
           Save note<kbd aria-hidden="true">{modifierKey} ↵</kbd>
         </button>
       </div>
