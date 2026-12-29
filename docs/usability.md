@@ -1,0 +1,25 @@
+# Lumen through a learner’s eyes
+
+I walked through the frozen sample edition in isolated Chromium profiles at 1280×800 and 1366×768, with touch emulation at 320×568, 360×640 and 390×844. The example library has three EPUBs. I did not import a PDF or test native text selection on physical phones.
+
+## What earns a return visit
+
+Desk makes four minutes feel usable. On the first review card I could type a wrong answer, reveal the correction, open the cited paragraph and press Escape. My attempt was still there, ready to rate, and the book kept its reading position. Atlas let me turn a missed neighbor into a card with the right branch already hidden. Studio preserved the evidence behind my answer. Those small continuities make the four modes feel like one place to learn.
+
+## Six changes in priority order
+
+1. **Prevent duplicate reviews in Studio.** On the example board, press `W`, type a sentence and press `Ctrl+Enter` twice to save the note and card. Return with `G S`. The board still says “Draft in progress.” Repeat the save without editing. Desk now has two notes, one suffixed “(2)”, and 14 cards due instead of 13. Show “Saved” and “Open last synthesis” until the content changes. Make saving another version explicit and default to keeping the existing card.
+
+2. **Let a thumb choose the passage.** At 320×568 or 360×640, open *The Art of Memory* §4 and tap the bottom-left Select text control. It selects the heading. Seven icons appear over the keyboard instructions. Tapping the musician paragraph dismisses the selection. Offer a touch picker with tappable paragraphs and a labeled action row for Note, Card and Flow. Keep the arrow keys for keyboard users.
+
+3. **Capture the first search keystrokes.** In a fresh desktop profile under load, press `Ctrl+K` and type “working” at roughly 110 ms per key, starting immediately. I saw “rking” on the first open and “working” on reopening. In another fresh profile, “Art of Memory” lost its first two letters. Focus the input as soon as the shortcut fires and load results separately. Test first use with delayed loading.
+
+4. **Keep the question with the answer.** At 320×568, Studio → Hide sources scrolls “What makes a memory last?” offscreen. The editor says “Answer the question.” In Flow, choose Test its limits, submit an answer and save. The prompt disappears at Check and the saved reflection omits it. Repeat the actual question above the editor and carry the chosen prompt into the reflection and optional card draft.
+
+5. **Return to the book after Flow.** In §4 press `S`, `↓` twice, `Shift+F`, then `Space`. Type an explanation, accept the next three steps with `Ctrl+Enter` and press `Space` for Done. Flow offers another session on “Reflection on The Art of Memory · § 4” with zero links. Browser Back works. Offer “Fluency and familiarity” from this section as a suggested connection and “Continue reading §4” on completion.
+
+6. **Separate missed ideas from available cards.** On Retrieval practice in Atlas, press `Q` and reveal an empty attempt. “0 of 6 recalled” sits above “Practice missed · 5.” Mark ideas 1–5 and the practice button disappears. Say “Practice 5 cards” and identify the uncovered idea. With only the sixth left, offer “Make a card for A question before reading” using the existing branch selection.
+
+## One experiment
+
+The musician passage asks readers to predict tomorrow’s recall. Let them mark “I could explain this tomorrow” on a passage and save one question. On the next review, reveal that prediction **after** the attempt, alongside the original passage. If the learner missed a connection, offer the existing masked Atlas branch. Let them decide whether to save a card.
