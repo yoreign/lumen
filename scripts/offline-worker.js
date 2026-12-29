@@ -1,28 +1,63 @@
-// Only cache the static public application. A user's library lives in IndexedDB.
+// Only cache the static application. All paths are emitted by Vite, never
+// supplied by a message or derived from a learner's library.
 const assets = __STATIC_PATHS__
+const expected = __ASSET_DIGESTS__
+
+async function matchesBuild(path, response) {
+  if (!response || response.status !== 200) return false
+  const type = (response.headers.get('content-type') ?? '').split(';')[0].trim().toLowerCase()
+  if (path.endsWith('.html') && type !== 'text/html') return false
+  if (path.endsWith('.css') && type !== 'text/css') return false
+  if (
+    (path.endsWith('.js') || path.endsWith('.mjs')) &&
+    !['text/javascript', 'application/javascript'].includes(type)
+  )
+    return false
+  const digest = await crypto.subtle.digest('SHA-256', await response.arrayBuffer())
+  return btoa(String.fromCharCode(...new Uint8Array(digest))) === expected[path]
+}
 const cacheName = 'lumen-static-' + __VERSION__
 const paths = new Set(assets)
+
+async function populate(cache, files) {
+  // Retain only a few simultaneous fetches even with the full PDF.js CMap set.
+  for (let i = 0; i < files.length; i += 10) {
+    await Promise.all(
+      files.slice(i, i + 10).map(async (path) => {
+        const response = await fetch(path, { cache: 'reload', redirect: 'error' })
+        if (!(await matchesBuild(path, response.clone())))
+          throw Error('Offline file does not match this version')
+        await cache.put(path, response)
+      }),
+    )
+  }
+}
+
+async function missingFiles(cache, deep = false) {
+  if (deep) {
+    const missing = []
+    for (let i = 0; i < assets.length; i += 10) {
+      await Promise.all(
+        assets.slice(i, i + 10).map(async (path) => {
+          if (!(await matchesBuild(path, await cache.match(path)))) missing.push(path)
+        }),
+      )
+    }
+    return missing
+  }
+  const present = new Set((await cache.keys()).map((request) => request.url))
+  return assets.filter((path) => !present.has(new URL(path, self.location.origin).href))
+}
+
 self.addEventListener('install', (event) => {
   event.waitUntil(
     (async () => {
       const cache = await caches.open(cacheName)
       try {
-        // Keep network and file descriptor use bounded, including PDF.js CMaps.
-        for (let i = 0; i < assets.length; i += 10) {
-          const batch = assets.slice(i, i + 10)
-          await Promise.all(
-            batch.map(async (path) => {
-              const response = await fetch(path, { cache: 'reload', redirect: 'error' })
-              if (
-                !response.ok ||
-                (response.headers.get('content-type')?.startsWith('text/html') && path !== '/index.html')
-              )
-                throw Error('Offline file unavailable')
-              await cache.put(path, response)
-            }),
-          )
-        }
+        await populate(cache, assets)
+        if ((await missingFiles(cache)).length) throw Error('Incomplete offline copy')
       } catch (error) {
+        // A failed upgrade must leave the active version usable.
         await caches.delete(cacheName)
         throw error
       }
@@ -42,15 +77,41 @@ self.addEventListener('activate', (event) => {
     })(),
   )
 })
+self.addEventListener('message', (event) => {
+  const port = event.ports[0]
+  if (
+    !port ||
+    event.origin !== self.location.origin ||
+    !['lumen:count', 'lumen:check', 'lumen:repair'].includes(event.data)
+  )
+    return
+  event.waitUntil(
+    (async () => {
+      try {
+        const cache = await caches.open(cacheName)
+        let missing = await missingFiles(cache, event.data !== 'lumen:count')
+        if (missing.length && event.data === 'lumen:repair') {
+          await populate(cache, missing)
+          missing = await missingFiles(cache)
+        }
+        port.postMessage({ missing: missing.length, total: assets.length })
+      } catch {
+        port.postMessage({ error: true })
+      }
+    })(),
+  )
+})
 self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url)
   if (event.request.method !== 'GET' || url.origin !== self.location.origin) return
   const path = url.pathname === '/' ? '/index.html' : url.pathname
   if (!paths.has(path)) return
+  // CacheStorage can be evicted or permission to use it withdrawn. A failed
+  // cache lookup should not turn an online request into a network error.
   event.respondWith(
     (async () => {
-      const cache = await caches.open(cacheName)
-      return (await cache.match(path)) ?? fetch(event.request)
+      const entry = await caches.match(path, { cacheName }).catch(() => undefined)
+      return entry ?? fetch(event.request)
     })(),
   )
 })

@@ -18,11 +18,17 @@ function offlineAssets(): Plugin {
         .sort()
       const template = readFileSync('scripts/offline-worker.js', 'utf8')
       const version = createHash('sha256').update(template)
-      for (const path of paths) version.update(path).update(readFileSync(join(root, path)))
+      const digests: Record<string, string> = {}
+      for (const path of paths) {
+        const content = readFileSync(join(root, path))
+        version.update(path).update(content)
+        digests[path] = createHash('sha256').update(content).digest('base64')
+      }
       writeFileSync(
         join(root, 'sw.js'),
         template
           .replace('__STATIC_PATHS__', JSON.stringify(paths))
+          .replace('__ASSET_DIGESTS__', JSON.stringify(digests))
           .replace('__VERSION__', JSON.stringify(version.digest('hex').slice(0, 18))),
       )
     },
