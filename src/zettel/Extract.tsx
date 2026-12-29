@@ -1,4 +1,5 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useStudyKeys } from '../navigation/useStudyKeys'
+import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { ArrowRight, Search, Split } from 'lucide-react'
 import { useWorkspace } from '../context'
 import { editable } from '../utils'
@@ -33,25 +34,18 @@ export function ExtractAction({ note }: { note: Note }) {
     if (choice) show(prepareIdea(note, choice))
     else show({ kind: 'extract', id: note.id })
   }
-  useEffect(() => {
-    if (!active) return
-    function key(e: KeyboardEvent) {
-      if (
-        e.key !== 'x' ||
-        e.defaultPrevented ||
-        e.isComposing ||
-        e.ctrlKey ||
-        e.altKey ||
-        e.metaKey ||
-        editable(e.target) ||
-        !trigger.current?.getClientRects().length
-      )
-        return
-      e.preventDefault()
-      if (!e.repeat) start(selectedInArticle(trigger.current))
-    }
-    window.addEventListener('keydown', key)
-    return () => window.removeEventListener('keydown', key)
+  useStudyKeys(active, (e) => {
+    if (
+      e.key !== 'x' ||
+      e.ctrlKey ||
+      e.altKey ||
+      e.metaKey ||
+      editable(e.target) ||
+      !trigger.current?.getClientRects().length
+    )
+      return
+    e.preventDefault()
+    if (!e.repeat) start(selectedInArticle(trigger.current))
   })
   if (!note.body.trim()) return null
   return (

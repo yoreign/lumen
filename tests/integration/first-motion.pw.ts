@@ -24,3 +24,22 @@ test('Library has its J handler at the instant the first book becomes visible', 
   await page.keyboard.press('k')
   await expect(page.locator('#book-guide-0')).toBeFocused()
 })
+
+test('Extract accepts X at the first visible note, before its next paint', async ({ page }) => {
+  await page.addInitScript(() => {
+    const observer = new MutationObserver(() => {
+      const button = document.querySelector('.extract-action')
+      if (!button?.getClientRects().length) return
+      observer.disconnect()
+      const key = new KeyboardEvent('keydown', { key: 'x', bubbles: true, cancelable: true })
+      document.body.dispatchEvent(key)
+      document.documentElement.dataset.firstMotion = key.defaultPrevented ? 'handled' : 'missed'
+    })
+    observer.observe(document, { subtree: true, childList: true })
+  })
+  await page.goto('/#notes/idea-0')
+  await expect(page.locator('html')).toHaveAttribute('data-first-motion', /handled|missed/)
+  expect(await page.locator('html').getAttribute('data-first-motion')).toBe('handled')
+  await expect(page.getByRole('dialog').getByRole('heading', { name: 'Extract an idea' })).toBeVisible()
+  await expect(page.locator('.passage-options > button').first()).toBeFocused()
+})

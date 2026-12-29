@@ -1,4 +1,5 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useStudyKeys } from '../navigation/useStudyKeys'
+import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { ArrowRight, Download, Eye, EyeOff, Network, Shuffle } from 'lucide-react'
 import { useWorkspace } from '../context'
 import { decodeFigure } from '../figures'
@@ -115,30 +116,25 @@ function Builder({ id, hide }: { id: string; hide?: string }) {
       toast('Could not create this image. Please try again.')
     }
   }
-  useEffect(() => {
-    function key(e: KeyboardEvent) {
-      if (e.defaultPrevented || e.repeat || e.isComposing || e.altKey) return
-      if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
-        e.preventDefault()
-        next()
-        return
-      }
-      if (e.metaKey || e.ctrlKey || editable(e.target)) return
-      if (['1', '2', '3'].includes(e.key)) {
-        e.preventDefault()
-        choose(modes[Number(e.key) - 1])
-      } else if (e.key === ' ' && !(e.target instanceof HTMLButtonElement)) {
-        e.preventDefault()
-        check(!reveal)
-      } else if ((e.key === 'j' || e.key === 'k') && choice !== 'center') {
-        e.preventDefault()
-        const i =
-          (eligible.indexOf(target) + (e.key === 'j' ? 1 : -1) + eligible.length) % eligible.length
-        change(eligible[i].id)
-      }
+  useStudyKeys(true, (e) => {
+    if (e.repeat || e.altKey) return
+    if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
+      e.preventDefault()
+      next()
+      return
     }
-    window.addEventListener('keydown', key)
-    return () => window.removeEventListener('keydown', key)
+    if (e.metaKey || e.ctrlKey || editable(e.target)) return
+    if (['1', '2', '3'].includes(e.key)) {
+      e.preventDefault()
+      choose(modes[Number(e.key) - 1])
+    } else if (e.key === ' ' && !(e.target instanceof HTMLButtonElement)) {
+      e.preventDefault()
+      check(!reveal)
+    } else if ((e.key === 'j' || e.key === 'k') && choice !== 'center') {
+      e.preventDefault()
+      const i = (eligible.indexOf(target) + (e.key === 'j' ? 1 : -1) + eligible.length) % eligible.length
+      change(eligible[i].id)
+    }
   })
   return (
     <section className="stack make-map-card">

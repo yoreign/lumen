@@ -152,7 +152,12 @@ test('Desk identifies example progress and offers the guided trial before person
   await expect(page.getByRole('heading', { name: 'Build your first deck' })).toBeVisible()
   await expect(guideEntry).toHaveCount(0)
   await page.keyboard.press('?')
-  await expect(dialog.getByText('Linked notes on this page')).toBeAttached()
+  await expect(dialog.getByRole('button', { name: 'Desk', exact: true })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  )
+  await dialog.getByRole('button', { name: 'All shortcuts' }).click()
+  await expect(dialog.getByText('Linked notes on this page')).toBeVisible()
   await page.keyboard.press('Escape')
   await button(page, 'Toggle sidebar').click()
   await button(page, 'Settings').click()

@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react'
+import { useStudyKeys } from '../navigation/useStudyKeys'
+import { useState } from 'react'
 import {
   ArrowLeft,
   ArrowRight,
@@ -309,18 +310,13 @@ export default function Compare() {
       /* keep the walkthrough in memory */
     }
   }
-  useEffect(() => {
-    if (!active) return
-    function key(e: KeyboardEvent) {
-      if (e.key !== 'Escape' || e.defaultPrevented || e.isComposing || e.repeat) return
-      if (editable(e.target)) {
-        if (e.target instanceof HTMLElement) e.target.blur()
-        return
-      }
-      go(id ? 'compare' : 'tour')
+  useStudyKeys(active, (e) => {
+    if (e.key !== 'Escape' || e.repeat) return
+    if (editable(e.target)) {
+      if (e.target instanceof HTMLElement) e.target.blur()
+      return
     }
-    window.addEventListener('keydown', key)
-    return () => window.removeEventListener('keydown', key)
+    go(id ? 'compare' : 'tour')
   })
   if (id === 'sample') return <Session t={demo} change={saveDemo} />
   if (!item || !run || (item.stage === 'ready' && !canStart(run, index))) return <Welcome />

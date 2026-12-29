@@ -1,3 +1,4 @@
+import { useStudyKeys } from '../navigation/useStudyKeys'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { ArrowLeft, ArrowRight, Clock3, RotateCcw, Hourglass } from 'lucide-react'
 import { modifierKey } from '../utils'
@@ -95,23 +96,11 @@ export default function Session({ t, change, position }: Edit & { position?: Pos
     el?.focus()
     el?.scrollIntoView({ block: 'center' })
   }
-  useEffect(() => {
-    if (!active) return
-    const submit = (e: KeyboardEvent) => {
-      if (
-        e.key !== 'Enter' ||
-        !(e.metaKey || e.ctrlKey) ||
-        e.altKey ||
-        e.isComposing ||
-        e.defaultPrevented
-      )
-        return
-      if (e.target !== document.body && !form.current?.contains(e.target as Node)) return
-      e.preventDefault()
-      if (!e.repeat) next()
-    }
-    window.addEventListener('keydown', submit)
-    return () => window.removeEventListener('keydown', submit)
+  useStudyKeys(active, (e) => {
+    if (e.key !== 'Enter' || !(e.metaKey || e.ctrlKey) || e.altKey) return
+    if (e.target !== document.body && !form.current?.contains(e.target as Node)) return
+    e.preventDefault()
+    if (!e.repeat) next()
   })
   const edit = {
     t,

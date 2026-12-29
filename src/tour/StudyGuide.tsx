@@ -1,6 +1,6 @@
+import { useStudyKeys } from '../navigation/useStudyKeys'
 import { hasExamples } from '../seed'
 import { pendingChecks } from '../lab/records'
-import { useEffect } from 'react'
 import {
   ArrowRight,
   FlaskConical,
@@ -70,26 +70,12 @@ export default function StudyGuide() {
     if (step === 'desk') return go('desk')
     go(step, n.id)
   }
-  useEffect(() => {
-    if (!active) return
-    const key = (e: KeyboardEvent) => {
-      if (
-        e.defaultPrevented ||
-        e.metaKey ||
-        e.ctrlKey ||
-        e.altKey ||
-        e.repeat ||
-        e.isComposing ||
-        editable(e.target)
-      )
-        return
-      if (/^[1-4]$/.test(e.key)) {
-        e.preventDefault()
-        start(modes[Number(e.key) - 1])
-      }
+  useStudyKeys(active, (e) => {
+    if (e.metaKey || e.ctrlKey || e.altKey || e.repeat || editable(e.target)) return
+    if (/^[1-4]$/.test(e.key)) {
+      e.preventDefault()
+      start(modes[Number(e.key) - 1])
     }
-    window.addEventListener('keydown', key)
-    return () => window.removeEventListener('keydown', key)
   })
   return (
     <div className="page tour">
