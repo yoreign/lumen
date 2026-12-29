@@ -43,6 +43,7 @@ import Shell from './Shell'
 import Jump from './navigation/Jump'
 import Commands from './navigation/Commands'
 import DraftEditor from './DraftEditor'
+import CitePassage from './library/CitePassage'
 import { opening, remember, type Landing } from './navigation/start'
 import { TourProvider, useTour, practiceFor } from './tour/run'
 import Desk from './Desk'
@@ -604,6 +605,7 @@ function App({ store, recovered }: { store: Store; recovered: Recovered[] }) {
             onNote={(source) => edit({ source })}
             onStudy={(source) => enterFlow(undefined, source)}
             onPin={(source) => show({ kind: 'pin', material: { source } })}
+            onCite={(source) => show({ kind: 'cite', source })}
             onFigure={async (source, image) => {
               const asset = await prepareFigure(image)
               card({ source, deck: book.title, ...asset })
@@ -644,6 +646,8 @@ function App({ store, recovered }: { store: Store; recovered: Recovered[] }) {
             <Commands key={overlay.kind} kind={overlay.kind} />
           ) : overlay.kind === 'note' || overlay.kind === 'card' ? (
             <DraftEditor key={overlay.kind} overlay={overlay} />
+          ) : overlay.kind === 'cite' ? (
+            <CitePassage source={overlay.source} />
           ) : (
             <Suspense fallback={null}>
               <Dialogs key={overlay.kind} overlay={overlay} />

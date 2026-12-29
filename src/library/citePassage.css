@@ -1,0 +1,65 @@
+.cite-passage {
+  gap: 18px;
+}
+.cite-passage .source-quote {
+  margin: 9px 0 0;
+  max-height: clamp(78px, 17dvh, 156px);
+  overflow: auto;
+  font: 400 17px/1.48 var(--serif);
+}
+.cite-reference {
+  font-size: 12px;
+  font-weight: 550;
+  color: var(--muted);
+}
+.cite-reference span:last-child {
+  margin-left: auto;
+  white-space: nowrap;
+}
+.cite-search {
+  gap: 9px;
+}
+.cite-search label,
+.cite-passage p {
+  font-size: 13px;
+  line-height: 1.5;
+}
+.cite-search input {
+  font-size: 16px;
+}
+#cite-options button {
+  width: 100%;
+  gap: 10px;
+  padding: 0 12px;
+  min-height: 43px;
+  border-radius: 8px;
+  text-align: left;
+  justify-content: start;
+  font-size: 14px;
+}
+#cite-options button svg {
+  color: var(--muted);
+}
+#cite-options button[aria-selected='true'],
+#cite-options button:hover {
+  background: var(--soft);
+}
+#cite-options button[aria-selected='true'] svg {
+  color: var(--ring);
+}
+.cite-new {
+  align-self: flex-start;
+  min-height: 36px;
+  color: var(--ring);
+}
+.cite-preview {
+  max-height: max(120px, 27dvh);
+  overflow: auto;
+  padding: 16px;
+  gap: 7px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.cite-preview p {
+  white-space: pre-wrap;
+}

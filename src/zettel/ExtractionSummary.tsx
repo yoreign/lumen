@@ -1,13 +1,9 @@
 import { useMemo } from 'react'
 import { NotebookPen } from 'lucide-react'
 import { useWorkspace } from '../context'
-import { drafts } from '../drafts'
+import { hasOpenEdit } from '../drafts'
 import type { Extraction } from './passages'
 import './extract.css'
-
-export function hasOpenEdit(id: string) {
-  return drafts().some((d) => d.kind === 'note' && d.draft.id === id)
-}
 
 export function ExtractionSummary({
   origin,

@@ -77,7 +77,21 @@ export default function DraftEditor({ overlay }: { overlay: Draft }) {
         <p className="resume-message">Resumed your unfinished edit. Cancel discards it.</p>
       )}
       {o.kind === 'note' ? (
-        <NoteForm draft={o.draft} extraction={o.extraction} onDraft={holdNote} onFinish={finish} />
+        <NoteForm
+          draft={o.draft}
+          extraction={o.extraction}
+          onDraft={holdNote}
+          onFinish={finish}
+          onCite={
+            !o.resume && !o.extraction && !o.draft.id && o.draft.source?.quote
+              ? () => {
+                  if (!o.draft.source) return
+                  discard(key)
+                  show({ kind: 'cite', source: o.draft.source })
+                }
+              : undefined
+          }
+        />
       ) : needsImage && !recovery ? (
         <p role="status">Recovering the card image…</p>
       ) : (

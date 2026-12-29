@@ -139,6 +139,28 @@
 .note-form input {
   font-weight: 400;
 }
+.note-heading {
+  min-height: 32px;
+  padding-right: 30px;
+}
+.modal-inner .note-heading h2 {
+  padding-right: 0;
+}
+@media (max-width: 415px) {
+  .note-heading {
+    gap: 6px;
+  }
+  .note-heading .inline-action {
+    font-size: 12px;
+  }
+  .note-heading .inline-action svg {
+    display: none;
+  }
+}
+.note-heading .inline-action {
+  min-height: 32px;
+  color: var(--ring);
+}
 .note-form .source-quote {
   margin: 0;
   max-height: 116px;

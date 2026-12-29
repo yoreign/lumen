@@ -70,6 +70,7 @@ export function usePage(
 ) {
   const [loaded, setLoaded] = useState<LoadedPage>()
   const [error, setError] = useState('')
+  const mounted = useRef<{ host: HTMLElement; page: number } | undefined>(undefined)
   useLayoutEffect(() => {
     setError('')
     setLoaded(undefined)
@@ -79,6 +80,7 @@ export function usePage(
     const host = document.createElement('div')
     host.className = 'reader-body'
     node.append(host)
+    mounted.current = { host, page }
     doc
       .render(host, page, width, controller.signal)
       .then((content) => {
@@ -88,11 +90,12 @@ export function usePage(
         if (!controller.signal.aborted) setError(message(reason))
       })
     return () => {
+      mounted.current = undefined
       controller.abort()
       host.remove()
     }
   }, [surface, doc, page, width])
-  return { loaded, error }
+  return { loaded, error, mounted }
 }
 
 export function scrollFraction(box: HTMLElement | null) {

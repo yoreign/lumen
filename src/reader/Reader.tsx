@@ -92,7 +92,7 @@ function OpenBook(props: ReaderProps) {
         (Math.min(900, Math.max(1, windowWidth - (windowWidth < 520 ? 16 : 64))) * display.scale) / 100,
       )
     : 1
-  const { loaded, error } = usePage(doc, surface, page, sectionWidth)
+  const { loaded, error, mounted } = usePage(doc, surface, page, sectionWidth)
   const media = useMemo(() => (loaded ? graphics(loaded.content, pdf) : []), [loaded, pdf])
   const marks = useMemo(
     () => highlights.filter((mark) => mark.bookId === book.id),
@@ -140,9 +140,14 @@ function OpenBook(props: ReaderProps) {
     return () => clearTimeout(timer)
   }, [notice])
 
+  const canSelect = active && !capture && !problem && !error && !hidden.size && !(narrow && panel)
   function liveSelection(): Clip | undefined {
-    const selected =
-      loaded?.page === page && viewport.current && selectedText(loaded.content, viewport.current)
+    // The user can select real words while PDF.js is still painting figures.
+    // Only inspect the attached page, with the same text root as its eventual index.
+    const current = mounted.current
+    if (!canSelect || !viewport.current || current?.page !== page || !current.host.isConnected) return
+    const content = pdf ? current.host.querySelector<HTMLElement>('.textLayer') : current.host
+    const selected = content && selectedText(content, viewport.current)
     if (!selected) return
     const { rect, ...passage } = selected
     return { rect, source: { ...passage, bookId: book.id, page } }
@@ -258,7 +263,9 @@ function OpenBook(props: ReaderProps) {
     function select() {
       const selection = liveSelection()
       if (selection) setChoices(undefined)
-      setClip((previous) => selection || (previous?.source.highlightId ? previous : undefined))
+      setClip(
+        (previous) => selection || (canSelect && previous?.source.highlightId ? previous : undefined),
+      )
     }
     function outside(e: PointerEvent) {
       if (!(e.target instanceof Element)) return
@@ -284,7 +291,7 @@ function OpenBook(props: ReaderProps) {
       document.removeEventListener('pointerdown', outside)
       document.removeEventListener('focusin', focusOutside)
     }
-  }, [active, loaded, page, book.id, compactTools])
+  }, [active, loaded, page, book.id, compactTools, canSelect])
 
   function chooseText(direction: PassageMove = 1, extend = false) {
     if (!loaded || !viewport.current || hidden.size || (panel && narrow)) return
@@ -314,14 +321,14 @@ function OpenBook(props: ReaderProps) {
   // that first S once, unless the user moved on or made a selection by hand.
   useLayoutEffect(() => {
     if (!pendingSelection.current) return
-    if (!active || problem || error || pendingSelection.current !== location) {
+    if (!canSelect || pendingSelection.current !== location) {
       pendingSelection.current = undefined
       return
     }
     if (loaded?.page !== page) return
     pendingSelection.current = undefined
     if (!liveSelection()) chooseText()
-  }, [active, problem, error, loaded, location])
+  }, [canSelect, loaded, location])
 
   function captureDiagram(forText = false) {
     if (!loaded || !viewport.current || loaded.page !== page || capture) return
@@ -347,7 +354,7 @@ function OpenBook(props: ReaderProps) {
     clearClip()
   }
 
-  function create(kind: 'note' | 'card' | 'margin' | 'study' | 'pin') {
+  function create(kind: 'note' | 'card' | 'margin' | 'study' | 'pin' | 'cite') {
     const passage = (clip || liveSelection())?.source
     clearClip()
     if (kind === 'margin') {
@@ -355,6 +362,10 @@ function OpenBook(props: ReaderProps) {
       if (hidden.size) setHidden(new Set())
       setPanel('notebook')
       setMarginRequest({ source: passage })
+      return
+    }
+    if (kind === 'cite') {
+      if (passage) props.onCite(passage)
       return
     }
     if (kind === 'pin') {
@@ -436,7 +447,10 @@ function OpenBook(props: ReaderProps) {
   }
 
   useStudyKeys(active && !capture, (e) => {
-    if (e.key.toLowerCase() !== 's') pendingSelection.current = undefined
+    if (['Shift', 'Control', 'Meta', 'Alt'].includes(e.key)) return
+    const key = e.key.toLowerCase()
+    const waiting = pendingSelection.current === location
+    if (key !== 's') pendingSelection.current = undefined
     if (e.metaKey || e.ctrlKey || e.altKey) return
     if (e.key === 'Escape' && e.target instanceof Element && e.target.closest('.reader-margin')) {
       e.preventDefault()
@@ -447,11 +461,22 @@ function OpenBook(props: ReaderProps) {
     if (editable(e.target) && !(e.key === 'Escape' && panel === 'search')) return
     if (!hidden.size && e.key === ' ' && e.target instanceof Element && e.target.closest('button,a'))
       return
-    const key = e.key.toLowerCase()
     const press = (fn: () => void) => {
       e.stopPropagation()
       e.preventDefault()
       if (!e.repeat || key === 'j' || key === 'k') fn()
+    }
+    // Keep the requested selection, but never run a follow-up action against
+    // a passage that hasn't appeared yet or silently create a page-only note.
+    if (
+      waiting &&
+      (['arrowup', 'arrowdown', 'h', 'm', 'l', 'p', 'c'].includes(key) ||
+        (key === 'n' && !e.shiftKey) ||
+        (key === 'f' && e.shiftKey)) &&
+      !liveSelection()
+    ) {
+      pendingSelection.current = location
+      return press(() => setNotice('Preparing text. Try again when the selection appears.'))
     }
     if (key === 'escape')
       press(() => {
@@ -472,7 +497,7 @@ function OpenBook(props: ReaderProps) {
     else if (key === 's')
       press(() => {
         if (loaded?.page === page) chooseText()
-        else if (!problem && !error && !(narrow && panel)) pendingSelection.current = location
+        else if (canSelect) pendingSelection.current = location
       })
     else if (key === 'i') press(captureDiagram)
     else if (cursor.current && (key === 'arrowup' || key === 'arrowdown'))
@@ -480,8 +505,13 @@ function OpenBook(props: ReaderProps) {
     else if (key === 'z') press(focus)
     else if (key === 'm') press(() => create('margin'))
     else if (key === 'n' && e.shiftKey) press(linkedNotes)
+    else if (key === 'l' && (clip || liveSelection())) press(() => create('cite'))
     else if (key === 'p' && (clip || liveSelection())) press(() => create('pin'))
-    else if (key === 'f' && e.shiftKey && (clip || liveSelection())) press(() => create('study'))
+    else if (key === 'f' && e.shiftKey)
+      press(() => {
+        if (clip || liveSelection()) create('study')
+        else setNotice('Select text to study in Flow.')
+      })
     else if (key === 'r' && e.shiftKey && checking) press(readHere)
     else if ((key === 'r' && canMask) || (key === ' ' && hidden.size)) press(recall)
     else if (key === 'f' || key === '/') press(() => toggle('search'))

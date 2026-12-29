@@ -131,6 +131,9 @@ function inProgress(item: Draft) {
 export function drafts(): Draft[] {
   return heldDrafts().filter((item) => !inProgress(item))
 }
+export function hasOpenEdit(id: string) {
+  return drafts().some((d) => d.kind === 'note' && d.draft.id === id)
+}
 
 // Margin writing can change this count without opening or closing a dialog.
 // Expose just the number, so typing in a draft doesn't rerender the shell.

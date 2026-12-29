@@ -7,6 +7,7 @@ import {
   FileText,
   Layers,
   LibraryBig,
+  Link2,
   HardDrive,
   LayoutDashboard,
   PenLine,
@@ -214,6 +215,12 @@ export function workspaceActions(w: Workspace, actions: Action[]) {
 function passageActions(w: Workspace, source: Source, deck: string): Action[] {
   return [
     { label: 'Write a cited note', icon: PenLine, key: 'N', run: () => w.edit({ source }) },
+    {
+      label: 'Cite in existing note',
+      icon: Link2,
+      key: 'L',
+      run: () => w.show({ kind: 'cite', source }),
+    },
     { label: 'Make a card', icon: Layers, key: 'C', run: () => w.card({ source, deck }) },
     {
       label: 'Pin to Studio',

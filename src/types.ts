@@ -57,6 +57,7 @@ export interface ReaderProps {
   onNote: (source: Source) => void
   onStudy: (source: Source) => void
   onPin: (source: Source) => void
+  onCite: (source: Source) => void
   onFigure: (source: Source, image: Blob) => Promise<void>
   onCard: (source: Source) => void
   openNote: (id: string) => void

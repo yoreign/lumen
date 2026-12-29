@@ -9,6 +9,7 @@ import {
   FileText,
   Highlighter,
   Layers,
+  Link2,
   List,
   PanelsTopLeft,
   PenLine,
@@ -141,6 +142,9 @@ export function Highlights({
   function note() {
     if (item) edit({ source: fromHighlight(item.mark) })
   }
+  function cite() {
+    if (item) show({ kind: 'cite', source: fromHighlight(item.mark) })
+  }
   function question() {
     if (item) card({ source: fromHighlight(item.mark), deck: item.book.title })
   }
@@ -162,6 +166,7 @@ export function Highlights({
     else if (!item) return
     else if (e.key === 'Enter' && !(e.target instanceof HTMLButtonElement)) check()
     else if (e.key === 'n') note()
+    else if (e.key === 'l') cite()
     else if (e.key === 'c') question()
     else if (e.key === 'p') pin()
     else if (e.shiftKey && e.key.toLowerCase() === 'f') flow()
@@ -349,6 +354,9 @@ export function Highlights({
                   title="Check source without changing reading position (Enter)"
                 >
                   <BookOpen size={15} /> Check source
+                </button>
+                <button className="inline-action" onClick={cite} title="Add a citation (L)">
+                  <Link2 size={16} /> Cite in existing note
                 </button>
                 <span>{item.cited ? 'Cited in your library' : 'No note or card yet'}</span>
               </div>

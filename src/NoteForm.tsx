@@ -6,7 +6,8 @@ import { normalize } from './links'
 import { titleMatches } from './search'
 import { saveNote } from './versions'
 import type { Note } from './types'
-import { ExtractionSummary, hasOpenEdit } from './zettel/ExtractionSummary'
+import { ExtractionSummary } from './zettel/ExtractionSummary'
+import { hasOpenEdit } from './drafts'
 import type { Extraction } from './zettel/passages'
 import { saveIdea } from './zettel/save'
 import './notes.css'
@@ -18,11 +19,13 @@ export default function NoteForm({
   draft,
   extraction,
   onDraft,
+  onCite,
   onFinish,
 }: {
   draft: Partial<Note>
   extraction?: Extraction
   onDraft: (draft: Partial<Note>) => void
+  onCite?: () => void
   onFinish: (savedId?: string) => void
 }) {
   const { data, write, page, openNote } = useWorkspace()
@@ -140,7 +143,19 @@ export default function NoteForm({
         }
       }}
     >
-      <h2>{extraction ? 'Extract an idea' : draft.id ? 'Edit note' : 'New note'}</h2>
+      <div className="between wrap note-heading">
+        <h2>{extraction ? 'Extract an idea' : draft.id ? 'Edit note' : 'New note'}</h2>
+        {onCite && !title && !body && !tags && !asking && !links.length && !list && (
+          <button type="button" className="inline-action" onClick={onCite}>
+            <Link2 size={16} /> Cite in existing note
+          </button>
+        )}
+        {draft.id && draft.source && (
+          <button type="button" className="inline-action" onClick={() => setKeepSource(!keepSource)}>
+            {keepSource ? 'Remove citation' : 'Keep citation'}
+          </button>
+        )}
+      </div>
       <input
         className="note-title-input"
         autoFocus
@@ -159,13 +174,18 @@ export default function NoteForm({
           setKeepSource={setKeepSource}
         />
       )}
-      {draft.source && !extraction && (
+      {draft.source && keepSource && !extraction && (
         <div className="source-quote">
           {draft.source.quote ||
             (data.books.find((b) => b.id === draft.source?.bookId)?.title ?? 'Source') +
               ' · ' +
               draft.source.page}
         </div>
+      )}
+      {!keepSource && !extraction && (
+        <small className="muted">
+          Saving removes this note’s citation. Existing cards keep their own sources.
+        </small>
       )}
       {asking && (
         <div className="note-question stack">

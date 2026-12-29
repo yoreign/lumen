@@ -36,6 +36,7 @@ export type Overlay =
   | { kind: 'bookDetails'; id: string }
   | { kind: 'shelf'; name: string; onSave: (key: string) => void }
   | { kind: 'bookNotebook'; id: string }
+  | { kind: 'cite'; source: Source }
   | { kind: 'mapCard'; id: string; hide?: string }
   | { kind: 'describe'; from: string; to?: string; directed?: boolean }
   | { kind: 'history'; id?: string }
