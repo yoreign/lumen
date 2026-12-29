@@ -1,0 +1,17 @@
+# Lumen • build plan
+
+One local-first learning library, three functional prototypes. Compare the same material across all three. Keep the path from a passage to a durable idea to retrieval short. The learner should be able to check a card against its source, and to come back a day later without rebuilding context.
+
+1. **Desk** is a quiet daily home, with review queue, active books, recent notes and a live map. Start a review in one keystroke. Browse or import real books.
+2. **Atlas** is a spatial workspace. Explore a neighborhood, connect ideas, pin positions, read an inspector, and start retrieval from the selected material.
+3. **Flow** is a guided keyboard session. Read, recall without cues, connect the response to earlier work, and test it. Save work to the same library.
+
+## Factory
+
+The integration lead owns the architecture, shell, prototypes, notes, storage and delivery. The reader engineer owns local PDF/EPUB rendering and source anchoring. The recall engineer owns FSRS scheduling, study sessions and research notes. The independent reviewer owns browser acceptance tests and issue tracking. Each works in separate paths and commits to the same local Git repository. Integrate via typed contracts, run type checks, unit tests, browser tests and visual reviews. Reproduce, repair and retest findings before release.
+
+## Release gates
+
+- Real browser paths for reading, capturing, editing, linking, reviewing and returning to a source. No compulsory signup or remote book upload.
+- Check keyboard, mobile, missing items, safe import, reload and backup recovery. Label sample material and explain tradeoffs. Document research separately from design hypotheses.
+- Verify production build and serve it for personal testing. Provide how-to, evidence and limitations.
