@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { BookOpen, Check, ChevronsUpDown, FileText, Highlighter, Link2, Shuffle } from 'lucide-react'
 import { byDate } from './context'
+import { fromHighlight } from './passages'
 import { rankedMatches } from './search'
 import type { Book, Library, Note, Source } from './types'
 
@@ -36,9 +37,7 @@ export function useMaterials(data: Library, id: string) {
       })),
       ...data.highlights
         .filter((h) => h.quote.trim())
-        .map(({ id, bookId, page, quote, start, end }) =>
-          passage({ bookId, page, quote, start, end, highlightId: id }, books.get(bookId)),
-        ),
+        .map((mark) => passage(fromHighlight(mark), books.get(mark.bookId))),
     ],
     [notes, data.highlights, books],
   )

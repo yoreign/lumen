@@ -16,6 +16,7 @@ import { byDate, relative, useWorkspace } from '../context'
 import type { Board, EvidenceLane, Evidence } from '../types'
 import { rankedMatches } from '../search'
 import { indexNotes, normalize } from '../links'
+import { fromHighlight } from '../passages'
 import { afterSave } from '../drafts'
 import { uid, modifierKey } from '../utils'
 import {
@@ -272,12 +273,12 @@ function Collect({ board, initial }: { board: Board; initial: EvidenceLane }) {
         )
       }
     } else if (mode === 'highlights') {
-      for (const { bookId, page, quote, start, end, id } of data.highlights) {
-        const pin = { source: { bookId, page, quote, start, end, highlightId: id } }
+      for (const mark of data.highlights) {
+        const pin = { source: fromHighlight(mark) }
         if (hasPin(board, pin)) continue
         total++
         rank.add(
-          quote,
+          mark.quote,
           () => pinLabel(data, pin),
           () => pin,
         )

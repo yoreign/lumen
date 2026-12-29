@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { FileText, GalleryVerticalEnd, Highlighter, Moon, NotebookPen, Trash2, X } from 'lucide-react'
 import { useWorkspace } from '../context'
+import { fromHighlight } from '../passages'
 import type { Highlight, Note, ReaderProps, Source } from '../types'
 import type { ReadingDocument, Section } from './document'
 import { colors } from './text'
@@ -132,14 +133,7 @@ function Notebook({
       {[...marks]
         .sort((a, b) => a.page - b.page || (a.start || 0) - (b.start || 0))
         .map((mark) => {
-          const source = {
-            bookId: book.id,
-            page: mark.page,
-            quote: mark.quote,
-            start: mark.start,
-            end: mark.end,
-            highlightId: mark.id,
-          }
+          const source = fromHighlight(mark)
           return (
             <div
               key={mark.id}

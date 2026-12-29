@@ -1,8 +1,9 @@
+import { fromHighlight } from '../passages'
 import type { Flashcard } from '../recall/types'
 import type { Book, Library, Note, Source } from '../types'
 import { download } from '../utils'
 
-export type Entry = { id: string; title: string; source: Source & { fraction?: number } } & (
+export type Entry = { id: string; title: string; source: Source } & (
   | { kind: 'highlight'; color: string }
   | { kind: 'bookmark' }
   | { kind: 'note'; note: Note }
@@ -15,14 +16,14 @@ export function bookEntries(
 ) {
   const rows: Entry[] = []
   const citations = new Map<string, Source>()
-  for (const { id, color, ...passage } of highlights) {
-    if (passage.bookId === book.id)
+  for (const mark of highlights) {
+    if (mark.bookId === book.id)
       rows.push({
-        id,
+        id: mark.id,
         kind: 'highlight',
-        color,
-        title: passage.quote,
-        source: { ...passage, highlightId: id },
+        color: mark.color,
+        title: mark.quote,
+        source: fromHighlight(mark),
       })
   }
   for (const { page, fraction, label } of book.bookmarks ?? []) {

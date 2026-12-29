@@ -21,6 +21,7 @@ import {
   Undo2,
 } from 'lucide-react'
 import { useStudyKeys } from '../navigation/useStudyKeys'
+import { fromHighlight } from '../passages'
 import type { ReaderProps, Source } from '../types'
 import { editable, uid } from '../utils'
 import { DisplayMenu, PagePicker, PassageActions, readDisplay, type Clip } from './Controls'
@@ -728,18 +729,7 @@ function OpenBook(props: ReaderProps) {
                     point: { x: event.clientX, y: event.clientY },
                   })
                 const rect = mark && loaded.index.locate(mark)?.getBoundingClientRect()
-                if (mark && rect)
-                  setClip({
-                    source: {
-                      bookId: book.id,
-                      page,
-                      quote: mark.quote,
-                      start: mark.start,
-                      end: mark.end,
-                      highlightId: mark.id,
-                    },
-                    rect,
-                  })
+                if (mark && rect) setClip({ source: fromHighlight(mark), rect })
               }}
             />
             {issue ? (
