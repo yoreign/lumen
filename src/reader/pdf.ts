@@ -10,6 +10,7 @@ import {
 import worker from 'pdfjs-dist/build/pdf.worker.min.mjs?url'
 import 'react-pdf/dist/Page/TextLayer.css'
 import type { ReadingDocument, Section } from './document'
+import { scanLayout } from './ocr'
 
 GlobalWorkerOptions.workerSrc = worker
 
@@ -121,6 +122,34 @@ export async function openPdf(data: ArrayBuffer): Promise<ReadingDocument> {
         const page = await pdf.getPage(index)
         const content = await page.getTextContent()
         return content.items.map((i) => ('str' in i ? i.str : '')).join('')
+      },
+      async scan(index, area, signal) {
+        const page = await pdf.getPage(index)
+        signal.throwIfAborted()
+        const { x, y, width, height, scale, dpi } = scanLayout(page.getViewport({ scale: 1 }), area)
+        const canvas = document.createElement('canvas')
+        canvas.width = width
+        canvas.height = height
+        // Draw only the chosen region into a separate canvas. The original
+        // text layer, highlights, filters and reading position stay untouched.
+        const task = page.render({
+          canvas,
+          viewport: page.getViewport({ scale }),
+          transform: [1, 0, 0, 1, -x, -y],
+        })
+        const cancel = () => task.cancel()
+        signal.addEventListener('abort', cancel, { once: true })
+        try {
+          await task.promise
+          signal.throwIfAborted()
+          const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'))
+          signal.throwIfAborted()
+          if (!blob?.size) throw Error('Unable to prepare page')
+          return { png: await blob.arrayBuffer(), dpi }
+        } finally {
+          signal.removeEventListener('abort', cancel)
+          canvas.width = canvas.height = 0
+        }
       },
       destroy,
     }

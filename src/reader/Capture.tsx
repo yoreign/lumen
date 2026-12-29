@@ -1,14 +1,26 @@
 import {
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
   type CSSProperties,
   type KeyboardEvent,
   type PointerEvent,
 } from 'react'
-import { ChevronLeft, ChevronRight, CornerDownLeft, ImagePlus, Maximize, Scan, X } from 'lucide-react'
+import {
+  ChevronLeft,
+  ChevronRight,
+  CornerDownLeft,
+  ImagePlus,
+  Maximize,
+  Scan,
+  ScanText,
+  X,
+} from 'lucide-react'
 import { maxSide } from '../figures'
 import type { ReaderProps, Source } from '../types'
+import { relativeCrop, type ScanPage } from './ocr'
+import Transcription from './Transcription'
 import {
   adjust,
   draw,
@@ -24,8 +36,12 @@ import {
 } from './crop'
 import './capture.css'
 
-export type CaptureTarget = { items: Graphic[]; index: number; source: Source }
-type Props = Pick<ReaderProps, 'book' | 'onFigure'> & { target: CaptureTarget; close: () => void }
+export type CaptureTarget = { items: Graphic[]; index: number; source: Source; forText?: boolean }
+type Props = Pick<ReaderProps, 'book' | 'onFigure' | 'onNote' | 'onCard'> & {
+  target: CaptureTarget
+  close: () => void
+  scan?: ScanPage
+}
 type Drag = { id: number; start: Point; mode: Handle; original: Crop }
 const arrows: Record<string, Point> = {
   ArrowLeft: { x: -1, y: 0 },
@@ -34,7 +50,7 @@ const arrows: Record<string, Point> = {
   ArrowDown: { x: 0, y: 1 },
 }
 
-export default function Capture({ book, target, onFigure, close }: Props) {
+export default function Capture({ book, target, onFigure, close, scan, onNote, onCard }: Props) {
   const dialog = useRef<HTMLDialogElement>(null)
   const frame = useRef<HTMLDivElement>(null)
   const page = useRef<HTMLCanvasElement>(null)
@@ -44,7 +60,10 @@ export default function Capture({ book, target, onFigure, close }: Props) {
   const [index, setIndex] = useState(target.index)
   const graphic = target.items[index]
   const { size, media } = graphic
-  const [crop, setCrop] = useState(() => initialCrop(graphic))
+  const [crop, setCrop] = useState(() => (target.forText ? whole(size) : initialCrop(graphic)))
+  const [transcribe, setTranscribe] = useState(false)
+  const area = useMemo(() => relativeCrop(crop, size), [crop, size])
+  const forText = !!(scan && target.forText)
   const [dragging, setDragging] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -55,29 +74,31 @@ export default function Capture({ book, target, onFigure, close }: Props) {
   const output = fit(crop, maxSide)
 
   useLayoutEffect(() => {
+    if (transcribe) return
     const el = dialog.current!
     el.showModal()
     frame.current?.focus({ preventScroll: true })
     return () => el.close()
-  }, [])
+  }, [transcribe])
 
   useLayoutEffect(() => {
+    if (transcribe) return
     try {
       draw(page.current!, media, whole(size), 1600)
       setUnavailable(false)
     } catch {
       setUnavailable(true)
     }
-  }, [graphic])
+  }, [graphic, transcribe])
 
   useLayoutEffect(() => {
-    if (unavailable) return
+    if (unavailable || transcribe) return
     try {
       draw(preview.current!, media, crop, 460)
     } catch {
       setUnavailable(true)
     }
-  }, [crop, media, unavailable])
+  }, [crop, media, unavailable, transcribe])
 
   function change(next: Crop) {
     setError('')
@@ -122,10 +143,18 @@ export default function Capture({ book, target, onFigure, close }: Props) {
       fullPage()
       return
     }
+    if (scan && !unavailable && event.key.toLowerCase() === 't') {
+      event.preventDefault()
+      if (!event.repeat) setTranscribe(true)
+      return
+    }
     if (event.target !== frame.current || unavailable) return
     if (event.key === 'Enter') {
       event.preventDefault()
-      if (!event.repeat) void submit()
+      if (!event.repeat) {
+        if (forText) setTranscribe(true)
+        else void submit()
+      }
       return
     }
     const direction = arrows[event.key]
@@ -181,9 +210,24 @@ export default function Capture({ book, target, onFigure, close }: Props) {
     '--h': (100 * crop.height) / size.height + '%',
   } as CSSProperties
 
+  if (transcribe && scan)
+    return (
+      <Transcription
+        book={book}
+        source={target.source}
+        area={area}
+        scan={scan}
+        back={() => setTranscribe(false)}
+        close={close}
+        onNote={onNote}
+        onCard={onCard}
+      />
+    )
+
   return (
     <dialog
       className="reader-capture"
+      data-scan={!!scan}
       ref={dialog}
       aria-labelledby="figure-title"
       aria-busy={busy}
@@ -198,7 +242,7 @@ export default function Capture({ book, target, onFigure, close }: Props) {
           <Scan size={21} />
         </span>
         <div>
-          <h2 id="figure-title">Capture diagram</h2>
+          <h2 id="figure-title">{forText ? 'Choose a text area' : 'Capture diagram'}</h2>
           <p className="truncate">
             {source} · {book.title}
           </p>
@@ -243,7 +287,10 @@ export default function Capture({ book, target, onFigure, close }: Props) {
           role="group"
           aria-label="Crop area"
           aria-describedby="capture-help capture-position"
-          aria-keyshortcuts="ArrowUp ArrowDown ArrowLeft ArrowRight Shift+ArrowUp Shift+ArrowDown Shift+ArrowLeft Shift+ArrowRight Enter F"
+          aria-keyshortcuts={
+            'ArrowUp ArrowDown ArrowLeft ArrowRight Shift+ArrowUp Shift+ArrowDown Shift+ArrowLeft Shift+ArrowRight Enter F' +
+            (scan ? ' T' : '')
+          }
           tabIndex={0}
           style={shape}
           data-full={full}
@@ -267,7 +314,7 @@ export default function Capture({ book, target, onFigure, close }: Props) {
       </div>
       <div className="capture-details">
         <div className="capture-preview">
-          <h3>Card preview</h3>
+          <h3>{scan ? 'Selected area' : 'Card preview'}</h3>
           <div>
             <canvas ref={preview} role="img" aria-label="Selected image" />
           </div>
@@ -301,7 +348,9 @@ export default function Capture({ book, target, onFigure, close }: Props) {
         </div>
         <p id="capture-help" className="reader-announce">
           Arrows move the crop. Shift and arrows resize from the bottom right. Hold Alt for single
-          pixels. F selects the full image. Enter creates a card draft and Escape cancels.
+          pixels. F selects the full image. {scan && 'T recognizes printed English on this device.'}
+          {forText ? ' Enter also starts recognition.' : ' Enter creates an image card draft.'} Escape
+          cancels.
         </p>
         <span id="capture-position" className="reader-announce" aria-live="polite">
           {!dragging &&
@@ -324,16 +373,35 @@ export default function Capture({ book, target, onFigure, close }: Props) {
             {unavailable ? 'This illustration could not be displayed. Try another one.' : error}
           </p>
         )}
-        <button
-          className="btn capture-submit"
-          disabled={busy || unavailable || dragging}
-          onClick={() => void submit()}
-          title="Use image for a card (Enter)"
-        >
-          <ImagePlus size={16} />
-          {busy ? 'Preparing image…' : 'Use image'}
-          <CornerDownLeft size={15} />
-        </button>
+        <div className="capture-choices">
+          {scan && (
+            <>
+              <p>Text recognition runs on this device for printed English.</p>
+              <button
+                className={forText ? 'btn capture-submit' : 'btn'}
+                aria-keyshortcuts="T"
+                aria-label="Read text"
+                title="Read printed English in this area (T)"
+                disabled={busy || unavailable || dragging}
+                onClick={() => setTranscribe(true)}
+              >
+                <ScanText size={16} />
+                Read text
+                {forText ? <CornerDownLeft size={15} /> : <kbd>T</kbd>}
+              </button>
+            </>
+          )}
+          <button
+            className={forText ? 'btn' : 'btn capture-submit'}
+            disabled={busy || unavailable || dragging}
+            onClick={() => void submit()}
+            title={'Use image for a card' + (forText ? '' : ' (Enter)')}
+          >
+            <ImagePlus size={16} />
+            {busy ? 'Preparing image…' : 'Use image'}
+            {!forText && <CornerDownLeft size={15} />}
+          </button>
+        </div>
       </div>
     </dialog>
   )

@@ -30,6 +30,17 @@ Drafts normally survive a reload in the same tab. If browser storage is restrict
 
 The card uses the underlying PDF page or embedded raster image, with a maximum of 2,048 pixels on the longer side. Page filters and highlights stay in the reader. For small print in a PDF, zoom in before capturing. In EPUBs, the image picker skips inline vector drawings and equations.
 
+## Cite text from a scanned PDF
+
+1. On a page with no selectable text, choose **Read text** or press **S**. The whole page starts selected. On any PDF page, **I** opens the same crop controls for a diagram or a passage.
+2. Drag over one block of printed English, or press **F** for the whole page. Choose **Read text** or press **T** to begin recognition on this device. **Esc** stops it and returns to the crop.
+3. Check the result against the image. Enlarge the scan if needed. Fix names, numbers and line breaks, then trim the passage to what you want to quote. You can type it yourself if recognition fails.
+4. **New note** (**Ctrl/⌘+Enter**) cites the checked text and leaves room for your own idea. **Make card** (**Ctrl/⌘+Shift+Enter**) also fills the answer. Add your question and save. The citation returns to the PDF page, near the chosen area for a crop.
+
+The transcription is temporary until you transfer it. Recognition leaves the PDF unchanged and creates no searchable text layer. Handwriting, rotated scans, tables, formulas and other languages often give poor results. Try a smaller crop or use an image card.
+
+For travel, enable **Settings → Enable offline access** before disconnecting. Recognition uses the bundled English model. It never uploads the page or transcription. See [how recognition works](ocr.md).
+
 ## Navigate the book
 
 Choose **Contents** to jump to a heading. Several headings can share one EPUB section. Search lists up to 24 matches at a time. With the search field focused, **Page Up** and **Page Down** browse the list without moving the book. On a phone, a result opens the passage and closes the drawer. Reopen search to continue from the last match.
@@ -48,7 +59,7 @@ Choose **Contents** to jump to a heading. Several headings can share one EPUB se
 
 ## File support
 
-**Library → Import book** accepts an unlocked PDF or DRM-free EPUB up to 256 MiB. PDF citations count from the first page in the file, so the page number printed on the sheet can differ. Image-only scans support page notes, bookmarks and diagram capture. Text selection and search require embedded text.
+**Library → Import book** accepts an unlocked PDF or DRM-free EPUB up to 256 MiB. PDF citations count from the first page in the file, so the page number printed on the sheet can differ. Image-only scans support page notes, bookmarks, diagram capture and recognition of printed English. Direct text selection and search require embedded text.
 
 EPUBs use a reflowable reading layout. Section numbers follow the order of documents in the book. Lumen leaves out scripts, remote resources, publisher styling and embedded media players. Some complex layouts, diagrams and equations can look different. Archive size and complexity limits also apply.
 

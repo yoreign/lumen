@@ -13,6 +13,7 @@ import {
   Maximize2,
   Minimize2,
   NotebookPen,
+  ScanText,
   Search,
   TextSelect,
 } from 'lucide-react'
@@ -175,6 +176,10 @@ function OpenBook(props: ReaderProps) {
 
   function chooseText(direction: 1 | -1 = 1, extend = false) {
     if (!loaded || !viewport.current || hidden.size || (panel && narrow)) return
+    if (doc?.scan && !loaded.index.text.trim()) {
+      captureDiagram(true)
+      return
+    }
     const fresh = !cursor.current
     cursor.current = movePassage(
       loaded.content,
@@ -192,7 +197,7 @@ function OpenBook(props: ReaderProps) {
     if (fresh) setNotice('↑ ↓ to move · Shift + ↑ ↓ to extend')
   }
 
-  function captureDiagram() {
+  function captureDiagram(forText = false) {
     if (!loaded || !viewport.current || loaded.page !== page || capture) return
     const figures = available(media, viewport.current)
     if (!figures.items.length) {
@@ -201,7 +206,7 @@ function OpenBook(props: ReaderProps) {
     }
     clearClip()
     setPreferences(false)
-    setCapture({ ...figures, source: pageSource() })
+    setCapture({ ...figures, source: pageSource(), forText })
   }
 
   function highlight(color: MarkColor) {
@@ -478,7 +483,7 @@ function OpenBook(props: ReaderProps) {
             tabIndex={0}
             aria-label="Reading area"
             aria-keyshortcuts="S M Shift+F I"
-            aria-description="S selects a passage. Use up and down to move. Hold Shift to extend. H highlights, N adds a note, M writes in the margin, C makes a card, P sends it to Studio and Shift+F studies a selection in Flow. I captures a diagram."
+            aria-description="S selects a passage or opens the crop on a scanned page. Use up and down to move. Hold Shift to extend. H highlights, N adds a note, M writes in the margin, C makes a card, P sends it to Studio and Shift+F studies a selection in Flow. I captures a diagram. In PDF capture, T reads printed English."
             role="region"
             onScroll={() => {
               scroll()
@@ -536,7 +541,8 @@ function OpenBook(props: ReaderProps) {
               pdf &&
               !loaded.index.text.trim() && (
                 <p className="reader-scanned">
-                  This page has no selectable text. Press I to capture a diagram or N to add a note.
+                  This page has no selectable text. Press S to choose an area for recognition, I for a
+                  diagram or N for a page note.
                 </p>
               )
             )}
@@ -554,6 +560,18 @@ function OpenBook(props: ReaderProps) {
               />
             </div>
             <div className="reader-text-tools">
+              {doc?.scan && loaded && !loaded.index.text.trim() && (
+                <button
+                  className="reader-mask"
+                  aria-label="Read text from scan"
+                  aria-keyshortcuts="S"
+                  title="Select an area for English text recognition (S)"
+                  onClick={() => captureDiagram(true)}
+                >
+                  <ScanText size={16} />
+                  <span>Read text</span>
+                </button>
+              )}
               {!!loaded?.index.text.trim() && !hidden.size && (
                 <button
                   className="reader-mask"
@@ -603,9 +621,13 @@ function OpenBook(props: ReaderProps) {
                   className="reader-mask"
                   aria-label="Capture diagram"
                   aria-keyshortcuts="I"
-                  title="Capture diagram for a card (I)"
+                  title={
+                    pdf
+                      ? 'Capture a diagram (I) or read text (I then T)'
+                      : 'Capture diagram for a card (I)'
+                  }
                   disabled={!loaded || !media.length}
-                  onClick={captureDiagram}
+                  onClick={() => captureDiagram()}
                 >
                   <ImagePlus size={17} />
                   <span>Capture diagram</span>
@@ -670,6 +692,9 @@ function OpenBook(props: ReaderProps) {
           book={book}
           target={capture}
           onFigure={props.onFigure}
+          onNote={onNote}
+          onCard={onCard}
+          scan={doc?.scan}
           close={() => setCapture(undefined)}
         />
       )}

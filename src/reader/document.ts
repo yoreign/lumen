@@ -1,3 +1,5 @@
+import type { ScanPage } from './ocr'
+
 export interface DocumentInfo {
   title: string
   author: string
@@ -16,6 +18,7 @@ export interface ReadingDocument extends DocumentInfo {
   /** Returns the subtree of selectable text. The host is owned by one render. */
   render: (host: HTMLElement, page: number, width: number, signal: AbortSignal) => Promise<HTMLElement>
   text: (page: number) => Promise<string>
+  scan?: ScanPage
   destroy: () => void
 }
 

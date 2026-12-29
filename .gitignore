@@ -6,4 +6,5 @@ playwright-report/
 *.log
 *.local
 public/pdfjs/
+public/ocr/
 release/

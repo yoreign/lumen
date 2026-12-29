@@ -1,0 +1,137 @@
+.reader-capture.scan-text[open] {
+  grid-template-columns: minmax(0, 1fr) clamp(330px, 35vw, 410px);
+}
+.scan-proof {
+  background: var(--soft);
+  min-width: 0;
+  min-height: 0;
+  padding: 18px;
+  overflow: auto;
+  display: flex;
+}
+.scan-proof:focus-visible {
+  outline-offset: -3px;
+}
+.scan-proof img {
+  margin: auto;
+  flex: none;
+  width: 100%;
+  height: auto;
+  max-width: none;
+  box-shadow: 0 2px 14px #0c2b2c18;
+}
+.scan-proof[data-zoom='true'] img {
+  width: 180%;
+}
+.scan-editor {
+  min-width: 0;
+  min-height: 0;
+  border-left: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+  padding: 23px;
+  overflow-y: auto;
+}
+.scan-language {
+  display: flex;
+  gap: 8px;
+  font-size: 12px;
+  align-items: center;
+  color: var(--muted);
+}
+.scan-language svg {
+  color: var(--accent);
+}
+.scan-editor p {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.scan-editor > label {
+  font: 650 20px/1.25 var(--display);
+  letter-spacing: -0.035em;
+  margin-bottom: -6px;
+}
+.scan-editor textarea {
+  flex: 1;
+  min-height: 108px;
+  resize: none;
+  width: 100%;
+  font-size: 16px;
+  line-height: 1.55;
+  padding: 13px 14px;
+}
+.scan-progress {
+  margin: auto 0;
+  display: grid;
+  gap: 12px;
+}
+.scan-progress progress {
+  accent-color: var(--accent);
+  height: 8px;
+  width: 100%;
+}
+.scan-progress button {
+  margin-top: 10px;
+}
+.scan-confirm p {
+  margin-bottom: 10px;
+}
+.scan-buttons {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 8px;
+}
+.scan-buttons .btn {
+  min-height: 42px;
+  padding-inline: 8px;
+  gap: 5px;
+}
+@media (width < 800px), (height < 580px) {
+  .scan-editor {
+    padding: 14px;
+    gap: 9px;
+  }
+  .scan-editor p {
+    font-size: 12px;
+    line-height: 1.45;
+  }
+  .scan-editor > label {
+    font-size: 17px;
+  }
+  .scan-proof {
+    padding: 10px;
+  }
+  .scan-buttons .btn {
+    font-size: 13px;
+  }
+}
+@media (width < 710px) and (orientation: portrait), (width < 540px) {
+  .reader-capture.scan-text[open] {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr) minmax(0, min(56dvh, 430px));
+  }
+  .scan-editor {
+    border-left: none;
+    border-top: 1px solid var(--line);
+    padding-bottom: max(14px, env(safe-area-inset-bottom));
+  }
+  .scan-editor textarea {
+    padding: 8px 11px;
+  }
+}
+@media (height < 470px) and (width >= 540px), (height < 610px) and (width < 540px) {
+  .scan-editor {
+    padding-block: 8px;
+    gap: 6px;
+  }
+  .scan-editor p {
+    line-height: 1.35;
+  }
+  .scan-editor textarea {
+    padding: 6px 10px;
+    min-height: 70px;
+  }
+}

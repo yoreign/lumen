@@ -11,6 +11,8 @@ for (const [folder, entry] of Object.entries(entries)) {
     .filter((f) => /^(licen[cs]e|notice|copyright|ofl)(-|\.|$)/i.test(f))
     .sort()
   const texts = license.map((f) => readFileSync(folder + '/' + f, 'utf8').trim())
+  if (pkg.name === '@tesseract.js-data/eng')
+    texts.push(readFileSync('scripts/ocr-notices.txt', 'utf8').trim())
   notices.push(
     [
       pkg.name + ' ' + pkg.version + ' · ' + pkg.license,
