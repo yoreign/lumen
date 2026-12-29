@@ -27,3 +27,25 @@ export async function withBlockedWrite(page: Page, check: () => Promise<void>) {
     await reader.dispose()
   }
 }
+
+// Fail one IndexedDB request without changing the app or claiming real disk space.
+export async function rejectWrite(page: Page, group: 'books' | 'notes' | 'cards', at = 1) {
+  await page.evaluate(
+    ({ group, at }) => {
+      const put = IDBObjectStore.prototype.put
+      let count = 0
+      IDBObjectStore.prototype.put = function (value, key) {
+        const matches =
+          group === 'books'
+            ? this.name === 'books'
+            : this.name === 'parts' && Array.isArray(key) && key[0] === group
+        if (matches && ++count === at) {
+          IDBObjectStore.prototype.put = put
+          throw new DOMException('No more space.', 'QuotaExceededError')
+        }
+        return put.call(this, value, key)
+      }
+    },
+    { group, at },
+  )
+}

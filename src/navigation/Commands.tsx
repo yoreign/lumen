@@ -1,3 +1,4 @@
+import { fromHighlight } from '../passages'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import KeyGuide from './KeyGuide'
 import { searchDescriptions } from '../descriptions'
@@ -160,7 +161,7 @@ function Palette({ create = false }: { create?: boolean }) {
             label: h.quote,
             detail: 'Highlight · ' + book.title,
             icon: Highlighter,
-            run: () => openSource(h),
+            run: () => openSource(fromHighlight(h)),
           }),
         )
       if (matches.full()) break

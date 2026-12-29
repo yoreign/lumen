@@ -290,12 +290,31 @@
 - [x] Keep ordinary archive bytes compatible through format 5
 - [x] Add an optional file check and byte comparison, guarded by the live revision
 - [x] Review errors, a changed tab, a 320px screen, a denied persistence request and real import limits
-- [ ] Rebuild and rehearse offline updates with the complete storage changes
+- [x] Rebuild and rehearse offline updates with the complete storage changes
 
 ### Highlights in Library
 - [x] Trace the path from passage to live citation across workspaces
-- [ ] Centralize source conversion and preserve reading offsets and fractions
-- [ ] Distinguish repeated text, stale references and ambiguous spans
-- [ ] Filter across books and review uncited passages by keyboard or touch
-- [ ] Return from a source with position and filters intact
-- [ ] Verify a complete PDF and EPUB trial, including canceled drafts, rejected writes and restore
+- [x] Centralize source conversion and preserve reading offsets and fractions
+- [x] Distinguish repeated text, stale references and ambiguous spans
+- [x] Filter across books and review uncited passages by keyboard or touch
+- [x] Return from a source with position and filters intact
+- [x] Verify a complete PDF and EPUB trial, including canceled drafts, rejected writes and restore
+
+### Mixed-source follow-up
+- [x] Prevent previous quotations accumulating under a new selection
+- [x] Add keyboard scrolling, full text expansion and collapse for long passages
+- [x] Keep focus and save shortcuts after unlinking a card or choosing a note link
+- [x] Rebuild version 1.1 from the delivered ZIP and regenerate the standalone guide offline
+- [ ] Repeat Highlights and editor tests in the other two engines
+
+### Search and phone workspaces
+- [x] Review 1.1 screenshots and search behavior independently
+- [ ] Test rank, coverage and cancellation on large mixed libraries
+- [ ] Match visible workspace names, keyboard scopes and the selected note
+- [ ] Keep repeated source results distinguishable and announce keyboard selection
+- [ ] Test rapid input, composition, large query changes and book scans
+- [ ] Separate phone branch paths from unrelated Atlas notes
+- [ ] Test short and long responses through all Flow steps on narrow screens
+- [ ] Keep the synthesis and its save action reachable from a long Studio board
+- [ ] Trace one idea through Desk, Notes and Practice in the offline walkthrough
+- [ ] Repeat gallery and offline archive checks after integration

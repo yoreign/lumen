@@ -1,3 +1,5 @@
+import { samePassage } from '../passages'
+export { samePassage } from '../passages'
 import { indexNotes, normalize } from '../links'
 import { createCard } from '../recall/scheduler'
 import type { Board, Evidence, EvidenceLane, Library, Note, Source } from '../types'
@@ -46,25 +48,6 @@ export function pinLabel(data: Library, pin: Pin | Evidence) {
 export function pinText(data: Library, pin: Pin | Evidence) {
   const note = pin.noteId ? indexNotes(data.notes).byId.get(pin.noteId) : undefined
   return note?.body || note?.source?.quote || pin.source?.quote || ''
-}
-export function samePassage(a?: Source, b?: Source) {
-  if (!a || !b || a.bookId !== b.bookId || a.page !== b.page || a.quote !== b.quote) return false
-  if (!a.quote) return a.start === b.start && a.fraction === b.fraction
-
-  // The same saved mark can be missing an offset in an older citation.
-  // Conflicting IDs or known coordinates must never merge two occurrences.
-  if (a.highlightId && b.highlightId)
-    return (
-      a.highlightId === b.highlightId &&
-      (a.start == null || b.start == null || a.start === b.start) &&
-      (a.end == null || b.end == null || a.end === b.end)
-    )
-
-  if (a.start !== b.start || a.end !== b.end) return false
-  // Keep legacy unmarked pins reusable. A fresh selection can stand in for
-  // a saved mark only when its complete span matches, even after reflow.
-  if (!a.highlightId && !b.highlightId) return true
-  return a.start != null && a.end != null && a.end > a.start
 }
 export function hasPin(board: Board, pin: Pin) {
   return board.items.some((e) =>

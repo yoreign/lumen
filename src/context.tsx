@@ -75,7 +75,8 @@ export interface Workspace {
   now: number
   go: (page: Page, id?: string) => void
   openNote: (id: string) => void
-  openSource: (source: Source, intent?: 'continue') => void
+  openSource: (source: Source, intent?: 'continue' | 'preview') => void
+  studyPassage: (source: Source) => void
   edit: (draft?: Partial<Note>) => void
   card: (draft?: CardDraft) => void
   review: (options?: ReviewOptions) => void

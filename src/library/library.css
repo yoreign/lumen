@@ -336,3 +336,29 @@
     gap: 3px;
   }
 }
+
+.book-actions {
+  gap: 8px 20px;
+  min-height: 28px;
+}
+.book-actions > .inline-action {
+  color: var(--ink);
+  gap: 6px;
+  min-height: 30px;
+}
+.book-actions > .inline-action:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+@container (width < 464px) {
+  .book-actions {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .book-counts {
+    gap: 0;
+  }
+  .shelf-study button {
+    min-height: 32px;
+  }
+}

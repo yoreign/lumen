@@ -448,6 +448,8 @@ export async function openLibrary(onBlocked?: () => void) {
       }
     },
     snapshot: () => snapshot,
+    // Derived queues can wait for a durable citation before advancing.
+    committed: () => committed,
     close: () => {
       channel?.close()
       conn.close()

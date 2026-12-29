@@ -22,3 +22,5 @@ Open _Living Systems_, search for “reinforcing loop” and choose **Cards**. B
 **Reading log** downloads the book’s highlights, notes and bookmarks as Markdown, grouped by PDF page or EPUB section. On a small screen, use the download icon beside search. The log includes all three kinds of material even with a filter applied. Bookmark percentages show how far you scrolled through that page or section. Source text and notes are escaped so embedded markup stays literal.
 
 For original documents, flashcards, images, schedules and review history, use **Settings → Export backup**. Keep the resulting `.lumen` file in a safe place.
+
+To work across multiple books, try [Highlights](highlights.md) in Library. Pick a shelf and press **H** to find passages with no direct citation yet.

@@ -1,4 +1,4 @@
-import { withBlockedWrite } from './blocked'
+import { rejectWrite, withBlockedWrite } from './blocked'
 import type { Page } from '@playwright/test'
 import { epubFixture, pdfFixture } from '../reader/fixtures'
 import { downloadBackup } from './download'
@@ -23,28 +23,6 @@ async function stageBooks(page: Page) {
   await page.getByLabel('Import book file').setInputFiles(files)
   await expect(button(page, 'Add 2 books')).toBeEnabled({ timeout: 40_000 })
   return files
-}
-
-// Fail one IndexedDB request without changing the app or claiming real disk space.
-async function rejectWrite(page: Page, group: 'books' | 'notes' | 'cards', at = 1) {
-  await page.evaluate(
-    ({ group, at }) => {
-      const put = IDBObjectStore.prototype.put
-      let count = 0
-      IDBObjectStore.prototype.put = function (value, key) {
-        const matches =
-          group === 'books'
-            ? this.name === 'books'
-            : this.name === 'parts' && Array.isArray(key) && key[0] === group
-        if (matches && ++count === at) {
-          IDBObjectStore.prototype.put = put
-          throw new DOMException('No more space.', 'QuotaExceededError')
-        }
-        return put.call(this, value, key)
-      }
-    },
-    { group, at },
-  )
 }
 
 async function checkFailure(page: Page, message: string, success: string) {

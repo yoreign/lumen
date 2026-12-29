@@ -195,3 +195,17 @@ The reader has now passed 320px and 360px touch trials in three engines. The one
 Test offline upgrades on the earlier compiled editions with real browser caches. Verify a downloaded file before any restore and compare it against the current revision. Cover aggregate metadata with a 138 MiB transfer. The browser library and the downloaded file remain separate.
 
 For readers with many marked books, trial a [shelf-scoped Highlights view](docs/reading-inbox-review.md). Derive whether a passage has a live citation from its exact source. Preserve uncertain matches, review the original without losing reading progress and open the same note and card editors the rest of Lumen uses. Use J/K for navigation and advance on a committed citation. Keep this trial inside Library.
+
+## Lumen 1.1 and the next use test
+
+The saved 1.1 release passed both direct offline upgrades and a clean rebuild of its downloaded archives. The four-mode walkthrough also rebuilt in the extracted directory. The ongoing full-engine checks use matching test snapshots. Continue tracking earlier failures separately from tests of work in progress.
+
+A mixed PDF and EPUB shelf now supports the [Highlights trial](docs/highlights.md). The exercise captured two pins, an explicit idea with a wiki link and a question. Both reading positions and all citations survived backup and restore. A frozen browser write, quota failure and retry left the selection stable until commit. The trial also exposed two defects now fixed. A reused element key could leave more than one quotation visible and removing a form control could disable the save shortcut.
+
+## Search and phone workspaces
+
+The [search review](docs/search-review.md) and [first-impression review](docs/first-impression.md) give the next iteration measurable goals.
+
+- Keep **Ctrl/⌘ K** quick on first use. Let exact workspace names, keyboard scopes and a small action set coexist with deep record matches. Test 101 competing notes, repeated quotations and a 20,000-card library. Show why two similar results lead to different places. Keep full-book scanning deliberate and cancelable.
+- Give the phone map unambiguous branch routes. Check the drawn endpoints against the selected note’s actual neighbors. Keep evidence and writing a short tap apart in Studio. Keep Flow’s artwork and reveal the active exercise sooner.
+- Revise the standalone walkthrough to follow one claim all the way to an ungraded rehearsal. Make its phone instructions match the interface. Test the actual archive and offline app again after integration.

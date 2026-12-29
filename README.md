@@ -6,7 +6,7 @@ A personal, local-first study library with four ways to work. Desk starts with r
 
 [One-day check](docs/forecast.md) · [Personal comparison](docs/comparison.md) · [Discover connections](docs/discovery.md) · [Studio](docs/studio.md) · [Book notebooks](docs/book-notebook.md) · [Try the PDF workbook](docs/workbook.md) · [Math](docs/math.md) · [Note history](docs/history.md) · [Anki packages](docs/anki.md) · [Markdown transfer](docs/markdown.md) · [Evidence review](docs/evidence-review.md)
 
-[Keyboard navigation](docs/navigation.md) · [Import books](docs/importing.md) · [Build a shelf](docs/shelves.md) · [Extract a linked idea](docs/linked-ideas.md) · [Read your review results](docs/insights.md)
+[Keyboard navigation](docs/navigation.md) · [Import books](docs/importing.md) · [Build a shelf](docs/shelves.md) · [Work through highlights](docs/highlights.md) · [Extract a linked idea](docs/linked-ideas.md) · [Read your review results](docs/insights.md)
 
 ## Run the portable edition
 

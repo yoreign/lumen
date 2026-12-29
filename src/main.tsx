@@ -1,3 +1,4 @@
+import { samePassage } from './passages'
 import { TimerProvider } from './FocusClock'
 import {
   useSyncExternalStore,
@@ -197,14 +198,7 @@ function App({ store }: { store: Store }) {
   }
   function enterFlow(ref?: string, passage?: Source) {
     const session = data.flow
-    const previous = session?.passage
-    const same = passage
-      ? previous &&
-        previous.bookId === passage.bookId &&
-        previous.page === passage.page &&
-        previous.quote === passage.quote &&
-        previous.start === passage.start
-      : session?.noteId === ref
+    const same = passage ? samePassage(session?.passage, passage) : session?.noteId === ref
     if (session && session.step !== 4 && same) {
       navigate('flow', ref)
       return
@@ -247,13 +241,14 @@ function App({ store }: { store: Store }) {
     }
   }
   const openNote = (id: string) => go('notes', id)
-  function openSource(source: Source, intent?: 'continue') {
+  function openSource(source: Source, intent?: 'continue' | 'preview') {
     if (!data.books.some((b) => b.id === source.bookId)) return toast('The original book was removed.')
     const checkingSource =
-      intent !== 'continue' &&
-      overlay?.kind !== 'search' &&
-      overlay?.kind !== 'bookNotebook' &&
-      ['notes', 'atlas', 'cards', 'review', 'flow', 'studio', 'discover'].includes(page)
+      intent === 'preview' ||
+      (intent !== 'continue' &&
+        overlay?.kind !== 'search' &&
+        overlay?.kind !== 'bookNotebook' &&
+        ['notes', 'atlas', 'cards', 'review', 'flow', 'studio', 'discover'].includes(page))
     navigate('reader', source.bookId, { target: source, checkingSource })
   }
   const edit: Workspace['edit'] = (draft = {}) => show({ kind: 'note', draft })
@@ -373,6 +368,7 @@ function App({ store }: { store: Store }) {
     go,
     openNote,
     openSource,
+    studyPassage: (source) => enterFlow(undefined, source),
     edit,
     card,
     review,
@@ -430,7 +426,7 @@ function App({ store }: { store: Store }) {
         return
       }
       if (page === 'reader' || page === 'review') return
-      if (e.key === 'n') {
+      if (e.key === 'n' && page !== 'library') {
         e.preventDefault()
         edit()
         return

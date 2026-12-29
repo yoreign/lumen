@@ -2,6 +2,8 @@
 
 Open **Library** and choose a book, or try **The Art of Memory** from the starter library. On a wide screen, **Notebook** opens beside the text. On a small screen, the same tools open in a drawer.
 
+For a pass across all your reading, use [Highlights](highlights.md) in Library. Select a shelf and press **H** to see marked passages that still have no note or card.
+
 ## Capture one idea
 
 On a phone, choose **Select** below the page. Tap the words you want, or use **Previous** and **Next** to move one passage at a time. To join passages, turn on **Extend** and tap the last passage or keep moving with the buttons. Choose **Note**, **Card** or another action below the text. The **×** dismisses the selection. You can also use your phone’s usual text selection for a few words.

@@ -4,6 +4,7 @@ import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import {
   ArrowDownWideNarrow,
   BookOpen,
+  Highlighter,
   Layers,
   LibraryBig,
   PenLine,
@@ -14,6 +15,7 @@ import {
   X,
 } from 'lucide-react'
 import { useWorkspace } from '../context'
+import { Highlights, type HighlightView } from './Highlights'
 import { BookTile } from './BookTile'
 import { PageButtons } from '../Paged'
 import { dailyPlan } from '../recall/daily'
@@ -43,11 +45,12 @@ const views = new WeakMap<
     selected: string
     page: number
     count: number
+    inbox?: HighlightView
   }
 >()
 
 export default function LibraryView() {
-  const { data, go, show, write, active, store, toast, review, now } = useWorkspace()
+  const { data, go, show, write, active, store, toast, review, now, edit } = useWorkspace()
   const books = data.books
   const [initial] = useState(() => {
     const view = views.get(store)
@@ -56,12 +59,19 @@ export default function LibraryView() {
   const [filters, set] = useState(initial?.filters ?? defaults)
   const [which, select] = useState(initial?.selected ?? '')
   const [index, jump] = useState(initial?.page ?? 0)
+  const [inbox, setInbox] = useState(initial?.inbox)
+  const inboxButton = useRef<HTMLButtonElement>(null)
+  const returning = useRef(false)
   const search = useRef<HTMLInputElement>(null)
   const pending = useRef(initial?.selected)
   const count = useRef(books.length)
   const shelves = useMemo(() => listShelves(books), [books])
   const chosen = shelves.names.find((s) => s.key === filters.shelf)
   const list = useMemo(() => filteredBooks(books, filters), [books, filters])
+  const highlightCount = useMemo(() => {
+    const ids = new Set(list.map((b) => b.id))
+    return data.highlights.reduce((count, h) => count + Number(ids.has(h.bookId)), 0)
+  }, [list, data.highlights])
   const related = useMemo(() => bookStudy(list, data), [list, data.notes, data.cards])
   const workload = useMemo(
     () => dailyPlan(related.cards, data.logs, data.dailyNew, Math.max(now, Date.now())),
@@ -91,15 +101,17 @@ export default function LibraryView() {
   }
 
   useLayoutEffect(() => {
-    if (count.current < books.length) change(defaults)
-    else if ((filters.shelf && !chosen) || (filters.shelf === null && !shelves.unfiled))
+    if (count.current < books.length) {
+      change(defaults)
+      setInbox(undefined)
+    } else if ((filters.shelf && !chosen) || (filters.shelf === null && !shelves.unfiled))
       change({ shelf: '' })
     count.current = books.length
   }, [books, filters.shelf, chosen, shelves.unfiled])
 
   // Preserve just this history entry. No queries or shelf names in the URL.
   function remember(selected: string) {
-    views.set(store, { key: history.state?.key, filters, selected, page, count: books.length })
+    views.set(store, { key: history.state?.key, filters, selected, page, count: books.length, inbox })
   }
   function read(book: Book) {
     // Enter in the search box can navigate before a selection update renders.
@@ -108,7 +120,10 @@ export default function LibraryView() {
   }
   useLayoutEffect(() => {
     remember(which)
-    if (pending.current) {
+    if (returning.current) {
+      returning.current = false
+      inboxButton.current?.focus()
+    } else if (pending.current) {
       const target = document.getElementById('book-' + pending.current)
       target?.focus({ preventScroll: true })
       target?.scrollIntoView({ block: 'nearest' })
@@ -140,7 +155,11 @@ export default function LibraryView() {
     afterSave(store, () => toast(book.pinned ? 'Book unpinned' : 'Pinned to Desk'))
   }
 
-  useStudyKeys(active, (e) => {
+  function highlights() {
+    setInbox({ index: 0, all: false, query: '' })
+    document.querySelector('main')?.scrollTo(0, 0)
+  }
+  useStudyKeys(active && !inbox, (e) => {
     if (editable(e.target) || e.ctrlKey || e.metaKey || e.altKey) return
     if (e.key === 'j' || e.key === 'k') {
       const from = selectedIndex < 0 ? start - 1 : selectedIndex
@@ -148,6 +167,8 @@ export default function LibraryView() {
       if (next) focus(next)
     } else if (e.repeat) return
     else if (e.key === '/') search.current?.focus()
+    else if (e.key === 'n') edit()
+    else if (e.key === 'h' && books.length) highlights()
     else if (e.key === 'Enter' && selected && !(e.target instanceof HTMLButtonElement)) read(selected)
     else if (e.key === 'b' && selected) show({ kind: 'bookNotebook', id: selected.id })
     else if (e.key === 'e' && selected) show({ kind: 'bookDetails', id: selected.id })
@@ -176,6 +197,21 @@ export default function LibraryView() {
         })),
     })
   }
+
+  if (inbox)
+    return (
+      <Highlights
+        books={list}
+        filters={filters}
+        shelf={chosen?.name}
+        view={inbox}
+        change={setInbox}
+        close={() => {
+          returning.current = true
+          setInbox(undefined)
+        }}
+      />
+    )
 
   return (
     <div className="page personal-library">
@@ -290,38 +326,48 @@ export default function LibraryView() {
                 </>
               )}
             </span>
-            {!!available && (
-              <div className="row shelf-study" role="group" aria-label="Study these books">
-                <button
-                  className="inline-action"
-                  onClick={() => study(true)}
-                  aria-label={
-                    'Practice ' +
-                    available +
-                    (available === 1 ? ' card' : ' cards') +
-                    ' from these books'
-                  }
-                  title="Practice matching books without changing the schedule (Shift + R)"
-                >
-                  <Play size={14} /> Practice {available}
-                </button>
-                {!!workload.cards.length && (
+            <div className="row wrap book-actions">
+              <button
+                className="inline-action"
+                ref={inboxButton}
+                onClick={highlights}
+                title="Browse highlights from these books (H)"
+              >
+                <Highlighter size={15} /> Highlights {highlightCount}
+              </button>
+              {!!available && (
+                <div className="row shelf-study" role="group" aria-label="Study these books">
                   <button
                     className="inline-action"
-                    onClick={() => study(false)}
+                    onClick={() => study(true)}
                     aria-label={
-                      'Review ' +
-                      workload.cards.length +
-                      (workload.cards.length === 1 ? ' card' : ' cards') +
+                      'Practice ' +
+                      available +
+                      (available === 1 ? ' card' : ' cards') +
                       ' from these books'
                     }
-                    title="Scheduled review from matching books (R)"
+                    title="Practice matching books without changing the schedule (Shift + R)"
                   >
-                    <Layers size={15} /> Review {workload.cards.length}
+                    <Play size={14} /> Practice {available}
                   </button>
-                )}
-              </div>
-            )}
+                  {!!workload.cards.length && (
+                    <button
+                      className="inline-action"
+                      onClick={() => study(false)}
+                      aria-label={
+                        'Review ' +
+                        workload.cards.length +
+                        (workload.cards.length === 1 ? ' card' : ' cards') +
+                        ' from these books'
+                      }
+                      title="Scheduled review from matching books (R)"
+                    >
+                      <Layers size={15} /> Review {workload.cards.length}
+                    </button>
+                  )}
+                </div>
+              )}
+            </div>
           </div>
           <PageButtons
             label="books"

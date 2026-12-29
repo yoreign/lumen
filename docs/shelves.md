@@ -12,6 +12,10 @@ Open **Library** with **G L**. A shelf groups books without copying their files.
 
 If several shelves don't fit, use the shelf picker. **No shelf** shows the books you haven't grouped yet. Changing shelves clears the title, format and status filters. Sorting stays in effect.
 
+## Work through marked passages
+
+**H** opens [Highlights](highlights.md) across matching books, including later pages of the list. Find one passage without a note or card. Try **Shift + F** to explain it from memory in Flow, **P** to pin it to Studio, or **N** and **C** for a cited note or question.
+
 ## Keep reading
 
 - **J / K** selects the next or previous book. **Enter** opens the book. **B** opens its notebook with bookmarks, highlights, notes and cards.
