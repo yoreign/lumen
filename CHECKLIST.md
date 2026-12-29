@@ -44,11 +44,16 @@
 - [x] Detect damaged book bytes and verify compatibility with earlier backups
 - [x] Avoid rewriting earlier blocks when adding a card or note
 - [x] Make PDF and EPUB passage selection keyboard-accessible
-- [ ] Support margin writing while reading
-- [ ] Offer bounded scheduled sessions on large queues
+- [x] Support margin writing while reading
+- [x] Offer bounded scheduled sessions on large queues
 - [x] Evaluate and improve the guided session with a personal library
 - [ ] Verify prototype layouts with small and large collections
 - [x] Keep idle browser tabs in step and preserve work when concurrent edits collide
 - [x] Make the ten-minute trial guide available inside the app
-- [ ] Reconstruct neighboring ideas in Atlas and practise missed cards
+- [x] Reconstruct neighboring ideas in Atlas and practise missed cards
 - [ ] Recheck the trial with compact screen widths and keyboard-only controls
+
+### Appearance and accessibility
+- [ ] Apply day, night and system appearance across each workspace
+- [ ] Verify reader color choices independently
+- [ ] Check desktop and phone contrast, controls and reduced motion

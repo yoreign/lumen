@@ -303,3 +303,23 @@
 .atlas-challenge:hover {
   background: #f9e2c9;
 }
+.atlas-bottom-actions {
+  gap: 8px;
+}
+@media (max-width: 1150px) {
+  .map-recall-launch kbd {
+    display: none;
+  }
+}
+@media (max-width: 520px), (min-width: 751px) and (max-width: 1000px) {
+  .map-recall-launch span {
+    display: none;
+  }
+  .atlas-bottom-actions .btn {
+    width: 38px;
+    padding: 0;
+  }
+  .atlas-bottom-actions {
+    gap: 5px;
+  }
+}

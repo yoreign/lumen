@@ -27,6 +27,7 @@ From a note, choose **Show in Atlas**. Drag a node, pan the background or zoom w
 - **Branch** creates a new note linked to this one. **Connect** links to an existing note. **Isolate** shows just immediate neighbors.
 - **Find path** traces a shortest route through links and backlinks. Select a second note on the map or search for it. Having a path does not mean the ideas share a cause.
 - Press **X** to explain a relationship before seeing the path. Compare the two original notes, adjust your explanation, and save it as a linked note. Leave the checkbox selected to add a card to the Connections deck.
+- Press **Q** to hide neighboring note titles. Write one idea per line, then **Ctrl/⌘ + Enter** to compare. Use **1–6** to mark ideas that you phrased differently. **Practice missed** rehearses available cards without changing their schedule. **Refine as a note** opens your writing with links to the ideas you checked.
 - **Practice group** rehearses available cards for the selected note and its neighbors. To study one idea in depth, choose **Study in Flow**.
 
 ## 4. Flow • three minutes

@@ -1,0 +1,52 @@
+import { test, expect } from './harness'
+import { downloadBackup } from './download'
+
+test('reconstruct the Atlas neighborhood from memory, check paraphrases and rehearse missed cards', async ({
+  page,
+}) => {
+  await page.goto('/#atlas')
+  const dialog = page.getByRole('dialog')
+  await expect(page.getByRole('button', { name: 'Recall map' })).toBeVisible()
+  await page.keyboard.press('q')
+  const input = dialog.getByRole('textbox', { name: 'Recalled ideas' })
+  await expect(input).toBeFocused()
+  await expect(dialog.getByText('The spacing effect')).toHaveCount(0)
+  await input.fill('The spacing effect\nWhy familiar material feels easier')
+  await input.press('Control+Enter')
+  const exact = dialog.getByRole('button', { name: /The spacing effect/ })
+  await expect(exact).toHaveAttribute('aria-pressed', 'true')
+  const paraphrase = dialog.getByRole('button', { name: /Fluency and familiarity/ })
+  await expect(paraphrase).toHaveAttribute('aria-pressed', 'false')
+  await paraphrase.click()
+  await expect(dialog.getByRole('status')).toContainText('2 of')
+  await page.keyboard.press('1')
+  await expect(dialog.getByRole('status')).toContainText('1 of')
+  await dialog.getByRole('button', { name: /Practice missed/ }).click()
+  await expect(page.getByRole('region', { name: 'Practice' })).toBeVisible()
+  await page.keyboard.press('Space')
+  await page.keyboard.press('3')
+  await page.keyboard.press('Escape')
+  await page.getByRole('button', { name: 'Settings', exact: true }).click()
+  const { data } = await downloadBackup(page)
+  expect(data.logs).toHaveLength(0)
+  expect(data.cards.filter((c) => c.schedule)).toHaveLength(0)
+})
+
+test('a phone-size map check can become a linked draft', async ({ page }) => {
+  await page.setViewportSize({ width: 340, height: 740 })
+  await page.goto('/#atlas')
+  await page.getByRole('button', { name: 'Recall map' }).click()
+  const dialog = page.getByRole('dialog')
+  const input = dialog.getByRole('textbox', { name: 'Recalled ideas' })
+  const attempt = 'Remember to make a prediction before checking the source.'
+  await input.fill(attempt)
+  await dialog.getByRole('button', { name: /Reveal map/ }).click()
+  const recall = dialog.getByRole('button', { name: /The spacing effect/ })
+  await expect(recall).toBeInViewport()
+  await recall.click()
+  expect(await dialog.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1)
+  await dialog.getByRole('button', { name: 'Refine as a note' }).click()
+  await expect(dialog.getByRole('textbox', { name: 'Note', exact: true })).toHaveValue(attempt)
+  await expect(dialog.getByRole('button', { name: 'Retrieval practice' })).toBeVisible()
+  await expect(dialog.getByRole('button', { name: 'The spacing effect' })).toBeVisible()
+})

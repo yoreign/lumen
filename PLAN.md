@@ -36,3 +36,7 @@ Extend search beyond titles and saved highlights so someone who remembers a phra
 ## Spatial recall and practical review
 
 With the reading-to-retrieval path tested on an empty library, evaluate how Atlas can turn exploration into a retrieval exercise of its own. Hide the labels of a note’s neighbors, allow reconstruction in the learner’s own words, and invite manual comparison. Offer untracked practice on missed items. Keep the distinction from scheduled reviews visible. Verify idle tabs versus active edits before directing the learner to all three modes.
+
+## Appearance
+
+Keep the first visit warm and light. Offer an optional night theme and a system preference, with a dedicated evening landscape on Desk. Respect the reader’s explicit choices. Check the interaction between overlays, themes, accessible names and mobile controls at both extremes.

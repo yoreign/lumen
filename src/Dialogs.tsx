@@ -1,3 +1,4 @@
+import MapRecall from './MapRecall'
 import { Connection } from './Connection'
 import {
   drafts,
@@ -656,6 +657,7 @@ function Help() {
       ['Zoom or fit map', '+ / −', '0'],
       ['Connect selected note', 'L'],
       ['Explain a connection', 'X'],
+      ['Recall the map', 'Q'],
       ['Advance Flow', 'Space', 'Ctrl / ⌘ + Enter'],
     ],
     [
@@ -752,6 +754,8 @@ export default function Dialogs({ overlay }: { overlay: Overlay }) {
     switch (o.kind) {
       case 'note':
         return <NoteForm draft={o.draft} onDraft={holdNote} onFinish={finish} />
+      case 'recallMap':
+        return <MapRecall id={o.id} />
       case 'connection':
         return <Connection left={o.left} right={o.right} />
       case 'card':

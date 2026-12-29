@@ -2,6 +2,7 @@ import { useMemo, useEffect, useRef, useState, useLayoutEffect, type PointerEven
 import {
   ArrowRight,
   ChevronRight,
+  Brain,
   Focus,
   GitBranch,
   Layers,
@@ -199,6 +200,10 @@ export default function Atlas() {
       if (e.key === 'c') {
         e.preventDefault()
         card(noteCard(current))
+      }
+      if (e.key === 'q' && neighbors.size) {
+        e.preventDefault()
+        show({ kind: 'recallMap', id: current.id })
       }
       if (e.key === 'x') {
         e.preventDefault()
@@ -476,14 +481,28 @@ export default function Atlas() {
             )}
           </div>
           {current && (
-            <button
-              className="btn"
-              title="Toggle note panel"
-              aria-label="Toggle note panel"
-              onClick={() => setPanel(!panel)}
-            >
-              <PanelRight size={17} />
-            </button>
+            <div className="row atlas-bottom-actions">
+              {!!neighbors.size && (
+                <button
+                  className="btn map-recall-launch"
+                  title="Recall map (Q)"
+                  aria-label="Recall map Q" aria-keyshortcuts="Q"
+                  onClick={() => show({ kind: 'recallMap', id: current.id })}
+                >
+                  <Brain size={17} />
+                  <span>Recall map</span>
+                  <kbd aria-hidden="true">Q</kbd>
+                </button>
+              )}
+              <button
+                className="btn"
+                title="Toggle note panel"
+                aria-label="Toggle note panel"
+                onClick={() => setPanel(!panel)}
+              >
+                <PanelRight size={17} />
+              </button>
+            </div>
           )}
         </div>
       </div>
