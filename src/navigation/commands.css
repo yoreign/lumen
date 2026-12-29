@@ -1,0 +1,323 @@
+.modal-search .modal-inner {
+  padding: 0;
+}
+.palette > label {
+  padding: 0 54px 0 20px;
+  border-bottom: 1px solid var(--line);
+}
+.palette > label input:not([type]) {
+  flex: 1;
+  outline: 0;
+  border: none;
+  background: none;
+  font-size: 16px;
+  padding: 0;
+}
+.palette-list {
+  max-height: 56dvh;
+  overflow: auto;
+  padding: 10px;
+}
+.palette-recovery {
+  margin: 8px 0 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+.modal-create .palette-list {
+  margin: 18px -8px -8px;
+  padding: 0;
+}
+.modal-create .palette-footer {
+  margin: 16px -8px -12px;
+  padding-inline: 5px;
+}
+.palette-row {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  outline-offset: -2px;
+  justify-content: flex-start;
+  gap: 13px;
+  border-radius: 9px;
+  min-height: 46px;
+  padding: 0 12px;
+  font-weight: 520;
+}
+.palette-row small {
+  color: var(--muted);
+  margin-left: auto;
+  max-width: 41%;
+  font-weight: 400;
+}
+.palette-row svg {
+  color: var(--muted);
+}
+.palette-row.selected svg {
+  color: var(--accent);
+}
+.modal-search {
+  margin-top: min(10dvh, 84px);
+  max-height: 86dvh;
+  width: min(94vw, 660px);
+}
+.modal-search .palette {
+  display: flex;
+  flex-direction: column;
+  max-height: 86dvh;
+}
+.modal-search .palette > label,
+.palette-heading {
+  height: 66px;
+  flex: none;
+}
+.palette-heading {
+  border-bottom: 1px solid var(--line);
+  padding: 0 60px 0 14px;
+  font-weight: 550;
+}
+.palette-heading small {
+  display: block;
+  font-size: 12px;
+  font-weight: 450;
+}
+.palette-filters {
+  padding: 11px 18px;
+  border-bottom: 1px solid var(--line);
+}
+.palette-filters > .row {
+  gap: 4px;
+}
+.palette-filters button {
+  flex: 1 0 auto;
+  padding: 6px 9px;
+  font-size: 12px;
+  font-weight: 530;
+  color: var(--muted);
+  border-radius: 8px;
+  line-height: 20px;
+}
+.palette-filters button:hover {
+  background: var(--soft);
+  color: var(--ink);
+}
+.palette-filters button[aria-pressed='true'] {
+  background: var(--peach);
+  color: light-dark(#983c17, #ffbd94);
+}
+.palette-filters label {
+  display: none;
+}
+.search-books {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 20px;
+  background: var(--bg);
+  border-bottom: 1px solid var(--line);
+}
+.search-books small,
+.scan-warning {
+  font-size: 12px;
+  color: var(--muted);
+}
+.scan-warning {
+  padding: 12px 20px 0;
+}
+.search-books kbd {
+  line-height: 1.5;
+}
+.book-excerpt {
+  display: grid;
+  text-align: left;
+  gap: 5px;
+  min-width: 0;
+  padding: 13px 0;
+}
+.book-excerpt > span:first-child {
+  font-size: 12px;
+  color: var(--muted);
+}
+.book-excerpt strong {
+  color: var(--ink);
+  font-weight: 650;
+}
+.book-excerpt > span:last-child {
+  font: 400 15px/1.5 var(--serif);
+}
+.book-excerpt mark {
+  background: #fce198;
+  color: #33230d;
+  border-radius: 3px;
+}
+@media (max-width: 520px) {
+  .search-books kbd {
+    display: none;
+  }
+}
+.modal-search .search-books .inline-action {
+  min-height: 27px;
+}
+.modal-search .search-books .inline-action:hover {
+  color: light-dark(#a0401c, #ffbf94);
+}
+.modal-search .palette-list {
+  min-height: 80px;
+  max-height: min(52dvh, 485px);
+  scrollbar-width: thin;
+  overscroll-behavior: contain;
+}
+.palette-entry {
+  display: flex;
+  align-items: center;
+  border-radius: 9px;
+}
+.palette-row + .palette-more {
+  margin-inline: 0 5px;
+}
+.palette-entry.current {
+  background: light-dark(#fbefe6, #41342e);
+}
+.palette-entry:hover {
+  background: var(--soft);
+}
+.palette-text {
+  flex: 1;
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  min-width: 0;
+  text-align: left;
+}
+.palette-text small {
+  flex: 0 0 auto;
+}
+.palette-entry .palette-more:hover:not(:disabled) {
+  background: var(--paper);
+  color: var(--ink);
+}
+.palette-footer {
+  padding: 4px 17px 4px 22px;
+  font-size: 12px;
+  color: var(--muted);
+  min-height: 44px;
+  border-top: 1px solid var(--line);
+  font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
+}
+.palette-footer .inline-action {
+  font-size: 12px;
+  min-height: 35px;
+}
+.palette-footer > .row {
+  gap: 7px;
+}
+.palette-footer > .row:first-child {
+  white-space: nowrap;
+}
+.palette-footer .icon-btn {
+  width: 30px;
+  min-height: 30px;
+}
+.palette-footer kbd {
+  font-size: 11px;
+}
+@media (max-width: 630px) {
+  .modal-search {
+    margin-top: min(4dvh, 20px);
+    max-height: 94dvh;
+  }
+  .modal-search .palette {
+    max-height: 94dvh;
+  }
+  .modal-search .palette > label {
+    height: 60px;
+    gap: 8px;
+    padding: 0 49px 0 14px;
+  }
+  .palette-filters > .row {
+    display: none;
+  }
+  .palette-filters {
+    padding: 6px 14px;
+  }
+  .palette-filters label {
+    display: flex;
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .palette-filters select {
+    padding: 6px 12px;
+    min-height: 38px;
+    color: var(--ink);
+    font-size: 14px;
+    font-weight: 530;
+  }
+  .modal-search .search-books {
+    padding: 6px 14px;
+  }
+  .modal-search .search-books .inline-action {
+    min-height: 34px;
+  }
+  .modal-search .search-books small {
+    font-size: 11px;
+  }
+  .modal-search .palette-list {
+    padding: 7px;
+  }
+  .palette-row {
+    min-height: 52px;
+    padding: 6px 9px;
+    gap: 10px;
+  }
+  .palette-text {
+    display: block;
+  }
+  .palette-text > span,
+  .palette-text > small {
+    display: block;
+    max-width: 100%;
+  }
+  .palette-footer {
+    gap: 4px;
+    padding: 4px 10px;
+  }
+  .palette-footer > .row {
+    gap: 4px;
+  }
+  .palette-footer .inline-action {
+    font-size: 12px;
+    min-height: 38px;
+  }
+  .palette-footer kbd {
+    display: none;
+  }
+  .palette-footer > span.row {
+    display: none;
+  }
+}
+@media (max-height: 440px) {
+  .modal-search {
+    margin-top: 2dvh;
+    max-height: 96dvh;
+  }
+  .modal-search .palette {
+    max-height: 96dvh;
+  }
+  .modal-search .palette > label,
+  .palette-heading {
+    height: 50px;
+  }
+  .modal-search .dismiss {
+    top: 6px;
+  }
+  .palette-filters,
+  .modal-search .search-books {
+    padding-block: 3px;
+  }
+  .palette-footer {
+    min-height: 34px;
+    padding-block: 0;
+  }
+}

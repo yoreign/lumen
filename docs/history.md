@@ -1,4 +1,12 @@
-# Recover a note or connection
+# Saved changes and unfinished drafts
+
+## Your current tab
+
+Press **Esc** to put aside a note or card. A number on **New** shows how many drafts you can reopen in this tab. Choose **New → Resume note** or **Resume card** and check the title. You can also search for it with **Ctrl/⌘ + K**. **Cancel** discards the current edit.
+
+When you save, wait for **Note saved** or **Card saved** before closing the tab. If a reload interrupts a save, check the library first. If the edit is absent, reopen the draft in the same tab. Drafts are separate from the saved library, its backups and other tabs. If your browser blocks session storage or runs out of space, a draft may be lost on reload.
+
+## Saved versions
 
 Open **Note history** from the note toolbar to see its earlier versions. For the whole library, choose **Settings → Note history**, or press **Ctrl K** (**⌘ K** on Mac) and search for **Note history**.
 

@@ -9,11 +9,13 @@ type Guard = RefObject<{ cancel: () => void } | null>
 export default function Modal({
   kind,
   dismiss,
+  cancel = dismiss,
   guard,
   children,
 }: {
   kind: string
   dismiss: () => void
+  cancel?: () => void
   guard?: Guard
   children: ReactNode
 }) {
@@ -44,7 +46,7 @@ export default function Modal({
       }}
       onCancel={(e) => {
         e.preventDefault()
-        dismiss()
+        cancel()
       }}
       onClick={(e) => {
         if (e.target === root.current && kind !== 'note' && kind !== 'card') dismiss()

@@ -1,6 +1,7 @@
 import { TimerButton } from './FocusClock'
 import { pendingChecks } from './lab/records'
 import { TourRibbon } from './tour/run'
+import { drafts } from './drafts'
 import { modifierKey } from './utils'
 import { useMemo, useEffect, useState, type ReactNode } from 'react'
 import {
@@ -63,6 +64,11 @@ export default function Shell({ children }: { children: ReactNode }) {
           ? page
           : 'desk'
   const { status, disconnected } = store.snapshot()
+  // Refresh on leaving an editor and after an interrupted save. Avoid
+  // decoding draft data every time the reading position or clock changes.
+  const unfinished = useMemo(() => drafts().length, [active, status === 'conflict'])
+  const draftLabel =
+    unfinished + ' unfinished ' + (unfinished === 1 ? 'draft' : 'drafts') + ' in this tab'
   const chosen =
     page === 'discover' ? 'atlas' : page === 'reader' ? 'library' : page === 'review' ? 'cards' : page
   const tags = useMemo(() => tagsOf(data.notes), [data.notes])
@@ -238,14 +244,25 @@ export default function Shell({ children }: { children: ReactNode }) {
             <span className="top-divider" />
             <button
               className="btn primary new-button"
-              title="New"
+              title={unfinished ? 'Resume ' + draftLabel : 'New'}
               aria-label="New"
+              aria-describedby={unfinished ? 'new-drafts' : undefined}
               onClick={() => modal('create')}
             >
               <Plus size={18} />
               <span>New</span>
+              {!!unfinished && (
+                <strong className="draft-count" aria-hidden="true">
+                  {unfinished > 99 ? '99+' : unfinished}
+                </strong>
+              )}
               <ChevronDown size={14} />
             </button>
+            {!!unfinished && (
+              <span id="new-drafts" className="sr-only">
+                {draftLabel}
+              </span>
+            )}
           </div>
         </header>
         <TourRibbon />

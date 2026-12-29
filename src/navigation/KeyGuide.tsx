@@ -10,6 +10,9 @@ const navigation: Section = {
   keys: [
     ['Go to a workspace or action', 'G'],
     ['Search everything', modifierKey + ' + K'],
+    ['Filter by type in search', 'note:', 'card:', 'book:', 'highlight:', 'board:', '>'],
+    ['More actions on a result', 'Shift + Enter'],
+    ['Next or previous page of results', 'Page Down', 'Page Up'],
     ['Search inside books from search', save],
     ['Desk', 'G D'],
     ['Atlas', 'G M'],

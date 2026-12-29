@@ -1,12 +1,10 @@
+import { latest } from './recentNotes'
 import { useMemo } from 'react'
 import { graph } from './links'
-import { color, byDate } from './context'
+import { color } from './context'
 import type { Note } from './types'
 export function MiniMap({ notes }: { notes: Note[] }) {
-  const list = useMemo(
-    () => (notes.length > 28 ? notes.slice().sort(byDate).slice(0, 28) : notes),
-    [notes],
-  )
+  const list = useMemo(() => (notes.length > 28 ? latest(notes, 28) : notes), [notes])
   const nodes = useMemo(() => {
     const groups = [...new Set(list.map((n) => n.tags[0]))]
     return Object.fromEntries(

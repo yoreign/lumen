@@ -309,12 +309,24 @@
 
 ### Search and phone workspaces
 - [x] Review 1.1 screenshots and search behavior independently
-- [ ] Test rank, coverage and cancellation on large mixed libraries
-- [ ] Match visible workspace names, keyboard scopes and the selected note
-- [ ] Keep repeated source results distinguishable and announce keyboard selection
-- [ ] Test rapid input, composition, large query changes and book scans
+- [x] Test rank, coverage and cancellation on large mixed libraries
+- [x] Match visible workspace names, keyboard scopes and the selected note
+- [x] Keep repeated source results distinguishable and announce keyboard selection
+- [x] Test rapid input, composition, large query changes and book scans
+- [x] Reactivate the original selection after browsing in Atlas, Flow and Notes
+- [x] Keep draft names distinct and every page of drafts reachable under New
 - [ ] Separate phone branch paths from unrelated Atlas notes
-- [ ] Test short and long responses through all Flow steps on narrow screens
-- [ ] Keep the synthesis and its save action reachable from a long Studio board
+- [x] Test short and long responses through all Flow steps on narrow screens
+- [x] Keep the synthesis and its save action reachable from a long Studio board
 - [ ] Trace one idea through Desk, Notes and Practice in the offline walkthrough
 - [ ] Repeat gallery and offline archive checks after integration
+
+### Independent keyboard and persistence checks
+- [x] Reproduce a discarded response that originally left the wrong note selected
+- [x] Cancel a switch without losing work and repeat a link without adding a Back step
+- [x] Preserve the typed answer when opening workspace search during review
+- [x] Use consistent paging before and after a large search settles
+- [x] Keep pending one-day answers out of incidental recent-note suggestions
+- [ ] Distinguish the committed save from a forced refresh before commit, including recovery on a phone
+- [ ] Measure 50,000 notes and 20,000 cards after removing duplicate sorts
+- [ ] Retest all three Chromium findings in the integrated build

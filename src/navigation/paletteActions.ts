@@ -1,0 +1,371 @@
+import {
+  FlaskConical,
+  PanelsTopLeft,
+  CalendarDays,
+  Compass,
+  BookOpen,
+  FileText,
+  Layers,
+  LibraryBig,
+  HardDrive,
+  LayoutDashboard,
+  PenLine,
+  Play,
+  Pin,
+  ArrowUpRight,
+  Flag,
+  Upload,
+  Waypoints,
+  Moon,
+  Timer,
+  Sun,
+  Sunrise,
+  Keyboard,
+  Lightbulb,
+  Highlighter,
+  History,
+  NotebookPen,
+} from 'lucide-react'
+import type { Hit, SearchAction } from './workspaceSearch'
+import { type Workspace, noteCard } from '../context'
+import { chooseAppearance } from '../appearance'
+import { afterSave, type drafts } from '../drafts'
+import { fromHighlight } from '../passages'
+import type { PassageHit } from '../bookSearch'
+import type { Source } from '../types'
+import { canPractice } from '../recall/scheduler'
+
+export type Action = SearchAction & {
+  icon: typeof BookOpen
+  key?: string
+  run: () => void
+  more?: () => Action[]
+  hit?: PassageHit
+}
+
+export function captureActions(w: Workspace, held: ReturnType<typeof drafts>) {
+  const { show, edit, card } = w
+  const actions: Action[] = [
+    {
+      label: 'New note',
+      aliases: ['Create note'],
+      detail: 'Capture an idea',
+      icon: NotebookPen,
+      run: () => edit(),
+      key: 'N',
+    },
+    {
+      label: 'Add card',
+      aliases: ['New card', 'New flashcard'],
+      detail: 'Make a flashcard',
+      icon: Layers,
+      run: () => card(),
+      key: 'A',
+    },
+    {
+      label: 'Import book',
+      detail: 'PDF or EPUB',
+      icon: Upload,
+      run: () => show({ kind: 'import' }),
+      key: 'I',
+    },
+    { label: 'New board', detail: 'Studio', icon: PanelsTopLeft, run: () => show({ kind: 'newBoard' }) },
+  ]
+  for (const item of held) {
+    const note = item.kind === 'note'
+    const detail = note ? item.draft.title || item.draft.body : item.draft.front || item.draft.back
+    actions.push({
+      label: note ? 'Resume note' : 'Resume card',
+      detail: detail || 'Untitled',
+      icon: note ? NotebookPen : Layers,
+      run: () => show({ ...item, resume: item.key }),
+    })
+  }
+  return actions
+}
+export function workspaceActions(w: Workspace, actions: Action[]) {
+  const {
+    data,
+    go,
+    show,
+    plan: { cards: due },
+    review,
+    selectedNote,
+  } = w
+  const commands: Action[] = [
+    ...actions,
+    {
+      label: 'Desk',
+      aliases: ['Home'],
+      detail: 'Reading and reviews',
+      icon: LayoutDashboard,
+      run: () => go('desk'),
+    },
+    { label: 'Notes', aliases: ['Zettelkasten'], icon: FileText, run: () => go('notes') },
+    { label: 'Flashcards', aliases: ['Cards', 'Decks'], icon: Layers, run: () => go('cards') },
+    {
+      label: 'Personal comparison',
+      aliases: ['Compare'],
+      detail: 'Compare four study routines',
+      icon: FlaskConical,
+      run: () => go('compare'),
+    },
+    {
+      label: 'Study guide',
+      aliases: ['Tour'],
+      detail: 'Try the four modes',
+      icon: Compass,
+      run: () => go('tour'),
+    },
+    {
+      label: 'One-day check',
+      detail: data.forecast?.active ? 'Resume your check' : 'Predict tomorrow’s recall',
+      icon: Sunrise,
+      run: () => show({ kind: 'forecast' }),
+    },
+    {
+      label: 'Daily review plan',
+      detail: 'Limit new cards',
+      icon: CalendarDays,
+      run: () => show({ kind: 'plan' }),
+    },
+    {
+      label: w.page === 'review' ? 'Return to review' : 'Start review',
+      aliases: ['Review', 'Start review'],
+      icon: Layers,
+      run: () => (w.page === 'review' ? show(null) : due.length ? review() : go('cards')),
+    },
+    { label: 'Library', icon: LibraryBig, run: () => go('library') },
+    { label: 'Studio', icon: PanelsTopLeft, detail: 'Boards & synthesis', run: () => go('studio') },
+    {
+      label: 'Discover connections',
+      aliases: ['Discover'],
+      icon: Lightbulb,
+      detail: 'Atlas · Find unlinked mentions',
+      run: () => go('discover', selectedNote.current),
+    },
+    {
+      label: 'Mind map',
+      aliases: ['Atlas'],
+      icon: Waypoints,
+      detail: 'Atlas',
+      run: () => go('atlas', selectedNote.current),
+    },
+    { label: 'Study session', aliases: ['Flow'], icon: Moon, detail: 'Flow', run: () => go('flow') },
+    { label: 'Focus timer', detail: 'G B', icon: Timer, run: () => show({ kind: 'timer' }) },
+    {
+      label: 'Keyboard shortcuts',
+      aliases: ['Help', 'Shortcuts'],
+      icon: Keyboard,
+      run: () => show({ kind: 'help' }),
+    },
+    ...(data.notes.length > 1
+      ? [
+          {
+            label: 'Explain a connection',
+            icon: Waypoints,
+            detail: 'Atlas',
+            run: () => show({ kind: 'connection', left: selectedNote.current ?? data.notes[0].id }),
+          },
+        ]
+      : []),
+    {
+      label: 'Ten-minute guide',
+      detail: 'Try all four workspaces',
+      icon: BookOpen,
+      run: () => show({ kind: 'guide' }),
+    },
+    {
+      label:
+        document.documentElement.dataset.appearance === 'night'
+          ? 'Switch to day mode'
+          : 'Switch to night mode',
+      icon: document.documentElement.dataset.appearance === 'night' ? Sun : Moon,
+      detail: 'Appearance',
+      run: () => {
+        chooseAppearance(document.documentElement.dataset.appearance === 'night' ? 'day' : 'night')
+        show(null)
+      },
+    },
+    { label: 'Learning science', icon: Lightbulb, run: () => show({ kind: 'science' }) },
+    { label: 'Markdown import and export', icon: FileText, run: () => show({ kind: 'markdown' }) },
+    {
+      label: 'Note history',
+      icon: History,
+      detail: 'Edits and deleted notes',
+      run: () => show({ kind: 'history' }),
+    },
+    {
+      label: 'Verify backup',
+      detail: 'Storage and file check',
+      icon: HardDrive,
+      run: () => show({ kind: 'storage' }),
+    },
+    {
+      label: 'Settings and backup',
+      aliases: ['Settings', 'Backup'],
+      icon: HardDrive,
+      run: () => show({ kind: 'settings' }),
+    },
+  ]
+  return commands
+}
+
+function passageActions(w: Workspace, source: Source, deck: string): Action[] {
+  return [
+    { label: 'Write a cited note', icon: PenLine, key: 'N', run: () => w.edit({ source }) },
+    { label: 'Make a card', icon: Layers, key: 'C', run: () => w.card({ source, deck }) },
+    {
+      label: 'Pin to Studio',
+      icon: Pin,
+      key: 'P',
+      run: () => w.show({ kind: 'pin', material: { source } }),
+    },
+    { label: 'Study in Flow', icon: Moon, key: 'F', run: () => w.studyPassage(source) },
+    {
+      label: 'Open book notebook',
+      icon: NotebookPen,
+      key: 'B',
+      run: () => w.show({ kind: 'bookNotebook', id: source.bookId }),
+    },
+  ]
+}
+
+export function passageAction(w: Workspace, hit: PassageHit): Action {
+  return {
+    hit,
+    label: hit.title,
+    detail: hit.location,
+    icon: BookOpen,
+    run: () => w.openSource(hit.source),
+    more: () => passageActions(w, hit.source, hit.title),
+  }
+}
+
+export function resultAction(w: Workspace, hit: Hit, commands: Action[]): Action {
+  switch (hit.kind) {
+    case 'action':
+      return commands[hit.index]
+    case 'note': {
+      const n = hit.item
+      return {
+        label: n.title,
+        detail: n.tags.length ? 'Note · ' + n.tags.join(', ') : 'Note',
+        icon: FileText,
+        run: () => w.openNote(n.id),
+        more: () => [
+          { label: 'Make a card', icon: Layers, key: 'C', run: () => w.card(noteCard(n)) },
+          { label: 'Show on map', icon: Waypoints, key: 'M', run: () => w.go('atlas', n.id) },
+          {
+            label: 'Pin to Studio',
+            icon: Pin,
+            key: 'P',
+            run: () => w.show({ kind: 'pin', material: { noteId: n.id } }),
+          },
+          { label: 'Study in Flow', icon: Moon, key: 'F', run: () => w.go('flow', n.id) },
+          {
+            label: 'Discover connections',
+            icon: Lightbulb,
+            key: 'U',
+            run: () => w.go('discover', n.id),
+          },
+          { label: 'Edit note', icon: PenLine, key: 'E', run: () => w.edit(n) },
+        ],
+      }
+    }
+    case 'card': {
+      const c = hit.item
+      return {
+        label: c.front,
+        detail: 'Card · ' + c.deck,
+        icon: Layers,
+        run: () => w.card(c),
+        more: () => {
+          const options: Action[] = []
+          const noteId = c.noteId,
+            source = c.source
+          if (w.page !== 'review' && canPractice(c))
+            options.push({
+              label: 'Practice card',
+              detail: 'No grade recorded',
+              icon: Play,
+              key: 'R',
+              run: () => w.review({ ids: [c.id], practice: true }),
+            })
+          if (noteId && w.data.notes.some((n) => n.id === noteId))
+            options.push({
+              label: 'Open linked note',
+              icon: FileText,
+              key: 'N',
+              run: () => w.openNote(noteId),
+            })
+          if (source && w.data.books.some((b) => b.id === source.bookId))
+            options.push({
+              label: 'Check source',
+              icon: ArrowUpRight,
+              key: 'B',
+              run: () => w.openSource(source, 'preview'),
+            })
+          options.push({
+            label: c.flagged ? 'Remove flag' : 'Flag for later',
+            icon: Flag,
+            key: 'F',
+            run: () => {
+              w.write((d) => ({
+                ...d,
+                cards: d.cards.map((item) =>
+                  item.id === c.id ? { ...item, flagged: !item.flagged, updated: Date.now() } : item,
+                ),
+              }))
+              w.show(null)
+              afterSave(w.store, () => w.toast(c.flagged ? 'Flag removed' : 'Card flagged'))
+            },
+          })
+          return options
+        },
+      }
+    }
+    case 'book': {
+      const b = hit.item
+      return {
+        label: b.title,
+        detail: [b.format.toUpperCase(), b.author].filter(Boolean).join(' · '),
+        icon: BookOpen,
+        run: () => w.go('reader', b.id),
+        more: () => [
+          {
+            label: 'Open book notebook',
+            icon: NotebookPen,
+            key: 'B',
+            run: () => w.show({ kind: 'bookNotebook', id: b.id }),
+          },
+          {
+            label: 'Edit book and shelves',
+            icon: PenLine,
+            key: 'E',
+            run: () => w.show({ kind: 'bookDetails', id: b.id }),
+          },
+        ],
+      }
+    }
+    case 'board':
+      return {
+        label: hit.item.title,
+        detail: 'Studio board',
+        icon: PanelsTopLeft,
+        run: () => w.go('studio', hit.item.id),
+      }
+    case 'highlight': {
+      const h = hit.item,
+        book = hit.book
+      return {
+        label: h.quote,
+        detail:
+          'Highlight · ' + (book.format === 'epub' ? 'Section ' : 'Page ') + h.page + ' · ' + book.title,
+        icon: Highlighter,
+        run: () => w.openSource(fromHighlight(h), 'preview'),
+        more: () => passageActions(w, fromHighlight(h), book.title),
+      }
+    }
+  }
+}

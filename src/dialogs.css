@@ -44,63 +44,6 @@
   gap: 9px;
   margin-top: 6px;
 }
-.modal-search {
-  margin-top: 12vh;
-  width: min(94vw, 625px);
-}
-.modal-search .modal-inner {
-  padding: 0;
-}
-.palette > label {
-  padding: 0 54px 0 20px;
-  height: 66px;
-  border-bottom: 1px solid var(--line);
-}
-.palette > label input:not([type]) {
-  flex: 1;
-  outline: 0;
-  border: none;
-  background: none;
-  font-size: 16px;
-  padding: 0;
-}
-.palette-list {
-  max-height: 56dvh;
-  overflow: auto;
-  padding: 10px;
-}
-.modal-create .palette-list {
-  margin: 18px -8px -8px;
-  padding: 0;
-}
-.palette-row {
-  display: flex;
-  width: 100%;
-  justify-content: flex-start;
-  gap: 13px;
-  border-radius: 9px;
-  min-height: 46px;
-  padding: 0 12px;
-  font-weight: 520;
-}
-.palette-row small {
-  color: var(--muted);
-  margin-left: auto;
-  max-width: 41%;
-  font-weight: 400;
-}
-.palette-row svg {
-  color: var(--muted);
-}
-.palette-row:hover {
-  background: var(--soft);
-}
-.palette-row.selected {
-  background: light-dark(#fbefe6, #41342e);
-}
-.palette-row.selected svg {
-  color: var(--accent);
-}
 .drop-target {
   min-height: 170px;
   flex-direction: column;
@@ -167,20 +110,11 @@
   .modal {
     max-height: 94dvh;
   }
-  .modal-search {
-    margin-top: 4vh;
-  }
   .modal-actions kbd {
     display: none;
   }
   .key-help > .between {
     min-height: 42px;
-  }
-  .modal-create .palette-row small {
-    display: none;
-  }
-  .modal-create .palette-row kbd {
-    margin-left: auto;
   }
 }
 .connection .eyebrow {
@@ -235,57 +169,6 @@
   font-size: 13px;
 }
 
-.search-books {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 11px 20px;
-  border-bottom: 1px solid var(--line);
-}
-.search-books small,
-.scan-warning {
-  font-size: 12px;
-  color: var(--muted);
-}
-.scan-warning {
-  padding: 12px 20px 0;
-}
-.search-books kbd {
-  line-height: 1.5;
-}
-.book-excerpt {
-  display: grid;
-  text-align: left;
-  gap: 5px;
-  min-width: 0;
-  padding: 13px 0;
-}
-.book-excerpt > span:first-child {
-  font-size: 12px;
-  color: var(--muted);
-}
-.book-excerpt strong {
-  color: var(--ink);
-  font-weight: 650;
-}
-.book-excerpt > span:last-child {
-  font: 400 15px/1.5 var(--serif);
-}
-.book-excerpt mark {
-  background: #fce198;
-  color: #33230d;
-  border-radius: 3px;
-}
-@media (max-width: 520px) {
-  .search-books kbd {
-    display: none;
-  }
-  .search-books {
-    padding: 10px 15px;
-  }
-}
 .appearance-control {
   display: flex;
   width: 100%;

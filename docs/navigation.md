@@ -11,7 +11,7 @@ Press **G** once and take your time. The destination menu stays open until you c
 | G T  | Study guide | G P  | Personal comparison                                                      |
 | G B  | Focus timer | G O  | Open the latest new note or practice the latest new card from the editor |
 
-**Ctrl/⌘ + K** opens workspace search. Type part of a title, passage, question or action. Press **↓** or **↑** and **Enter** to open a result. For text inside the original books, press **Ctrl/⌘ + Enter**. Scanned pages without text layers need [recognition](ocr.md) for specific excerpts.
+Press **Ctrl/⌘ + K** to [search and act on a result](search.md). Try `note: retrieval`, **Shift + Enter**, then **M** to show an idea on the map. Or type `> review` and press **Enter** for the daily queue.
 
 The single-letter commands pause while you’re writing. Use **Tab** and **Shift + Tab** to move through controls. In a [book](reading.md), try **J/K** to move, **S** to select a passage, then **N** for a note or **C** for a card. During a [review](cards.md), try to recall an answer, press **Space** to check, then **1–4** to grade it. A second **Space** means Good.
 

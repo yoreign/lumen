@@ -1,3 +1,4 @@
+import { latest, pendingAnswer } from './recentNotes'
 import {
   ArrowRight,
   CalendarDays,
@@ -14,7 +15,7 @@ import { starterOnly } from './seed'
 import { laterToday, shortTime, minutes } from './planning'
 import { useMemo } from 'react'
 import type { Book, Note } from './types'
-import { byDate, color, relative, useWorkspace } from './context'
+import { color, relative, useWorkspace } from './context'
 import { deskBooks, progress } from './library/shelves'
 import './desk.css'
 import { Reminder } from './forecast/Reminder'
@@ -96,15 +97,12 @@ export default function Desk({ start }: { start: () => void }) {
     now,
   } = useWorkspace()
   const books = deskBooks(data.books)
-  // A pending question may use the title or body as its answer. Keep
-  // that note out of incidental Desk previews until after submission.
-  const c = data.forecast?.active
-  const hidden = c && (c.phase === 'waiting' || c.phase === 'answering') ? c.noteId : undefined
+  const hidden = pendingAnswer(data)
   const visible = useMemo(
     () => (hidden ? data.notes.filter((n) => n.id !== hidden) : data.notes),
     [data.notes, hidden],
   )
-  const notes = visible.slice().sort(byDate).slice(0, 5)
+  const notes = useMemo(() => latest(visible), [visible])
   const count = due.length
   const later = useMemo(() => (!count ? laterToday(data.cards, now) : null), [data.cards, count, now])
   const decks = new Set(due.map((c) => c.deck)).size
