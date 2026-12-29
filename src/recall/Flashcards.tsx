@@ -1,13 +1,23 @@
-import { useMemo, useRef, useState } from 'react'
-import { ArrowLeft, ArrowRight, ArrowRightLeft, Layers, Plus, Search, X } from 'lucide-react'
+import { useLayoutEffect, useMemo, useRef, useState } from 'react'
+import {
+  ArrowLeft,
+  ArrowRight,
+  ArrowRightLeft,
+  Layers,
+  Plus,
+  Search,
+  SlidersHorizontal,
+  X,
+} from 'lucide-react'
 import { dueCards, isDue, nextDue, reviewQueue } from './scheduler'
 import { recentReviews, type RecentReviews } from './statistics'
 import { useClock, useMotions } from './shared'
 import CardRow from './CardRow'
 import DeckTile from './DeckTile'
 import Insights from './Insights'
+import ShortReview from './ShortReview'
 import Transfer from './Transfer'
-import type { Flashcard, FlashcardsProps } from './types'
+import type { Flashcard, FlashcardsProps, ReviewBatch } from './types'
 import './browser.css'
 
 const tabs = ['Decks', 'Cards', 'Insights'] as const
@@ -63,6 +73,9 @@ export default function Flashcards(props: FlashcardsProps) {
   const [visibleDecks, setVisibleDecks] = useState(12)
   const [transfer, setTransfer] = useState(false)
   const toggleTransfer = useRef<HTMLButtonElement>(null)
+  const [short, setShort] = useState(false)
+  const toggleShort = useRef<HTMLButtonElement>(null)
+  const shortForm = useRef<HTMLFormElement>(null)
   const [expanded, setExpanded] = useState('')
   const container = useRef<HTMLDivElement>(null)
   const searchBox = useRef<HTMLInputElement>(null)
@@ -76,7 +89,8 @@ export default function Flashcards(props: FlashcardsProps) {
     }
     return result
   }, [cards])
-  const deckFilter = groups.has(deck) ? deck : ''
+  const selectedDeck = groups.has(deck) ? deck : ''
+  const deckFilter = tab === 'Cards' ? selectedDeck : ''
   const query = search.trim().toLowerCase()
   const byRecency = useMemo(
     () => (tab === 'Cards' ? [...cards].sort((a, b) => b.created - a.created) : cards),
@@ -114,19 +128,21 @@ export default function Flashcards(props: FlashcardsProps) {
 
   function navigate(nextTab: Tab, nextDeck = '', nextFilter: Filter = 'All cards') {
     resetList()
+    setShort(false)
     setSearch('')
     setTab(nextTab)
     setDeck(nextDeck)
     setFilter(nextFilter)
   }
 
-  function startSession(practice = !due.length) {
+  function startSession(practice = !due.length, batch?: ReviewBatch) {
     if (!available.length) return
     const filtered = tab === 'Cards' && (query || filter !== 'All cards')
     onReview({
       practice,
-      deck: deckFilter || undefined,
+      deck: (batch ? selectedDeck : deckFilter) || undefined,
       ids: filtered ? results.map((card) => card.id) : undefined,
+      batch,
     })
   }
 
@@ -143,20 +159,53 @@ export default function Flashcards(props: FlashcardsProps) {
     toggleTransfer.current?.focus()
   }
 
+  function toggleShortReview() {
+    setTransfer(false)
+    setShort(!short)
+    if (short) {
+      if (tab !== 'Cards') setDeck('')
+      toggleShort.current?.focus()
+    }
+  }
+
+  useLayoutEffect(() => {
+    if (short) shortForm.current?.scrollIntoView({ block: 'nearest' })
+  }, [short])
+
   useMotions(active, (key) => {
     if (key === 'escape' && transfer) closeTransfer()
+    else if ((key === 's' && cards.length) || (key === 'escape' && short)) toggleShortReview()
     else if (key === 'a') onEdit({ deck: deckFilter || undefined })
     else if (key === '/') {
-      if (tab !== 'Cards') navigate('Cards')
+      setTab('Cards')
       searchBox.current?.focus()
       searchBox.current?.select()
     } else if (key === 'k' || key === 'j') focusEntry(key === 'j' ? 1 : -1)
+    else if (short && (key === 'enter' || key === ' ')) shortForm.current?.requestSubmit()
     else if (key === 'enter')
       container.current?.querySelector<HTMLButtonElement>('[data-lc-entry]')?.click()
     else if (key === ' ') startSession()
     else return false
     return true
   })
+
+  const deckPicker = (short || tab === 'Cards') && (
+    <select
+      aria-label={tab === 'Cards' ? 'Filter by deck' : 'Deck'}
+      value={selectedDeck}
+      onChange={(e) => {
+        resetList()
+        setDeck(e.target.value)
+      }}
+    >
+      <option value="">All decks</option>
+      {[...groups.keys()].map((name) => (
+        <option value={name} key={name}>
+          {name}
+        </option>
+      ))}
+    </select>
+  )
 
   return (
     <div ref={container} className="page lc-browser">
@@ -171,7 +220,11 @@ export default function Flashcards(props: FlashcardsProps) {
               title="Import or export cards"
               aria-expanded={transfer}
               aria-controls={transfer ? 'lc-transfer' : undefined}
-              onClick={() => setTransfer(!transfer)}
+              onClick={() => {
+                setShort(false)
+                if (tab !== 'Cards') setDeck('')
+                setTransfer(!transfer)
+              }}
             >
               <ArrowRightLeft size={18} />
             </button>
@@ -223,47 +276,101 @@ export default function Flashcards(props: FlashcardsProps) {
                 </button>
               ))}
             </nav>
-            <div className="lc-search">
-              <Search size={16} />
-              <input
-                ref={searchBox}
-                aria-label="Search cards"
-                placeholder="Search cards"
-                value={search}
-                onChange={(e) => {
-                  resetList()
-                  setTab('Cards')
-                  setSearch(e.target.value)
-                }}
-                onKeyDown={(e) => {
-                  if (e.key === 'Escape') {
-                    setSearch('')
+            <div className="row lc-browse-actions">
+              <button
+                className="btn lc-short-toggle"
+                ref={toggleShort}
+                aria-keyshortcuts="S"
+                aria-expanded={short}
+                aria-controls={short ? 'lc-short-review' : undefined}
+                onClick={toggleShortReview}
+              >
+                <SlidersHorizontal size={15} />
+                Short review <kbd aria-hidden="true">S</kbd>
+              </button>
+              <div className="lc-search">
+                <Search size={16} />
+                <input
+                  ref={searchBox}
+                  aria-label="Search cards"
+                  placeholder="Search cards"
+                  value={search}
+                  onChange={(e) => {
                     resetList()
-                    e.currentTarget.blur()
-                  }
-                  if (e.key === 'Enter') {
-                    e.preventDefault()
-                    focusEntry(1)
-                  }
-                }}
-              />
-              {search ? (
-                <button
-                  aria-label="Clear search"
-                  onClick={() => {
-                    setSearch('')
-                    resetList()
-                    searchBox.current?.focus()
+                    setTab('Cards')
+                    setSearch(e.target.value)
                   }}
-                >
-                  <X size={16} />
-                </button>
-              ) : (
-                <kbd aria-hidden="true">/</kbd>
-              )}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Escape') {
+                      setSearch('')
+                      resetList()
+                      e.currentTarget.blur()
+                    }
+                    if (e.key === 'Enter') {
+                      e.preventDefault()
+                      focusEntry(1)
+                    }
+                  }}
+                />
+                {search ? (
+                  <button
+                    aria-label="Clear search"
+                    onClick={() => {
+                      setSearch('')
+                      resetList()
+                      searchBox.current?.focus()
+                    }}
+                  >
+                    <X size={16} />
+                  </button>
+                ) : (
+                  <kbd aria-hidden="true">/</kbd>
+                )}
+              </div>
             </div>
           </div>
 
+          {tab === 'Cards' && (
+            <div className="lc-filters">
+              {deckPicker}
+              <select
+                aria-label="Filter by status"
+                value={filter}
+                onChange={(e) => {
+                  resetList()
+                  setFilter(e.target.value as Filter)
+                }}
+              >
+                {states.map((name) => (
+                  <option key={name}>{name}</option>
+                ))}
+              </select>
+              <span className="muted" role="status">
+                {results.length} {results.length === 1 ? 'card' : 'cards'}
+              </span>
+              {available.length > 0 && due.length > 0 && (
+                <button className="inline-action" onClick={() => startSession(true)}>
+                  Practice <ArrowRight size={15} />
+                </button>
+              )}
+            </div>
+          )}
+          {filter === 'Repeated misses' && (
+            <p className="lc-repeat-hint">
+              At least two Again ratings in the last seven days. Try narrowing each question to one idea.
+            </p>
+          )}
+          {short && (
+            <ShortReview
+              formRef={shortForm}
+              due={
+                tab !== 'Cards' && selectedDeck ? due.filter((card) => card.deck === selectedDeck) : due
+              }
+              deckPicker={tab === 'Cards' ? undefined : deckPicker}
+              onClose={toggleShortReview}
+              onStart={(batch) => startSession(false, batch)}
+            />
+          )}
           {tab === 'Insights' ? (
             <Insights
               cards={cards}
@@ -273,7 +380,7 @@ export default function Flashcards(props: FlashcardsProps) {
             />
           ) : (
             <>
-              {tab === 'Decks' ? (
+              {tab === 'Decks' && (
                 <>
                   <div className="lc-decks">
                     {[...groups].slice(0, visibleDecks).map(([name, items]) => (
@@ -305,50 +412,6 @@ export default function Flashcards(props: FlashcardsProps) {
                     </button>
                   </div>
                 </>
-              ) : (
-                <div className="lc-filters">
-                  <select
-                    aria-label="Filter by deck"
-                    value={deckFilter}
-                    onChange={(e) => {
-                      resetList()
-                      setDeck(e.target.value)
-                    }}
-                  >
-                    <option value="">All decks</option>
-                    {[...groups.keys()].map((name) => (
-                      <option value={name} key={name}>
-                        {name}
-                      </option>
-                    ))}
-                  </select>
-                  <select
-                    aria-label="Filter by status"
-                    value={filter}
-                    onChange={(e) => {
-                      resetList()
-                      setFilter(e.target.value as Filter)
-                    }}
-                  >
-                    {states.map((name) => (
-                      <option key={name}>{name}</option>
-                    ))}
-                  </select>
-                  <span className="muted" role="status">
-                    {results.length} {results.length === 1 ? 'card' : 'cards'}
-                  </span>
-                  {available.length > 0 && due.length > 0 && (
-                    <button className="inline-action" onClick={() => startSession(true)}>
-                      Practice <ArrowRight size={15} />
-                    </button>
-                  )}
-                </div>
-              )}
-              {filter === 'Repeated misses' && (
-                <p className="lc-repeat-hint">
-                  At least two Again ratings in the last seven days. Try narrowing each question to one
-                  idea.
-                </p>
               )}
               {rows.length ? (
                 <div className="panel lc-rows">

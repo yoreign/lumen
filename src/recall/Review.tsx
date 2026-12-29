@@ -11,7 +11,17 @@ import {
   SkipForward,
   Undo2,
 } from 'lucide-react'
-import { gradeCard, intervalLabel, nextDue, previewIntervals, reviewQueue, tomorrow } from './scheduler'
+import {
+  dueCards,
+  gradeCard,
+  intervalLabel,
+  nextDue,
+  planBatch,
+  previewIntervals,
+  reviewQueue,
+  reviewScope,
+  tomorrow,
+} from './scheduler'
 import { RatingCounts, ratings, References, useClock, useMotions } from './shared'
 import type { Flashcard, Grade, ReviewLog, ReviewOptions, ReviewProps } from './types'
 import './review.css'
@@ -161,46 +171,48 @@ export default function Review(props: ReviewProps) {
     const grades = pass.history.flatMap((entry) => (entry.grade ? [entry.grade] : []))
     const misses = pass.history.filter((entry) => entry.grade === 1).map((entry) => entry.before.id)
     const skipped = pass.history.length - grades.length
-    const ids = options.ids && new Set(options.ids)
-    const upcoming = cards.filter(
-      (item) => (!options.deck || item.deck === options.deck) && (!ids || ids.has(item.id)),
+    const batch = pass.practice ? undefined : options.batch
+    const upcoming = pass.practice ? [] : reviewScope(cards, options)
+    const queue = batch ? dueCards(upcoming, now) : []
+    const nextSize = batch ? planBatch(queue, batch).cards.length : 0
+    const due = upcoming.reduce(
+      (min, item) => (batch?.newLimit === 0 && !item.schedule ? min : Math.min(min, nextDue(item))),
+      Infinity,
     )
-    const due = upcoming.reduce((min, item) => Math.min(min, nextDue(item)), Infinity)
-    const ready = !pass.practice && due <= now
+    const ready = due <= now
+    const title = pass.practice
+      ? 'Practice complete'
+      : batch
+        ? 'Short review complete'
+        : 'Session complete'
     return (
       <section className="lc-review lc-finished" aria-label="Review summary">
         <div className="lc-summary">
           <div className="lc-mark">
             <CheckCheck size={32} strokeWidth={1.7} />
           </div>
-          <h1>
-            {grades.length
-              ? pass.practice
-                ? 'Practice complete'
-                : 'Session complete'
-              : 'No cards left'}
-          </h1>
+          <h1>{completed ? title : 'No cards left'}</h1>
           <p>
             {grades.length} {grades.length === 1 ? 'card' : 'cards'}{' '}
             {pass.practice ? 'practiced' : 'reviewed'}
             {skipped > 0 && ' · ' + skipped + (pass.practice ? ' skipped' : ' buried until tomorrow')}
           </p>
           {grades.length > 0 && <RatingCounts grades={grades} />}
-          {pass.practice ? (
-            <p>Your review schedule is unchanged.</p>
-          ) : (
-            Number.isFinite(due) && (
-              <p>
-                {ready
-                  ? 'More cards are ready to review.'
-                  : 'Next review in ' + intervalLabel(due - now) + '.'}
-              </p>
-            )
+          {batch && (
+            <p role="status">
+              {queue.length
+                ? queue.length + (queue.length === 1 ? ' card' : ' cards') + ' left in this queue.'
+                : 'Nothing else is due in this queue.'}
+              {queue.length > 0 && !ready && ' Only new cards remain.'}
+            </p>
           )}
+          {pass.practice && <p>Your review schedule is unchanged.</p>}
+          {!batch && ready && <p>More cards are ready to review.</p>}
+          {!ready && Number.isFinite(due) && <p>Next review in {intervalLabel(due - now)}.</p>}
           <div className="lc-summary-actions">
             {ready && (
               <button className="btn" onClick={() => restart(options)}>
-                Review now
+                {batch ? 'Next ' + nextSize + (nextSize === 1 ? ' card' : ' cards') : 'Review now'}
               </button>
             )}
             {misses.length > 0 && (

@@ -460,3 +460,143 @@
   font-size: 13px;
   margin: 0 0 16px;
 }
+
+.lc-short-toggle {
+  padding-inline: 12px;
+  min-height: 39px;
+}
+.lc-short-toggle[aria-expanded='true'] {
+  color: #9c3d1b;
+  border-color: #e9c2ab;
+  background: #fff6ef;
+}
+.lc-short {
+  margin-bottom: 20px;
+  padding: 14px 20px 0;
+  scroll-margin-block: 14px;
+}
+.lc-short header {
+  margin: 0 -6px 10px 0;
+}
+.lc-short h2 {
+  font-size: 18px;
+}
+.lc-short-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 550;
+}
+.lc-short-options fieldset,
+.lc-short-options legend {
+  padding: 0;
+  border: 0;
+  margin: 0;
+}
+.lc-short-options > * {
+  flex: 1;
+  min-width: 0;
+}
+.lc-short-options fieldset div,
+.lc-short-options select {
+  display: flex;
+  width: 100%;
+  margin-top: 6px;
+  height: 39px;
+  align-items: center;
+  font-weight: 500;
+  font-size: 13px;
+  color: var(--ink);
+}
+.lc-short-options fieldset div {
+  gap: 3px;
+  padding: 3px;
+  border-radius: 10px;
+  background: var(--soft);
+}
+.lc-short-options fieldset label {
+  flex: 1;
+  position: relative;
+}
+.lc-short-options fieldset span {
+  display: grid;
+  place-items: center;
+  height: 33px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+.lc-short-options input:checked + span {
+  background: var(--paper);
+  box-shadow: 0 1px 5px #33241415;
+  font-weight: 650;
+}
+.lc-short-options input:focus-visible + span {
+  outline: 2px solid var(--ring);
+  outline-offset: 1px;
+}
+.lc-short-options select {
+  padding: 6px 10px;
+  text-overflow: ellipsis;
+}
+.lc-short-plan {
+  font-size: 13px;
+  color: var(--muted);
+  border-top: 1px solid var(--line);
+  padding-block: 13px;
+  margin-top: 17px;
+}
+.lc-short-plan strong {
+  color: var(--ink);
+  font-weight: 600;
+  margin-right: 14px;
+}
+.lc-short-plan span {
+  display: inline-block;
+}
+@container (max-width: 680px) {
+  .lc-browse-actions {
+    flex: 1 1 275px;
+  }
+  .lc-search {
+    width: auto;
+    flex: 1;
+    min-width: 0;
+  }
+  .lc-browse-actions kbd {
+    display: none;
+  }
+  .lc-short {
+    padding: 10px 14px 0;
+  }
+  .lc-short-options {
+    gap: 10px;
+  }
+  .lc-short-options select {
+    font-size: 16px;
+  }
+}
+@container (max-width: 535px) {
+  .lc-short-options .lc-short-deck {
+    flex-basis: 100%;
+  }
+  .lc-short-options fieldset {
+    flex: 0.85;
+  }
+  .lc-short-plan strong {
+    display: block;
+    margin: 0;
+  }
+  .lc-short-plan span {
+    font-size: 12px;
+  }
+}
+@container (max-width: 330px) {
+  .lc-short-toggle svg {
+    display: none;
+  }
+  .lc-short-options select {
+    padding-inline: 5px;
+  }
+}

@@ -10,7 +10,7 @@ import {
 } from 'ts-fsrs'
 import { FSRS6Model, FSRS6_DEFAULT_WEIGHTS } from 'ts-fsrs/models/fsrs-6'
 import { uid } from '../utils'
-import type { Flashcard, Grade, ReviewLog, ReviewOptions } from './types'
+import type { Flashcard, Grade, ReviewBatch, ReviewLog, ReviewOptions } from './types'
 
 /**
  * A single statically imported model keeps offline reviews synchronous.
@@ -106,12 +106,27 @@ export function dueCards(cards: Flashcard[], now = Date.now()): Flashcard[] {
 export function canPractice(card: Flashcard, now = Date.now()) {
   return !card.suspended && (!card.buriedUntil || card.buriedUntil <= now)
 }
-export function reviewQueue(cards: Flashcard[], options: ReviewOptions, now = Date.now()) {
+
+export function reviewScope(cards: Flashcard[], options: ReviewOptions) {
   const ids = options.ids && new Set(options.ids)
-  const selected = cards.filter(
+  return cards.filter(
     (card) => (!options.deck || card.deck === options.deck) && (!ids || ids.has(card.id)),
   )
-  return options.practice ? selected.filter((card) => canPractice(card, now)) : dueCards(selected, now)
+}
+
+/** dueCards places all scheduled cards before the first unseen one. */
+export function planBatch(due: Flashcard[], { limit, newLimit }: ReviewBatch) {
+  const firstNew = due.findIndex((card) => !card.schedule)
+  const reviews = Math.min(limit, firstNew < 0 ? due.length : firstNew)
+  const cards = due.slice(0, Math.min(limit, reviews + newLimit))
+  return { cards, reviews, newCards: cards.length - reviews }
+}
+
+export function reviewQueue(cards: Flashcard[], options: ReviewOptions, now = Date.now()) {
+  const selected = reviewScope(cards, options)
+  if (options.practice) return selected.filter((card) => canPractice(card, now))
+  const due = dueCards(selected, now)
+  return options.batch ? planBatch(due, options.batch).cards : due
 }
 
 export function tomorrow(now = Date.now()) {

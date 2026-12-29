@@ -27,6 +27,16 @@ A session covers the cards due when you start. The summary offers another review
 
 Use **J** and **K** to move through decks or cards, **Enter** to open one and **/** to search locally. Open a row to edit it or follow a linked note or passage. A suspended card stays out of review and practice. Find it under **Cards → Suspended**, then choose **Resume**. Insights counts scheduled attempts and shows the next due date for each active card. The forecast changes as you review. **Repeated misses** finds cards graded Again at least twice during the last seven local calendar days. This filter is a prompt to inspect the wording. It never changes your schedule or suspends cards automatically.
 
+## Fit a review into a short break
+
+Press **S** on Flashcards or choose **Short review**. Use the arrow keys to set a maximum of **5**, **10** or **20** cards. Press **Tab** to choose a new card limit and a deck. Check the preview, then choose **Start**. To take the default five-card session, press **S** and then **Enter**. **Esc** closes the panel.
+
+- Set **New card limit** to **None** for previously studied cards only. Due learning steps come first, then scheduled reviews. New cards fill any open places up to your limit. For example, a five-card session with one review due and a limit of two new cards will show three cards.
+- On the **Cards** tab, the panel uses the deck, status and search filters above it. Choose **Flagged** or **Missed today** to narrow the queue. A missed card must reach its next scheduled time before it can reappear. Use **Practice** to try it sooner. Suspended and buried cards stay out.
+- At the end, check how many cards are still due in this selection. Choose **Next** for another batch with the same limits, or **Done** to stop. Each batch checks what is due again, including any learning steps that have come due since you started. Unseen cards count toward the remaining queue even when you exclude them.
+
+These limits are for managing your time. They apply to each batch and leave the regular **Review now** option available. Grades follow the same schedule as a full review.
+
 ## Move cards between Lumen and Anki
 
 **For a complete copy of Lumen, use Settings → Export backup.** The text transfer below includes only prompts, answers and deck names. It leaves out note links, source passages, scheduling data, grades, flags, tags and media.

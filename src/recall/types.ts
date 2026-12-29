@@ -40,12 +40,19 @@ export interface ReviewLog {
   elapsed: number
 }
 
+/** Session limits are local to this review. They never change a card's schedule. */
+export interface ReviewBatch {
+  limit: 5 | 10 | 20
+  newLimit: number
+}
+
 export interface ReviewOptions {
   /** Omit for all decks. */
   deck?: string
   /** A separate, untracked practice pass through the selected cards. */
   practice?: boolean
   ids?: string[]
+  batch?: ReviewBatch
 }
 
 interface Library {

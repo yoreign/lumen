@@ -374,6 +374,17 @@
   }
 }
 @media (max-height: 580px) {
+  .lc-summary h1 {
+    font-size: 24px;
+  }
+  .lc-mark {
+    height: 48px;
+    width: 48px;
+    margin-bottom: 12px;
+  }
+  .lc-summary .lc-counts {
+    margin-block: 18px;
+  }
   .lc-review {
     padding-block: 6px;
   }
@@ -410,5 +421,22 @@
   }
   .lc-controls p {
     display: none;
+  }
+}
+@media (max-height: 420px) {
+  .lc-summary {
+    padding: 14px 20px;
+  }
+  .lc-mark {
+    display: none;
+  }
+  .lc-summary .lc-counts {
+    margin-block: 12px;
+  }
+  .lc-summary-actions {
+    margin-top: 12px;
+  }
+  .lc-summary .lc-undo {
+    margin-top: 5px;
   }
 }
