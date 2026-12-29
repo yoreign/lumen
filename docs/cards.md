@@ -10,6 +10,10 @@ From the save message, **Practice** lets you rehearse that one card without chan
 
 Use **Linked note** to attach an existing note. In libraries with more than 100 notes, type a few words of the title to narrow the list. **Enter** selects the first match. The picker keeps the current selection visible while you search. Choose **None** to remove the link. You can find the card later by searching for the note’s title on Flashcards.
 
+After correcting a note, edit its saved text card and open **Compare with linked note**. **Use question** replaces only the front. **Use answer** takes the note’s text, or its quoted passage if the note has no text. Keep an intentional paraphrase by leaving that side alone. Each copied side has its own **Undo** while you compare. **Save card** keeps your changes and preserves the card’s deck, direct citation, flags and review history. **Cancel** discards the edit.
+
+The comparison uses the selected note as it is now. Changing **Linked note** closes the comparison and leaves both fields as written. Cards with images, recognized blanks or delimited equations keep their usual manual editor.
+
 Write a question with a clear answer. To make a fill-in-the-blank card, select part of a sentence on the front or back, then choose **Hide selection**. Check the result and use **Undo blank** if needed. This produces a regular front and back that you can edit freely. **Ctrl/⌘ + Enter** saves the card. Edit a card later to change its text, deck or linked note while keeping its schedule. **Esc** keeps an unfinished draft in this tab. Choose **New → Resume card** to continue. **Cancel** discards the draft.
 
 ## Practice equations

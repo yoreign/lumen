@@ -5,6 +5,7 @@ import { uid } from '../utils'
 import { NoteSelect } from '../NoteSelect'
 import FigureEditor from './FigureEditor'
 import EquationField from './EquationField'
+import LinkedNoteComparison, { plainCardText } from './LinkedNoteComparison'
 import { createCard } from './scheduler'
 import type { CardFormProps } from './types'
 import './form.css'
@@ -44,8 +45,24 @@ export default function CardForm({
   const [error, setError] = useState('')
   const decks = useMemo(() => [...new Set(cards.map((card) => card.deck))].sort(), [cards])
   const linkedNote = useMemo(() => notes.find((note) => note.id === noteId), [notes, noteId])
+  const saved = useMemo(
+    () => (draft.id ? cards.find((card) => card.id === draft.id) : undefined),
+    [cards, draft.id],
+  )
+  const plainSaved = useMemo(
+    () => saved && !saved.figure && plainCardText(saved.front) && plainCardText(saved.back),
+    [saved],
+  )
+  const compareNote =
+    linkedNote &&
+    saved &&
+    plainSaved &&
+    !figure &&
+    !preparing &&
+    (front === saved.front || plainCardText(front)) &&
+    (back === saved.back || plainCardText(back))
   const [alternate, rememberAnswer] = useState<string>()
-  const own = linkedNote?.body.trim()
+  const own = draft.id ? undefined : linkedNote?.body.trim()
   const quote = source?.quote
   const hasChoice = !!(
     !draft.id &&
@@ -108,7 +125,6 @@ export default function CardForm({
       else backInput.current?.focus()
       return
     }
-    const saved = cards.find((card) => card.id === draft.id)
     // The file namespace can include an attachment or book from a
     // replacement library that happened to use the same identifier.
     const needsId =
@@ -178,6 +194,13 @@ export default function CardForm({
     setSelection(null)
     setPrevious(null)
     setError('')
+  }
+
+  function applyNoteText(side: Selection['side'], text: string) {
+    const question = side === 'front'
+    updateSides(question ? text : front, question ? back : text)
+    const input = question ? frontInput : backInput
+    requestAnimationFrame(() => input.current?.focus())
   }
 
   function hideSelection() {
@@ -266,6 +289,15 @@ export default function CardForm({
               />
             </div>
           </div>
+          {compareNote && (
+            <LinkedNoteComparison
+              key={linkedNote.id}
+              note={linkedNote}
+              front={front}
+              back={back}
+              onUse={applyNoteText}
+            />
+          )}
           <EquationField
             label="Front"
             input={frontInput}

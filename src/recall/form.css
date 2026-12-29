@@ -41,6 +41,82 @@
   color: var(--muted);
   font-weight: 400;
 }
+.lc-linked {
+  margin-block: -10px -6px;
+  min-width: 0;
+}
+.lc-linked-toggle {
+  min-height: 32px;
+  font-size: 13px;
+  font-weight: 550;
+  color: var(--muted);
+  gap: 6px;
+}
+.lc-linked-toggle:hover,
+.lc-linked-toggle[aria-expanded='true'] {
+  color: var(--ink);
+}
+.lc-linked-toggle[aria-expanded='true'] svg {
+  transform: rotate(180deg);
+}
+.lc-linked-note {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  margin-top: 6px;
+  padding: 12px 15px;
+  gap: 10px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  font-size: 13px;
+}
+.lc-linked-note strong {
+  font-weight: 600;
+}
+.lc-linked-note > strong {
+  font: 650 15px/1.4 var(--display);
+}
+.lc-linked-field {
+  border-top: 1px solid var(--line);
+  padding-top: 6px;
+}
+.lc-linked-field > div:first-child {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  min-height: 32px;
+}
+.lc-linked-note small {
+  font-size: 12px;
+  color: var(--muted);
+}
+.lc-linked-field button {
+  margin-left: auto;
+  gap: 5px;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 560;
+  min-height: 32px;
+  padding: 4px 10px;
+}
+.lc-linked-field button:hover {
+  border-color: var(--muted);
+}
+.lc-linked-copy {
+  margin-top: 4px;
+  max-height: min(18dvh, 132px);
+  overflow: auto;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  line-height: 1.55;
+  scroll-margin-block: 8px 68px;
+}
+.lc-form .lc-linked-note p {
+  font-size: 12px;
+}
 .lc-form :is(input, textarea, select) {
   padding: 10px 12px;
   color: var(--ink);
@@ -132,6 +208,13 @@
   padding: 0;
 }
 @media (max-width: 600px) {
+  .lc-linked-note {
+    padding: 10px;
+  }
+  .lc-linked-toggle,
+  .lc-linked-field button {
+    min-height: 38px;
+  }
   .lc-form-fields:has(.note-select input) {
     grid-template-columns: minmax(0, 1fr);
     gap: 10px;
