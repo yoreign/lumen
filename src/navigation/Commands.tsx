@@ -314,6 +314,7 @@ function Palette({ create }: { create: boolean }) {
               ? [
                   active.label.slice(0, 180),
                   active.detail?.slice(0, 140),
+                  active.previewPlace && 'Opens in preview',
                   active.hit?.source.quote,
                   position + 1 + ' of ' + total,
                   active.more && 'More actions available',
@@ -353,7 +354,9 @@ function Palette({ create }: { create: boolean }) {
                       </span>
                     </span>
                   ) : (
-                    <span className="palette-text">
+                    <span
+                      className={choice.previewPlace ? 'palette-text palette-place' : 'palette-text'}
+                    >
                       <span className="truncate">{label}</span>
                       {detail && <small className="truncate">{detail}</small>}
                     </span>
@@ -387,7 +390,11 @@ function Palette({ create }: { create: boolean }) {
           )}
           {!total && !scan && !loading && (
             <div className="empty-state">
-              <p>No matches found.</p>
+              <p>
+                {scope === 'bookmark' && !term
+                  ? 'No bookmarks yet. Press B while reading to save your place.'
+                  : 'No matches found.'}
+              </p>
               {scope !== 'all' ? (
                 <button className="btn" onClick={() => narrow('all')}>
                   Search everything
@@ -444,7 +451,7 @@ function Palette({ create }: { create: boolean }) {
               </button>
             ) : (
               <span className="row">
-                <kbd>↑ ↓</kbd> Select <kbd>↵</kbd> Open
+                <kbd>↑ ↓</kbd> Select <kbd>↵</kbd> {active?.previewPlace ? 'Preview' : 'Open'}
               </span>
             )}
           </div>

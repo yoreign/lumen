@@ -38,7 +38,7 @@ When you follow a citation, Lumen checks the saved words at their original posit
 
 Open a source from a note, flashcard, review, Flow, Studio or the study guide. **Citation preview** shows the place kept for **Continue reading**. Scroll within that PDF page or EPUB section, zoom in, highlight a line or add a bookmark. Use the top-left arrow or **Esc** to return. During review you can check a source and come back to the same revealed answer before grading.
 
-To continue reading at the spot on screen, choose **Read from here** or press **Shift+R**. Turning a page or section, following a book link or jumping to a bookmark, heading or search result also resumes saving your position. Opening a book through Library or its book notebook uses normal reading mode.
+To continue reading at the spot on screen, choose **Read from here** or press **Shift+R**. Turning a page or section, following a book link or jumping to a bookmark, heading or search result inside the reader also resumes saving your position. Opening a book through Library or its book notebook uses normal reading mode.
 
 ## Test yourself as you read
 
@@ -72,6 +72,10 @@ Choose **Contents** to jump to a heading. Several headings can share one EPUB se
 **Follow a reference and come back.** After a jump, the two curved arrows beside the title take you back and forward inside the book. Press **comma** to return or **period** to go forward. Leave the search field with **Esc** first. Contents, search results, bookmarks, saved highlights, book links and typed page numbers count as jumps. Scrolling and ordinary page turns stay out of the list. You can read on before returning.
 
 Lumen keeps the last 32 places while this book stays open. A new jump replaces the forward path. Closing the reader, opening a new citation or reloading starts fresh. Use a bookmark for a place you want to keep. After a deliberate jump out of citation preview, retracing a jump still saves your reading position. Browser Back returns to the previous workspace.
+
+**Find a bookmark when you’ve forgotten the book.** Press **B** to bookmark a position, then **Shift+B** to rename it. Give it a name you’ll remember, such as “Test the south buoy”. Later, press **Ctrl/⌘ + K** and type `south buoy` in [workspace Search](search.md). Press **Enter** to preview the position. “25% down” means a quarter of the way through the scrollable part of that PDF page or EPUB section. The exact line may shift with the layout.
+
+To apply the idea, select the relevant sentence and press **Shift+F**. Choose **Apply it** in Flow. The reflection cites the words you select. A bookmark name is only a reminder.
 
 In EPUBs, follow a link to a footnote, illustration or equation while the rest of the section loads. The target stays in view as photographs settle until you scroll away. If the book points to a missing target, Lumen opens the start of that section. Press **comma** to return.
 

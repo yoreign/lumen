@@ -54,7 +54,7 @@ export function BookmarkList({
       </button>
       <p className="reader-empty">
         {items.length
-          ? 'Press 1–9 to jump to a bookmark.'
+          ? 'Press 1–9 to jump. Workspace Search finds bookmark names across books.'
           : 'Press B while you read to save your place. You can save several places in the same section.'}
       </p>
       {items.map((item, index) => (

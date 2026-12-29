@@ -2,6 +2,7 @@ import { fromHighlight } from '../passages'
 import type { Flashcard } from '../recall/types'
 import type { Book, Library, Note, Source } from '../types'
 import { download } from '../utils'
+import type { Bookmark } from './Bookmarks'
 
 export type Entry = { id: string; title: string; source: Source } & (
   | { kind: 'highlight'; color: string }
@@ -9,6 +10,11 @@ export type Entry = { id: string; title: string; source: Source } & (
   | { kind: 'note'; note: Note }
   | { kind: 'card'; card: Flashcard }
 )
+
+// Even an automatically suggested bookmark name can be edited. It isn't a quotation.
+export function bookmarkSource(bookId: string, { page, fraction }: Bookmark): Source {
+  return { bookId, page, fraction, quote: '' }
+}
 
 export function bookEntries(
   book: Book,
@@ -26,12 +32,12 @@ export function bookEntries(
         source: fromHighlight(mark),
       })
   }
-  for (const { page, fraction, label } of book.bookmarks ?? []) {
+  for (const place of book.bookmarks ?? []) {
     rows.push({
-      id: page + '-' + fraction,
+      id: place.page + '-' + place.fraction,
       kind: 'bookmark',
-      title: label || 'Saved position',
-      source: { bookId: book.id, page, fraction, quote: '' },
+      title: place.label || 'Saved position',
+      source: bookmarkSource(book.id, place),
     })
   }
   for (const note of notes) {

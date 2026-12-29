@@ -89,7 +89,7 @@
 }
 .palette-filters button {
   flex: 1 0 auto;
-  padding: 6px 9px;
+  padding: 6px;
   font-size: 12px;
   font-weight: 530;
   color: var(--muted);
@@ -221,6 +221,21 @@
 }
 .palette-text small {
   flex: 0 0 auto;
+}
+.palette-place {
+  display: block;
+  padding-block: 5px;
+}
+.palette-place > span {
+  display: block;
+}
+.palette-text.palette-place > small {
+  display: -webkit-box;
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
 }
 .palette-entry .palette-more:hover:not(:disabled) {
   background: var(--paper);

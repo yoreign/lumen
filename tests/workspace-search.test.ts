@@ -7,6 +7,7 @@ import {
 } from '../src/navigation/workspaceSearch'
 import type { Board, Book, Highlight, Note } from '../src/types'
 import type { Flashcard } from '../src/recall/types'
+import { bookmarkSource } from '../src/reader/bookLog'
 
 const blank = { notes: [], cards: [], books: [], boards: [], highlights: [] }
 const note = (i: number, title = 'Gyre ' + i, body = ''): Note => ({
@@ -87,7 +88,12 @@ function finish(g: Generator<void, Hit[]>) {
   while (!step.done) step = g.next()
   return step.value
 }
-const ids = (hits: Hit[]) => hits.map((hit) => (hit.kind === 'action' ? 'a' + hit.index : hit.item.id))
+const ids = (hits: Hit[]) =>
+  hits.map((hit) => {
+    if (hit.kind === 'action') return 'a' + hit.index
+    if (hit.kind === 'bookmark') return [hit.book.id, hit.item.page, hit.item.fraction].join('/')
+    return hit.item.id
+  })
 
 it('keeps tiny searches synchronous, resolves exact aliases first and allows explicit type selection', () => {
   const find = prepareSearch({ ...blank, notes: [note(0, 'Atlas'), note(1, 'Atlas of the coast')] })
@@ -150,6 +156,74 @@ it('uses meaningful fields, linked titles, saved quotes, aliases and each visibl
     { kind: 'highlight', item: data.highlights[1], book },
   ])
   expect(ids(finish(find('highlight', '', actions)))).toEqual(['h', 'second'])
+})
+
+it('finds distinct bookmark names in All and combines book details only in Bookmarks', () => {
+  const place = { page: 3, fraction: 0.2578125, label: 'Test the south buoy' }
+  const books: Book[] = [
+    { ...book, bookmarks: [place, { ...place, fraction: 0.7 }] },
+    {
+      ...book,
+      id: 'winter',
+      title: 'Winter field notes',
+      format: 'epub',
+      shelves: ['Ocean systems', 'Expeditions'],
+      bookmarks: [{ ...place, fraction: 0, label: 'South buoy' }],
+    },
+  ]
+  const find = prepareSearch({ ...blank, books })
+  const search = (scope: Scope, query: string) => ids(finish(find(scope, query, [])))
+  expect(search('all', 'south BUOY')).toEqual(['winter/3/0', 'b/3/0.2578125', 'b/3/0.7'])
+  expect(search('all', 'ocean systems')).toEqual(['b', 'winter'])
+  expect(search('all', 'winter buoy')).toEqual([])
+  expect(search('book', 'buoy')).toEqual([])
+  expect(search('bookmark', '')).toEqual(['b/3/0.2578125', 'b/3/0.7', 'winter/3/0'])
+  expect(search('bookmark', 'expeditions')).toEqual(['winter/3/0'])
+  expect(search('bookmark', 'buoy ocean notes patel EPUB')).toEqual(['winter/3/0'])
+  expect(search('bookmark', 'test pdf')).toEqual(['b/3/0.2578125', 'b/3/0.7'])
+  expect(bookmarkSource(book.id, place)).toEqual({
+    bookId: 'b',
+    page: 3,
+    fraction: 0.2578125,
+    quote: '',
+  })
+})
+
+it('yields through sparse libraries and large bookmark lists without reading labels for an empty query', () => {
+  let bookReads = 0
+  let labels = 0
+  const places = Array.from({ length: 2500 }, (_, i) => ({
+    page: 1,
+    fraction: i / 2500,
+    get label() {
+      labels++
+      return 'Place ' + i
+    },
+  }))
+  const books = Array.from({ length: 500 }, (_, i) => ({
+    ...book,
+    id: 'b' + i,
+    get bookmarks() {
+      bookReads++
+      return i === 499 ? places : undefined
+    },
+  }))
+  const find = prepareSearch({ ...blank, books })
+  expect(finish(find('book', 'gyre', []))).toHaveLength(500)
+  expect(bookReads).toBe(0)
+  const browse = find('bookmark', '', [])
+  expect(browse.next().done).toBe(false)
+  expect(bookReads).toBeLessThan(500)
+  expect(finish(browse)).toHaveLength(2500)
+  expect(labels).toBe(0)
+  const interrupted = find('bookmark', 'place', [])
+  while (!labels && !interrupted.next().done) {}
+  expect(labels).toBeGreaterThan(0)
+  expect(labels).toBeLessThan(2500)
+  interrupted.return([])
+  const hits = finish(find('bookmark', 'place 2499', []))
+  expect(hits).toHaveLength(1)
+  expect(hits[0]).toMatchObject({ kind: 'bookmark', item: { fraction: 2499 / 2500 } })
 })
 
 it('never reads hidden board material or returns it in a result', () => {

@@ -1,12 +1,14 @@
 import type { Flashcard } from '../recall/types'
+import type { Bookmark } from '../reader/Bookmarks'
 import type { Board, Book, Highlight, Library, Note } from '../types'
 
-export type Scope = 'all' | 'action' | 'note' | 'card' | 'book' | 'highlight' | 'board'
+export type Scope = 'all' | 'action' | 'note' | 'card' | 'book' | 'bookmark' | 'highlight' | 'board'
 export type SearchAction = { label: string; detail?: string; aliases?: string[] }
 export type Hit =
   | { kind: 'note'; item: Note }
   | { kind: 'card'; item: Flashcard }
   | { kind: 'book'; item: Book }
+  | { kind: 'bookmark'; item: Bookmark; book: Book }
   | { kind: 'highlight'; item: Highlight; book: Book }
   | { kind: 'board'; item: Board }
   | { kind: 'action'; index: number }
@@ -95,7 +97,17 @@ export function prepareSearch(data: Snapshot) {
       else for (const item of data.notes) yield { kind: 'note', item }
     }
     if (scope === 'all' || scope === 'card') for (const item of data.cards) yield { kind: 'card', item }
-    if (scope === 'all' || scope === 'book') for (const item of data.books) yield { kind: 'book', item }
+    if (scope === 'all' || scope === 'book' || scope === 'bookmark') {
+      let empty = 0
+      for (const book of data.books) {
+        if (scope !== 'bookmark') yield { kind: 'book', item: book }
+        if (scope === 'book') continue
+        const places = book.bookmarks
+        if (places?.length) {
+          for (const item of places) yield { kind: 'bookmark', item, book }
+        } else if (scope === 'bookmark' && ++empty % 128 === 0) yield
+      }
+    }
     if (scope === 'all' || scope === 'highlight') {
       let missing = 0
       for (const item of data.highlights) {
@@ -129,7 +141,7 @@ export function prepareSearch(data: Snapshot) {
   }
 
   // Visit cheap, meaningful fields first, keeping passages and answers lazy.
-  function* fields(hit: Hit, actions: SearchAction[]): Generator<Field> {
+  function* fields(hit: Hit, actions: SearchAction[], scope: Scope): Generator<Field> {
     if (hit.kind === 'action') {
       const action = actions[hit.index]
       yield ['title', action.label]
@@ -173,11 +185,15 @@ export function prepareSearch(data: Snapshot) {
       }
     } else {
       const book = hit.kind === 'book' ? hit.item : hit.book
-      if (kind === 'highlight') {
+      if (kind === 'bookmark') {
+        yield ['title', item.label || 'Saved position']
+        // A title or shelf search in All shouldn't list every place in a book.
+        if (scope !== 'bookmark') return
+      } else if (kind === 'highlight') {
         yield ['title', item.quote]
         yield ['context', item.color]
-        yield ['context', book.title]
-      } else yield ['title', book.title]
+      }
+      yield [kind === 'book' ? 'title' : 'context', book.title]
       yield ['context', book.author]
       yield ['context', book.format]
       for (const shelf of book.shelves ?? []) yield ['context', shelf]
@@ -186,6 +202,16 @@ export function prepareSearch(data: Snapshot) {
 
   return function* search(scope: Scope, term: string, actions: SearchAction[]): Generator<void, Hit[]> {
     const phrase = fold(term).trim()
+    const results: Hit[] = []
+    // Browsing bookmarks needs only stored order. Avoid building a second
+    // result list or scoring fields for thousands of positions.
+    if (scope === 'bookmark' && !phrase) {
+      for (const hit of records(scope)) {
+        if (hit) results.push(hit)
+        if (!hit || results.length % 512 === 0) yield
+      }
+      return results
+    }
     const words = [...new Set(phrase.split(' '))]
     const multiword = phrase.includes(' ')
     const seen = new Uint32Array(words.length)
@@ -210,7 +236,7 @@ export function prepareSearch(data: Snapshot) {
       let missing = words.length
       let best = phrase ? Infinity : 0
       if (phrase)
-        for (const [group, raw] of fields(hit, actions)) {
+        for (const [group, raw] of fields(hit, actions, scope)) {
           const rank = phraseRank[group]
           if (group !== 'title' && best <= rank) break
           if (!raw) continue
@@ -285,7 +311,6 @@ export function prepareSearch(data: Snapshot) {
 
     // Preserve source order within each type and alternate equally ranked
     // types. A crowded notebook cannot consume the first page of every tier.
-    const results: Hit[] = []
     for (const tier of ranks) {
       const group = tier.get('note') as NoteHit[] | undefined
       if (needsOrder && group) {

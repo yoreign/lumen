@@ -10,6 +10,9 @@ it('applies only a leading scope and keeps literal colons, tags and punctuation'
     ['Note: book: memory', 'note', 'book: memory'],
     ['card:朝ご飯', 'card', '朝ご飯'],
     ['  books: ice  sheet ', 'book', 'ice  sheet'],
+    ['bookmark:south buoy', 'bookmark', 'south buoy'],
+    [' BOOKMARKS:  ', 'bookmark', ''],
+    ['\\bookmark: spring', 'all', 'bookmark: spring'],
     ['HIGHLIGHTs:\tp 12', 'highlight', 'p 12'],
     ['BOARD:> How?', 'board', '> How?'],
     ['Action: Atlas', 'action', 'Atlas'],
@@ -24,7 +27,16 @@ it('applies only a leading scope and keeps literal colons, tags and punctuation'
 
 it('changes filter without interpreting a scoped term a second time', () => {
   for (const [scope] of scopes) {
-    for (const term of ['', 'Ocean currents', 'BOOK: loess', '>', '\\chapter', '#SRS', '> review'])
+    for (const term of [
+      '',
+      'Ocean currents',
+      'BOOK: loess',
+      'bookmarks: tide',
+      '>',
+      '\\chapter',
+      '#SRS',
+      '> review',
+    ])
       expect(parseQuery(scopedQuery(scope, term))).toEqual({ scope, term })
   }
 })

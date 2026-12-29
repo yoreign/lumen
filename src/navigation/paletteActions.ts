@@ -3,6 +3,7 @@ import {
   PanelsTopLeft,
   CalendarDays,
   Compass,
+  Bookmark,
   BookOpen,
   FileText,
   Layers,
@@ -32,6 +33,7 @@ import { type Workspace, noteCard } from '../context'
 import { chooseAppearance } from '../appearance'
 import { afterSave, type drafts } from '../drafts'
 import { fromHighlight } from '../passages'
+import { bookmarkSource } from '../reader/bookLog'
 import type { PassageHit } from '../bookSearch'
 import type { Source } from '../types'
 import { canPractice } from '../recall/scheduler'
@@ -42,6 +44,7 @@ export type Action = SearchAction & {
   run: () => void
   more?: () => Action[]
   hit?: PassageHit
+  previewPlace?: boolean
 }
 
 export function captureActions(w: Workspace, held: ReturnType<typeof drafts>) {
@@ -353,6 +356,18 @@ export function resultAction(w: Workspace, hit: Hit, commands: Action[]): Action
             run: () => w.show({ kind: 'bookDetails', id: b.id }),
           },
         ],
+      }
+    }
+    case 'bookmark': {
+      const { book, item } = hit
+      const unit = book.format === 'epub' ? 'Section ' : 'Page '
+      const percent = Math.round(item.fraction * 1000) / 10
+      return {
+        label: item.label || 'Saved position',
+        detail: 'Bookmark · ' + unit + item.page + ' · ' + percent + '% down · ' + book.title,
+        icon: Bookmark,
+        previewPlace: true,
+        run: () => w.openSource(bookmarkSource(book.id, item), 'preview'),
       }
     }
     case 'board':

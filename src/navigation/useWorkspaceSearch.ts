@@ -7,6 +7,7 @@ export const scopes = [
   ['note', 'Notes'],
   ['card', 'Cards'],
   ['book', 'Books'],
+  ['bookmark', 'Bookmarks'],
   ['highlight', 'Highlights'],
   ['board', 'Boards'],
   ['action', 'Actions'],
@@ -16,7 +17,7 @@ export const scopes = [
 export function parseQuery(q: string): { scope: Scope; term: string } {
   const text = q.trim()
   if (text.startsWith('\\')) return { scope: 'all', term: text.slice(1) }
-  const prefix = text.match(/^(>|(note|card|book|highlight|board|action)s?:)\s*/i)
+  const prefix = text.match(/^(>|(note|card|book|bookmark|highlight|board|action)s?:)\s*/i)
   if (!prefix) return { scope: 'all', term: text }
   return { scope: (prefix[2]?.toLowerCase() as Scope) || 'action', term: text.slice(prefix[0].length) }
 }
