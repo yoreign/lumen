@@ -41,6 +41,7 @@ import { toggleExamples } from './seed'
 import type { Flashcard } from './recall/types'
 import { dailyPlan } from './recall/daily'
 import Shell from './Shell'
+import { getBoard } from './studio/boards'
 import Jump from './navigation/Jump'
 import Commands from './navigation/Commands'
 import DraftEditor from './DraftEditor'
@@ -82,7 +83,7 @@ const pages: Page[] = [
   'compare',
   'discover',
 ]
-function getRoute(start?: Landing) {
+function getRoute(store: Store, start?: Landing) {
   const { target, checkingSource, options } = visit()
   const [name, ref] = visitHash().slice(1).split('/')
   const page = name ? (pages.find((p) => p === name) ?? 'desk') : (start?.page ?? 'desk')
@@ -92,6 +93,9 @@ function getRoute(start?: Landing) {
   } catch {
     /* invalid fragment, go to index */
   }
+  // Resolve the most recent board only on arrival. A pin to another
+  // board must not switch the shell tabs away from the visible editor.
+  if (page === 'studio' && !id) id = getBoard(store.snapshot().data)?.id ?? ''
   return {
     page,
     id,
@@ -134,7 +138,7 @@ function App({ store, recovered }: { store: Store; recovered: Recovered[] }) {
   const { run, update: updateTour } = useTour()
   // Keep the same landing page when using Back to return to the plain URL.
   const [start] = useState<Landing>(() => (trial ? { page: 'tour', id: '' } : opening(data)))
-  const [route, setRoute] = useState(() => getRoute(start))
+  const [route, setRoute] = useState(() => getRoute(store, start))
   const [reopened, reopen] = useState(0)
   const { page, id, target, options } = route
   useEffect(() => {
@@ -207,8 +211,15 @@ function App({ store, recovered }: { store: Store; recovered: Recovered[] }) {
     const hash = '#' + p + (ref ? '/' + encodeURIComponent(ref) : '')
     if (hash !== visitHash() || extra || (p === 'reader' && route.checkingSource)) {
       pushVisit(hash, extra)
-      setRoute(getRoute())
-    } else if (ref && (p === 'atlas' || p === 'flow' || (p === 'notes' && overlay?.kind === 'search'))) {
+      setRoute(getRoute(store))
+    } else if (p === 'studio' && !ref) {
+      setRoute(getRoute(store))
+    } else if (
+      ref &&
+      (p === 'atlas' ||
+        p === 'flow' ||
+        ((p === 'notes' || p === 'studio') && overlay?.kind === 'search'))
+    ) {
       // Browsing a graph, a Flow picker or a filtered list doesn't rewrite
       // the URL. Honor a repeated target without creating a duplicate Back step.
       reopen((n) => n + 1)
@@ -418,14 +429,14 @@ function App({ store, recovered }: { store: Store; recovered: Recovered[] }) {
   // frame. A same-document navigation must be live by then, too.
   useLayoutEffect(() => {
     const pop = () => {
-      setRoute(getRoute(start))
+      setRoute(getRoute(store, start))
       show(null)
     }
     const refresh = () => setTime(Date.now())
     const tick = setInterval(refresh, 15000)
     document.addEventListener('visibilitychange', refresh)
     window.addEventListener('popstate', pop)
-    const opened = getRoute(start)
+    const opened = getRoute(store, start)
     if (opened.page !== route.page || opened.id !== route.id || opened.key !== route.key) pop()
     return () => {
       clearInterval(tick)

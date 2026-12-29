@@ -702,9 +702,7 @@ function StudioBoard({ board }: { board: Board }) {
 }
 export default function Studio() {
   const { data, id, go, show } = useWorkspace()
-  // A new board in another tab should not replace the active writing surface.
-  const [selected] = useState(() => id || getBoard(data)?.id)
-  const board = getBoard(data, selected) ?? (!id ? getBoard(data) : undefined)
+  const board = getBoard(data, id)
   return (
     <div className="studio">
       {board ? (

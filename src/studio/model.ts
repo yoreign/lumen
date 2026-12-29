@@ -1,3 +1,5 @@
+import { getBoard, putBoard } from './boards'
+export { getBoard, putBoard, newBoard } from './boards'
 import { samePassage } from '../passages'
 export { samePassage } from '../passages'
 import { canUseWikiLink, indexNotes, literal, wikiOrText, normalize } from '../links'
@@ -15,22 +17,6 @@ export type StudioAction =
   | { kind: 'pin'; material: Pin }
 export const lanes = ['support', 'challenge', 'question'] as const
 export const labels = { support: 'Supports', challenge: 'Complicates', question: 'Open questions' }
-
-export function newBoard(title: string): Board {
-  const now = Date.now()
-  return { id: uid(), title: title.trim(), created: now, updated: now, items: [], draft: '' }
-}
-export function putBoard(data: Library, board: Board) {
-  const boards = data.boards ?? []
-  const i = boards.findIndex((b) => b.id === board.id)
-  const next = { ...board, updated: Date.now() }
-  return { ...data, boards: i < 0 ? [...boards, next] : boards.map((b) => (b === boards[i] ? next : b)) }
-}
-export function getBoard(data: Library, id?: string) {
-  const boards = data.boards ?? []
-  if (id) return boards.find((b) => b.id === id)
-  return boards.reduce<Board | undefined>((a, b) => (!a || b.updated > a.updated ? b : a), undefined)
-}
 
 export function pinLabel(data: Library, pin: Pin | Evidence) {
   if (pin.noteId) {

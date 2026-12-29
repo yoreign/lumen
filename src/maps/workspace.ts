@@ -1,7 +1,7 @@
 import type { Board, Structure } from '../types'
 import type { Store } from '../store'
 import type { Workspace } from '../context'
-import { getBoard } from '../studio/model'
+import { getBoard } from '../studio/boards'
 
 export type MapBoard = Board & { structure: Structure }
 export const mapped = (b: Board | undefined): b is MapBoard => !!b?.structure

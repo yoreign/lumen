@@ -11,7 +11,7 @@ import { ExtractionSummary } from './zettel/ExtractionSummary'
 import { hasOpenEdit } from './drafts'
 import type { Extraction } from './zettel/passages'
 import { saveIdea } from './zettel/save'
-import { getBoard, putBoard } from './studio/model'
+import { getBoard, putBoard } from './studio/boards'
 import { appendSteps, mapLimit } from './maps/model'
 import { rememberStep } from './maps/workspace'
 import './notes.css'
@@ -36,7 +36,8 @@ export default function NoteForm({
 }) {
   const { data, write, page, openNote, store } = useWorkspace()
   const map = mapId ? getBoard(data, mapId) : undefined
-  const addToMap = map?.structure && map.structure.steps.length < mapLimit ? map : undefined
+  const addToMap =
+    map?.structure && !map.hidden && map.structure.steps.length < mapLimit ? map : undefined
   const [move, setMove] = useState(false)
   const [keepSource, setKeepSource] = useState(true)
   const source = keepSource ? draft.source : undefined
@@ -112,6 +113,8 @@ export default function NoteForm({
         .replace(/^#+\s*/, '')
         .slice(0, 85)
     if (!label) return setError('Give your idea a title or write a note first.')
+    if (question.trim().length > 4000)
+      return setError('Shorten the recall question to 4,000 characters or fewer.')
     if (/[\[\]\n]/.test(label))
       return setError('Use a title without square brackets so you can link to it.')
     if (options.some((n) => normalize(n.title) === normalize(label)))

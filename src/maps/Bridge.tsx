@@ -5,7 +5,7 @@ import { assetUrl } from '../edition'
 import { indexNotes } from '../links'
 import { useStudyKeys } from '../navigation/useStudyKeys'
 import { editable } from '../utils'
-import { getBoard } from '../studio/model'
+import { getBoard } from '../studio/boards'
 import type { Note } from '../types'
 import { mapped, lastStep, lastPartner, rememberStep, type MapBoard } from './workspace'
 import { HiddenBoard } from './HiddenBoard'
@@ -15,9 +15,10 @@ import './bridge.css'
 function PairSession({ board, members }: { board: MapBoard; members: Note[] }) {
   const { active, go, store } = useWorkspace()
   const [, refresh] = useReducer((n) => n + 1, 0)
+  const cursor = lastStep(store, board)
   const index = Math.max(
     0,
-    members.findIndex((n) => n.id === lastStep(store, board)),
+    members.findIndex((n) => n.id === cursor),
   )
   const first = members[index]
   const partner = lastPartner(store, board)
@@ -33,11 +34,7 @@ function PairSession({ board, members }: { board: MapBoard; members: Note[] }) {
   useStudyKeys(active, (e) => {
     if (e.metaKey || e.ctrlKey || e.altKey) return
     if (editable(e.target)) {
-      if (
-        e.key === 'Escape' &&
-        e.target instanceof HTMLElement &&
-        !(e.target instanceof HTMLSelectElement)
-      ) {
+      if (e.key === 'Escape' && e.target instanceof HTMLElement) {
         e.preventDefault()
         e.target.blur()
       }
@@ -63,7 +60,6 @@ function PairSession({ board, members }: { board: MapBoard; members: Note[] }) {
           onChange={(e) => {
             if (left) change(e.currentTarget.value)
             else change(first.id, e.currentTarget.value)
-            e.currentTarget.blur()
           }}
         >
           {members.map((n, i) => (
@@ -85,7 +81,7 @@ function PairSession({ board, members }: { board: MapBoard; members: Note[] }) {
         </button>
         <button className="inline-action" onClick={() => go('studio', board.id)}>
           <PenLine size={15} />
-          Studio
+          Write
         </button>
       </div>
       <div className="bridge-banner">
@@ -95,7 +91,7 @@ function PairSession({ board, members }: { board: MapBoard; members: Note[] }) {
             <Moon size={15} />
             Flow · Connections
           </span>
-          <h1>Think between two notes</h1>
+          <h1>How do these ideas connect?</h1>
           <p>Try an explanation from memory. Then check it against both notes before you keep it.</p>
         </div>
       </div>

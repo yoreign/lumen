@@ -15,7 +15,7 @@ export function NoteMaps({ noteId }: { noteId: string }) {
     () =>
       (w.data.boards ?? [])
         .filter(mapped)
-        .filter((b) => isMember(b, noteId))
+        .filter((b) => !b.hidden && isMember(b, noteId))
         .sort(byDate),
     [w.data.boards, noteId],
   )

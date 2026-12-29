@@ -1,6 +1,6 @@
 import { samePassage } from '../passages'
 import type { Flashcard } from '../recall/types'
-import { newBoard } from '../studio/model'
+import { newBoard } from '../studio/boards'
 import type { Board, Library, MapStep, Source, Structure } from '../types'
 
 export const mapLimit = 500

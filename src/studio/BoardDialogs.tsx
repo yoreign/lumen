@@ -202,9 +202,13 @@ function NameBoard({ board }: { board?: Board }) {
   )
 }
 function PinToBoard({ material }: { material: Pin }) {
-  const { data, show, write, go, toast, store, page } = useWorkspace()
+  const { data, show, write, go, toast, store, page, id: visible } = useWorkspace()
   const boards = (data.boards ?? []).slice().sort(byDate)
-  const [id, setId] = useState(boards[0]?.id || '')
+  const [id, setId] = useState(() =>
+    ['studio', 'bridge', 'maps'].includes(page) && boards.some((b) => b.id === visible)
+      ? visible
+      : boards[0]?.id || '',
+  )
   const existing = boards.find((b) => b.id === id)
   const [title, set] = useState('')
   const [lane, place] = useState<EvidenceLane>('support')

@@ -15,12 +15,13 @@ import { useWorkspace, byDate } from '../context'
 import { EditControls } from '../EditGuard'
 import { indexNotes, normalize } from '../links'
 import { rankedMatches } from '../search'
-import { getBoard, putBoard } from '../studio/model'
+import { getBoard, putBoard } from '../studio/boards'
 import { modifierKey } from '../utils'
 import { roleNames, roleOf, isCapture } from '../zettel/roles'
 import type { Board, Note, Structure } from '../types'
 import { appendSteps, mapLimit, newMap } from './model'
 import { enterMap, mapped, mapLabel, type MapAction, type MapBoard } from './workspace'
+import { arrange } from './layout'
 import './mapDialogs.css'
 
 const hotSave = (e: KeyboardEvent<HTMLFormElement>) => {
@@ -175,6 +176,17 @@ function Reason({ board, noteId }: { board: MapBoard; noteId: string }) {
   const step = board.structure.steps.find((s) => s.noteId === noteId)
   const [value, setValue] = useState(step?.reason ?? '')
   if (!step) return <p>This step is no longer in the map.</p>
+  const { steps, kind } = board.structure
+  const position = steps.indexOf(step)
+  const depth = step.level ?? 0
+  const lead = steps.slice(0, position).findLastIndex((s) => (s.level ?? 0) === Math.max(0, depth - 1))
+  const context =
+    lead >= 0 && (depth || kind === 'train')
+      ? (depth ? 'Branch of ' : 'After ') +
+        arrange(board.structure).vertices[lead].address +
+        ' · ' +
+        (indexNotes(data.notes).byId.get(steps[lead].noteId)?.title ?? 'Missing note')
+      : undefined
   return (
     <form
       className="map-form stack"
@@ -193,6 +205,7 @@ function Reason({ board, noteId }: { board: MapBoard; noteId: string }) {
       <p>
         {indexNotes(data.notes).byId.get(noteId)?.title ?? 'Removed note'} · {board.title}
       </p>
+      {context && <p className="muted">{context}</p>}
       <textarea
         aria-label="Reason for this place"
         rows={5}
@@ -249,6 +262,20 @@ function Place({ noteIds, layout }: { noteIds: string[]; layout?: Structure['kin
       )}
       <div className="map-results">
         {boards.map((b) => {
+          if (b.hidden)
+            return (
+              <button type="button" key={b.id} onClick={() => w.go('studio', b.id)}>
+                <MapIcon size={17} />
+                <span>
+                  <b>{b.title}</b>
+                  <small>Sources hidden</small>
+                </span>
+                <span className="row">
+                  Resume in Studio
+                  <ArrowRight size={15} />
+                </span>
+              </button>
+            )
           const ids = new Set(b.structure?.steps.map((s) => s.noteId))
           const add = noteIds.filter((id) => !ids.has(id))
           const full = add.length + ids.size > mapLimit
@@ -434,6 +461,7 @@ export default function MapDialogs({ action }: { action: MapAction }) {
   const { data } = useWorkspace()
   if (action.kind === 'placeOnMap') return <Place noteIds={action.noteIds} layout={action.layout} />
   const board = action.boardId ? getBoard(data, action.boardId) : undefined
+  if (board?.hidden) return <p>Show sources in Studio to work with this map.</p>
   if (action.boardId && !board) return <p>This board is unavailable.</p>
   if (action.kind === 'mapDetails') return <Details action={action} board={board} />
   if (!mapped(board)) return <p>This map is unavailable.</p>
