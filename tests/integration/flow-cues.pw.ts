@@ -1,0 +1,140 @@
+import { downloadBackup } from './download'
+import { expect, test } from './harness'
+
+test('two passages on one page yield distinct questions on cards and one-day checks', async ({
+  page,
+}) => {
+  test.setTimeout(90_000)
+  const button = (name: string) => page.getByRole('button', { name, exact: true })
+  const box = (name: string) => page.getByRole('textbox', { name, exact: true })
+  const key = (name: string) => page.keyboard.press(name)
+  const later = box('Question for later')
+  const title = box('Reflection title')
+  const cues = [
+    'What can fluent reading hide?',
+    'What does putting the score away test?\nGive an example.',
+  ]
+  const answers = ['A gap in understanding.', 'Whether the musician can recall the next bar.']
+  await page.goto('/#reader/guide-0')
+  for (const [i, cue] of cues.entries()) {
+    // The paragraph can paint before the reader has indexed its passages.
+    await expect(button('Select text')).toBeVisible()
+    await key('s')
+    await expect(page.getByRole('group', { name: 'Passage actions' })).toBeVisible()
+    await key('ArrowDown')
+    if (i) await key('ArrowDown')
+    await expect
+      .poll(() => page.evaluate(() => window.getSelection()?.toString()))
+      .toMatch(i ? /musician/ : /ease of recognizing/)
+    await key('Shift+f')
+    await expect(page.getByRole('button', { name: /Hide passage/ })).toBeVisible()
+    await key('Space')
+    await box('Your explanation').fill(answers[i])
+    await key('Control+Enter')
+    await key('Control+Enter')
+    await expect(page.getByRole('heading', { name: 'Build a connection' })).toBeFocused()
+    await key('Tab')
+    await expect(title).toBeFocused()
+    const topic = i ? 'Musical memory' : 'Fluency and recall'
+    await title.fill(topic)
+    await key('Tab')
+    await expect(later).toBeFocused()
+    await expect(later).toHaveValue(new RegExp('^' + topic))
+    await page.keyboard.insertText(cue)
+    const renamed = topic + ' in practice'
+    await title.fill(renamed)
+    await expect(later).toHaveValue(cue)
+    if (!i) {
+      await button('Settings').click()
+      await expect(button('Restore backup')).toBeEnabled()
+      expect((await downloadBackup(page)).data.flow).toMatchObject({
+        title: renamed,
+        laterQuestion: cue,
+      })
+      await page.reload()
+      await expect(title).toHaveValue(renamed)
+      await expect(later).toHaveValue(cue)
+    }
+    await later.press('Control+Enter')
+    await button('Make card').click()
+    await expect(box('Front')).toHaveValue(cue)
+    await expect(box('Back')).toHaveValue(answers[i])
+    await box('Front').press('Control+Enter')
+    await expect(page.getByText('Card saved', { exact: true })).toBeVisible()
+    await button('Predict recall').click()
+    await expect(box('Question')).toHaveValue(cue)
+    await expect(box('Reference answer')).toHaveValue(answers[i])
+    if (i) {
+      await page.getByRole('radio', { name: 'Likely', exact: true }).check()
+      await key('Control+Enter')
+      await expect(page.getByRole('dialog')).toContainText('Prediction saved')
+    }
+    await key('Escape')
+    if (!i) await page.getByRole('button', { name: /Continue reading § 4/ }).click()
+  }
+  await button('Settings').click()
+  const { data } = await downloadBackup(page)
+  expect(data.flow).not.toHaveProperty('laterQuestion')
+  expect(data.forecast?.active?.cue).toBe(cues[1])
+  const sources = cues.map((cue) => {
+    const note = data.notes.find((n) => n.question === cue)
+    expect(note?.source).toMatchObject({ bookId: 'guide-0', page: 4 })
+    expect(data.cards.find((c) => c.front === cue)?.noteId).toBe(note!.id)
+    return note!.source!.quote
+  })
+  expect(sources[0]).not.toBe(sources[1])
+})
+
+test('quick save stays available when a repeated prompt needs a better cue', async ({ page }) => {
+  await page.goto('/#flow/idea-0')
+  const later = page.getByRole('textbox', { name: 'Question for later' })
+  async function reflect(answer: string) {
+    await page.getByRole('button', { name: /Start session/ }).click()
+    await page.getByRole('button', { name: /Hide note/ }).click()
+    const writing = page.getByRole('textbox', { name: 'Your explanation' })
+    await writing.fill(answer)
+    await writing.press('Control+Enter')
+    await page.keyboard.press('Control+Enter')
+  }
+  await reflect('The first example.')
+  await expect(later).toHaveValue(/^Retrieval practice/)
+  await page.keyboard.press('Control+Enter')
+  await page.getByRole('button', { name: /Done/ }).click()
+  await reflect('A second example.')
+  await expect(later).toHaveValue('')
+  await expect(later).toHaveAccessibleDescription(/Another note uses this prompt/)
+  await page.keyboard.press('Space')
+  await page.getByRole('button', { name: 'Make card', exact: true }).click()
+  await expect(page.getByRole('textbox', { name: 'Front', exact: true })).toHaveValue('')
+  await expect(page.getByRole('textbox', { name: 'Back', exact: true })).toHaveValue('A second example.')
+})
+
+test('cancelling End and a source switch keeps the first attempt while rewriting', async ({ page }) => {
+  await page.goto('/#flow/idea-0')
+  const button = (name: string) => page.getByRole('button', { name, exact: true })
+  const writing = page.getByRole('textbox', { name: 'Your explanation' })
+  const first = 'My first attempt is worth keeping.'
+  await page.getByRole('button', { name: /Start session/ }).click()
+  await page.getByRole('button', { name: /Hide note/ }).click()
+  await writing.fill(first)
+  await writing.press('Control+Enter')
+  await writing.fill('')
+  await button('End session').click()
+  const dialog = page.getByRole('dialog')
+  await expect(dialog).toContainText('End this session?')
+  await button('Cancel').click()
+  await page.getByText('Your first attempt').click()
+  await expect(page.getByText(first)).toBeVisible()
+  await button('Notes').click()
+  await page
+    .locator('.notes-list')
+    .getByRole('button', { name: /^Feedback loops/ })
+    .click()
+  await button('Study in Flow').click()
+  await expect(dialog).toContainText('Switch the material in Flow?')
+  await button('Cancel').click()
+  await button('Flow').click()
+  await expect(writing).toHaveValue('')
+  await page.getByText('Your first attempt').click()
+  await expect(page.getByText(first)).toBeVisible()
+})

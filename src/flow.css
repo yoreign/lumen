@@ -506,7 +506,61 @@
   color: #b1bfd2;
 }
 .flow-content .flow-connect {
-  gap: 10px;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--night-muted);
+  font-weight: 500;
+}
+.flow-connect select {
+  padding: 11px 14px;
+  line-height: 1.45;
+}
+/* Enter Connect without opening a phone keyboard. Tab goes to the title. */
+.flow-content h1[tabindex='-1'] {
+  outline: none;
+}
+.flow-field {
+  gap: 8px;
+}
+.flow-field small {
+  font-size: 12px;
+  color: var(--night-muted);
+}
+.flow-field .between {
+  gap: 4px 10px;
+}
+.flow-field #flow-later-hint {
+  color: var(--gold);
+}
+.flow-content .flow-field textarea {
+  field-sizing: content;
+  min-height: 70px;
+  max-height: min(35dvh, 200px);
+  padding: 11px 14px;
+  line-height: 1.45;
+}
+@media (max-width: 720px) and (max-height: 650px) {
+  .flow-session .flow-content:has(.flow-field) {
+    gap: 10px;
+    padding-top: 12px;
+  }
+  .flow-session .flow-field textarea {
+    max-height: 118px;
+  }
+}
+@media (min-width: 721px) and (max-height: 930px) {
+  .flow-main:has(.flow-field) {
+    padding-block: 26px;
+  }
+  .flow-sheet:has(.flow-field) .step-track {
+    margin: 20px 0 25px;
+  }
+  .flow-content:has(.flow-field) {
+    gap: 14px;
+  }
+  .flow-sheet:has(.flow-field) .flow-foot {
+    margin-top: 24px;
+  }
 }
 .flow-content .flow-question {
   white-space: pre-wrap;

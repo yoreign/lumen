@@ -23,6 +23,7 @@ import { Body } from './Notes'
 import { editable, uid } from './utils'
 import type { Note, Library } from './types'
 import { MaterialPicker, useMaterials, type Material } from './FlowMaterial'
+import { hasUnfinishedFlow, suggestedQuestion } from './flowSession'
 import './flow.css'
 
 const steps = ['Read', 'Recall', 'Check', 'Connect']
@@ -44,6 +45,7 @@ export default function Flow() {
   const frame = useRef<HTMLDivElement>(null)
   const panel = useRef<HTMLDivElement>(null)
   const response = useRef<HTMLTextAreaElement>(null)
+  const connect = useRef<HTMLHeadingElement>(null)
   const step = session?.step ?? -1
   const result = notes.find((n) => n.id === session?.resultId)
   const practice = useMemo(() => {
@@ -78,6 +80,13 @@ export default function Flow() {
   const draft = session?.draft ?? ''
   const rationale = session?.rationale ?? ''
   const fallbackTitle = ('Reflection on ' + (current?.title ?? 'this passage')).replace(/[\[\]\n]/g, ' ')
+  const suggestion = useMemo(() => {
+    if (step !== 3 || !current || session?.laterQuestion !== undefined) return
+    return prompt === 'custom'
+      ? question
+      : suggestedQuestion(session?.title, current.title, question, notes)
+  }, [step, current, prompt, question, notes, session?.title, session?.laterQuestion])
+  const laterQuestion = session?.laterQuestion ?? suggestion ?? ''
   const original = current?.note ? (
     <Body text={current.body || source?.quote || current.title} />
   ) : (
@@ -132,7 +141,7 @@ export default function Flow() {
     setError('')
   }
   function cancel() {
-    if ((!draft.trim() && !rationale.trim() && !session?.title?.trim()) || step === 4) {
+    if (!hasUnfinishedFlow(session)) {
       reset()
       return
     }
@@ -164,7 +173,7 @@ export default function Flow() {
       const n: Note = {
         id: uid(),
         title: label,
-        question: prompt === 'custom' ? question : current.title.slice(0, 220) + '\n\n' + question,
+        question: laterQuestion.trim() || undefined,
         body:
           draft.trim() +
           (other
@@ -178,7 +187,9 @@ export default function Flow() {
         links: [...(current.note ? [current.id] : []), ...(other ? [other.id] : [])],
         source,
       }
-      write((d) => ({ ...d, notes: [...d.notes, n], flow: { ...session!, step: 4, resultId: n.id } }))
+      const completed = { ...session!, step: 4, resultId: n.id }
+      delete completed.laterQuestion
+      write((d) => ({ ...d, notes: [...d.notes, n], flow: completed }))
       return
     }
     if (step === 4) {
@@ -193,6 +204,7 @@ export default function Flow() {
     frame.current?.scrollTo(0, 0)
     panel.current?.scrollTo(0, 0)
     if (step === 1) response.current?.focus()
+    else if (step === 3) connect.current?.focus({ preventScroll: true })
     else if (
       step !== 2 &&
       document.activeElement instanceof HTMLElement &&
@@ -393,31 +405,57 @@ export default function Flow() {
                 )}
                 {step === 3 && (
                   <>
-                    <h1>Build a connection</h1>
-                    <p>
-                      {links.length
-                        ? 'Choose an idea that supports or challenges what you wrote.'
-                        : 'Save your explanation to start building a library.'}{' '}
-                      {current.note
-                        ? 'Your response will link back to the original note.'
-                        : 'Your response will keep its source citation.'}
-                    </p>
-                    <label className="stack">
-                      Note title
+                    <h1 tabIndex={-1} ref={connect}>
+                      Build a connection
+                    </h1>
+                    <div className="stack flow-field">
+                      <div className="between wrap">
+                        <label htmlFor="flow-title">Reflection title</label>
+                        <small id="flow-title-hint">
+                          {current.note ? 'Original note linked' : 'Source citation kept'}
+                        </small>
+                      </div>
                       <input
-                        aria-label="Reflection title"
+                        id="flow-title"
+                        aria-describedby="flow-title-hint"
                         placeholder={fallbackTitle}
                         value={session?.title ?? ''}
                         onChange={(e) => patch({ title: e.target.value })}
                       />
-                    </label>
+                    </div>
+                    <div className="stack flow-field">
+                      <div className="between wrap">
+                        <label htmlFor="flow-later">Question for later</label>
+                        <small id="flow-later-use">Cards · One-day checks</small>
+                      </div>
+                      <textarea
+                        id="flow-later"
+                        aria-describedby={
+                          suggestion === '' ? 'flow-later-use flow-later-hint' : 'flow-later-use'
+                        }
+                        rows={3}
+                        maxLength={4000}
+                        placeholder="Ask about one idea or leave blank"
+                        value={laterQuestion}
+                        onFocus={(e) => {
+                          if (suggestion && prompt !== 'custom' && !e.currentTarget.matches(':active'))
+                            e.currentTarget.select()
+                        }}
+                        onChange={(e) => patch({ laterQuestion: e.target.value })}
+                      />
+                      {suggestion === '' && (
+                        <small id="flow-later-hint">
+                          Another note uses this prompt. Give this idea its own question.
+                        </small>
+                      )}
+                    </div>
                     {!!links.length && (
                       <div className="stack flow-connect">
-                        Connect with
+                        Connect with another idea
                         <NoteSelect
                           items={links}
                           value={other}
-                          label="Connect with"
+                          label="Connect with another idea"
                           optional
                           choose={chooseConnection}
                         />

@@ -1,4 +1,5 @@
 import { samePassage } from './passages'
+import { hasUnfinishedFlow } from './flowSession'
 import { TimerProvider } from './FocusClock'
 import {
   useSyncExternalStore,
@@ -215,11 +216,7 @@ function App({ store }: { store: Store }) {
       }
       navigate('flow', ref)
     }
-    if (
-      session &&
-      session.step !== 4 &&
-      (session.draft.trim() || session.rationale?.trim() || session.title?.trim())
-    ) {
+    if (hasUnfinishedFlow(session)) {
       show({
         kind: 'confirm',
         title: 'Switch the material in Flow?',
