@@ -20,3 +20,5 @@ After saving, **Make card** uses the question on the front. **Predict recall** u
 ## Return to unfinished work
 
 Switch workspaces and reopen Flow to continue. The saved draft includes your first attempt, revision, question and connection. **End session** asks before discarding your writing. A [library backup](backup.md) includes unfinished Flow work. Finish the reflection before moving to an older release that cannot read backups with unfinished questions.
+
+If the last change is still saving when you choose **Save reflection**, Flow waits for the complete text, including an intentionally cleared question. **Back** or editing before your draft finishes saving cancels the request. If storage fails, use **Retry**. Wait for **Complete** before closing the tab.

@@ -382,5 +382,5 @@
 - [x] Focus the right evidence even in the final Studio column, with a visible local save receipt for writing
 - [x] Switch the appearance without fading daylight text over a dark background
 - [ ] Confirm the first-frame night appearance and retained text across Firefox and WebKit
-- [ ] Test forced interruption between writing stages, explicit question clearing and repeated blocked recovery
+- [x] Test forced interruption between writing stages, explicit question clearing and repeated blocked recovery
 - [ ] Recheck all previously failing engine cases and publish the next verified preview and archives

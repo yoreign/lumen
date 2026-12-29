@@ -26,7 +26,7 @@ Before changing the application version, read the [update guide](database-upgrad
 
 If you see **Saving… Keep this tab open**, wait for the message to clear. For a failed write, use **Retry** or download a recovery copy. When navigation interrupts Flow or Studio writing, Lumen tries to preserve the latest text in this tab. On return, **Recover your writing** appears only for changes the library does not already contain.
 
-- **Resume in Flow** or **Resume in Studio** reapplies your text after checking the original task and edited fields. A conflicting edit or a different stage prevents direct resumption.
+- **Resume in Flow** or **Resume in Studio** reapplies your text after checking the original task and edited fields. A conflicting edit, a renamed board or a different stage prevents direct resumption. Concealed Studio writing stays separate from a blind attempt.
 - **Keep as draft**, Escape or closing the dialog keeps a separate note draft under **New → Resume note**. Save it before closing the tab. You can review the text before adding it to your library.
 
 This fallback needs a page-exit event and enough available session storage. An abrupt browser or device failure can prevent it from running. It covers completed text input, without restoring a selection, opening a different question or applying a grade. An unsaved recovery draft is outside the exported library.

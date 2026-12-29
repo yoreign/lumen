@@ -212,8 +212,8 @@ function Welcome() {
               </div>
               <h1>What stays with you?</h1>
               <p>
-                Try the four study routines on different readings. Two days later, see what you can
-                explain and how you handle a new problem.
+                Try four short study exercises across eight built-in readings. Two days after each
+                reading, see what you can explain and how you handle a new problem.
               </p>
               <div className="row wrap">
                 <button className="btn primary" onClick={() => go('compare', 'sample')}>
