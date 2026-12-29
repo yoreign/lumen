@@ -13,6 +13,7 @@ import {
   Undo2,
 } from 'lucide-react'
 import {
+  canPractice,
   dueCards,
   gradeCard,
   intervalLabel,
@@ -300,18 +301,25 @@ export default function Review(props: ReviewProps) {
   })
 
   function restart(settings: ReviewOptions) {
-    // A reload must never turn a practice pass into a scheduled review.
-    if (settings.practice) updateVisit({ options: settings })
-    setSession({ pass: startPass(props, settings), attempt: freshAttempt(attempt.typing) })
+    const next = startPass(props, settings)
+    if (settings.practice) {
+      // Eligibility can change before activation. Leave the summary and Undo intact.
+      if (!next.ids.length) return
+      updateVisit({ options: { ...settings, ids: next.ids } })
+    }
+    setSession({ pass: next, attempt: freshAttempt(attempt.typing) })
   }
 
   if (!card) {
     const grades = pass.history.flatMap((entry) => (entry.grade ? [entry.grade] : []))
     const distinct = new Set(pass.history.filter((entry) => entry.grade).map((entry) => entry.before.id))
       .size
-    const misses = [
-      ...new Set(pass.history.filter((entry) => entry.grade === 1).map((entry) => entry.before.id)),
-    ]
+    const misses = new Set<string>()
+    for (const entry of pass.history) {
+      if (entry.grade !== 1) continue
+      const missed = byId.get(entry.before.id)
+      if (missed && canPractice(missed, now)) misses.add(missed.id)
+    }
     const skipped = pass.history.length - grades.length
     const batch = pass.practice ? undefined : options.batch
     const upcoming = pass.practice ? [] : reviewScope(cards, options)
@@ -370,8 +378,8 @@ export default function Review(props: ReviewProps) {
                 {batch ? 'Next ' + nextSize + (nextSize === 1 ? ' card' : ' cards') : 'Review now'}
               </button>
             )}
-            {misses.length > 0 && (
-              <button className="btn" onClick={() => restart({ ids: misses, practice: true })}>
+            {misses.size > 0 && (
+              <button className="btn" onClick={() => restart({ ids: [...misses], practice: true })}>
                 <RotateCcw size={16} />
                 Practice misses
               </button>
