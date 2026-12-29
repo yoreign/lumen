@@ -5,7 +5,17 @@ import type { ReviewOptions, CardDraft } from './recall/types'
 import type { Store } from './store'
 import type { StudioAction } from './studio/model'
 export type Page =
-  'desk' | 'atlas' | 'flow' | 'notes' | 'library' | 'reader' | 'cards' | 'review' | 'studio' | 'tour'
+  | 'desk'
+  | 'atlas'
+  | 'flow'
+  | 'notes'
+  | 'library'
+  | 'reader'
+  | 'cards'
+  | 'review'
+  | 'studio'
+  | 'tour'
+  | 'compare'
 export type Overlay =
   | StudioAction
   | { kind: 'plan' }

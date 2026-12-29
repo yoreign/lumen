@@ -36,6 +36,7 @@ import {
 } from 'react'
 import {
   ArrowRight,
+  FlaskConical,
   PanelsTopLeft,
   CalendarDays,
   Compass,
@@ -199,6 +200,7 @@ function Palette({ create = false }: { create?: boolean }) {
   }, [data, term, create, !!scan])
   const commands: Action[] = [
     ...actions,
+    { label: 'Personal comparison', detail: 'Compare four study routines', icon: FlaskConical, run: () => go('compare') },
     { label: 'Study guide', detail: 'Try the four modes', icon: Compass, run: () => go('tour') },
     {
       label: 'Daily review plan',
@@ -571,7 +573,10 @@ function Settings() {
           next.data.notes.length +
           ' notes and ' +
           next.data.cards.length +
-          ' cards from this backup? Export your current library first if you want to keep it. Unfinished note and card edits will remain as separate drafts in this tab.' +
+          ' cards from this backup?' +
+          (next.data.comparison ? ' This also restores the saved study comparison.' :
+            data.comparison ? ' This backup has no study comparison, so your current comparison will be removed.' : '') +
+          ' Export your current library first if you want to keep it. Unfinished note and card edits will remain as separate drafts in this tab.' +
           (!store.nativeBookFiles && file.size > 128 * 1024 ** 2
             ? ' This browser needs extra memory to restore a large collection. For best results, use a regular browser window with enough free storage.'
             : ''),
@@ -759,6 +764,7 @@ function Help() {
       ['Search inside books from search', '⌘ / Ctrl + Enter'],
       ['Desk, Atlas, Flow or Studio', 'G D', 'G M', 'G F', 'G S'],
       ['Study guide', 'G T'],
+      ['Personal comparison', 'G P'],
       ['Open library, notes or cards', 'G L', 'G N', 'G C'],
       ['New note or card', 'N', 'A'],
       ['Start review on Desk', 'Space'],

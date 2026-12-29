@@ -1,3 +1,4 @@
+import { pendingChecks } from './lab/records'
 import { TourRibbon } from './tour/run'
 import { modifierKey } from './utils'
 import { useMemo, useEffect, useState, type ReactNode } from 'react'
@@ -154,8 +155,9 @@ export default function Shell({ children }: { children: ReactNode }) {
   const [collapsed, setCollapsed] = useState(false)
   const [mobile, setMobile] = useState(false)
   const [expand, setExpand] = useState(false)
+  const pending = pendingChecks(data.comparison, Date.now())
   const variant =
-    page === 'tour'
+    page === 'tour' || page === 'compare'
       ? undefined
       : page === 'atlas' || page === 'flow' || page === 'studio'
         ? page
@@ -283,10 +285,15 @@ export default function Shell({ children }: { children: ReactNode }) {
               setMobile(false)
               go('tour')
             }}
-            aria-current={page === 'tour' ? 'page' : undefined}
+            aria-current={page === 'tour' || page === 'compare' ? 'page' : undefined}
             title="Study guide (G T)"
           >
             <Compass size={18} /> Study guide
+            {pending > 0 && (
+              <span className="due-pill" title="Comparison checks available">
+                {pending}
+              </span>
+            )}
           </button>
           <button onClick={() => modal('help')}>
             <Keyboard size={18} />

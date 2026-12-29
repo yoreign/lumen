@@ -1,6 +1,8 @@
+import { pendingChecks } from '../lab/records'
 import { useEffect } from 'react'
 import {
   ArrowRight,
+  FlaskConical,
   BookOpen,
   Check,
   FileText,
@@ -47,6 +49,7 @@ const entries = [
 
 export default function StudyGuide() {
   const { data, active, go, openNote, openSource, edit, show } = useWorkspace()
+  const pending = pendingChecks(data.comparison, Date.now())
   const { run, update } = useTour()
   const { byId, adjacent } = indexNotes(data.notes)
   const n = byId.get(run.id) ?? byId.get('idea-0') ?? data.notes[0]
@@ -179,6 +182,15 @@ export default function StudyGuide() {
           )}
           Return with <kbd>G</kbd> <kbd>T</kbd>
         </span>
+        <button className="inline-action" onClick={() => go('compare')}>
+          <FlaskConical size={16} />{' '}
+          {pending
+            ? pending + ' check' + (pending === 1 ? '' : 's') + ' available'
+            : data.comparison
+              ? 'Your comparison'
+              : 'Compare over two weeks'}{' '}
+          <ArrowRight size={14} />
+        </button>
         <button className="inline-action" onClick={() => show({ kind: 'science' })}>
           <Lightbulb size={16} /> Learning science <ArrowRight size={14} />
         </button>

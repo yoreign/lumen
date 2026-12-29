@@ -31,6 +31,7 @@ const Review = lazy(() => import('./recall/Review'))
 const Notes = lazy(() => import('./Notes'))
 const Atlas = lazy(() => import('./Map'))
 const Studio = lazy(() => import('./studio/Studio'))
+const Compare = lazy(() => import('./lab/Compare'))
 const StudyGuide = lazy(() => import('./tour/StudyGuide'))
 const Flow = lazy(() => import('./Flow'))
 
@@ -45,6 +46,7 @@ const pages: Page[] = [
   'cards',
   'review',
   'tour',
+  'compare',
 ]
 function getRoute() {
   const [name, ref] = location.hash.slice(1).split('/')
@@ -124,6 +126,7 @@ function App({ store }: { store: Store }) {
     active &&
     page !== 'reader' &&
     page !== 'review' &&
+    !(page === 'compare' && id && id !== 'sample') &&
     !(page === 'flow' && data.flow && data.flow.step !== 4)
   useLayoutEffect(() => {
     if (!followTabs) return
@@ -260,6 +263,7 @@ function App({ store }: { store: Store }) {
         const nav: Record<string, Page> = {
           d: 'desk',
           t: 'tour',
+          p: 'compare',
           l: 'library',
           n: 'notes',
           m: 'atlas',
@@ -327,6 +331,8 @@ function App({ store }: { store: Store }) {
   const book = data.books.find((b) => b.id === id)
   function content() {
     switch (page) {
+      case 'compare':
+        return <Compare />
       case 'tour':
         return <StudyGuide />
       case 'desk':

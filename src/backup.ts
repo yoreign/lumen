@@ -1,3 +1,4 @@
+import { comparisonSchema } from './lab/validation'
 import { z } from 'zod'
 import type { Library } from './types'
 import type { Figure } from './recall/types'
@@ -140,7 +141,7 @@ const board = z.object({
   hidden: z.boolean().optional(),
 })
 const manifest = z.object({
-  version: z.union([z.literal(1), z.literal(2), z.literal(3)]),
+  version: z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4)]),
   sizes: z.array(num.positive().max(256 * 1024 * 1024)),
   data: z.object({
     books: z.array(book),
@@ -149,6 +150,7 @@ const manifest = z.object({
     logs: z.array(log),
     highlights: z.array(source.extend({ id, color: z.enum(['yellow', 'mint', 'rose']) })),
     positions: z.record(id, point),
+    comparison: comparisonSchema.optional(),
     dailyNew: num.max(999).nullable().optional(),
     noteHistory: z.array(noteVersion).max(50).optional(),
     boards: z.array(board).optional(),
@@ -171,7 +173,7 @@ const manifest = z.object({
   }),
 })
 const maxHeader = 128 * 1024 * 1024
-const format = { 1: 'LUMEN-1\n', 2: 'LUMEN-2\n', 3: 'LUMEN-3\n' }
+const format = { 1: 'LUMEN-1\n', 2: 'LUMEN-2\n', 3: 'LUMEN-3\n', 4: 'LUMEN-4\n' }
 const chunkSize = 2 ** 21
 // The CRC-32 trailer detects accidental corruption during transfer or storage.
 // It covers the manifest and every file. Treat backups as private, trusted input.
@@ -224,12 +226,13 @@ export async function exportBackup(
   progress?: Progress,
 ) {
   const images = imageList(data)
-  const version =
-    images.length ||
-    data.dailyNew !== undefined ||
-    data.noteHistory ||
-    data.boards ||
-    data.notes.some((n) => n.descriptions?.length)
+  const version = data.comparison
+    ? 4
+    : images.length ||
+        data.dailyNew !== undefined ||
+        data.noteHistory ||
+        data.boards ||
+        data.notes.some((n) => n.descriptions?.length)
       ? 3
       : 2
   const blobs: Blob[] = []
@@ -246,7 +249,7 @@ export async function exportBackup(
 export async function parseBackup(file: Blob, progress?: Progress) {
   const error = Error('Invalid or incomplete Lumen backup. Your library is unchanged.')
   const magic = await file.slice(0, 8).text()
-  const version = ([1, 2, 3] as const).find((v) => magic === format[v])
+  const version = ([1, 2, 3, 4] as const).find((v) => magic === format[v])
   if (!version || file.size < 16) throw error
   const blob = version >= 2 ? file.slice(0, -4) : file
   const n = new DataView(await blob.slice(8, 12).arrayBuffer()).getUint32(0)
@@ -266,6 +269,7 @@ export async function parseBackup(file: Blob, progress?: Progress) {
   const images = imageList(data)
   if (
     (images.length && version < 3) ||
+    (data.comparison && version < 4) ||
     sizes.length !== data.books.length + images.length ||
     sizes.reduce((s, n) => s + n, 12 + n) !== blob.size
   )
