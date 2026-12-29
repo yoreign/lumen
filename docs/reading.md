@@ -88,6 +88,8 @@ In PDFs, a solid teal line marks a supported link within the file. Click it or p
 
 **Library → Import book** accepts an unlocked PDF or DRM-free EPUB up to 256 MiB. PDF citations count from the first page in the file, so the page number printed on the sheet can differ. Image-only scans support page notes, bookmarks, diagram capture and recognition of printed English. Direct text selection and search require embedded text.
 
+On a multi-column PDF, **Select** and search separate text across clear gaps between columns. Both follow the file’s text order, which can alternate between columns on each row. A phrase split across rows may be hard to find. Try fewer words, and check any extended selection. For a difficult layout, press **I** and crop a single column for recognition.
+
 EPUBs use a reflowable reading layout. Section numbers follow the order of documents in the book. Lumen leaves out scripts, remote resources, publisher styling and embedded media players. Some complex layouts, diagrams and equations can look different. Archive size and complexity limits also apply.
 
 Embedded still images can be PNG, JPEG, WebP, GIF or AVIF. To limit memory use, Lumen checks dimensions before decoding. Each image can be up to 40 megapixels and 16,384 pixels on its longest side. Each EPUB section has room for 64 megapixels of distinct images. Reusing the same file counts once. If an image is too large, animated or unreadable, the text remains available and a placeholder includes the book’s image description when provided.

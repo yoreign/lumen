@@ -1,6 +1,8 @@
 import { findText } from './findText'
 export { findText, textMatches } from './findText'
 import type { Highlight as SavedHighlight, Source } from '../types'
+import { pageMatches } from './pageText'
+import { layerBreaks } from './pdfColumns'
 
 export const colors = ['yellow', 'mint', 'rose'] as const
 export type MarkColor = (typeof colors)[number]
@@ -146,7 +148,7 @@ export function textIndex(root: HTMLElement) {
       )
     })
   }
-  return { locate, verified, rangeAt, hitTest, text }
+  return { locate, verified, rangeAt, hitTest, text, breaks: layerBreaks.get(root) }
 }
 
 export type TextIndex = ReturnType<typeof textIndex>
@@ -171,7 +173,12 @@ export function paintRanges(
     const color = colors.find((color) => color === mark.color) || 'yellow'
     add(hidden.has(mark.id) ? 'mask' : color, index.locate(mark))
   }
-  for (const match of findText(index.text, search)) add('search', index.rangeAt(match.start, match.end))
+  const hits = index.breaks ? pageMatches(index, search) : findText(index.text, search)
+  let count = 0
+  for (const match of hits) {
+    add('search', index.rangeAt(match.start, match.end))
+    if (++count >= 200) break
+  }
   if (focus) add('target', index.locate(focus))
   for (const [name, highlight] of groups) {
     if (name === 'reader-mask') highlight.priority = 10

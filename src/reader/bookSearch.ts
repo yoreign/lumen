@@ -1,6 +1,6 @@
 import type { Source } from '../types'
 import type { ReadingDocument } from './document'
-import { textMatches } from './text'
+import { pageMatches, type PageMatch } from './pageText'
 
 export type BookMatch = { source: Source; before: string; after: string }
 type Group = { page: number; first: number; count: number; checkpoints: number[] }
@@ -24,13 +24,13 @@ export function bookSearch(doc: Pick<ReadingDocument, 'pages' | 'text'>, bookId:
     unreadable,
     complete: nextPage > doc.pages,
   })
-  function result(text: string, page: number, start: number, end: number): BookMatch {
-    const left = Math.max(0, start - 46)
-    const right = Math.min(text.length, end + 72)
+  function result(page: number, { text, start, end, lower, upper }: PageMatch): BookMatch {
+    const left = Math.max(lower, start - 46)
+    const right = Math.min(upper, end + 72)
     return {
       source: { bookId, page, quote: excerpt(text.slice(start, end)), start, end },
-      before: (left ? '…' : '') + excerpt(text.slice(left, start)),
-      after: excerpt(text.slice(end, right)) + (right < text.length ? '…' : ''),
+      before: (left > lower ? '…' : '') + excerpt(text.slice(left, start)),
+      after: excerpt(text.slice(end, right)) + (right < upper ? '…' : ''),
     }
   }
 
@@ -45,9 +45,9 @@ export function bookSearch(doc: Pick<ReadingDocument, 'pages' | 'text'>, bookId:
       const first: BookMatch[] = []
       const checkpoints: number[] = []
       let count = 0
-      for (const { start, end } of textMatches(text, query)) {
-        if (total + count < resultSize) first.push(result(text, page, start, end))
-        if (count % stride === 0) checkpoints.push(start)
+      for (const match of pageMatches(text, query)) {
+        if (total + count < resultSize) first.push(result(page, match))
+        if (count % stride === 0) checkpoints.push(match.start)
         count++
         if (count % 16384 === 0) {
           await pause()
@@ -78,8 +78,8 @@ export function bookSearch(doc: Pick<ReadingDocument, 'pages' | 'text'>, bookId:
       if (signal.aborted) break
       const checkpoint = Math.floor(Math.max(0, offset - first) / stride)
       let i = first + checkpoint * stride
-      for (const { start, end } of textMatches(text, query, checkpoints[checkpoint])) {
-        if (i >= offset) items.push(result(text, page, start, end))
+      for (const match of pageMatches(text, query, checkpoints[checkpoint])) {
+        if (i >= offset) items.push(result(page, match))
         if (++i >= limit) break
       }
     }

@@ -1,4 +1,5 @@
 import type { ScanPage } from './ocr'
+import type { PageText } from './pageText'
 import type { PdfPoint } from './pdfLinks'
 
 export interface DocumentInfo {
@@ -19,7 +20,7 @@ export interface ReadingDocument extends DocumentInfo {
   outline: () => Promise<Section[]>
   /** Returns the subtree of selectable text. The host is owned by one render. */
   render: (host: HTMLElement, page: number, width: number, signal: AbortSignal) => Promise<HTMLElement>
-  text: (page: number) => Promise<string>
+  text: (page: number) => Promise<PageText>
   scan?: ScanPage
   destroy: () => void
 }
@@ -32,7 +33,7 @@ export async function loadDocument(blob: Blob, format: 'pdf' | 'epub'): Promise<
       : await (await import('./epub')).openEpub(bytes)
   // Reusing extracted text avoids decoding every PDF page on each search. Only
   // keep a bounded cache in this reader, never a second copy in the library.
-  const cache = new Map<number, string>()
+  const cache = new Map<number, PageText>()
   let cached = 0
   return {
     ...doc,
@@ -40,8 +41,11 @@ export async function loadDocument(blob: Blob, format: 'pdf' | 'epub'): Promise<
       const existing = cache.get(page)
       if (existing !== undefined) return existing
       const value = await doc.text(page)
-      if (cached + value.length <= 5_000_000 && !cache.has(page)) {
-        cached += value.length
+      // Charge each numeric break as four UTF-16 units in this budget.
+      const size =
+        typeof value === 'string' ? value.length : value.text.length + 4 * (value.breaks?.length ?? 0)
+      if (cached + size <= 5_000_000 && !cache.has(page)) {
+        cached += size
         cache.set(page, value)
       }
       return value

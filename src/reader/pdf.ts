@@ -7,10 +7,12 @@ import {
   type PDFDocumentProxy,
   type PDFPageProxy,
 } from 'pdfjs-dist'
+import type { TextContent } from 'pdfjs-dist/types/src/display/api'
 import worker from 'pdfjs-dist/build/pdf.worker.min.mjs?url'
 import 'react-pdf/dist/Page/TextLayer.css'
 import type { ReadingDocument, Section } from './document'
 import { scanLayout } from './ocr'
+import { layerBreaks, pdfColumns } from './pdfColumns'
 import { attachPdfLinks, internalDestination } from './pdfLinks'
 
 GlobalWorkerOptions.workerSrc = worker
@@ -100,8 +102,16 @@ export async function openPdf(data: ArrayBuffer): Promise<ReadingDocument> {
         host.style.setProperty('--scale-round-x', '1px')
         host.style.setProperty('--scale-round-y', '1px')
         host.append(canvas, layer)
+        const columns = pdfColumns()
         const text = new TextLayer({
-          textContentSource: page.streamTextContent(),
+          textContentSource: page.streamTextContent().pipeThrough(
+            new TransformStream<TextContent, TextContent>({
+              transform(chunk, out) {
+                columns.append(chunk.items)
+                out.enqueue(chunk)
+              },
+            }),
+          ),
           container: layer,
           viewport,
         })
@@ -118,6 +128,7 @@ export async function openPdf(data: ArrayBuffer): Promise<ReadingDocument> {
           signal.removeEventListener('abort', cancel)
         }
         signal.addEventListener('abort', () => page.cleanup(), { once: true })
+        if (columns.breaks.length) layerBreaks.set(layer, columns.breaks)
         // Bad references must not delay reading, selection or diagram capture.
         void attachPdfLinks(pdf, page, layer, viewport, signal).catch(() => {})
         return layer
@@ -125,7 +136,10 @@ export async function openPdf(data: ArrayBuffer): Promise<ReadingDocument> {
       async text(index) {
         const page = await pdf.getPage(index)
         const content = await page.getTextContent()
-        return content.items.map((i) => ('str' in i ? i.str : '')).join('')
+        const columns = pdfColumns()
+        columns.append(content.items)
+        const text = content.items.map((i) => ('str' in i ? i.str : '')).join('')
+        return columns.breaks.length ? { text, breaks: columns.breaks } : text
       },
       async scan(index, area, signal) {
         const page = await pdf.getPage(index)

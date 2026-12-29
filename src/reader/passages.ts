@@ -39,6 +39,7 @@ function passages(root: HTMLElement, index: TextIndex, height: number) {
   const blocks: Span[] = []
   const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT)
   const pdf = root.classList.contains('textLayer')
+  const gaps = index.breaks && new Set(index.breaks)
   let previous: string | Element | undefined
   let offset = 0
   for (let text = walker.nextNode() as Text | null; text; text = walker.nextNode() as Text | null) {
@@ -50,7 +51,7 @@ function passages(root: HTMLElement, index: TextIndex, height: number) {
       ? parent.style.top || parent
       : parent.closest('p, h1, h2, h3, h4, h5, h6, li, pre, figcaption, blockquote, td, th, div') ||
         parent
-    if (previous === block) blocks[blocks.length - 1].end = offset
+    if (previous === block && !gaps?.has(start)) blocks[blocks.length - 1].end = offset
     else blocks.push({ start, end: offset })
     previous = block
   }

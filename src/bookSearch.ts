@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { Book, Source } from './types'
 import { loadDocument, type ReadingDocument } from './reader/document'
-import { findText } from './reader/text'
+import { pageMatches } from './reader/pageText'
 
 export type PassageHit = {
   source: Source
@@ -49,16 +49,18 @@ export async function searchBooks(
       doc = await loadDocument(blob, book.format)
       for (let page = 1; page <= doc.pages; page++) {
         if (signal.aborted) return
-        const text = await doc.text(page)
+        const content = await doc.text(page)
         if (signal.aborted) return
-        const match = findText(text, query, 1)[0]
+        const match = pageMatches(content, query).next().value
         if (match) {
-          const { start, end } = match
+          const { text, start, end, lower, upper } = match
           hits.push({
             title: book.title,
             location: (book.format === 'pdf' ? 'p. ' : '§ ') + page,
-            before: (start > 60 ? '…' : '') + normalize(text.slice(Math.max(0, start - 60), start)),
-            after: normalize(text.slice(end, end + 95)) + (text.length > end + 95 ? '…' : ''),
+            before:
+              (start > lower + 60 ? '…' : '') +
+              normalize(text.slice(Math.max(lower, start - 60), start)),
+            after: normalize(text.slice(end, Math.min(upper, end + 95))) + (upper > end + 95 ? '…' : ''),
             source: {
               bookId: book.id,
               page,
