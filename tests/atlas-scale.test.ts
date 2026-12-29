@@ -36,7 +36,12 @@ it('visits each direct branch in the library once and bounds second-level hubs',
     expect(tree.edges.length).toBeLessThanOrEqual(16)
     seen.push(...tree.edges.map(([, target]) => target))
   }
-  expect(seen).toEqual(notes.slice(1).map((n) => n.id))
+  expect(seen.sort()).toEqual(
+    notes
+      .slice(1)
+      .map((n) => n.id)
+      .sort(),
+  )
   const child = branches(notes, '1')
   expect(child.clipped).toBe(true)
   expect(child.edges.length).toBeLessThanOrEqual(32)

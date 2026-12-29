@@ -50,3 +50,19 @@ it('cycles, wiki link renames and shortest paths use unique identifiers', () => 
     Object.keys(outline.points).length,
   )
 })
+it('preserves input order and first occurrence through parallel Markdown batches', async () => {
+  const files = Array.from(
+    { length: 43 },
+    (_, i) => new File(['# Topic ' + i + '\n\nBody ' + i], 'Topic ' + i + '.md'),
+  )
+  const progress: number[] = []
+  const { notes, skipped } = await readMarkdown(
+    [...files, new File(['Different'], 'TOPIC 5.md')],
+    [],
+    (n) => progress.push(n),
+  )
+  expect(skipped).toBe(1)
+  expect(progress.length).toBeGreaterThan(1)
+  expect(progress.at(-1)).toBe(44)
+  expect(notes.map((n) => n.body)).toEqual(files.map((_, i) => 'Body ' + i))
+})

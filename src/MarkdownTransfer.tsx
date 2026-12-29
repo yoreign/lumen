@@ -11,13 +11,19 @@ export function MarkdownTransfer() {
   const [result, setResult] = useState<Awaited<ReturnType<typeof readMarkdown>>>()
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  const [progress, setProgress] = useState('')
   async function prepare(files: FileList | null) {
     if (!files?.length) return
     setBusy(true)
+    const count = files.length
+    function update(read: number) {
+      setProgress('Reading ' + read + ' of ' + count + ' files…')
+    }
+    update(0)
     setError('')
     setResult(undefined)
     try {
-      setResult(await readMarkdown(Array.from(files), data.notes))
+      setResult(await readMarkdown(Array.from(files), data.notes, update))
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not read these notes.')
     } finally {
@@ -61,7 +67,7 @@ export function MarkdownTransfer() {
           Export Markdown
         </button>
       </div>
-      {busy && <p role="status">Reading files…</p>}
+      {busy && <p role="status">{progress}</p>}
       {error && (
         <p role="alert" className="danger-text">
           {error}

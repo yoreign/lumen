@@ -65,11 +65,12 @@ export function notesArchive(data: Library) {
   }
   return new Blob([new Uint8Array(zipSync(files, { level: 3 }))], { type: 'application/zip' })
 }
-export async function readMarkdown(files: File[], existing: Note[]) {
+export async function readMarkdown(files: File[], existing: Note[], progress?: (read: number) => void) {
   if (files.length > 2000 || files.reduce((n, file) => n + file.size, 0) > 24 * 1024 * 1024)
     throw Error('Choose up to 2,000 notes at once, under 24 MiB in total.')
   const taken = new Set(existing.map((n) => normalize(n.title)))
   const notes: Note[] = []
+  const queued: { file: File; title: string }[] = []
   let skipped = 0
   for (const file of files) {
     if (!/\.(md|markdown)$/i.test(file.name))
@@ -83,6 +84,10 @@ export async function readMarkdown(files: File[], existing: Note[]) {
       skipped++
       continue
     }
+    taken.add(normalize(title))
+    queued.push({ file, title })
+  }
+  async function read({ file, title }: { file: File; title: string }): Promise<Note> {
     let body: string
     try {
       body = new TextDecoder('utf8', { fatal: true })
@@ -108,8 +113,14 @@ export async function readMarkdown(files: File[], existing: Note[]) {
     }
     if (body.startsWith('# ' + title + '\n')) body = body.slice(title.length + 3).trim()
     const updated = file.lastModified || Date.now()
-    notes.push({ id: uid(), title, tags, links: [], body, created: updated, updated })
-    taken.add(normalize(title))
+    return { id: uid(), title, tags, links: [], body, created: updated, updated }
+  }
+  // Validate and reserve titles in selection order before parallel reads.
+  // A failed batch leaves the real library untouched.
+  const batch = 12
+  for (let i = 0; i < queued.length; i += batch) {
+    notes.push(...(await Promise.all(queued.slice(i, i + batch).map(read))))
+    progress?.(notes.length + skipped)
   }
   return { notes, skipped }
 }
