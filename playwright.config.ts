@@ -24,7 +24,7 @@ export default defineConfig({
   webServer: {
     // Keep the suite isolated from edits and hot reloads in an active workspace.
     command:
-      'npm run build -- --outDir .cache/reviewer --logLevel warn && node serve.mjs --dir .cache/reviewer --port 4180',
+      'npm run build -- --bypass-lock --outDir .cache/reviewer --logLevel warn && node serve.mjs --dir .cache/reviewer --port 4180',
     timeout: 120_000,
     stdout: 'pipe',
     url: baseURL,

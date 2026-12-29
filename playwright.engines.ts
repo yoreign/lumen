@@ -12,7 +12,7 @@ export default defineConfig({
   use: { ...config.use, baseURL, browserName: engine, launchOptions: {} },
   webServer: {
     command:
-      'npm run build -- --outDir ' +
+      'npm run build -- --bypass-lock --outDir ' +
       directory +
       ' --logLevel error && node serve.mjs --dir ' +
       directory +
