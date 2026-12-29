@@ -4,8 +4,8 @@
 - [x] Assign reader, recall and independent QA roles
 - [x] Define prototype goals and data contracts
 - [ ] Configure build and shared accessible components
-- [ ] Create original sample reading and linked study library
-- [ ] Save books and knowledge locally with backup and restore
+- [x] Create original sample reading and linked study library
+- [x] Save books and knowledge locally with backup and restore
 - [ ] Desk dashboard, library, global search and motions
 - [ ] PDF and EPUB rendering, selection and capture
 - [ ] Zettelkasten editor, links, backlinks and source jumps

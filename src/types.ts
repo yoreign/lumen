@@ -10,3 +10,12 @@ export interface ReaderProps {
  onNote:(source:Source)=>void; onCard:(source:Source)=>void; openNote:(id:string)=>void; onClose:()=>void;
  target?:Source; active:boolean
 }
+
+import type {Flashcard, ReviewLog} from './recall/types'
+export type Point = {x:number;y:number}
+export interface Library {
+ books:Book[]; notes:Note[]; cards:Flashcard[]; highlights:Highlight[]; logs:ReviewLog[];
+ positions:Record<string,Point>; flow?:{noteId:string;step:number;draft:string;started:number;link?:string;resultId?:string}
+}
+export type Write = (update:(data:Library)=>Library,files?:Record<string,Blob>)=>void
+export type Mode = 'Desk'|'Atlas'|'Flow'
