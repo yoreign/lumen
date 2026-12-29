@@ -1,0 +1,264 @@
+import { describe, expect, it } from 'vitest'
+import { formulas, safeFormula } from '../src/math/syntax'
+import { suggestCards, type SuggestionKind } from '../src/recall/suggestions'
+import { seed } from '../src/seed'
+
+const { notes } = seed().data
+const candidate = (text: string, kind: SuggestionKind) =>
+  suggestCards({ text }).find((item) => item.kind === kind)
+
+describe('prompts from readings and notes', () => {
+  it('keeps an authored cue and the learner’s complete answer first without rewriting the note', () => {
+    const note = notes[6]
+    const input = Object.freeze({
+      text: note.body,
+      cue: '  Why does a slow thermostat overshoot? ',
+      title: note.title,
+    })
+    const choices = suggestCards(input)
+    expect(choices[0]).toEqual({
+      kind: 'question',
+      front: input.cue.trim(),
+      back: note.body,
+    })
+    expect(suggestCards(input)).toEqual(choices)
+    expect(choices[0].back).not.toBe(note.source!.quote)
+  })
+
+  it('uses the question at the start of the retrieval note and a separate answer', () => {
+    const first = suggestCards({ text: notes[0].body, title: notes[0].title })[0]
+    expect(first.kind).toBe('question')
+    expect(first.front).toBe('What does a closed book change?')
+    expect(first.back).toContain('rebuild the argument')
+    expect(first.back).not.toContain(first.front)
+    expect(suggestCards({ text: 'Q: What is the unit?\nA: The watt.' })[0]).toEqual({
+      kind: 'question',
+      front: 'What is the unit?',
+      back: 'The watt.',
+    })
+    expect(
+      suggestCards({ text: 'A stock can stay constant.', title: 'What happens at balance?' })[0].kind,
+    ).toBe('question')
+  })
+
+  it('asks for an explanation using the short note title, with the note as feedback', () => {
+    const note = notes[6]
+    const [first] = suggestCards({ text: note.body, title: note.title })
+    expect(first.kind).toBe('explain')
+    expect(first.front).toContain(note.title)
+    expect(first.back).toBe(note.body)
+    expect(first.front).not.toContain('[…]')
+  })
+
+  it('keeps a full factual question distinct from completion, including plurals and uncertainty', () => {
+    const [full, blank] = suggestCards({ text: notes[6].source!.quote })
+    expect(full).toEqual({
+      kind: 'question',
+      front: 'What can a delayed response lead to?',
+      back: 'overcorrection',
+    })
+    expect(blank.kind).toBe('gap')
+    expect(candidate('The bees might affect pollination.', 'question')).toEqual({
+      kind: 'question',
+      front: 'What might the bees affect?',
+      back: 'pollination',
+    })
+    for (const text of [
+      'The bees might not affect pollination.',
+      'This could increase storage.',
+      'The bees cannot improve pollination.',
+      'No disturbance can cause melting.',
+      'A lake may absorb no sunlight.',
+      'Water may absorb energy if exposed.',
+    ])
+      expect(candidate(text, 'question'), text).toBeUndefined()
+  })
+
+  it('prefers authored wording if the same prompt would be offered twice', () => {
+    const cue = 'What does “Albedo” mean?'
+    const text = '# Light\n\nAlbedo is the fraction of sunlight a surface reflects.'
+    const result = suggestCards({ text, cue })
+    expect(result[0]).toEqual({ kind: 'question', front: cue, back: text })
+    expect(result.some((item) => item.kind === 'reverse')).toBe(true)
+    expect(new Set(result.map((item) => item.front)).size).toBe(result.length)
+  })
+
+  it('offers both directions of the field guide’s definition independently of the rest of the paragraph', () => {
+    // scripts/field-guide.py, page 2
+    const meaning = 'the fraction of sunlight a surface reflects.'
+    const text =
+      'Albedo is ' +
+      meaning +
+      ' Under a high sun, open water usually reflects less light than snow-covered ice and absorbs more energy.'
+    const [direct, reverse] = suggestCards({ text })
+    expect(direct.kind).toBe('definition')
+    expect(direct.front).toContain('Albedo')
+    expect(direct.back).toBe(meaning)
+    expect(reverse.kind).toBe('reverse')
+    expect(reverse.front).toContain(meaning)
+    expect(reverse.front.toLowerCase()).not.toContain('albedo')
+    expect(reverse.back).toBe('Albedo')
+  })
+
+  it.each([
+    [
+      '**Albedo** is defined as reflected power divided by incident power.',
+      'Albedo',
+      'reflected power divided by incident power.',
+    ],
+    ['CPU stands for central processing unit.', 'CPU', 'central processing unit.'],
+    ['la maison — the house', 'la maison', 'the house'],
+    ['cafe\u0301: coffee', 'cafe\u0301', 'coffee'],
+    ['光合作用：植物利用光能合成有机物的过程。', '光合作用', '植物利用光能合成有机物的过程。'],
+  ])('keeps the selected term and meaning intact in %s', (text, term, back) => {
+    expect(candidate(text, 'definition')?.back).toBe(back)
+    expect(candidate(text, 'reverse')?.back).toBe(term)
+  })
+
+  it('skips a reverse question when the term is already in the definition', () => {
+    const text = 'The electric field is the force per unit charge in an ELECTRIC field.'
+    expect(candidate(text, 'definition')).toBeDefined()
+    expect(candidate(text, 'reverse')).toBeUndefined()
+  })
+
+  it.each([
+    'This is a useful example.',
+    'Note: the sample was small.',
+    'Water is cold.',
+    'A cue is not an answer.',
+    'It is the oldest building.',
+  ])('avoids treating a general claim as a definition: %s', (text) => {
+    expect(candidate(text, 'definition')).toBeUndefined()
+  })
+})
+
+describe('a single recoverable gap', () => {
+  it('can reconstitute every starter quotation and prefers the object of a short claim', () => {
+    const answers = notes.map((n) => {
+      const original = n.source!.quote
+      const gap = candidate(original, 'gap')!
+      expect(gap.front.replace('[…]', () => gap.back)).toBe(original)
+      return gap.back
+    })
+    expect(answers[0]).toBe('later recall')
+    expect(answers[1]).toBe('delayed recall')
+    expect(answers[7]).toBe('constant')
+  })
+
+  it('does not turn a named value into a definition or hide the label instead of the value', () => {
+    const text = 'The capital of France is Paris.'
+    expect(candidate(text, 'definition')).toBeUndefined()
+    expect(candidate(text, 'gap')).toMatchObject({
+      front: 'The capital of France is […].',
+      back: 'Paris',
+    })
+  })
+
+  it('keeps the causal qualifier while hiding the result and keeps a unit beside a quantity', () => {
+    expect(candidate(notes[6].source!.quote, 'gap')).toMatchObject({
+      front: 'A delayed response can lead to […].',
+      back: 'overcorrection',
+    })
+    expect(candidate(notes[5].source!.quote, 'gap')).toMatchObject({
+      front: 'In a […], the result of an action influences what happens next.',
+      back: 'feedback loop',
+    })
+    // scripts/field-guide.py, page 3
+    const text =
+      'Each square metre that changes from snowy ice to open water absorbs an extra 120 watts under this sun.'
+    expect(candidate(text, 'gap')).toMatchObject({ front: text.replace('120', '[…]'), back: '120' })
+  })
+
+  it('prefers an explicitly marked phrase and preserves its original accents', () => {
+    const text = 'The traveler orders [[cafe\u0301 au lait]] every morning.'
+    expect(candidate(text, 'gap')).toEqual({
+      kind: 'gap',
+      front: 'The traveler orders […] every morning.',
+      back: 'cafe\u0301 au lait',
+    })
+  })
+
+  it('never shows the same hidden wording twice, including Unicode and case variants', () => {
+    for (const text of [
+      'A **cafe\u0301** differs from a CAFÉ in spelling only.',
+      'Feedback influences what future FEEDBACK can show.',
+      '**Every single word is selected here.**',
+      ...notes.map((n) => n.source!.quote),
+    ]) {
+      const item = candidate(text, 'gap')
+      if (!item) continue
+      expect(item.front.match(/\[…\]/g)).toHaveLength(1)
+      expect(item.front.normalize('NFKC').toLowerCase()).not.toContain(
+        item.back.normalize('NFKC').toLowerCase(),
+      )
+    }
+  })
+})
+
+describe('equations', () => {
+  it.each([
+    [String.raw`\(E = mc^2\)`, String.raw`\(E = ?\)`],
+    [String.raw`\[\frac{d}{dx}x^2 = 2x\]`, String.raw`\[\frac{d}{dx}x^2 = ?\]`],
+    [String.raw`$$\sum_{i=1}^{n} i = \frac{n(n+1)}{2}$$`, String.raw`$$\sum_{i=1}^{n} i = ?$$`],
+  ])('retains the complete delimited source and asks only for the right side of %s', (text, left) => {
+    const [item] = suggestCards({ text: 'In this model, ' + text + '.' })
+    expect(item.kind).toBe('equation')
+    expect(item.front).toContain('right-hand side')
+    expect(formulas(item.front).map((f) => f.source)).toEqual([left])
+    expect(safeFormula(left.slice(2, -2))).toBe(true)
+    expect(item.back).toBe(text)
+  })
+
+  it.each(['E = mc²', 'A = πr²', 'F = m × a', '180 - 60 = 120 W/m²'])(
+    'keeps literal equation text intact: %s',
+    (text) => {
+      const [item] = suggestCards({ text })
+      expect(item.kind).toBe('equation')
+      expect(item.front).toContain(text.split('=')[0].trim() + ' = ?')
+      expect(item.back).toBe(text)
+    },
+  )
+
+  it('avoids splitting code, markup, invalid groups and ambiguous equalities', () => {
+    for (const text of [
+      'a = b = c',
+      'x == 1',
+      'x >= 1',
+      'name = Marco',
+      'https://example.test/?q=x',
+      '\x60x = 3\x60',
+      '$x=y$',
+      String.raw`\(x_{i=2}\)`,
+      String.raw`\(x = \frac{1}{2\)`,
+      String.raw`\(\href{https://example.test}{x}=y\)`,
+      String.raw`\[x=y\]`.slice(0, -1),
+      '\x60\x60\x60tex\n' + String.raw`\(x=4\)` + '\n\x60\x60\x60',
+    ]) {
+      expect(candidate(text, 'equation'), text).toBeUndefined()
+      expect(candidate(text, 'gap'), text).toBeUndefined()
+    }
+  })
+})
+
+describe('conservative fallbacks', () => {
+  it('leaves missing information for the learner rather than supplying an answer', () => {
+    expect(suggestCards({ text: '  ' })).toEqual([])
+    for (const text of ['aprender', 'force majeure', 'How does a glacier move?']) {
+      const [item] = suggestCards({ text })
+      expect(item).toMatchObject({ kind: 'fallback', back: '' })
+      expect(item.front).toContain(text)
+      expect(item.hint).toBeTruthy()
+    }
+    const input = 'The […] controls the rate.'
+    expect(suggestCards({ text: input })).toEqual([
+      expect.objectContaining({ kind: 'fallback', front: '', back: input }),
+    ])
+  })
+
+  it('limits analysis to a complete early example and never returns a truncated fragment', () => {
+    const sentence = notes[6].source!.quote
+    const text = sentence + ' ' + 'a'.repeat(1_000_000)
+    expect(candidate(text, 'gap')?.back).toBe('overcorrection')
+    expect(suggestCards({ text: 'a'.repeat(1_000_000) })).toEqual([])
+  })
+})
