@@ -1,20 +1,23 @@
 import type { Flashcard } from '../recall/types'
 import type { Bookmark } from '../reader/Bookmarks'
 import type { Board, Book, Highlight, Library, Note } from '../types'
+import { mapMatch, type MapField, type MapMatch } from '../maps/search'
 
-export type Scope = 'all' | 'action' | 'note' | 'card' | 'book' | 'bookmark' | 'highlight' | 'board'
+export type Scope =
+  'all' | 'action' | 'note' | 'card' | 'book' | 'bookmark' | 'highlight' | 'board' | 'map'
 export type SearchAction = { label: string; detail?: string; aliases?: string[] }
+export type BoardHit = { kind: 'board'; item: Board; match?: MapMatch; studio?: boolean }
 export type Hit =
   | { kind: 'note'; item: Note }
   | { kind: 'card'; item: Flashcard }
   | { kind: 'book'; item: Book }
   | { kind: 'bookmark'; item: Bookmark; book: Book }
   | { kind: 'highlight'; item: Highlight; book: Book }
-  | { kind: 'board'; item: Board }
+  | BoardHit
   | { kind: 'action'; index: number }
 
 type Snapshot = Pick<Library, 'notes' | 'cards' | 'boards' | 'books' | 'highlights'>
-type Field = [keyof typeof phraseRank, string | undefined]
+type Field = [keyof typeof phraseRank, string | undefined, MapField?, string?]
 type NoteHit = Extract<Hit, { kind: 'note' }>
 const chunk = 16 * 1024
 const scanBudget = 64 * 1024
@@ -116,13 +119,19 @@ export function prepareSearch(data: Snapshot) {
         else if (++missing % 128 === 0) yield
       }
     }
-    if (scope === 'all' || scope === 'board')
+    if (scope === 'all' || scope === 'board' || scope === 'map') {
+      let skipped = 0
       for (const board of data.boards ?? []) {
+        if (scope === 'map' && !board.structure) {
+          if (++skipped % 128 === 0) yield
+          continue
+        }
         // In blind recall even the existence of a matching memo is a clue.
         const { id, title, created, updated, hidden } = board
         const item = hidden ? { id, title, created, updated, hidden, draft: '', items: [] } : board
         yield { kind: 'board', item }
       }
+    }
   }
 
   // Extending the normalized phrase can only narrow its word matches. Keep
@@ -141,7 +150,7 @@ export function prepareSearch(data: Snapshot) {
   }
 
   // Visit cheap, meaningful fields first, keeping passages and answers lazy.
-  function* fields(hit: Hit, actions: SearchAction[], scope: Scope): Generator<Field> {
+  function* fields(hit: Hit, actions: SearchAction[], scope: Scope): Generator<Field | void> {
     if (hit.kind === 'action') {
       const action = actions[hit.index]
       yield ['title', action.label]
@@ -173,6 +182,22 @@ export function prepareSearch(data: Snapshot) {
     } else if (kind === 'board') {
       yield ['title', item.title]
       if (item.hidden) return
+      if (item.structure) {
+        yield ['context', item.structure.premise, 'premise']
+        for (const { noteId, reason } of item.structure.steps) {
+          yield ['note', noteId, 'member', noteId]
+          if (reason) yield ['context', reason, 'reason', noteId]
+        }
+        // Keep the Maps index's topic lookup. The broader scopes already
+        // return tagged notes, and also search the Studio draft and evidence.
+        if (scope === 'map') {
+          for (const { noteId } of item.structure.steps) {
+            const member = yield* note(noteId)
+            for (const tag of member?.tags ?? []) yield ['context', tag, 'topic', noteId]
+          }
+          return
+        }
+      }
       for (const pin of item.items) {
         yield ['context', pin.title]
         if (pin.noteId) yield ['note', pin.noteId]
@@ -223,6 +248,7 @@ export function prepareSearch(data: Snapshot) {
     const needsOrder = !ordered || !!subset
     let serial = 0
     let budget = 0
+    let fieldsRead = 0
     for (const hit of candidates(scope, subset, actions)) {
       if (!hit) {
         yield
@@ -235,8 +261,15 @@ export function prepareSearch(data: Snapshot) {
       serial++
       let missing = words.length
       let best = phrase ? Infinity : 0
+      let match: MapMatch | undefined
+      let studio = false
       if (phrase)
-        for (const [group, raw] of fields(hit, actions, scope)) {
+        for (const entry of fields(hit, actions, scope)) {
+          // A single map can have hundreds of short or missing members,
+          // never reaching the byte budget while resolving all those IDs.
+          if (!entry || ++fieldsRead % 128 === 0) yield
+          if (!entry) continue
+          const [group, raw, mapField, memberId] = entry
           const rank = phraseRank[group]
           if (group !== 'title' && best <= rank) break
           if (!raw) continue
@@ -248,6 +281,8 @@ export function prepareSearch(data: Snapshot) {
                 : raw
           if (!field) continue
           const value = field.trim()
+          const before = best
+          let found = 0
           let tail = ''
           let offset = 0
           for (let start = 0; start < value.length;) {
@@ -274,6 +309,7 @@ export function prepareSearch(data: Snapshot) {
                 score = exact ? (hit.kind === 'action' ? 0 : 1) : 2
               }
               best = Math.min(best, score)
+              if (mapField) found = start - tail.length + at
               break
             }
             if (missing && multiword) {
@@ -285,9 +321,13 @@ export function prepareSearch(data: Snapshot) {
                   budget = 0
                 }
                 budget += text.length
-                if (!text.includes(words[i])) continue
+                const wordAt = text.indexOf(words[i])
+                if (wordAt < 0) continue
                 seen[i] = serial
-                if (!--missing) best = Math.min(best, rank + 1)
+                if (!--missing) {
+                  best = Math.min(best, rank + 1)
+                  if (mapField) found = start - tail.length + wordAt
+                }
               }
             }
             if (end === value.length) break
@@ -297,16 +337,31 @@ export function prepareSearch(data: Snapshot) {
             tail = text.slice(text.length - keep)
             start = end
           }
+          if (hit.kind === 'board' && best < before) {
+            if (group !== 'title' && hit.item.structure) {
+              match = mapField ? mapMatch(mapField, memberId, value, found) : undefined
+              studio = !mapField
+            }
+            // No more aliases for a board title. Don't resolve unrelated
+            // members or tags after a definitive match.
+            if (best <= phraseRank.context) break
+          }
         }
       if (!Number.isFinite(best)) continue
       if (matches && hit.kind !== 'action') {
         if (matches.length < 2048) matches.push(hit)
         else matches = undefined
       }
+      // Cache unannotated candidates above. A longer query can select a
+      // different step, and an interrupted scan must not change prior hits.
+      const result =
+        hit.kind === 'board' && (match || studio)
+          ? { ...hit, ...(match ? { match } : { studio: true }) }
+          : hit
       const tier = ranks[best]
       const bucket = tier.get(hit.kind)
-      if (bucket) bucket.push(hit)
-      else tier.set(hit.kind, [hit])
+      if (bucket) bucket.push(result)
+      else tier.set(hit.kind, [result])
     }
 
     // Preserve source order within each type and alternate equally ranked

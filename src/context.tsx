@@ -7,6 +7,8 @@ import type { StudioAction } from './studio/model'
 export type Page =
   | 'desk'
   | 'atlas'
+  | 'maps'
+  | 'bridge'
   | 'flow'
   | 'notes'
   | 'library'
@@ -27,6 +29,7 @@ export const collectionActions = {
 export type CollectionUpdate = keyof typeof collectionActions
 export type Overlay =
   | StudioAction
+  | import('./maps/workspace').MapAction
   | { kind: 'plan' }
   | { kind: 'forecast'; noteId?: string }
   | { kind: 'timer' }
@@ -47,6 +50,7 @@ export type Overlay =
   | {
       kind: 'note'
       quick?: boolean
+      mapId?: string
       resume?: string
       draft: Partial<Note>
       extraction?: import('./zettel/passages').Extraction

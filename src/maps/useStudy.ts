@@ -1,0 +1,24 @@
+import { useMemo } from 'react'
+import { useWorkspace } from '../context'
+import { dailyPlan } from '../recall/daily'
+import { canPractice } from '../recall/scheduler'
+import { cardsForNotes } from './model'
+
+export function useStudy(noteIds: string[]) {
+  const { data, review, toast, now } = useWorkspace()
+  const cards = useMemo(() => cardsForNotes(data, noteIds), [data.notes, data.cards, noteIds])
+  const { due, available } = useMemo(() => {
+    const at = Math.max(now, Date.now())
+    const due = dailyPlan(cards, data.logs, data.dailyNew, at).cards.length
+    return { due, available: cards.reduce((sum, c) => sum + Number(canPractice(c, at)), 0) }
+  }, [cards, data.logs, data.dailyNew, now])
+  function study(practice = false) {
+    if (!cards.length) return toast('Make a card from a note or its cited passage first.')
+    if (practice ? !available : !due)
+      return toast(
+        practice ? 'No active cards here.' : 'Nothing due here. Try untimed practice with Shift + R.',
+      )
+    review({ ids: cards.map((c) => c.id), practice })
+  }
+  return { cards, due, available, study }
+}

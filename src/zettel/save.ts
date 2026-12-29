@@ -2,6 +2,7 @@ import type { Library, Note } from '../types'
 import type { Extraction } from './passages'
 import { indexNotes, normalize, wiki } from '../links'
 import { saveNote } from '../versions'
+import { inInbox } from './roles'
 
 export function replacement(origin: Extraction, title: string) {
   const { parent, passage } = origin
@@ -12,14 +13,25 @@ export function replacement(origin: Extraction, title: string) {
 
 /** Both notes are published by one store write. The parent's prior text
  * and link descriptions go to ordinary note history on replacement. */
-export function saveIdea(d: Library, origin: Extraction, child: Note, move: boolean): Library {
+export function saveIdea(
+  d: Library,
+  origin: Extraction,
+  child: Note,
+  move: boolean,
+  file = false,
+): Library {
   const { parent } = origin
   const current = d.notes.find((n) => n.id === parent.id)
   if (!current || current !== parent || !child.body.trim()) return d
   const nextBody = move && replacement(origin, child.title)
   if (move && !nextBody) return d
   const note = { ...child, links: [...new Set([parent.id, ...child.links])] }
-  if (!nextBody) return saveNote(d, undefined, note)
+  if (!nextBody) {
+    const next = saveNote(d, undefined, note)
+    return file && origin.developing && inInbox(parent)
+      ? saveNote(next, parent, { ...parent, filed: true, updated: child.updated })
+      : next
+  }
   // Keep the rationale attached to any wiki link that moved with the text.
   const { byName } = indexNotes(d.notes)
   const transferred = new Set(

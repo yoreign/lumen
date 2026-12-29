@@ -15,6 +15,9 @@ export const inventory = (data: Library) => ({
   'Card images': cardImages(data),
   Reviews: data.logs.length,
   Boards: data.boards?.length ?? 0,
+  'Named maps': data.boards?.filter((b) => b.structure).length ?? 0,
+  'Reference notes': data.notes.filter((n) => n.role === 'reference').length,
+  'Fleeting notes': data.notes.filter((n) => n.role === 'fleeting').length,
   'Note versions': data.noteHistory?.length ?? 0,
 })
 

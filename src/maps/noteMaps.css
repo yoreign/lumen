@@ -1,0 +1,53 @@
+.note-maps {
+  gap: 7px 12px;
+}
+.note-maps .inline-action {
+  font-size: 13px;
+  min-height: 34px;
+}
+.note-maps kbd {
+  font-size: 10px;
+}
+.note-maps .membership {
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  max-width: min(100%, 340px);
+  padding: 7px 10px;
+  color: light-dark(#365951, #b6dad1);
+  background: light-dark(#eaf2ee, #233f3e);
+  font-size: 13px;
+  font-weight: 530;
+}
+.note-maps .membership:hover {
+  background: light-dark(#dcece5, #32544f);
+}
+.topic-study {
+  width: 100%;
+  margin-block: -6px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.topic-study .row {
+  gap: 5px;
+  flex-wrap: wrap;
+}
+.topic-study .btn {
+  padding: 6px 9px;
+  font-size: 12px;
+  flex: auto;
+}
+.topic-study .inline-action {
+  align-self: start;
+  font-size: 13px;
+}
+@media (max-width: 680px) {
+  .note-maps kbd {
+    display: none;
+  }
+  .note-maps .membership {
+    font-size: 12px;
+  }
+}

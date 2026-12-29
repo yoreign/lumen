@@ -36,13 +36,14 @@ export function jot(): Extract<Overlay, { kind: 'note' }> {
 
 /** Keep the exact observation as context. The main idea starts in the
  * reader's own words, with a link and a copy of the original locator. */
-export function develop(parent: Note): Extract<Overlay, { kind: 'note' }> {
+export function develop(parent: Note, afterFile?: () => void): Extract<Overlay, { kind: 'note' }> {
   return {
     kind: 'note',
     draft: { links: [parent.id], tags: [...parent.tags], source: parent.source },
     extraction: {
       parent,
       developing: true,
+      afterFile,
       passage: { kind: roleNames[roleOf(parent)], text: parent.body.trim() || parent.title },
     },
   }

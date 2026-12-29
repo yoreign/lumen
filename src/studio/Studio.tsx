@@ -9,6 +9,7 @@ import {
   CheckCircle2,
   ChevronDown,
   CircleHelp,
+  Download,
   Eye,
   EyeOff,
   FileText,
@@ -18,6 +19,7 @@ import {
   Layers,
   Lightbulb,
   Link2Off,
+  Map as MapIcon,
   PanelsTopLeft,
   Pencil,
   PenLine,
@@ -26,8 +28,12 @@ import {
 } from 'lucide-react'
 import { useWorkspace } from '../context'
 import { indexNotes } from '../links'
-import { editable, modifierKey } from '../utils'
+import { mapLimit } from '../maps/model'
+import { mapLabel, mapped } from '../maps/workspace'
+import { download, editable, modifierKey } from '../utils'
 import type { Board, Evidence, EvidenceLane } from '../types'
+import Outline, { snippet } from './Outline'
+import { studioMarkdown } from './markdown'
 import {
   arrange,
   getBoard,
@@ -52,16 +58,19 @@ const hints = {
   question: 'What would you test next?',
 }
 const transferKey = 'application/x-lumen-evidence'
-function snippet(s: string) {
-  return s
-    .slice(0, 480)
-    .replace(/\[\[([^\]]+)\]\]/g, '$1')
-    .replace(/(^|\n)#+\s+|\*\*|__/g, ' ')
-    .trim()
-}
+const exportScope =
+  'Includes the current draft, outline, evidence, notes and quoted passages. Separate recall attempts stay private.'
 
 function BoardHeader({ board, status }: { board?: Board; status?: string }) {
   const { data, show } = useWorkspace()
+  function exportBoard() {
+    if (!board || board.hidden) return
+    const name = Array.from(board.title.trim().replace(/\s+/g, ' ')).slice(0, 60).join('')
+    download(
+      new Blob([studioMarkdown(data, board)], { type: 'text/markdown;charset=utf-8' }),
+      'Studio - ' + (name || 'Board') + '.md',
+    )
+  }
   return (
     <>
       <div className="between studio-bar">
@@ -76,16 +85,34 @@ function BoardHeader({ board, status }: { board?: Board; status?: string }) {
           )}
         </div>
         {board && (
-          <button className="btn" onClick={() => show({ kind: 'newBoard' })}>
-            <Plus size={16} />
-            New board
-          </button>
+          <div className="row studio-files">
+            {!board.hidden && (
+              <button
+                className="inline-action studio-export"
+                onClick={exportBoard}
+                aria-label="Export board as Markdown"
+                aria-description={exportScope}
+                title={'Export board as Markdown · ' + exportScope}
+              >
+                <Download size={16} />
+                <span>Export board</span>
+              </button>
+            )}
+            <button className="btn" onClick={() => show({ kind: 'newBoard' })}>
+              <Plus size={16} />
+              New board
+            </button>
+          </div>
         )}
       </div>
       <header className="studio-cover">
         <span className="eyebrow">
           <TextQuote size={16} />
-          {board ? 'Research question' : 'Research boards'}
+          {mapped(board)
+            ? mapLabel(board.structure.kind)
+            : board
+              ? 'Research question'
+              : 'Research boards'}
         </span>
         <h2>
           {board?.title || 'Build an argument from your reading.'}
@@ -103,7 +130,16 @@ function BoardHeader({ board, status }: { board?: Board; status?: string }) {
         {board ? (
           <div className="row studio-count">
             <Layers size={15} />
-            {board.items.length} {board.items.length === 1 ? 'item' : 'items'}
+            {board.structure ? (
+              <span>
+                {board.structure.steps.length} map{' '}
+                {board.structure.steps.length === 1 ? 'note' : 'notes'}
+              </span>
+            ) : (
+              <span>
+                {board.items.length} {board.items.length === 1 ? 'item' : 'items'}
+              </span>
+            )}
             <i aria-hidden="true" />
             <span>{status}</span>
           </div>
@@ -121,11 +157,14 @@ function BoardHeader({ board, status }: { board?: Board; status?: string }) {
 }
 
 function StudioBoard({ board }: { board: Board }) {
-  const { data, active, show, write, openNote, store } = useWorkspace()
+  const { data, active, show, write, openNote, store, toast } = useWorkspace()
   const boardId = board.id
   const { run } = useTour()
   const startId =
     run.step === 'studio' ? board.items.find((item) => item.noteId === run.id)?.id : undefined
+  const [evidence, setEvidence] = useState(!!startId)
+  const outline = !board.hidden && mapped(board) && !evidence
+  const switcher = useRef<HTMLDivElement>(null)
   const opened = useRef<string | undefined>(undefined)
   const [over, setOver] = useState<{ lane: EvidenceLane; before?: string }>()
   const [moving, setMoving] = useState('')
@@ -144,7 +183,10 @@ function StudioBoard({ board }: { board: Board }) {
   )
   const current = publication?.status === 'current'
   const broken = publication?.status === 'broken' ? publication : undefined
-  const unavailable = useMemo(() => unavailableNotes(board.items, data.notes), [board.items, data.notes])
+  const unavailable = useMemo(
+    () => unavailableNotes(board.items, data.notes, board.structure),
+    [board.items, data.notes, board.structure],
+  )
   const missing = useMemo(
     () => (broken?.passageGaps.size ? passagesWithoutNotes(board, data.notes) : undefined),
     [broken, board, data.notes],
@@ -171,6 +213,8 @@ function StudioBoard({ board }: { board: Board }) {
       if (notes) return notes === 1 ? '1 unlinked note' : notes + ' unlinked notes'
       return passages === 1 ? '1 missing citation' : passages + ' missing citations'
     }
+    if (board.structure && unavailable.size)
+      return unavailable.size === 1 ? '1 unavailable note' : unavailable.size + ' unavailable notes'
     if (legacy) return 'Earlier synthesis'
     if (result) return 'Revising synthesis'
     if (board.resultId) return 'Saved note removed'
@@ -187,12 +231,34 @@ function StudioBoard({ board }: { board: Board }) {
     if (current)
       return 'Edit your draft or material to save a new version. The saved note stays separate.'
     if (broken?.noteGaps.size)
-      return 'The saved synthesis leaves out some pinned material. Save a new version to restore the links.'
+      return 'The saved synthesis leaves out some notes. Save a new version to restore the links.'
     if (broken)
       return 'The saved note no longer cites every passage. Save a new version to restore the links.'
     if (legacy) return 'Open the earlier synthesis to compare before saving a new version.'
     if (board.resultId && !result) return 'The saved note was removed. Your draft is still here.'
+    if (board.structure)
+      return 'How do the ideas fit together? Use a step as evidence to support or challenge your answer.'
     return 'How do the pieces fit together? Explain it in your own words.'
+  }
+  function addMaterial() {
+    if (!outline) return show({ kind: 'collect', boardId, lane: 'support' })
+    if (board.structure.steps.length >= mapLimit)
+      return toast('This map already has ' + mapLimit + ' notes.')
+    show({ kind: 'mapMembers', boardId })
+  }
+  function switchMaterial(next: boolean) {
+    if (evidence === next) return
+    setEvidence(next)
+    evidenceScroll.current = 0
+    const button = switcher.current?.querySelectorAll('button')[next ? 1 : 0]
+    button?.focus({ preventScroll: true })
+    requestAnimationFrame(() => {
+      if (document.activeElement !== button) return
+      const space = paper.current?.closest('.studio-space')
+      const view = space?.closest('.view-studio')
+      if (space && view && space.getBoundingClientRect().top < view.getBoundingClientRect().top + 55)
+        space.scrollIntoView({ block: 'start' })
+    })
   }
   function save(changes: Partial<Board>) {
     write((d) => putBoard(d, { ...board, ...changes }))
@@ -221,7 +287,9 @@ function StudioBoard({ board }: { board: Board }) {
     controls.current?.focus({ preventScroll: true })
     view?.scrollTo(0, evidenceScroll.current)
     if (!evidenceScroll.current)
-      view?.querySelector('.studio-item, .studio-prompt')?.scrollIntoView({ block: 'nearest' })
+      view
+        ?.querySelector('.studio-item, .studio-prompt, .studio-step')
+        ?.scrollIntoView({ block: 'nearest' })
     controls.current?.scrollIntoView({ block: 'nearest' })
   }
   function toggle() {
@@ -260,18 +328,26 @@ function StudioBoard({ board }: { board: Board }) {
       writeNow()
       return
     }
-    if (k === ' ' && (!(e.target instanceof HTMLButtonElement) || !!e.target.closest('.studio-item'))) {
+    if (
+      k === ' ' &&
+      (!(e.target instanceof HTMLButtonElement) || !!e.target.closest('.studio-item, .studio-step'))
+    ) {
       e.preventDefault()
       if (!e.repeat) toggle()
       return
     }
     if (board.hidden) return
-    if (k === '/') {
+    if (k === 'v' && board.structure) {
       e.preventDefault()
-      show({ kind: 'collect', boardId, lane: 'support' })
+      if (!e.repeat) switchMaterial(!evidence)
       return
     }
-    if (!board.items.length) return
+    if (k === '/') {
+      e.preventDefault()
+      if (!e.repeat) addMaterial()
+      return
+    }
+    if (outline || !board.items.length) return
     if (k === 'j' || k === 'k') {
       e.preventDefault()
       const items = groups.flatMap((g) => g.items)
@@ -382,13 +458,47 @@ function StudioBoard({ board }: { board: Board }) {
   return (
     <>
       <BoardHeader board={board} status={boardStatus()} />
-      <div className="between studio-tools" data-hidden={!!board.hidden}>
+      <div
+        className="between studio-tools"
+        data-hidden={!!board.hidden}
+        data-mapped={(!!board.structure && !board.hidden) || undefined}
+      >
         <div className="row">
-          <button ref={controls} className="btn" onClick={toggle} title="Recall without looking (Space)">
+          <button
+            ref={controls}
+            className="btn studio-veil"
+            onClick={toggle}
+            title="Recall without looking (Space)"
+            aria-label={board.hidden ? 'Show sources' : 'Hide sources'}
+          >
             {board.hidden ? <Eye size={16} /> : <EyeOff size={16} />}
-            {board.hidden ? 'Show sources' : 'Hide sources'}
+            <span>{board.hidden ? 'Show sources' : 'Hide sources'}</span>
           </button>
-          {!board.hidden && (
+          {!board.hidden && board.structure && (
+            <div className="studio-switch" ref={switcher} role="group" aria-label="Writing material">
+              <button
+                aria-pressed={outline}
+                title="Map outline (V)"
+                onClick={() => switchMaterial(false)}
+              >
+                Outline <span aria-hidden="true">{board.structure.steps.length}</span>
+              </button>
+              <button
+                aria-pressed={evidence}
+                title="Evidence columns (V)"
+                onClick={() => switchMaterial(true)}
+              >
+                Evidence <span aria-hidden="true">{board.items.length}</span>
+              </button>
+            </div>
+          )}
+          {!board.hidden && board.structure && (
+            <span className="muted studio-switch-keys">
+              <kbd>J</kbd>
+              <kbd>K</kbd> browse · <kbd>V</kbd> switch
+            </span>
+          )}
+          {!board.hidden && !board.structure && (
             <span className="muted">
               Drag to arrange{' '}
               <span>
@@ -400,9 +510,14 @@ function StudioBoard({ board }: { board: Board }) {
         </div>
         <div className="row">
           {!board.hidden && (
-            <button className="btn" onClick={() => show({ kind: 'collect', boardId, lane: 'support' })}>
+            <button
+              className="btn studio-add"
+              onClick={addMaterial}
+              aria-label={outline ? 'Add notes' : 'Add material'}
+              title={outline ? 'Add map notes in Atlas (/)' : 'Add evidence (/)'}
+            >
               <Plus size={16} />
-              Add material
+              <span>{outline ? 'Add notes' : 'Add material'}</span>
             </button>
           )}
           <button
@@ -422,8 +537,15 @@ function StudioBoard({ board }: { board: Board }) {
           </button>
         </div>
       </div>
-      <div className="studio-space" data-hidden={!!board.hidden}>
-        {!board.hidden && (
+      <div className="studio-space" data-hidden={!!board.hidden} data-outline={outline || undefined}>
+        {outline && (
+          <Outline
+            board={board}
+            gaps={broken?.noteGaps}
+            missing={publication?.unavailableSteps?.size ? publication.unavailableSteps : undefined}
+          />
+        )}
+        {!board.hidden && !outline && (
           <div className="studio-columns">
             {groups.map(({ lane, items }) => {
               const Icon = icons[lane]
@@ -472,10 +594,10 @@ function StudioBoard({ board }: { board: Board }) {
             {!board.hidden && (
               <button
                 className="inline-action studio-stacked studio-return"
-                aria-label="Back to evidence"
+                aria-label={outline ? 'Back to outline' : 'Back to evidence'}
                 onClick={backToEvidence}
               >
-                <ArrowUp size={14} /> Evidence
+                <ArrowUp size={14} /> {outline ? 'Outline' : 'Evidence'}
               </button>
             )}
           </div>
@@ -562,6 +684,15 @@ function StudioBoard({ board }: { board: Board }) {
           {!board.hidden && legacy && board.draft.trim() && (
             <button className="inline-action" onClick={() => show({ kind: 'publish', boardId })}>
               Save new version
+            </button>
+          )}
+          {!board.hidden && !board.structure && (
+            <button
+              className="inline-action"
+              onClick={() => show({ kind: 'mapDetails', boardId })}
+              title="Keep this draft and outline your ideas in Atlas"
+            >
+              <MapIcon size={15} /> Map this board
             </button>
           )}
         </section>

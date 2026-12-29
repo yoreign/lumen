@@ -1,0 +1,158 @@
+.map-form {
+  gap: 16px;
+}
+.map-form h2 {
+  font-size: 23px;
+}
+.map-form > p {
+  line-height: 1.6;
+}
+.map-form > label:not(.field-search) {
+  font-weight: 590;
+}
+.map-form > label:not(.field-search) :is(textarea, input) {
+  display: block;
+  width: 100%;
+  margin-top: 7px;
+  font-weight: 400;
+}
+.map-form > label > span {
+  font-weight: 400;
+}
+.map-form > textarea {
+  line-height: 1.6;
+}
+.map-form .inline-action {
+  align-self: flex-start;
+}
+.map-choices {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.map-choices button {
+  display: flex;
+  gap: 6px;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  text-align: left;
+}
+.map-choices button:hover {
+  background: var(--soft);
+}
+.map-choices button[aria-pressed='true'] {
+  background: var(--peach);
+  border-color: var(--accent);
+}
+.map-choices [aria-pressed='true'] svg {
+  color: var(--accent);
+}
+.map-choices span,
+.map-form .muted {
+  font-size: 13px;
+  line-height: 1.55;
+}
+.map-results {
+  max-height: min(40vh, 340px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-inline: -4px;
+}
+.map-results:empty {
+  display: none;
+}
+.map-results button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-align: left;
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 9px;
+  font-size: 14px;
+}
+.map-results button:focus-visible {
+  outline-offset: -2px;
+}
+.map-results button:hover {
+  background: var(--soft);
+}
+.map-results button[aria-pressed='true'] {
+  background: var(--peach);
+}
+.map-results button[aria-pressed='true'] svg {
+  color: var(--accent);
+}
+.map-results button i {
+  background: var(--ink);
+  color: var(--paper);
+  min-width: 21px;
+  border-radius: 8px;
+  text-align: center;
+  font-size: 12px;
+  font-weight: 600;
+  font-style: normal;
+  padding: 2px;
+}
+.map-results button span:first-of-type {
+  flex: 1;
+  min-width: 0;
+}
+.map-results button b {
+  font-weight: 600;
+}
+.map-results small {
+  display: block;
+  color: var(--muted);
+  margin-top: 2px;
+}
+.map-results p {
+  padding: 4px;
+}
+.map-results button span.row {
+  font-size: 12px;
+  gap: 5px;
+}
+.map-form .modal-actions {
+  margin-top: 0;
+}
+@media (max-width: 500px) {
+  .map-form {
+    gap: 12px;
+  }
+  .map-form h2 {
+    font-size: 21px;
+  }
+  .map-form .between {
+    gap: 5px;
+  }
+  .map-choices {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .map-choices button {
+    display: grid;
+    grid-template-columns: 22px 1fr;
+    gap: 3px 8px;
+    padding: 9px 12px;
+  }
+  .map-choices span {
+    grid-column: 2;
+    font-size: 12px;
+  }
+  .map-results button {
+    padding: 9px 6px;
+    gap: 9px;
+  }
+}
+.map-form .field-search {
+  width: 100%;
+  max-width: none;
+}

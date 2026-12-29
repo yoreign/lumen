@@ -1,5 +1,6 @@
 import {
   FlaskConical,
+  Map as MapIcon,
   Feather,
   Inbox,
   PanelsTopLeft,
@@ -30,7 +31,9 @@ import {
   History,
   NotebookPen,
 } from 'lucide-react'
-import type { Hit, SearchAction } from './workspaceSearch'
+import type { BoardHit, Hit, SearchAction } from './workspaceSearch'
+import { enterMap, mapped, mapLabel, rememberStep } from '../maps/workspace'
+import { hasPair, mapHint } from '../maps/search'
 import { type Workspace, noteCard } from '../context'
 import { chooseAppearance } from '../appearance'
 import { jot } from '../zettel/roles'
@@ -48,6 +51,7 @@ export type Action = SearchAction & {
   more?: () => Action[]
   hit?: PassageHit
   previewPlace?: boolean
+  showContext?: boolean
 }
 
 export function captureActions(w: Workspace, held: ReturnType<typeof drafts>) {
@@ -95,6 +99,29 @@ export function captureActions(w: Workspace, held: ReturnType<typeof drafts>) {
           detail: book.title,
           icon: BookOpen,
           run: () => w.go('library', 'recall:' + book.id),
+        })
+        continue
+      }
+    }
+    if (note && item.bridge) {
+      const { boardId, first, second } = item.bridge
+      const board = w.data.boards?.find((b) => b.id === boardId)
+      if (board?.hidden) continue
+      if (
+        board?.structure &&
+        [first, second].every(
+          (id) =>
+            board.structure!.steps.some((s) => s.noteId === id) && w.data.notes.some((n) => n.id === id),
+        )
+      ) {
+        actions.push({
+          label: 'Resume connection',
+          detail: board.title,
+          icon: Moon,
+          run: () => {
+            rememberStep(w.store, boardId, first, second)
+            w.go('bridge', boardId)
+          },
         })
         continue
       }
@@ -179,10 +206,24 @@ export function workspaceActions(w: Workspace, actions: Action[]) {
     },
     {
       label: 'Mind map',
-      aliases: ['Atlas'],
+      aliases: ['Atlas', 'Connections'],
       icon: Waypoints,
       detail: 'Atlas',
       run: () => go('atlas', selectedNote.current?.id),
+    },
+    {
+      label: 'Maps',
+      aliases: ['Hubs', 'Trains of thought'],
+      icon: MapIcon,
+      detail: 'G A',
+      run: () => go('maps'),
+    },
+    {
+      label: 'New map',
+      aliases: ['New hub', 'New train of thought'],
+      icon: MapIcon,
+      detail: 'Atlas',
+      run: () => show({ kind: 'mapDetails' }),
     },
     { label: 'Study session', aliases: ['Flow'], icon: Moon, detail: 'Flow', run: () => go('flow') },
     { label: 'Focus timer', detail: 'G B', icon: Timer, run: () => show({ kind: 'timer' }) },
@@ -286,6 +327,43 @@ export function passageAction(w: Workspace, hit: PassageHit): Action {
   }
 }
 
+function boardAction(w: Workspace, { item, match, studio }: BoardHit): Action {
+  if (item.hidden || !mapped(item)) {
+    return {
+      label: item.title,
+      detail: 'Studio board',
+      icon: PanelsTopLeft,
+      run: () => w.go('studio', item.id),
+    }
+  }
+  const member = match?.memberId
+  const open = () => enterMap(w, item.id, member)
+  function visit(page: 'studio' | 'bridge') {
+    if (member) rememberStep(w.store, item.id, member)
+    w.go(page, item.id)
+  }
+  const write = () => visit('studio')
+  const context = match ? mapHint(match) : studio ? 'Studio writing or evidence' : ''
+  return {
+    label: item.title,
+    detail: [mapLabel(item.structure.kind), context].filter(Boolean).join(' · '),
+    showContext: !!context,
+    icon: MapIcon,
+    // A draft or evidence match belongs at the writing desk. All other
+    // map results open the map, even if found through the Boards filter.
+    run: studio ? write : open,
+    more: () => {
+      const actions: Action[] = [
+        { label: 'Open in Maps', icon: MapIcon, key: 'M', run: open },
+        { label: 'Write in Studio', icon: Feather, key: 'W', run: write },
+      ]
+      if (hasPair(item, w.data.notes))
+        actions.push({ label: 'Think in Flow', icon: Moon, key: 'F', run: () => visit('bridge') })
+      return actions
+    },
+  }
+}
+
 export function resultAction(w: Workspace, hit: Hit, commands: Action[]): Action {
   switch (hit.kind) {
     case 'action':
@@ -300,6 +378,12 @@ export function resultAction(w: Workspace, hit: Hit, commands: Action[]): Action
         more: () => [
           { label: 'Make a card', icon: Layers, key: 'C', run: () => w.card(noteCard(n)) },
           { label: 'Show on map', icon: Waypoints, key: 'M', run: () => w.go('atlas', n.id) },
+          {
+            label: 'Add to map',
+            icon: MapIcon,
+            key: 'T',
+            run: () => w.show({ kind: 'placeOnMap', noteIds: [n.id] }),
+          },
           {
             label: 'Pin to Studio',
             icon: Pin,
@@ -405,12 +489,7 @@ export function resultAction(w: Workspace, hit: Hit, commands: Action[]): Action
       }
     }
     case 'board':
-      return {
-        label: hit.item.title,
-        detail: 'Studio board',
-        icon: PanelsTopLeft,
-        run: () => w.go('studio', hit.item.id),
-      }
+      return boardAction(w, hit)
     case 'highlight': {
       const h = hit.item,
         book = hit.book

@@ -151,3 +151,16 @@
     display: none;
   }
 }
+.note-form.extracting .modal-actions {
+  flex-wrap: wrap;
+}
+@media (max-width: 380px) {
+  .note-form.extracting .modal-actions {
+    gap: 6px;
+  }
+  .note-form.extracting .modal-actions .btn {
+    font-size: 12px;
+    padding: 9px 10px;
+    flex: 1 0 auto;
+  }
+}

@@ -9,6 +9,7 @@ import EditGuard from './EditGuard'
 import { DescribeLink } from './DescribeLink'
 import BookNotebook from './reader/BookNotebook'
 import BoardDialogs from './studio/BoardDialogs'
+import MapDialogs from './maps/MapDialogs'
 import ImportBook from './library/ImportBook'
 import MapRecall from './MapRecall'
 import NoteHistory from './NoteHistory'
@@ -41,7 +42,7 @@ import { Body } from './Notes'
 import { PassagePicker } from './zettel/Extract'
 import { NoteActions } from './zettel/NoteActions'
 import { download } from './utils'
-import { hasExamples } from './seed'
+import { exampleMapWarning, hasExamples } from './seed'
 import science from '../docs/science.md?raw'
 import guide from '../docs/try-lumen.md?raw'
 
@@ -219,13 +220,17 @@ function Settings() {
       kind: 'confirm',
       title: samples ? 'Remove example library?' : 'Add example library?',
       description: samples
-        ? 'This removes the starter books, highlights inside them, starter notes, the sample board, cards and their history, including your edits to those examples. Your own notes, books and cards stay.' +
-          (data.forecast?.active?.noteId.startsWith('idea-')
-            ? ' This closes the current one-day check. Any saved scores will remain.'
-            : '') +
-          (data.flow?.noteId?.startsWith('idea-') && data.flow.step < 4
-            ? ' This also ends the open Flow session and removes its response.'
-            : '')
+        ? [
+            'This removes the starter books, highlights inside them, starter notes, the sample board, cards and their history, including your edits to those examples. Your own notes, books and cards stay.',
+            exampleMapWarning(data),
+            data.forecast?.active?.noteId.startsWith('idea-') &&
+              'This closes the current one-day check. Any saved scores will remain.',
+            data.flow?.noteId?.startsWith('idea-') &&
+              data.flow.step < 4 &&
+              'This also ends the open Flow session and removes its response.',
+          ]
+            .filter(Boolean)
+            .join(' ')
         : 'Add three illustrated guides, 15 notes, 12 cards and a Studio board to your library.',
       label: samples ? 'Remove examples' : 'Add examples',
       action: updateExamples,
@@ -367,6 +372,15 @@ export default function Dialogs({ overlay: o }: { overlay: Overlay }) {
   }
   function body(): ReactNode {
     switch (o.kind) {
+      case 'mapDetails':
+      case 'mapReason':
+      case 'mapMembers':
+      case 'placeOnMap':
+        return (
+          <EditGuard ref={editGuard}>
+            <MapDialogs action={o} />
+          </EditGuard>
+        )
       case 'boards':
       case 'newBoard':
       case 'renameBoard':

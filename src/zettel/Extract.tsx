@@ -25,13 +25,13 @@ function selectedInArticle(button: HTMLElement | null): string {
   return selection.toString().trim()
 }
 
-export function ExtractAction({ note }: { note: Note }) {
+export function ExtractAction({ note, afterFile }: { note: Note; afterFile?: () => void }) {
   const { active, show } = useWorkspace()
   const trigger = useRef<HTMLButtonElement>(null)
   const captured = useRef('')
   const capture = isCapture(note)
   function start(text: string) {
-    if (capture) return show(develop(note))
+    if (capture) return show(develop(note, afterFile))
     const rendered = trigger.current?.closest('article')?.querySelector(':scope > .prose')?.textContent
     const choice = selectedPassage(note.body, text, rendered ?? '')
     if (choice) show(prepareIdea(note, choice))
@@ -53,7 +53,7 @@ export function ExtractAction({ note }: { note: Note }) {
   if (!capture && !note.body.trim()) return null
   return (
     <button
-      className="btn small-btn extract-action"
+      className={'btn small-btn extract-action' + (capture ? ' primary' : '')}
       aria-label={capture ? 'Develop a main note' : 'Extract idea'}
       title={
         capture

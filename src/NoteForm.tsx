@@ -6,11 +6,14 @@ import { canUseWikiLink, normalize } from './links'
 import { titleMatches } from './search'
 import { saveNote } from './versions'
 import type { Note, NoteRole } from './types'
-import { roleNames } from './zettel/roles'
+import { roleNames, inInbox } from './zettel/roles'
 import { ExtractionSummary } from './zettel/ExtractionSummary'
 import { hasOpenEdit } from './drafts'
 import type { Extraction } from './zettel/passages'
 import { saveIdea } from './zettel/save'
+import { getBoard, putBoard } from './studio/model'
+import { appendSteps, mapLimit } from './maps/model'
+import { rememberStep } from './maps/workspace'
 import './notes.css'
 
 // Loading a Markdown renderer should never delay a learner’s first letter.
@@ -18,18 +21,22 @@ const Body = lazy(async () => ({ default: (await import('./Notes')).Body }))
 
 export default function NoteForm({
   draft,
+  mapId,
   extraction,
   onDraft,
   onCite,
   onFinish,
 }: {
   draft: Partial<Note>
+  mapId?: string
   extraction?: Extraction
   onDraft: (draft: Partial<Note>) => void
   onCite?: () => void
   onFinish: (savedId?: string) => void
 }) {
-  const { data, write, page, openNote } = useWorkspace()
+  const { data, write, page, openNote, store } = useWorkspace()
+  const map = mapId ? getBoard(data, mapId) : undefined
+  const addToMap = map?.structure && map.structure.steps.length < mapLimit ? map : undefined
   const [move, setMove] = useState(false)
   const [keepSource, setKeepSource] = useState(true)
   const source = keepSource ? draft.source : undefined
@@ -95,7 +102,8 @@ export default function NoteForm({
       area.current?.setSelectionRange(start + text.length, start + text.length)
     })
   }
-  function save() {
+  const canFile = extraction?.developing && inInbox(extraction.parent)
+  function save(file = false) {
     const label =
       title.trim() ||
       body
@@ -138,9 +146,14 @@ export default function NoteForm({
       created: draft.created ?? Date.now(),
       updated: Date.now(),
     }
-    write((d) => (extraction ? saveIdea(d, extraction, note, move) : saveNote(d, old, note)))
+    if (addToMap) rememberStep(store, addToMap.id, note.id)
+    write((d) => {
+      const next = extraction ? saveIdea(d, extraction, note, move, file) : saveNote(d, old, note)
+      return addToMap ? putBoard(next, appendSteps(addToMap, [note.id])) : next
+    })
     onFinish(note.id)
-    if (page === 'notes') openNote(note.id)
+    if (file && extraction?.afterFile) extraction.afterFile()
+    else if (page === 'notes') openNote(note.id)
   }
   return (
     <form
@@ -152,7 +165,7 @@ export default function NoteForm({
       onKeyDown={(e) => {
         if ((e.metaKey || e.ctrlKey) && e.key === 'Enter' && !e.nativeEvent.isComposing) {
           e.preventDefault()
-          if (!e.repeat) save()
+          if (!e.repeat) save(!!canFile && e.shiftKey)
         }
       }}
     >
@@ -177,6 +190,13 @@ export default function NoteForm({
           </button>
         )}
       </div>
+      {mapId && (
+        <span className="muted">
+          {addToMap
+            ? 'Adding to ' + addToMap.title
+            : 'Map full or unavailable. Save as a separate note.'}
+        </span>
+      )}
       <input
         className="note-title-input"
         autoFocus
@@ -413,6 +433,17 @@ export default function NoteForm({
         <button className="btn" type="button" onClick={() => onFinish()}>
           Cancel
         </button>
+        {canFile && (
+          <button
+            className="btn"
+            type="button"
+            title={'Save the main note and file this capture (' + modifierKey + '+Shift+Enter)'}
+            aria-keyshortcuts="Control+Shift+Enter Meta+Shift+Enter"
+            onClick={() => save(true)}
+          >
+            Save &amp; file<kbd aria-hidden="true">{modifierKey} ⇧ ↵</kbd>
+          </button>
+        )}
         <button className="btn primary">
           Save note<kbd aria-hidden="true">{modifierKey} ↵</kbd>
         </button>

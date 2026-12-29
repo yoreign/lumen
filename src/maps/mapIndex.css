@@ -1,0 +1,269 @@
+.map-index {
+  width: min(100%, 1170px);
+  margin: auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  padding: clamp(24px, 3.4vw, 48px) clamp(22px, 4.4vw, 64px) 52px;
+  gap: 27px;
+  overflow-wrap: anywhere;
+  container-type: inline-size;
+}
+.map-intro {
+  gap: 14px;
+}
+.map-intro .eyebrow {
+  color: light-dark(#a5401e, #ffb687);
+  margin-bottom: 4px;
+}
+.map-index h1 {
+  font: 530 clamp(35px, 4.5vw, 54px)/1.06 var(--serif);
+  letter-spacing: -0.055em;
+}
+.map-index h2 {
+  font-size: 22px;
+  letter-spacing: -0.04em;
+}
+.map-index h2 small {
+  font: 500 15px/1 var(--display);
+  color: var(--muted);
+  margin-left: 4px;
+}
+.map-index .field-search {
+  max-width: 100%;
+  padding: 0 14px;
+}
+.map-index .field-search input {
+  min-height: 44px;
+}
+.map-index .between:has(h2) + p {
+  margin: 3px 0 0;
+}
+.map-invitation {
+  background: #341d2a;
+  color: #fff7e7;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: 20px;
+  box-shadow: var(--shadow);
+}
+.map-invitation img {
+  position: absolute;
+  right: 0;
+  width: 48%;
+  height: 100%;
+  inset-block: 0;
+  z-index: -2;
+  object-fit: cover;
+  object-position: center 38%;
+}
+.map-invitation::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    linear-gradient(95deg, #341d2a 21%, #4a2735 50%, transparent 79%),
+    radial-gradient(ellipse at top, #94604144, transparent 85%);
+}
+.map-invitation > div {
+  width: 69%;
+  padding: clamp(25px, 4.2cqw, 45px);
+}
+.map-invitation .eyebrow {
+  color: #f3c788;
+}
+.map-invitation h2 {
+  font: 500 clamp(27px, 4.1cqw, 40px)/1.13 var(--serif);
+  letter-spacing: -0.041em;
+  margin-block: 13px 8px;
+  text-wrap: balance;
+}
+.map-invitation p {
+  font-size: clamp(13px, 1.53cqw, 15px);
+  color: #f9e9dc;
+  line-height: 1.6;
+  max-width: 470px;
+  text-wrap: pretty;
+}
+.map-invitation button.btn {
+  background: #fff6de;
+  border-color: transparent;
+  color: #40222d;
+  margin-top: 22px;
+}
+.map-invitation button.btn:hover {
+  background: #ffd6aa;
+}
+.map-cards,
+.atlas-topics {
+  margin-top: 15px;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(315px, 100%), 1fr));
+  gap: 16px;
+}
+.atlas-topics {
+  grid-template-columns: repeat(auto-fill, minmax(min(245px, 100%), 1fr));
+  gap: 10px;
+}
+.map-summary {
+  --map-tone: light-dark(#905028, #ffc491);
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  background: var(--paper);
+  padding: 21px;
+  border-radius: 16px;
+  box-shadow: var(--shadow);
+  border: 1px solid var(--line);
+  gap: 11px;
+  min-width: 0;
+  text-align: left;
+  transition:
+    border-color 0.16s,
+    box-shadow 0.16s;
+}
+.map-summary[data-kind='hub'] {
+  --map-tone: light-dark(#376851, #9fd8bd);
+}
+.map-summary:is(:hover, :focus-visible) {
+  border-color: var(--map-tone);
+  box-shadow: 0 5px 19px #34201310;
+}
+.map-summary .eyebrow {
+  color: var(--map-tone);
+}
+.map-card-line {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+}
+.map-card-line strong {
+  font: 540 25px/1.18 var(--serif);
+  letter-spacing: -0.042em;
+}
+.map-card-intro,
+.map-card-line strong {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.map-card-intro {
+  font-size: 13px;
+  color: var(--muted);
+  line-height: 1.55;
+  margin-bottom: 5px;
+}
+.map-card-intro[data-match] {
+  color: var(--map-tone);
+}
+.map-summary .map-card-count {
+  margin-top: auto;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.map-summary .atlas-sketch {
+  width: 86px;
+  height: 57px;
+  flex: none;
+  color: var(--map-tone);
+}
+.atlas-topics > div {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 4px 7px 4px 0;
+  gap: 3px;
+  background: var(--paper);
+}
+.atlas-topics .topic-link {
+  flex: 1;
+  min-width: 0;
+  padding: 12px 8px 12px 16px;
+  font-weight: 570;
+}
+.atlas-topics .topic-link span {
+  margin-right: auto;
+}
+.atlas-topics .topic-link:hover {
+  color: var(--ring);
+}
+.atlas-topics .topic-link small {
+  color: var(--muted);
+}
+.map-index .more-maps {
+  margin-top: 14px;
+}
+.map-foot {
+  padding-top: 19px;
+  border-top: 1px solid var(--line);
+  gap: 18px;
+}
+.empty-index {
+  align-items: start;
+}
+@container (max-width:600px) {
+  .map-intro .btn {
+    font-size: 13px;
+    padding: 8px 10px;
+  }
+  .map-invitation > div {
+    width: 85%;
+    padding: 22px;
+  }
+  .map-invitation img {
+    width: 61%;
+    object-position: center 33%;
+  }
+  .map-invitation::before {
+    background: linear-gradient(85deg, #341d2afa 24%, #421f2ee8 55%, #421f2e25);
+  }
+  .map-invitation p {
+    max-width: 270px;
+  }
+  .map-card-line strong {
+    font-size: 23px;
+  }
+  .map-index h2:not(.map-invitation h2) {
+    font-size: 20px;
+  }
+}
+@media (max-width: 600px) {
+  .map-index {
+    padding: 23px 17px 32px;
+    gap: 21px;
+  }
+  .map-intro .btn {
+    font-size: 12px;
+  }
+  .map-index .field-search input {
+    font-size: 16px;
+  }
+  .map-invitation > div {
+    width: 93%;
+    padding: 20px;
+  }
+  .map-invitation .eyebrow {
+    font-size: 10px;
+  }
+  .map-invitation h2 {
+    font-size: 26px;
+  }
+  .map-invitation .btn {
+    font-size: 13px;
+  }
+  .map-summary {
+    padding: 17px;
+  }
+  .map-summary .atlas-sketch {
+    width: 68px;
+  }
+}

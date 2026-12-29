@@ -20,6 +20,13 @@
 .studio-bar > .row {
   gap: 18px;
 }
+.studio-bar > .studio-files {
+  gap: 14px;
+}
+.studio-export {
+  min-height: 36px;
+  gap: 7px;
+}
 .studio-selector {
   font-size: 13px;
   border-left: 1px solid var(--line);
@@ -89,6 +96,7 @@
   font-size: 13px;
   gap: 8px;
   margin-top: 3px;
+  flex-wrap: wrap;
 }
 .studio-count i {
   width: 3px;
@@ -463,6 +471,15 @@
   .studio-bar > .row {
     gap: 10px;
   }
+  .studio-bar > .studio-files {
+    gap: 5px;
+  }
+  .studio-export {
+    width: 36px;
+  }
+  .studio-export span {
+    display: none;
+  }
   .studio-selector {
     padding: 2px 1px 2px 12px;
     gap: 4px;
@@ -572,6 +589,9 @@
   .studio-selector {
     border: none;
     padding-inline: 0;
+  }
+  .studio-files .btn svg {
+    display: none;
   }
   .studio-count {
     gap: 5px;

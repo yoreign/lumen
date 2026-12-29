@@ -58,6 +58,8 @@ const Flashcards = lazy(() => import('./recall/Flashcards'))
 const Review = lazy(() => import('./recall/Review'))
 const Notes = lazy(() => import('./Notes'))
 const Atlas = lazy(() => import('./Map'))
+const Maps = lazy(() => import('./maps/Maps'))
+const Bridge = lazy(() => import('./maps/Bridge'))
 const Studio = lazy(() => import('./studio/Studio'))
 const Discover = lazy(() => import('./discovery/Discover'))
 const Compare = lazy(() => import('./lab/Compare'))
@@ -70,6 +72,8 @@ const pages: Page[] = [
   'reader',
   'library',
   'atlas',
+  'maps',
+  'bridge',
   'flow',
   'studio',
   'cards',
@@ -266,7 +270,9 @@ function App({ store, recovered }: { store: Store; recovered: Recovered[] }) {
       (intent !== 'continue' &&
         overlay?.kind !== 'search' &&
         overlay?.kind !== 'bookNotebook' &&
-        ['notes', 'atlas', 'cards', 'review', 'flow', 'studio', 'discover'].includes(page))
+        ['notes', 'atlas', 'maps', 'bridge', 'cards', 'review', 'flow', 'studio', 'discover'].includes(
+          page,
+        ))
     navigate('reader', source.bookId, { target: source, checkingSource })
   }
   const selectedNote = useRef<Workspace['selectedNote']['current']>(undefined)
@@ -477,7 +483,7 @@ function App({ store, recovered }: { store: Store; recovered: Recovered[] }) {
       }
       if (
         e.key === '/' &&
-        !['notes', 'library', 'cards', 'atlas', 'studio', 'discover'].includes(page)
+        !['notes', 'library', 'cards', 'atlas', 'maps', 'studio', 'discover'].includes(page)
       ) {
         e.preventDefault()
         show({ kind: 'search' })
@@ -494,7 +500,9 @@ function App({ store, recovered }: { store: Store; recovered: Recovered[] }) {
         return
       }
       if (
-        (e.key === 'r' && page !== 'flow' && page !== 'cards' && page !== 'library') ||
+        (e.key === 'r' &&
+          !['flow', 'bridge', 'maps', 'cards', 'library'].includes(page) &&
+          !(page === 'notes' && selectedNote.current?.topic)) ||
         (e.key === ' ' && page === 'desk' && !(e.target instanceof HTMLButtonElement))
       ) {
         e.preventDefault()
@@ -542,6 +550,10 @@ function App({ store, recovered }: { store: Store; recovered: Recovered[] }) {
         return <Desk start={startDesk} />
       case 'atlas':
         return <Atlas />
+      case 'maps':
+        return <Maps key={id} />
+      case 'bridge':
+        return <Bridge key={id} />
       case 'studio':
         return <Studio />
       case 'flow':

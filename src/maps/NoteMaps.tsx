@@ -1,0 +1,99 @@
+import { useMemo } from 'react'
+import { ArrowUpRight, Layers, Map as MapIcon, Plus, Route, Waypoints } from 'lucide-react'
+import { useWorkspace, byDate } from '../context'
+import { useStudyKeys } from '../navigation/useStudyKeys'
+import { editable } from '../utils'
+import type { Note } from '../types'
+import { isMember, mapLimit } from './model'
+import { enterMap, mapped } from './workspace'
+import { useStudy } from './useStudy'
+import './noteMaps.css'
+
+export function NoteMaps({ noteId }: { noteId: string }) {
+  const w = useWorkspace()
+  const maps = useMemo(
+    () =>
+      (w.data.boards ?? [])
+        .filter(mapped)
+        .filter((b) => isMember(b, noteId))
+        .sort(byDate),
+    [w.data.boards, noteId],
+  )
+  return (
+    <div className="note-maps row wrap">
+      <button
+        className="inline-action"
+        title="Add to a topic hub or train of thought (T)"
+        aria-keyshortcuts="T"
+        onClick={() => w.show({ kind: 'placeOnMap', noteIds: [noteId] })}
+      >
+        <MapIcon size={16} />
+        Add to map <kbd aria-hidden>T</kbd>
+      </button>
+      {maps.map((b) => {
+        const Icon = b.structure.kind === 'train' ? Route : Waypoints
+        return (
+          <button
+            title={b.title}
+            className="membership"
+            key={b.id}
+            onClick={() => enterMap(w, b.id, noteId)}
+          >
+            <Icon size={15} />
+            <span className="truncate">{b.title}</span>
+            <ArrowUpRight size={13} />
+          </button>
+        )
+      })}
+    </div>
+  )
+}
+
+export function TopicStudy({ topic, notes }: { topic: string; notes: Note[] }) {
+  const { active, show } = useWorkspace()
+  const ids = useMemo(() => notes.map((n) => n.id), [notes])
+  const { study, due, available } = useStudy(ids)
+  useStudyKeys(active, (e) => {
+    if (e.ctrlKey || e.altKey || e.metaKey || editable(e.target)) return
+    if (e.key.toLowerCase() === 'r') {
+      e.preventDefault()
+      if (!e.repeat) study(e.shiftKey)
+    }
+  })
+  return (
+    <div className="topic-study">
+      <div className="row">
+        <button
+          className="btn small-btn"
+          disabled={!due}
+          title="Review this topic (R)"
+          onClick={() => study()}
+        >
+          <Layers size={14} />
+          Review {due}
+        </button>
+        <button
+          className="btn small-btn"
+          disabled={!available}
+          title="Practice without scheduling (Shift + R)"
+          onClick={() => study(true)}
+        >
+          Practice {available}
+        </button>
+      </div>
+      <button
+        className="inline-action"
+        disabled={ids.length === 0 || ids.length > mapLimit}
+        title={
+          ids.length > mapLimit
+            ? 'Filter to ' + mapLimit + ' notes or fewer'
+            : 'Start a topic hub from the current results'
+        }
+        onClick={() => show({ kind: 'mapDetails', noteIds: ids, title: topic })}
+      >
+        <Plus size={15} />
+        Map {ids.length} {ids.length === 1 ? 'note' : 'notes'}
+      </button>
+    </div>
+  )
+}

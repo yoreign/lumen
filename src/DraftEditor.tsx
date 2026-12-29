@@ -79,7 +79,8 @@ export default function DraftEditor({ overlay }: { overlay: Draft }) {
     (draft: Partial<import('./types').Note>) => {
       if (overlay.kind === 'note' && overlay.quick && !draft.body?.trim()) return discard(key)
       const original = draft.id ? data.notes.find((n) => n.id === draft.id) : undefined
-      hold({ key, kind: 'note', draft, baseLinks: original?.links, origin }, original)
+      const mapId = o.kind === 'note' ? o.mapId : undefined
+      hold({ key, kind: 'note', draft, mapId, baseLinks: original?.links, origin }, original)
     },
     [key],
   )
@@ -109,6 +110,7 @@ export default function DraftEditor({ overlay }: { overlay: Draft }) {
         <NoteForm
           draft={o.draft}
           extraction={o.extraction}
+          mapId={o.mapId}
           onDraft={holdNote}
           onFinish={finish}
           onCite={

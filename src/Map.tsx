@@ -1,3 +1,5 @@
+import { NoteMaps } from './maps/NoteMaps'
+import { mapLimit } from './maps/model'
 import { useStudyKeys } from './navigation/useStudyKeys'
 import { LinkLabel, DescribeButton } from './LinkLabel'
 import { searchDescriptions } from './descriptions'
@@ -322,6 +324,10 @@ export default function Atlas() {
       e.preventDefault()
       if (neighbors.size) show({ kind: 'describe', from: current.id })
       else toast('Connect this idea to another note first.')
+    }
+    if (e.key === 't') {
+      e.preventDefault()
+      if (!e.repeat) show({ kind: 'placeOnMap', noteIds: [current.id] })
     }
     if (e.key === 'p') {
       e.preventDefault()
@@ -836,6 +842,16 @@ export default function Atlas() {
               Explain a connection<kbd>X</kbd>
             </button>
           )}
+          {path.length > 1 && path.length <= mapLimit && (
+            <button
+              className="btn"
+              onClick={() => show({ kind: 'mapDetails', layout: 'train', noteIds: path })}
+            >
+              <Route size={16} />
+              Save path as train
+            </button>
+          )}
+          <NoteMaps noteId={current.id} />
           <div className="atlas-neighbors">
             <h3>
               {path.length

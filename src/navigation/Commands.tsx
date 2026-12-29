@@ -355,7 +355,11 @@ function Palette({ create }: { create: boolean }) {
                     </span>
                   ) : (
                     <span
-                      className={choice.previewPlace ? 'palette-text palette-place' : 'palette-text'}
+                      className={
+                        choice.previewPlace || choice.showContext
+                          ? 'palette-text palette-place'
+                          : 'palette-text'
+                      }
                     >
                       <span className="truncate">{label}</span>
                       {detail && <small className="truncate">{detail}</small>}

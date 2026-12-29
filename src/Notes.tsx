@@ -1,3 +1,4 @@
+import { NoteMaps, TopicStudy } from './maps/NoteMaps'
 import { useStudyKeys } from './navigation/useStudyKeys'
 import { LinkLabel, DescribeButton } from './LinkLabel'
 import { searchDescriptions } from './descriptions'
@@ -156,13 +157,13 @@ function Destination({
 export function NoteDetail({
   n,
   toList,
-  inbox = false,
+  afterFile,
 }: {
   n: Note
   toList: () => void
-  inbox?: boolean
+  afterFile?: () => void
 }) {
-  const { data, edit, openNote, card, write, show, go, review, toast, store } = useWorkspace()
+  const { data, edit, openNote, card, write, show, go, review, toast, store, active } = useWorkspace()
   const index = indexNotes(data.notes)
   const wikiTitles = useMemo(
     () => new Set([...n.body.matchAll(wiki)].map((m) => normalize(m[1]))),
@@ -181,9 +182,22 @@ export function NoteDetail({
   }
   function file() {
     write((d) => saveNote(d, n, { ...n, filed: !n.filed || undefined, updated: Date.now() }))
-    if (inbox) go('notes', 'inbox:')
+    if (!n.filed) afterFile?.()
     afterSave(store, () => toast(n.filed ? 'Returned to inbox' : 'Filed in Notes'))
   }
+  useStudyKeys(active && isCapture(n), (e) => {
+    if (
+      e.key !== 'f' ||
+      e.metaKey ||
+      e.ctrlKey ||
+      e.altKey ||
+      editable(e.target) ||
+      !document.querySelector('.note-detail')?.getClientRects().length
+    )
+      return
+    e.preventDefault()
+    if (!e.repeat) file()
+  })
   return (
     <article className="note-detail stack">
       <div className="between wrap">
@@ -245,8 +259,11 @@ export function NoteDetail({
             <PenLine size={15} />
             Edit
           </button>
-          <ExtractAction note={n} />
-          <button className="btn small-btn primary" onClick={() => card(noteCard(n))}>
+          <ExtractAction note={n} afterFile={afterFile} />
+          <button
+            className={'btn small-btn' + (isCapture(n) ? '' : ' primary')}
+            onClick={() => card(noteCard(n))}
+          >
             <Layers size={15} />
             Make card
           </button>
@@ -264,9 +281,10 @@ export function NoteDetail({
               className="inline-action"
               title={
                 n.filed
-                  ? 'Review this again in the inbox'
-                  : 'Keep the note and remove it from your inbox'
+                  ? 'Review this again in the inbox (F)'
+                  : 'Keep the note and remove it from your inbox (F)'
               }
+              aria-keyshortcuts="F"
               onClick={file}
             >
               {n.filed ? (
@@ -313,6 +331,7 @@ export function NoteDetail({
       )}
       {n.source && <Citation source={n.source} />}
       {(!isCapture(n) || n.body !== n.title) && <Body text={n.body} />}
+      <NoteMaps noteId={n.id} />
       <div className="connection-area stack">
         <div className="between wrap">
           <h3>Linked notes · {forward.length}</h3>
@@ -533,6 +552,9 @@ export default function Notes({ reopened }: { reopened: number }) {
     } else if (e.key === 'u') {
       e.preventDefault()
       if (!e.repeat) go('discover', current.id)
+    } else if (e.key === 't') {
+      e.preventDefault()
+      if (!e.repeat) show({ kind: 'placeOnMap', noteIds: [current.id] })
     } else if (e.key === 'p') {
       e.preventDefault()
       show({ kind: 'pin', material: { noteId: current.id } })
@@ -624,6 +646,7 @@ export default function Notes({ reopened }: { reopened: number }) {
             )}
           </div>
         )}
+        {tag && <TopicStudy topic={tag} notes={list} />}
         {tag && (
           <button className="inline-action" onClick={() => go('notes')}>
             <X size={15} />
@@ -669,7 +692,21 @@ export default function Notes({ reopened }: { reopened: number }) {
         </div>
       </section>
       {current ? (
-        <NoteDetail key={current.id} n={current} toList={toList} inbox={type === 'inbox'} />
+        <NoteDetail
+          key={current.id}
+          n={current}
+          toList={toList}
+          afterFile={
+            type === 'inbox'
+              ? () => {
+                  const at = list.indexOf(current)
+                  const next = list[at + 1] ?? list[at - 1]
+                  if (next) pick(next.id)
+                  else go('notes', 'inbox:')
+                }
+              : undefined
+          }
+        />
       ) : type === 'inbox' ? (
         <div className="empty-state">
           <Inbox size={30} />

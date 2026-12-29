@@ -4,6 +4,7 @@ import type { Library } from '../types'
 export const starts = [
   ['desk', 'Desk'],
   ['atlas', 'Atlas'],
+  ['maps', 'Maps'],
   ['flow', 'Flow'],
   ['studio', 'Studio'],
   ['library', 'Library'],
@@ -28,6 +29,7 @@ export function preference(): Start {
 // Only the workspace and (when relevant) one stable ID cross sessions, never
 // the contents of a note, a search, a tag, a citation or a review attempt.
 function locationFor(page: Page, id: string): Landing {
+  if (page === 'maps' || page === 'bridge') return { page, id }
   if (page === 'reader' || page === 'notes' || page === 'studio' || page === 'atlas') {
     return { page, id: page === 'notes' && id.startsWith('tag:') ? '' : id }
   }
@@ -75,10 +77,17 @@ export function opening(data: Library): Landing {
     switch (page) {
       case 'reader':
         return data.books.some((b) => b.id === id) ? { page, id } : { page: 'library', id: '' }
+      case 'maps':
+      case 'bridge':
+        return data.boards?.some((b) => b.id === id && b.structure)
+          ? { page, id }
+          : { page: 'maps', id: '' }
       case 'studio':
         return { page, id: data.boards?.some((b) => b.id === id) ? id : '' }
-      case 'atlas':
       case 'notes':
+        if (id === 'inbox:') return { page, id }
+        return { page, id: data.notes.some((n) => n.id === id) ? id : '' }
+      case 'atlas':
         return { page, id: data.notes.some((n) => n.id === id) ? id : '' }
       case 'desk':
       case 'library':

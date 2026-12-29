@@ -1,0 +1,138 @@
+import { indexNotes, normalize } from '../links'
+import { createCard } from '../recall/scheduler'
+import { getBoard, putBoard } from '../studio/model'
+import type { Library, Note } from '../types'
+import { uid } from '../utils'
+import { saveNote } from '../versions'
+import { captureTitle } from '../zettel/roles'
+import { appendSteps, isMember, mapLimit } from './model'
+
+export const lenses = {
+  explain: 'What does the first idea help explain about the second?',
+  limit: 'Where does the comparison break down?',
+  apply: 'What example would bring both ideas into play?',
+}
+export type PairThought = {
+  boardId: string
+  first: string
+  second: string
+  lens: keyof typeof lenses
+  output: 'main' | 'link' | 'card'
+  answer: string
+  title: string
+  label: string
+  question: string
+  addToMap: boolean
+  makeCard: boolean
+}
+export function pairPrompt(a: Note, b: Note, lens: PairThought['lens']) {
+  switch (lens) {
+    case 'limit':
+      return 'Where does the analogy between “' + a.title + '” and “' + b.title + '” break down?'
+    case 'apply':
+      return 'What is one example of “' + a.title + '” and “' + b.title + '” at work together?'
+    case 'explain':
+      return 'How does “' + a.title + '” help explain “' + b.title + '”?'
+  }
+}
+export function startPair(boardId: string, a: Note, b: Note): PairThought {
+  return {
+    boardId,
+    first: a.id,
+    second: b.id,
+    lens: 'explain',
+    answer: '',
+    title: '',
+    label: '',
+    output: 'main',
+    question: pairPrompt(a, b, 'explain'),
+    addToMap: true,
+    makeCard: false,
+  }
+}
+export const pairTags = (a: Note, b: Note) => [...new Set([...a.tags, ...b.tags])]
+
+export function checkThought(data: Library, t: PairThought) {
+  const b = getBoard(data, t.boardId)
+  if (
+    !b?.structure ||
+    b.hidden ||
+    !isMember(b, t.first) ||
+    !isMember(b, t.second) ||
+    t.first === t.second
+  )
+    return 'This pair is no longer available on the map.'
+  const { byId, byName } = indexNotes(data.notes)
+  if (!byId.has(t.first) || !byId.has(t.second)) return 'Restore both notes before using this pair.'
+  if (!t.answer.trim()) return 'Write the connection in your own words first.'
+  if (t.output === 'main') {
+    if (/[\[\]\r\n]/.test(t.title)) return 'Use a title without square brackets or line breaks.'
+    if (t.title.trim() && byName.has(normalize(t.title)))
+      return 'Another note has this title. Give the new idea its own name.'
+    if (t.addToMap && b.structure.steps.length >= mapLimit)
+      return 'This map is full. Uncheck Add to map to save the note on its own.'
+  }
+  if (t.output === 'link') {
+    if (!t.label.trim() || t.label.trim().length > 60)
+      return 'Name the relationship in 60 characters or fewer.'
+    if (t.answer.trim().length > 4000)
+      return 'Shorten the explanation to 4,000 characters, or save it as a main note.'
+  }
+  if (t.output === 'card' || t.makeCard) {
+    if (!t.question.trim() || t.question.trim().length > 4000)
+      return 'Write a question of up to 4,000 characters.'
+    if (data.cards.some((c) => normalize(c.front) === normalize(t.question)))
+      return 'A card already asks this question. Change the prompt or save the idea without a card.'
+  }
+  return ''
+}
+
+// Commit the learner's explicit choices together. Describing a new link is
+// a single note edit, including when a wiki link already points to the target.
+export function keepThought(data: Library, t: PairThought) {
+  const invalid = checkThought(data, t)
+  if (invalid) throw Error(invalid)
+  const board = getBoard(data, t.boardId)!
+  const { byId, byName, outgoing } = indexNotes(data.notes)
+  const a = byId.get(t.first)!,
+    b = byId.get(t.second)!
+  const now = Date.now(),
+    body = t.answer.trim()
+  let next = data,
+    owner = a
+  if (t.output === 'main') {
+    const title = t.title.trim() || captureTitle(body, new Set(byName.keys()), 'Connection')
+    owner = {
+      id: uid(),
+      title,
+      body,
+      tags: pairTags(a, b),
+      links: [a.id, b.id],
+      question: t.makeCard ? t.question.trim() : undefined,
+      created: now,
+      updated: now,
+    }
+    next = saveNote(data, undefined, owner)
+    if (t.addToMap) next = putBoard(next, appendSteps(board, [owner.id]))
+  } else if (t.output === 'link') {
+    const label = t.label.trim()
+    const current = a.descriptions?.find((d) => d.to === b.id)
+    if (current?.label !== label || current.reason !== body) {
+      const descriptions = [
+        ...(a.descriptions ?? []).filter((d) => d.to !== b.id),
+        { to: b.id, label, reason: body },
+      ]
+      const links = outgoing.get(a.id)?.includes(b) ? a.links : [...a.links, b.id]
+      next = saveNote(data, a, { ...a, links, descriptions, updated: now })
+    }
+  }
+  const card =
+    t.output === 'card' || t.makeCard
+      ? createCard(
+          { noteId: owner.id, front: t.question, back: body, deck: board.title || 'Connections' },
+          now,
+        )
+      : undefined
+  if (card) next = { ...next, cards: [...next.cards, card] }
+  return { data: next, noteId: owner.id, cardId: card?.id }
+}

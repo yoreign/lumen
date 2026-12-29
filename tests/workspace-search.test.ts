@@ -8,6 +8,9 @@ import {
 import type { Board, Book, Highlight, Note } from '../src/types'
 import type { Flashcard } from '../src/recall/types'
 import { bookmarkSource } from '../src/reader/bookLog'
+import { parseQuery, scopedQuery } from '../src/navigation/useWorkspaceSearch'
+import { hasPair, mapHint } from '../src/maps/search'
+import type { MapBoard } from '../src/maps/workspace'
 
 const blank = { notes: [], cards: [], books: [], boards: [], highlights: [] }
 const note = (i: number, title = 'Gyre ' + i, body = ''): Note => ({
@@ -246,6 +249,170 @@ it('never reads hidden board material or returns it in a result', () => {
   const result = finish(find('board', 'gyre', []))
   expect(ids(result)).toEqual(['private'])
   expect(JSON.stringify(result)).not.toMatch(/secret|answer|seasonal|warming/)
+})
+
+const train: MapBoard = {
+  ...board,
+  id: 'train',
+  title: 'Heat transport',
+  structure: {
+    kind: 'train',
+    premise: 'How does thermal forcing change with depth?',
+    steps: [
+      { noteId: 'n0', reason: 'The puzzle near the surface.' },
+      { noteId: 'n1', reason: 'Solve the puzzle below the mixed layer.' },
+      { noteId: 'lost', reason: 'Why a current can reverse.' },
+    ],
+  },
+}
+
+it('recognizes map aliases, keeps ordinary boards searchable and distinguishes Studio-only hits', () => {
+  expect(parseQuery(' MAPS:  ocean')).toEqual({ scope: 'map', term: 'ocean' })
+  expect(parseQuery('map:')).toEqual({ scope: 'map', term: '' })
+  expect(parseQuery(scopedQuery('all', 'map: west'))).toEqual({ scope: 'all', term: 'map: west' })
+  const find = prepareSearch({ ...data, boards: [board, train] })
+  expect(ids(finish(find('board', '', [])))).toEqual(['s', 'train'])
+  expect(finish(find('map', '', []))).toEqual([{ kind: 'board', item: train }])
+  expect(finish(find('map', 'heat transport', []))).toEqual([{ kind: 'board', item: train }])
+  expect(finish(find('board', 'seasonal', []))).toEqual([
+    { kind: 'board', item: board },
+    { kind: 'board', item: train, studio: true },
+  ])
+  expect(finish(find('map', 'seasonal', []))).toEqual([])
+  expect(finish(find('map', 'the warming surface', []))).toEqual([])
+  for (const scope of ['map', 'board', 'all'] as const) {
+    expect(finish(find(scope, 'thermal forcing', []))).toMatchObject([
+      { item: { id: 'train' }, match: { field: 'premise', memberId: undefined } },
+    ])
+    expect(finish(find(scope, 'puzzle below', []))).toMatchObject([
+      { item: { id: 'train' }, match: { field: 'reason', memberId: 'n1' } },
+    ])
+    const hits = finish(find(scope, 'Wind at sea', []))
+    expect(hits.find((h) => h.kind === 'board' && h.item.id === 'train')).toMatchObject({
+      match: { field: 'member', memberId: 'n0', excerpt: 'Wind at sea' },
+    })
+  }
+  expect(finish(find('map', 'geography', []))).toMatchObject([
+    { match: { field: 'topic', memberId: 'n0' } },
+  ])
+  expect(finish(find('map', 'reverse', []))).toMatchObject([
+    { match: { field: 'reason', memberId: 'lost' } },
+  ])
+  expect(hasPair(train, data.notes)).toBe(true)
+  expect(hasPair(train, [data.notes[0]])).toBe(false)
+  expect(hasPair({ ...train, hidden: true }, data.notes)).toBe(false)
+})
+
+it('retargets a refined query without mutating the first hit, and only uses live titles', () => {
+  const find = prepareSearch({ ...data, boards: [train] })
+  const first = finish(find('map', 'puzzle', []))
+  expect(finish(find('map', 'puzzle below', []))).toMatchObject([
+    { match: { field: 'reason', memberId: 'n1' } },
+  ])
+  expect(first).toMatchObject([{ match: { field: 'reason', memberId: 'n0' } }])
+  const changed = prepareSearch({ ...blank, boards: [train], notes: [note(0, 'New title')] })
+  expect(finish(changed('map', 'Wind at sea', []))).toEqual([])
+  expect(finish(changed('map', 'Gyre 1', []))).toEqual([])
+  expect(finish(changed('map', 'heat title', []))).toMatchObject([
+    { match: { field: 'member', memberId: 'n0' } },
+  ])
+})
+
+it('leaves unrelated members unread and resumes a cancelled live-title lookup', () => {
+  let reads = 0
+  const notes = Array.from({ length: 980 }, (_, i) => ({
+    ...note(i, i === 950 ? 'Tail current' : 'Upstream'),
+    get id() {
+      reads++
+      return 'n' + i
+    },
+  }))
+  const hub: MapBoard = {
+    ...train,
+    structure: {
+      kind: 'hub',
+      premise: 'Two rivers' + '\n '.repeat(120) + 'meet at an estuary',
+      steps: [{ noteId: 'n950' }, { noteId: 'n979' }],
+    },
+  }
+  const find = prepareSearch({ ...blank, notes, boards: [hub] })
+  expect(ids(finish(find('map', hub.title, [])))).toEqual([hub.id])
+  expect(finish(find('map', 'estuary', []))).toMatchObject([
+    { match: { field: 'premise', excerpt: expect.stringContaining('estuary') } },
+  ])
+  expect(reads).toBe(0)
+  const first = find('map', 'Tail', [])
+  expect(first.next().done).toBe(false)
+  expect(reads).toBeGreaterThan(0)
+  expect(reads).toBeLessThan(950)
+  first.return([])
+  expect(finish(find('map', 'Tail current', []))).toMatchObject([
+    { match: { field: 'member', memberId: 'n950' } },
+  ])
+  expect(reads).toBe(951)
+})
+
+it('exposes only a public title during blind recall, including to the map index', () => {
+  const hidden: MapBoard = {
+    ...train,
+    hidden: true,
+    first: 'saved response',
+    recall: 'private answer',
+    structure: {
+      kind: 'train',
+      get premise(): never {
+        throw Error('premise read')
+      },
+      get steps(): never {
+        throw Error('steps read')
+      },
+    },
+  }
+  const find = prepareSearch({ ...blank, boards: [hidden] })
+  for (const scope of ['map', 'board', 'all'] as const) {
+    for (const term of ['saved', 'private', 'warming', 'puzzle', 'thermal'])
+      expect(finish(find(scope, term, []))).toEqual([])
+    expect(finish(find(scope, 'heat', []))).toEqual([
+      {
+        kind: 'board',
+        item: {
+          id: 'train',
+          title: train.title,
+          hidden: true,
+          created: 0,
+          updated: 0,
+          draft: '',
+          items: [],
+        },
+      },
+    ])
+  }
+})
+
+it('yields on sparse boards and short steps, and can cancel a partially resolved map', () => {
+  let reads = 0
+  const steps = Array.from({ length: 500 }, (_, i) => ({
+    noteId: 'step-' + i,
+    get reason() {
+      reads++
+      return i === 499 ? 'A calm sea. '.repeat(140) + 'Lateral ﬂow.' : 'Calm.'
+    },
+  }))
+  const hub: MapBoard = { ...train, structure: { kind: 'hub', steps } }
+  const boards = Array.from({ length: 450 }, (_, i) => ({ ...board, id: 'other-' + i }))
+  const find = prepareSearch({ ...blank, boards: [...boards, hub] })
+  const slow = find('map', 'lateral', [])
+  expect(slow.next().done).toBe(false)
+  expect(reads).toBe(0)
+  while (!reads && !slow.next().done) {}
+  expect(reads).toBeGreaterThan(0)
+  expect(reads).toBeLessThan(500)
+  slow.return([])
+  const [result] = finish(find('map', 'lateral FLOW', []))
+  if (result.kind !== 'board' || !result.match) throw Error('Missing map')
+  expect(result.match.memberId).toBe('step-499')
+  expect(mapHint(result.match)).toMatch(/^Why here · ….*Lateral ﬂow\./)
+  expect(result.match.excerpt.length).toBeLessThan(125)
 })
 
 it('keeps a requested action, author, answer and board draft visible among 101 matching bodies', () => {

@@ -34,10 +34,19 @@ export function ExtractionSummary({
         </span>
       </div>
       <details open={origin.developing || undefined}>
-        <summary>Original passage</summary>
+        <summary>
+          {origin.developing
+            ? parent.role === 'fleeting'
+              ? 'Your fleeting thought'
+              : 'Your reference note'
+            : 'Original passage'}
+        </summary>
         <p>{passage.text}</p>
         {origin.developing && parent.source?.quote && parent.source.quote !== passage.text && (
-          <blockquote className="source-quote">{parent.source.quote}</blockquote>
+          <blockquote className="source-quote">
+            <small>From the book</small>
+            {parent.source.quote}
+          </blockquote>
         )}
       </details>
       {parent.source && (

@@ -246,3 +246,37 @@ test('a rejected reference save cannot start an orphaned card or steal focus on 
   await expect(field(p, 'Back')).toHaveValue(gloss)
   await expect(p.getByLabel('Linked note', { exact: true })).toHaveValue(/.+/)
 })
+
+test('Save and file develops the middle capture and advances within the inbox in one write', async ({
+  page: p,
+}) => {
+  await shelf(p)
+  for (const thought of ['Third in queue', 'Second in queue', 'First in queue']) {
+    await jump(p, 'j')
+    await field(p, 'Fleeting thought').fill(thought)
+    await p.keyboard.press('Control+Enter')
+    await expect(dialog(p)).toHaveCount(0)
+  }
+  await jump(p, 'i')
+  await expect(notePage(p)).toContainText('First in queue')
+  await p.keyboard.press('j')
+  await expect(notePage(p)).toContainText('Second in queue')
+  await p.keyboard.press('x')
+  await field(p, 'Note title').fill(claim)
+  await field(p, 'Note').fill(gloss)
+  await expect(button(p, 'Save & file')).toBeVisible()
+  await rejectWrite(p, 'notes')
+  await p.keyboard.press('Control+Shift+Enter')
+  await button(p, 'Retry').click()
+  await expect(button(p, 'Open saved note')).toBeVisible()
+  await expect(notePage(p)).toContainText('Third in queue')
+  await p.keyboard.press('f')
+  await expect(notePage(p)).toContainText('First in queue')
+  const data = await backup(p)
+  const first = data.notes.find((n) => n.title === 'First in queue')
+  const second = data.notes.find((n) => n.title === 'Second in queue')!
+  expect(first?.filed).toBeFalsy()
+  expect(second.filed).toBe(true)
+  expect(data.notes.filter((n) => n.links.includes(second.id)).map((n) => n.title)).toEqual([claim])
+  expect(data.notes.find((n) => n.title === 'Third in queue')?.filed).toBe(true)
+})

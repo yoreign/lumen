@@ -21,7 +21,9 @@ type Draft = { key: string; original?: string; imageKey?: string } & (
       kind: 'note'
       draft: Partial<Note>
       baseLinks?: string[]
+      mapId?: string
       recall?: BookAttempt
+      bridge?: import('./maps/pair').PairThought
       origin?: RecallOrigin
     }
   | { kind: 'card'; draft: CardDraft }
@@ -303,6 +305,7 @@ export function reopenDraft(request: Overlay, data: Library): Overlay {
   return {
     kind: 'note',
     resume: held.key,
+    mapId: data.boards?.some((b) => b.id === held.mapId && b.structure) ? held.mapId : undefined,
     draft: {
       ...existing,
       title,

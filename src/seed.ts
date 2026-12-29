@@ -1,7 +1,8 @@
 import { strToU8, zipSync } from 'fflate'
+import { exampleTrainId, unchangedTrain } from './maps/example'
 import { exampleBoard } from './studio/sample'
 import { createCard } from './recall/scheduler'
-import type { Book, Library, Note } from './types'
+import type { Board, Book, Library, Note } from './types'
 
 type Lesson = [
   heading: string,
@@ -190,12 +191,15 @@ export const blank = (): Library => ({
   logs: [],
   positions: {},
 })
+
+const starterBoard = (board: Board) => board.id === 'sample-board' || unchangedTrain(board)
+
 export function hasExamples(data: Library) {
   return (
     data.books.some((b) => b.id.startsWith('guide-')) ||
     data.notes.some((n) => n.id.startsWith('idea-')) ||
     data.cards.some((c) => c.id.startsWith('sample-')) ||
-    data.boards?.some((b) => b.id === 'sample-board')
+    !!data.boards?.some(starterBoard)
   )
 }
 
@@ -205,8 +209,34 @@ export function starterOnly(data: Library) {
     data.books.every((b) => b.id.startsWith('guide-')) &&
     data.notes.every((n) => n.id.startsWith('idea-')) &&
     data.cards.every((c) => c.id.startsWith('sample-')) &&
-    !data.boards?.some((b) => b.id !== 'sample-board')
+    !data.boards?.some((b) => !starterBoard(b))
   )
+}
+
+export function exampleMapWarning(data: Library) {
+  const boards = data.boards ?? []
+  const train = boards.find((b) => b.id === exampleTrainId)
+  const parts: string[] = []
+  if (boards.some((b) => b.id === 'sample-board' && b.structure))
+    parts.push('This also removes the map on the sample Studio board.')
+  if (train)
+    parts.push(
+      unchangedTrain(train)
+        ? 'This also removes the unchanged sample train.'
+        : 'Your edited sample train and its Studio work stay.',
+    )
+  if (
+    boards.some(
+      (b) =>
+        !starterBoard(b) &&
+        (b.structure?.steps.some((s) => s.noteId.startsWith('idea-')) ||
+          b.items.some((item) => item.noteId?.startsWith('idea-'))),
+    )
+  )
+    parts.push(
+      'Links to starter notes in your maps or boards will show as missing. Add examples again to reconnect to fresh copies.',
+    )
+  return parts.join(' ')
 }
 
 export function seed() {
@@ -293,7 +323,7 @@ function stripExamples(d: Library): Library {
       .map((c) => ({ ...c, noteId: c.noteId && remove(c.noteId) ? undefined : c.noteId })),
     logs: d.logs.filter((l) => !l.cardId.startsWith('sample-')),
     noteHistory: d.noteHistory?.filter((entry) => !remove(entry.note.id)),
-    boards: d.boards?.filter((b) => b.id !== 'sample-board'),
+    boards: d.boards?.filter((b) => !starterBoard(b)),
     positions: Object.fromEntries(Object.entries(d.positions).filter(([id]) => !remove(id))),
     flow: d.flow?.noteId && remove(d.flow.noteId) ? undefined : d.flow,
     forecast:

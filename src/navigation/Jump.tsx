@@ -14,6 +14,7 @@ import {
   PanelsTopLeft,
   Timer,
   Waypoints,
+  Map as MapIcon,
   X,
   SquareArrowOutUpRight,
 } from 'lucide-react'
@@ -36,6 +37,7 @@ const places = [
   ['o', 'Last capture', 'recent', SquareArrowOutUpRight],
   ['j', 'Jot a thought', 'jot', Feather],
   ['i', 'Inbox', 'inbox', Inbox],
+  ['a', 'Maps', 'maps', MapIcon],
 ] as const
 
 // The picker mounts immediately so a fast second key is just as reliable

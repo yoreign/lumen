@@ -1,4 +1,5 @@
 import { TimerButton } from './FocusClock'
+import { activeMap } from './maps/workspace'
 import { trial, assetUrl } from './edition'
 import { pendingChecks } from './lab/records'
 import { TourRibbon } from './tour/run'
@@ -8,6 +9,7 @@ import { modifierKey } from './utils'
 import { useMemo, useEffect, useState, useSyncExternalStore, type ReactNode } from 'react'
 import {
   Home,
+  Map as MapIcon,
   Compass,
   PanelLeft,
   Plus,
@@ -32,7 +34,8 @@ const nav = [
   ['desk', 'Home', Home],
   ['library', 'Library', LibraryBig],
   ['notes', 'Notes', NotebookPen],
-  ['atlas', 'Mind map', Waypoints],
+  ['atlas', 'Connections', Waypoints],
+  ['maps', 'Maps', MapIcon],
   ['cards', 'Flashcards', Layers],
 ] as const
 const modes = [
@@ -58,14 +61,19 @@ export default function Shell({ children }: { children: ReactNode }) {
   const [expand, setExpand] = useState(false)
   const pending = pendingChecks(data.comparison, Date.now())
   const guide = useGuide()
+  const map = activeMap({ page, id, data })
   const variant =
-    page === 'tour' || page === 'compare'
-      ? undefined
-      : page === 'discover'
-        ? 'atlas'
-        : page === 'atlas' || page === 'flow' || page === 'studio'
-          ? page
-          : 'desk'
+    page === 'maps'
+      ? 'atlas'
+      : page === 'bridge'
+        ? 'flow'
+        : page === 'tour' || page === 'compare'
+          ? undefined
+          : page === 'discover'
+            ? 'atlas'
+            : page === 'atlas' || page === 'flow' || page === 'studio'
+              ? page
+              : 'desk'
   const { status, disconnected } = store.snapshot()
   const unfinished = useSyncExternalStore(watchDraftCount, draftCount)
   const draftLabel =
@@ -230,8 +238,19 @@ export default function Shell({ children }: { children: ReactNode }) {
               <button
                 key={k}
                 aria-pressed={variant === k}
-                title={guide.note ? 'Open ' + label + ' with ' + guide.note.title : undefined}
-                onClick={() => (guide.note ? guide.start(k) : go(k))}
+                title={
+                  map && k !== 'desk'
+                    ? label + ' · ' + map.title
+                    : guide.note
+                      ? 'Open ' + label + ' with ' + guide.note.title
+                      : undefined
+                }
+                onClick={() => {
+                  if (map && k !== 'desk')
+                    go(k === 'atlas' ? 'maps' : k === 'flow' ? 'bridge' : 'studio', map.id)
+                  else if (guide.note) guide.start(k)
+                  else go(k)
+                }}
               >
                 <Icon size={16} />
                 {label}

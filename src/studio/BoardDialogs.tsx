@@ -8,6 +8,7 @@ import {
   Layers,
   LibraryBig,
   Lightbulb,
+  Map as MapIcon,
   Plus,
   Search,
   Trash2,
@@ -16,6 +17,8 @@ import { byDate, relative, useWorkspace } from '../context'
 import type { Board, EvidenceLane, Evidence } from '../types'
 import { rankedMatches } from '../search'
 import { indexNotes, normalize } from '../links'
+import { isMember } from '../maps/model'
+import { mapLabel } from '../maps/workspace'
 import { fromHighlight } from '../passages'
 import { afterSave } from '../drafts'
 import { uid, modifierKey } from '../utils'
@@ -101,10 +104,15 @@ function ChooseBoard() {
       <div className="board-results">
         {available.map((b) => (
           <button type="button" key={b.id} onClick={() => go('studio', b.id)}>
-            <LibraryBig size={18} />
+            {b.structure ? <MapIcon size={18} /> : <LibraryBig size={18} />}
             <span className="grow truncate">
               {b.title}
               <small>
+                {b.structure &&
+                  mapLabel(b.structure.kind) +
+                    ' · ' +
+                    b.structure.steps.length +
+                    (b.structure.steps.length === 1 ? ' note · ' : ' notes · ')}
                 {b.items.length} {b.items.length === 1 ? 'item' : 'items'} · {relative(b.updated)}
               </small>
             </span>
@@ -117,23 +125,29 @@ function ChooseBoard() {
         <Plus size={16} />
         New board
       </button>
+      <button className="inline-action" onClick={() => go('maps')}>
+        <MapIcon size={15} /> Explore maps in Atlas
+      </button>
     </section>
   )
 }
 function NameBoard({ board }: { board?: Board }) {
-  const { write, go } = useWorkspace()
+  const { write, go, show } = useWorkspace()
   const { ask } = useContext(Controls)
   const [title, set] = useState(board?.title || '')
+  const deleteLabel = board?.structure ? 'Delete board and map' : 'Delete board'
   const remove = () =>
     board &&
     ask({
       kind: 'confirm',
-      title: 'Delete this board?',
+      title: board.structure ? 'Delete this board and its map?' : 'Delete this board?',
       description:
         '“' +
         board.title +
-        '”, its arrangement, comments and draft will be deleted. Saved notes, highlights and cards stay in the library.',
-      label: 'Delete board',
+        '”, ' +
+        (board.structure ? 'its map, branches, reasons, ' : 'its arrangement, ') +
+        'comments and draft will be deleted. Saved notes, highlights and cards stay in the library.',
+      label: deleteLabel,
       action: () => {
         write((d) => ({ ...d, boards: d.boards?.filter((b) => b.id !== board.id) }))
         go('studio')
@@ -152,23 +166,36 @@ function NameBoard({ board }: { board?: Board }) {
       }}
     >
       <h2>{board ? 'Edit board' : 'New board'}</h2>
-      <p>Start with a question that invites more than one explanation.</p>
+      <p>
+        {board?.structure
+          ? 'This title is shared with the map in Atlas.'
+          : 'Start with a question that invites more than one explanation.'}
+      </p>
       <label className="board-field">
-        Research question
+        {board?.structure ? 'Board and map title' : 'Research question'}
         <input
           autoFocus
           data-initial-focus
           value={title}
-          maxLength={180}
+          maxLength={board?.structure ? 500 : 180}
           onChange={(e) => set(e.target.value)}
           placeholder="Why do two lakes warm at different rates?"
         />
       </label>
       <Submit label={board ? 'Save changes' : 'Create board'} disabled={!title.trim()} />
+      {board?.structure && !board.hidden && title === board.title && (
+        <button
+          type="button"
+          className="inline-action"
+          onClick={() => show({ kind: 'mapDetails', boardId: board.id })}
+        >
+          <MapIcon size={15} /> Edit map details
+        </button>
+      )}
       {board && (
         <button type="button" className="inline-action danger-text board-delete" onClick={remove}>
           <Trash2 size={15} />
-          Delete board
+          {deleteLabel}
         </button>
       )}
     </form>
@@ -212,6 +239,7 @@ function PinToBoard({ material }: { material: Pin }) {
             {boards.map((b) => (
               <option value={b.id} key={b.id}>
                 {b.title}
+                {b.structure && ' · ' + mapLabel(b.structure.kind)}
               </option>
             ))}
             <option value="">Create a new board…</option>
@@ -235,6 +263,11 @@ function PinToBoard({ material }: { material: Pin }) {
         <p role="status">This item is already on the board.</p>
       ) : (
         <>
+          {existing?.structure && (
+            <small className="board-info">
+              Adding evidence keeps the map’s notes and order unchanged.
+            </small>
+          )}
           <LanePicker lane={lane} select={place} />
           <label className="board-field">
             Why it matters (optional)
@@ -420,6 +453,7 @@ function Inspect({ board, item }: { board: Board; item: Evidence }) {
   const [title, set] = useState(item.title)
   const [memo, comment] = useState(item.memo || '')
   const note = item.noteId ? indexNotes(data.notes).byId.get(item.noteId) : undefined
+  const onMap = item.noteId && isMember(board, item.noteId)
   const source = item.source ?? note?.source
   const original = !!source && data.books.some((b) => b.id === source.bookId)
   function save() {
@@ -516,9 +550,10 @@ function Inspect({ board, item }: { board: Board; item: Evidence }) {
         onClick={() =>
           ask({
             kind: 'confirm',
-            title: 'Remove from this board?',
-            description:
-              'This removes the item and its board comment. Library notes and highlights stay in place.',
+            title: onMap ? 'Remove this evidence?' : 'Remove from this board?',
+            description: onMap
+              ? 'The note keeps its place on the map. Its evidence role and board comment will be removed.'
+              : 'This removes the item and its board comment. Library notes and highlights stay in place.',
             label: 'Remove item',
             action: () =>
               write((d) => putBoard(d, { ...board, items: board.items.filter((i) => i !== item) })),
@@ -526,7 +561,7 @@ function Inspect({ board, item }: { board: Board; item: Evidence }) {
         }
       >
         <Trash2 size={15} />
-        Remove from board
+        {onMap ? 'Remove from evidence' : 'Remove from board'}
       </button>
     </form>
   )
@@ -539,16 +574,26 @@ function Publish({ board, repairOf }: { board: Board; repairOf?: string }) {
   const [q, question] = useState(board.title)
   const duplicate = useMemo(() => hasSynthesisCard(data, q, board.draft), [data.cards, q, board.draft])
   const [create, make] = useState(!board.resultId && !duplicate)
-  const { sources, missing, relink, notes, stale } = useMemo(() => {
+  const { sources, missing, members, relink, notes, stale } = useMemo(() => {
     const sources = passagesWithoutNotes(board, data.notes).size
-    const missing = unavailableNotes(board.items, data.notes).size
+    const missing = unavailableNotes(board.items, data.notes, board.structure).size
+    const members = board.structure?.steps.filter((s) =>
+      indexNotes(data.notes).byId.has(s.noteId),
+    ).length
     const state =
       repairOf && repairOf === board.resultId && !board.hidden
         ? publicationState(data, board)
         : undefined
     const broken = state?.status === 'broken' ? state : undefined
     const relink = broken ? broken.passageGaps.size - sources : 0
-    return { sources, missing, relink, notes: broken?.noteGaps.size ?? 0, stale: !!repairOf && !broken }
+    return {
+      sources,
+      missing,
+      members,
+      relink,
+      notes: broken?.noteGaps.size ?? 0,
+      stale: !!repairOf && !broken,
+    }
   }, [board, data.notes, repairOf])
   const ok =
     !stale &&
@@ -595,7 +640,8 @@ function Publish({ board, repairOf }: { board: Board; repairOf?: string }) {
       )}
       {!!notes && (
         <small className="board-info">
-          {notes} pinned {notes === 1 ? 'note' : 'notes'} will be linked again.
+          {notes} {board.structure ? '' : 'pinned '}
+          {notes === 1 ? 'note' : 'notes'} will be linked again.
         </small>
       )}
       {!!relink && (
@@ -629,6 +675,12 @@ function Publish({ board, repairOf }: { board: Board; repairOf?: string }) {
         <input type="checkbox" checked={outline} onChange={(e) => include(e.target.checked)} />
         Include the outline and comments
       </label>
+      {!stale && !!members && (
+        <small className="muted">
+          {members} map {members === 1 ? 'note stays' : 'notes stay'} linked even without the outline.
+          {outline && ' The outline includes the premise, order and reasons.'}
+        </small>
+      )}
       <label className="row">
         <input type="checkbox" checked={create} onChange={(e) => make(e.target.checked)} />
         Also make a review card

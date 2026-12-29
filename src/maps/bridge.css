@@ -1,0 +1,427 @@
+.bridge-workspace {
+  --blue: light-dark(#20596c, #afd7e8);
+  --cool: light-dark(#e6eff2, #233f49);
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 22px clamp(20px, 4vw, 57px) 48px;
+  overflow-wrap: anywhere;
+  container-type: inline-size;
+}
+.bridge-nav {
+  gap: 6px;
+  margin-bottom: 16px;
+}
+.bridge-nav .inline-action {
+  font-weight: 520;
+  font-size: 13px;
+  min-height: 31px;
+}
+.bridge-nav .inline-action:first-child {
+  max-width: calc(100% - 88px);
+}
+.bridge-banner {
+  border-radius: 18px;
+  isolation: isolate;
+  position: relative;
+  overflow: hidden;
+  color: #fffaed;
+  background: #092936;
+}
+.bridge-banner img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  z-index: -2;
+  object-position: 82% 38%;
+}
+.bridge-banner:before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(95deg, #062431ec 4%, #092a35cc 37%, transparent 75%);
+  z-index: -1;
+}
+.bridge-banner > div {
+  padding: clamp(26px, 3.7cqw, 40px);
+  width: 72%;
+}
+.bridge-banner .eyebrow {
+  color: #f6d591;
+}
+.bridge-banner h1 {
+  font: 500 clamp(29px, 4.6cqw, 43px)/1.12 var(--serif);
+  letter-spacing: -0.042em;
+  margin-top: 12px;
+  text-wrap: balance;
+}
+.bridge-banner p {
+  max-width: 460px;
+  font-size: 14px;
+  color: #dbebed;
+  line-height: 1.6;
+  margin-top: 9px;
+  text-wrap: pretty;
+}
+.pair-nav {
+  margin-top: 14px;
+  height: 35px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.pair-nav .row {
+  gap: 3px;
+}
+.idea-pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 34px minmax(0, 1fr);
+  gap: 12px;
+  align-items: stretch;
+  margin-top: 6px;
+}
+.idea-pair .icon-btn {
+  align-self: center;
+}
+.idea-choice {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  position: relative;
+  border: 1px solid var(--line);
+  background: var(--paper);
+  padding: 18px 36px 18px 20px;
+  border-radius: 14px;
+  overflow: hidden;
+  box-shadow: var(--shadow);
+}
+.idea-choice:focus-within {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+.idea-choice:hover {
+  border-color: var(--blue);
+}
+.idea-choice b {
+  font: 560 clamp(20px, 2.8cqw, 25px)/1.25 var(--serif);
+  letter-spacing: -0.034em;
+}
+.idea-choice > .eyebrow {
+  color: var(--blue);
+  font-size: 10px;
+}
+.idea-choice > svg {
+  position: absolute;
+  right: 15px;
+  top: calc(50% - 8px);
+  transform: rotate(90deg);
+  pointer-events: none;
+}
+.idea-choice select {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  width: 100%;
+  opacity: 0;
+  cursor: pointer;
+  font-size: 16px;
+}
+.pair-attempt {
+  margin-top: 22px;
+}
+.pair-response {
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+  min-width: 0;
+}
+.bridge-options {
+  display: flex;
+  gap: 4px;
+  padding: 3px;
+  border-radius: 10px;
+  background: var(--soft);
+  align-self: flex-start;
+  flex-wrap: wrap;
+  max-width: 100%;
+}
+.bridge-options button {
+  border-radius: 8px;
+  padding: 7px 13px;
+  gap: 6px;
+  flex: auto;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 560;
+}
+.bridge-options button[aria-pressed='true'] {
+  background: var(--paper);
+  box-shadow: 0 1px 4px #24160614;
+  color: var(--blue);
+}
+.bridge-options button:hover {
+  color: var(--ink);
+}
+.pair-response > label:not(.row, .pair-question) {
+  font-size: 13px;
+  font-weight: 620;
+}
+.pair-response label .muted {
+  font-weight: 450;
+}
+.pair-response label.row {
+  font-size: 14px;
+  cursor: pointer;
+}
+.pair-response textarea,
+.pair-response input:not([type='checkbox']) {
+  width: 100%;
+  border-radius: 12px;
+  font-weight: 410;
+  line-height: 1.65;
+}
+.pair-response input:not([type='checkbox']),
+.pair-response label textarea {
+  display: block;
+  margin-top: 6px;
+  font-size: 14px;
+}
+.pair-response > textarea {
+  font: 400 18px/1.65 var(--serif);
+  padding: 17px 21px;
+  box-shadow: var(--shadow);
+  max-height: 55vh;
+  min-height: 130px;
+}
+.pair-question,
+.pair-evidence h2,
+.thought-done h2 {
+  font: 550 clamp(22px, 3.1cqw, 29px)/1.27 var(--serif);
+  letter-spacing: -0.034em;
+}
+.pair-question {
+  margin-block: 3px -2px;
+}
+.answer-status {
+  margin-top: -6px;
+  color: var(--muted);
+  font-size: 12px;
+  gap: 7px;
+}
+.answer-status button {
+  font-size: 12px;
+}
+.pair-response small {
+  color: var(--muted);
+  font-size: 13px;
+}
+.pair-response h3 {
+  margin-top: 5px;
+  font-size: 15px;
+}
+.pair-end {
+  justify-content: flex-end;
+}
+.pair-attempt.comparing {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: clamp(18px, 3.4cqw, 36px);
+  align-items: start;
+}
+.pair-evidence {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--paper);
+  padding: 22px;
+  max-height: max(75dvh, 525px);
+  overflow: auto;
+  min-width: 0;
+}
+.pair-evidence h2,
+.thought-done h2 {
+  font-size: 24px;
+}
+.pair-evidence h2 {
+  color: var(--blue);
+}
+.pair-evidence h2:focus,
+.thought-done h2:focus {
+  outline: none;
+}
+.existing-tie {
+  font-size: 13px;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 10px 0 0;
+  color: var(--blue);
+}
+.existing-tie > svg {
+  flex: none;
+  margin-top: 2px;
+}
+.existing-tie .link-label {
+  margin-top: 3px;
+  display: flex;
+  flex-direction: column;
+  align-items: start;
+  color: var(--ink);
+  font-size: 13px;
+  gap: 3px;
+}
+.compared-note {
+  padding: 18px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+}
+.compared-note + .compared-note {
+  border-top: 1px solid var(--line);
+}
+.compared-note:last-child {
+  padding-bottom: 0;
+}
+.compared-note h3 {
+  font-size: 16px;
+}
+.compared-note h3 button {
+  text-align: left;
+}
+.compared-note h3 button:hover {
+  color: var(--ring);
+}
+.compared-note .prose {
+  font-size: 14px;
+  line-height: 1.6;
+}
+.compared-note .source-quote {
+  font-size: 14px;
+  line-height: 1.63;
+}
+.compared-note .prose p:last-child {
+  margin-bottom: 0;
+}
+.bridge-reason {
+  font-size: 13px;
+  padding: 10px 12px;
+  background: var(--cool);
+  border-radius: 9px;
+  color: var(--blue);
+  white-space: pre-wrap;
+}
+.thought-done {
+  margin-top: 22px;
+  padding: 25px;
+  background: var(--cool);
+  border-radius: 17px;
+}
+.thought-done > svg {
+  color: var(--blue);
+  margin-bottom: 7px;
+}
+.thought-done > p {
+  white-space: pre-wrap;
+  font: 400 18px/1.6 var(--serif);
+  margin-block: 14px 22px;
+}
+.thought-done .inline-action {
+  padding: 7px;
+}
+@container (max-width:795px) {
+  .pair-attempt.comparing {
+    grid-template-columns: 100%;
+  }
+  .pair-evidence {
+    max-height: 45dvh;
+    padding: 20px;
+  }
+  .pair-end .btn {
+    font-size: 13px;
+  }
+  .pair-response label textarea,
+  .pair-response input:not([type='checkbox']) {
+    font-size: 16px;
+  }
+}
+@container (max-width:590px) {
+  .idea-pair {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+    position: relative;
+  }
+  .idea-pair .icon-btn {
+    position: absolute;
+    right: 39px;
+    top: calc(50% - 17px);
+    z-index: 1;
+    background: var(--soft);
+    border: 1px solid var(--line);
+    border-radius: 50%;
+    transform: rotate(90deg);
+  }
+  .idea-choice {
+    padding: 12px 32px 12px 15px;
+    gap: 4px;
+  }
+  .idea-choice b {
+    font-size: 18px;
+  }
+  .idea-choice > svg {
+    right: 12px;
+  }
+  .bridge-banner > div {
+    padding: 21px 19px;
+    width: 90%;
+  }
+  .bridge-banner h1 {
+    font-size: 26px;
+  }
+  .bridge-banner p {
+    font-size: 13px;
+  }
+  .bridge-banner img {
+    object-position: 75% 30%;
+  }
+  .bridge-banner:before {
+    background: linear-gradient(86deg, #042331f0 4%, #092a35bb 62%, #06243045);
+  }
+  .pair-nav {
+    margin-top: 9px;
+  }
+  .pair-attempt {
+    margin-top: 17px;
+  }
+  .bridge-options {
+    flex-wrap: nowrap;
+    gap: 2px;
+    align-self: stretch;
+  }
+  .bridge-options button {
+    padding: 7px;
+    font-size: 12px;
+  }
+  .bridge-options button svg,
+  .pair-end kbd {
+    display: none;
+  }
+  .pair-end .btn {
+    padding: 9px 12px;
+  }
+  .pair-response > textarea {
+    padding: 13px 15px;
+    font-size: 17px;
+  }
+  .thought-done {
+    padding: 18px;
+  }
+}
+@media (max-width: 600px) {
+  .bridge-workspace {
+    padding: 11px 15px 40px;
+  }
+  .bridge-nav {
+    margin-bottom: 10px;
+  }
+}
