@@ -8,6 +8,16 @@
 .writing-rescue h2 {
   margin-bottom: 7px;
 }
+.writing-rescue .rescue-destination {
+  display: block;
+  overflow-wrap: anywhere;
+  line-height: 1.45;
+}
+.writing-rescue summary {
+  cursor: pointer;
+  color: var(--ring);
+  font-weight: 600;
+}
 .writing-rescue dl {
   background: var(--bg);
   overflow: auto;

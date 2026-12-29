@@ -16,6 +16,7 @@ import {
   X,
 } from 'lucide-react'
 import { useWorkspace, noteCard } from './context'
+import { afterSave } from './drafts'
 import { NoteSelect } from './NoteSelect'
 import { indexNotes, normalize } from './links'
 import { canPractice } from './recall/scheduler'
@@ -33,20 +34,45 @@ const prompts = {
   challenge: 'Under what conditions might this idea fail? Give an example and explain the limit.',
 }
 type Session = NonNullable<Library['flow']>
+// A pending submission can outlive this view if the learner changes tabs.
+// Key it by the immutable session so editing or Back immediately releases it.
+const queued = new WeakSet<Session>()
 export default function Flow() {
-  const { data, write, active, edit, openNote, openSource, card, go, id, review, show, now } =
-    useWorkspace()
+  const {
+    data,
+    store,
+    write,
+    active,
+    edit,
+    openNote,
+    openSource,
+    card,
+    go,
+    id,
+    review,
+    show,
+    now,
+    toast,
+  } = useWorkspace()
   const session = data.flow
   const { current, items, notes, setSelected, move } = useMaterials(data, id)
   const custom = current?.note?.question?.trim()
   const prompt = session?.prompt ?? (custom ? 'custom' : 'explain')
   const question = prompt === 'custom' ? custom! : prompts[prompt]
   const [error, setError] = useState('')
+  const [submitted, setSubmitted] = useState(() =>
+    session && queued.has(session) ? session : undefined,
+  )
   const frame = useRef<HTMLDivElement>(null)
   const panel = useRef<HTMLDivElement>(null)
   const response = useRef<HTMLTextAreaElement>(null)
   const connect = useRef<HTMLHeadingElement>(null)
   const step = session?.step ?? -1
+  const { status, disconnected } = store.snapshot()
+  const waiting = status === 'saving' || (status === 'failed' && !disconnected)
+  const publishing = step === 4 && store.committed().flow?.resultId !== session?.resultId
+  const pending = publishing || (step === 3 && submitted === session && waiting)
+  const pendingLabel = status === 'saving' ? 'Saving…' : 'Not saved'
   const result = notes.find((n) => n.id === session?.resultId)
   const practice = useMemo(() => {
     if (!result) return
@@ -136,6 +162,7 @@ export default function Flow() {
     }))
   }
   function reset() {
+    if (store.snapshot().data.flow !== session) return
     setSelected(current?.id)
     write((d) => ({ ...d, flow: undefined }))
     setError('')
@@ -155,7 +182,7 @@ export default function Flow() {
     })
   }
   function next() {
-    if (!current) return
+    if (!current || pending) return
     if (step === -1) return start(current)
     if (step === 1 && !draft.trim()) return setError('Try writing one sentence, even if you’re unsure.')
     if (step === 2 && !draft.trim())
@@ -189,7 +216,27 @@ export default function Flow() {
       }
       const completed = { ...session!, step: 4, resultId: n.id }
       delete completed.laterQuestion
-      write((d) => ({ ...d, notes: [...d.notes, n], flow: completed }))
+      // The completed session no longer carries the question. Keep the
+      // editable session intact until its entire text is durable, including
+      // a deliberately cleared cue. A later edit or Back cancels this save.
+      if (waiting) {
+        queued.add(session!)
+        setSubmitted(session)
+      }
+      afterSave(
+        store,
+        () => {
+          queued.delete(session!)
+          const latest = store.snapshot().data
+          if (latest.flow !== session) return
+          if (latest.notes !== data.notes) {
+            setSubmitted(undefined)
+            return toast('Your notes changed. Review the connection before saving your reflection.')
+          }
+          write((d) => ({ ...d, notes: [...d.notes, n], flow: completed }))
+        },
+        true,
+      )
       return
     }
     if (step === 4) {
@@ -252,8 +299,14 @@ export default function Flow() {
             </>
           ) : (
             <>
-              <span>{step === 4 ? 'Session complete' : 'Step ' + (step + 1) + ' of 4'}</span>
-              <p>{step === 4 ? 'Well done.' : steps[step]}</p>
+              <span>
+                {publishing
+                  ? 'Reflection'
+                  : step === 4
+                    ? 'Session complete'
+                    : 'Step ' + (step + 1) + ' of 4'}
+              </span>
+              <p>{publishing ? pendingLabel : step === 4 ? 'Well done.' : steps[step]}</p>
             </>
           )}
         </div>
@@ -269,7 +322,11 @@ export default function Flow() {
               {session && (
                 <span className="flow-stage" role="status">
                   {step === 4 ? (
-                    'Complete'
+                    publishing ? (
+                      pendingLabel
+                    ) : (
+                      'Complete'
+                    )
                   ) : (
                     <>
                       {steps[step]}{' '}
@@ -282,7 +339,7 @@ export default function Flow() {
               )}
             </div>
             {session ? (
-              <button onClick={cancel} className="flow-exit">
+              <button onClick={cancel} disabled={pending} className="flow-exit">
                 {step === 4 ? (reading ? 'Study another' : 'Finish') : 'End session'}
                 <X size={15} />
               </button>
@@ -497,7 +554,13 @@ export default function Flow() {
                     )}
                   </>
                 )}
-                {step === 4 && (
+                {publishing && (
+                  <>
+                    <h1>{status === 'saving' ? 'Saving your reflection…' : 'Reflection not saved'}</h1>
+                    <p>Your draft is saved. Finish saving the note before starting another session.</p>
+                  </>
+                )}
+                {step === 4 && !publishing && (
                   <>
                     <h1>
                       {result
@@ -564,19 +627,23 @@ export default function Flow() {
                     Back
                   </button>
                 )}
-                <button className="flow-next" onClick={next}>
-                  {
-                    [
-                      'Start session',
-                      current.note ? 'Hide note' : 'Hide passage',
-                      'Check my recall',
-                      'Connect ideas',
-                      'Save reflection',
-                      reading ? 'Continue reading ' + place : 'Done',
-                    ][step + 1]
-                  }
-                  <ArrowRight size={18} />
-                  <kbd>{step === -1 || step === 0 || step === 4 ? 'Space' : modifierKey + ' ↵'}</kbd>
+                <button className="flow-next" disabled={pending} onClick={next}>
+                  {pending
+                    ? pendingLabel
+                    : [
+                        'Start session',
+                        current.note ? 'Hide note' : 'Hide passage',
+                        'Check my recall',
+                        'Connect ideas',
+                        'Save reflection',
+                        reading ? 'Continue reading ' + place : 'Done',
+                      ][step + 1]}
+                  {!pending && (
+                    <>
+                      <ArrowRight size={18} />
+                      <kbd>{step === -1 || step === 0 || step === 4 ? 'Space' : modifierKey + ' ↵'}</kbd>
+                    </>
+                  )}
                 </button>
               </div>
             </>

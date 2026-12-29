@@ -1,8 +1,7 @@
 import { FilePenLine, RotateCcw } from 'lucide-react'
-import { finishDraft } from '../drafts'
 import Modal from '../Modal'
 import { useWorkspace } from '../context'
-import { fieldLabel, resumeWriting, type Recovered } from './interrupted'
+import { displayWriting, resumeWriting, submitWriting, type Recovered } from './interrupted'
 import './recovery.css'
 
 export function RecoverWriting({
@@ -14,8 +13,16 @@ export function RecoverWriting({
   next: () => void
   destination: (page: 'studio' | 'flow', id?: string) => void
 }) {
-  const { store, data, write, toast } = useWorkspace()
-  const canResume = store.snapshot().status === 'saved' && resumeWriting(data, item)
+  const { store, data, toast } = useWorkspace()
+  const { status } = store.snapshot()
+  const match = resumeWriting(data, item)
+  const canResume = match && status === 'saved'
+  const label =
+    item.boardTitle ??
+    (match?.page === 'flow'
+      ? (data.notes.find((note) => note.id === match.id)?.title ??
+        data.books.find((book) => book.id === data.flow?.passage?.bookId)?.title)
+      : undefined)
   function keep() {
     next()
     toast('Writing kept in New → Resume note.')
@@ -23,14 +30,21 @@ export function RecoverWriting({
   function resume() {
     // Recheck the live values. A dialog is never permission to replace
     // a newer answer from a different tab or another session.
-    const snapshot = store.snapshot()
-    const result = snapshot.status === 'saved' && resumeWriting(snapshot.data, item)
+    const result = submitWriting(store, item, () => toast('Recovered writing saved.'))
     if (!result) return keep()
-    write(() => result.data)
-    finishDraft(store, item.draftId, () => toast('Recovered writing saved.'))
     next()
     destination(result.page, result.id)
   }
+  const preview = (
+    <dl tabIndex={0} aria-label="Recovered text">
+      {displayWriting(item).map(({ label, text }, index) => (
+        <div key={index}>
+          <dt>{label}</dt>
+          <dd>{text}</dd>
+        </div>
+      ))}
+    </dl>
+  )
   return (
     <Modal kind="recovery" dismiss={keep}>
       <div className="writing-rescue">
@@ -38,20 +52,25 @@ export function RecoverWriting({
           <FilePenLine size={16} /> {item.mode} · Interrupted save
         </div>
         <h2>Recover your writing</h2>
+        {label && <strong className="rescue-destination">{label}</strong>}
         <p>
           Lumen recovered text that didn’t reach your library.{' '}
-          {canResume
-            ? 'Resume where you left off, or keep a separate note draft.'
-            : 'The original task has changed. Keep a separate copy in this tab.'}
+          {item.concealed
+            ? 'Your earlier synthesis stays separate from your answer from memory.'
+            : canResume
+              ? 'Resume where you left off, or keep a separate note draft.'
+              : match && status === 'saving'
+                ? 'Wait for the previous save to finish or keep a separate note draft.'
+                : 'Keep a separate copy to avoid changing your current work.'}
         </p>
-        <dl tabIndex={0} aria-label="Recovered text">
-          {item.parts.map(({ field, text }, index) => (
-            <div key={index}>
-              <dt>{fieldLabel[field]}</dt>
-              <dd>{text}</dd>
-            </div>
-          ))}
-        </dl>
+        {item.concealed ? (
+          <details>
+            <summary>Show earlier writing</summary>
+            {preview}
+          </details>
+        ) : (
+          preview
+        )}
         <p>
           To keep a draft, reopen it from <strong>New → Resume note</strong> and save before closing this
           tab.
