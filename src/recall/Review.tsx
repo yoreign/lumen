@@ -23,6 +23,7 @@ import {
   tomorrow,
 } from './scheduler'
 import { RatingCounts, ratings, References, useClock, useMotions } from './shared'
+import FigureView from './FigureView'
 import type { Flashcard, Grade, ReviewLog, ReviewOptions, ReviewProps } from './types'
 import './review.css'
 
@@ -52,6 +53,10 @@ function freshAttempt(typing = false): Attempt {
   return { started: Date.now(), answer: '', typing }
 }
 
+function changedImage(before: Flashcard, after: Flashcard) {
+  return before.figure !== after.figure && JSON.stringify(before.figure) !== JSON.stringify(after.figure)
+}
+
 export default function Review(props: ReviewProps) {
   const { cards, options, active, onEdit, onChange, onGrade, onUndo, onClose } = props
   const [pass, setPass] = useState(() => startPass(cards, options))
@@ -64,6 +69,7 @@ export default function Review(props: ReviewProps) {
     return pass.ids.filter((id) => !done.has(id) && byId.has(id))
   }, [pass, byId])
   const card = byId.get(remaining[0])
+  const previousCard = useRef(card)
   const total = completed + remaining.length
   const last = pass.history.at(-1)
   const previous = last && byId.get(last.before.id)
@@ -82,13 +88,29 @@ export default function Review(props: ReviewProps) {
     if (stage.current) stage.current.scrollTop = 0
   }, [pass])
 
+  // A different image or set of masks is a different prompt, even on the same card.
   useLayoutEffect(() => {
-    if (reveal && answer.current && stage.current) {
-      const bounds = answer.current.getBoundingClientRect()
-      const { top, bottom } = stage.current.getBoundingClientRect()
-      if (bounds.bottom > bottom) stage.current.scrollTop += bounds.top - top - 20
+    const before = previousCard.current
+    previousCard.current = card
+    if (card && before?.id === card.id && changedImage(before, card)) {
+      setAttempt((old) => freshAttempt(old.typing))
+      if (stage.current) stage.current.scrollTop = 0
     }
-  }, [reveal, card?.id])
+  }, [card])
+
+  useLayoutEffect(() => {
+    const box = stage.current
+    const target = reveal ? answer.current : box?.querySelector('textarea')
+    if (!box || !target) return
+    const bounds = target.getBoundingClientRect()
+    const { top, bottom, height } = box.getBoundingClientRect()
+    if (bounds.bottom <= bottom) return
+    // Keep the newly uncovered labels in view alongside the answer.
+    const distance = card?.figure
+      ? Math.min(bounds.bottom - bottom + 12, bounds.top - top - height * 0.35)
+      : bounds.top - top - 20
+    box.scrollTop += Math.max(0, distance)
+  }, [reveal, card?.id, card?.figure, attempt.typing])
 
   function show() {
     if (!reveal) setAttempt({ ...attempt, revealed: Date.now() })
@@ -133,7 +155,7 @@ export default function Review(props: ReviewProps) {
       else onChange(restored)
     }
     setPass({ ...pass, history: pass.history.slice(0, -1) })
-    setAttempt(last.attempt)
+    setAttempt(changedImage(last.before, previous) ? freshAttempt(last.attempt.typing) : last.attempt)
   }
 
   function flag() {
@@ -156,6 +178,8 @@ export default function Review(props: ReviewProps) {
     } else if (key === 'b') finishCard()
     else if (key === 'f') flag()
     else if (key === 'e') onEdit(card)
+    else if (key === 'i' && card.figure)
+      stage.current?.querySelector<HTMLButtonElement>('[data-lc-zoom]')?.click()
     else if (key === 't' && !reveal) toggleTyping()
     else if (reveal && ['1', '2', '3', '4'].includes(key)) finishCard(Number(key) as Grade)
     else return false
@@ -240,7 +264,7 @@ export default function Review(props: ReviewProps) {
     <section className="lc-review" aria-label={pass.practice ? 'Practice' : 'Review'}>
       <span className="sr-only" aria-live="polite" aria-atomic="true">
         {reveal
-          ? 'Answer. ' + card.back
+          ? 'Answer. ' + card.back + (card.figure?.description ? '. ' + card.figure.description : '')
           : 'Question ' + (completed + 1) + ' of ' + total + '. ' + card.front}
       </span>
       <div className="lc-review-top">
@@ -306,6 +330,9 @@ export default function Review(props: ReviewProps) {
             <h1 id="recall-question" className={card.front.length > 160 ? 'lc-long' : ''}>
               {card.front}
             </h1>
+            {card.figure && (
+              <FigureView figure={card.figure} getBlob={props.getBlob} revealed={reveal} />
+            )}
             {!reveal && attempt.typing && (
               <textarea
                 autoFocus
@@ -336,8 +363,10 @@ export default function Review(props: ReviewProps) {
                   <p>{attempt.answer}</p>
                 </div>
               )}
-              <span className="lc-cue">Answer</span>
-              <p>{card.back}</p>
+              <div className="lc-answer-copy">
+                <span className="lc-cue">Answer</span>
+                <p>{card.back}</p>
+              </div>
               <References {...props} card={card} />
             </div>
           )}

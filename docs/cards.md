@@ -6,6 +6,18 @@ Select text in a book and press **C** to make a card. The selected passage fills
 
 Write a question with a clear answer. To make a fill-in-the-blank card, select part of a sentence on the front or back, then choose **Hide selection**. Check the result and use **Undo blank** if needed. This produces a regular front and back that you can edit freely. **Ctrl/⌘ + Enter** saves the card. Edit a card later to change its text, deck or linked note while keeping its schedule. **Esc** keeps an unfinished draft in this tab. Choose **New → Resume card** to continue. **Cancel** discards the draft.
 
+## Study an image or diagram
+
+Choose **Add image** below the front, paste an image into the editor, or start with a crop from a PDF. A card can hold one PNG, JPEG or WebP image. The input limit is 32 MiB and 40 megapixels. Lumen makes a local study copy up to 2,048 pixels on its longest side. Keep the original separately if you need full resolution.
+
+1. Write the question on the front and the answer on the back. Both are required. You can leave the whole image visible for identification questions.
+2. To hide a label, drag a rectangle around it. Tapping places a box you can move by dragging. Pull the corner dot to resize. Add up to 40 masks. All uncover together, so put unrelated questions on separate cards.
+3. With a keyboard, choose **Add mask**, then move it with the arrow keys. **Shift + arrow** resizes it. **Tab** moves between masks. **Delete** removes the selected mask. With a mask selected, **Ctrl/⌘ + Z** undoes the last mask edit. The curved arrow does the same.
+4. Use **Preview** to check that each label is fully covered. Choose **Enlarge image** to inspect small print. In Preview you can drag or scroll to pan, then choose **Edit masks** to keep working in the enlarged view.
+5. Add an optional image description for screen readers. For a masked image, include enough context in the question to answer without seeing the drawing. The description becomes available when you reveal the answer. With no masks it is available immediately.
+
+Find these cards in **Cards → With images** or search the description. During review or practice, press **I** to enlarge the image or fit it back into the card. Reveal as usual and check the uncovered labels against your answer. Editing the image or masks during a review starts a fresh attempt at that prompt.
+
 ## Review and practice
 
 Start a scheduled review from Desk with **Space**. On Flashcards choose **Review now** for the current selection, or **Review** on an individual deck. Press **T** to type your answer from memory, **Enter** to reveal and **Shift + Enter** for a new line. Typing mode stays on between cards. Press **Esc** while typing to switch back to mental recall.
@@ -18,6 +30,7 @@ Start a scheduled review from Desk with **Space**. On Flashcards choose **Review
 | 3 | Good. You answered correctly with normal effort. |
 | 4 | Easy. You answered correctly right away. |
 | F | Toggle a flag for later attention. |
+| I | Enlarge an image or fit it back into the card. |
 | E | Edit the card. |
 | B | Bury until the next local midnight. In practice, skip this card. |
 | Z | Undo the most recent grade, burial or skip in the current pass. |

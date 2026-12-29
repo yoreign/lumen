@@ -71,7 +71,7 @@ export default function Transfer({ cards, selection, defaultDeck, onImport, onCl
       </div>
       <p>
         Move questions, answers and deck names in an Anki text file. Use a library backup to keep your
-        links and review history.
+        links, images and review history.
       </p>
       <div className="row wrap">
         <input

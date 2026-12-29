@@ -30,6 +30,7 @@ const states = [
   'Missed today',
   'Repeated misses',
   'Flagged',
+  'With images',
   'Buried',
   'Suspended',
 ] as const
@@ -49,6 +50,8 @@ function matches(card: Flashcard, filter: Filter, now: number, history: RecentRe
       return card.schedule?.scheduleStatus === 'review'
     case 'Flagged':
       return card.flagged
+    case 'With images':
+      return !!card.figure
     case 'Suspended':
       return card.suspended
     case 'Buried':
@@ -103,8 +106,8 @@ export default function Flashcards(props: FlashcardsProps) {
             (!deckFilter || card.deck === deckFilter) &&
             matches(card, filter, now, history) &&
             (!query ||
-              [card.front, card.back, card.deck, card.source?.quote].some((value) =>
-                value?.toLowerCase().includes(query),
+              [card.front, card.back, card.deck, card.source?.quote, card.figure?.description].some(
+                (value) => value?.toLowerCase().includes(query),
               )),
         )
       : cards

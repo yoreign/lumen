@@ -1,5 +1,7 @@
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
-import { ArrowDownUp, BookOpen, Brackets, Undo2, X } from 'lucide-react'
+import { ArrowDownUp, BookOpen, Brackets, ImagePlus, Undo2, X } from 'lucide-react'
+import { prepareFigure } from '../figures'
+import FigureEditor from './FigureEditor'
 import { createCard } from './scheduler'
 import type { CardFormProps } from './types'
 import './form.css'
@@ -14,9 +16,19 @@ export default function CardForm({
   onClose,
   onSave,
   onDraft,
+  getBlob,
 }: CardFormProps) {
+  const { imageData: incoming, ...initial } = draft
   const frontInput = useRef<HTMLTextAreaElement>(null)
   const backInput = useRef<HTMLTextAreaElement>(null)
+  const imageInput = useRef<HTMLInputElement>(null)
+  const imageButton = useRef<HTMLButtonElement>(null)
+  const upload = useRef(0)
+  const [figure, setFigure] = useState(draft.figure)
+  const [imageData, setImageData] = useState(incoming)
+  const [preparing, setPreparing] = useState(false)
+  const [focusImage, setFocusImage] = useState(false)
+  const [imageError, setImageError] = useState('')
   const [front, setFront] = useState(draft.front ?? '')
   const [back, setBack] = useState(draft.back ?? draft.source?.quote ?? '')
   const [deck, setDeck] = useState(draft.deck ?? 'General')
@@ -26,23 +38,34 @@ export default function CardForm({
   const [previous, setPrevious] = useState<{ front: string; back: string } | null>(null)
   const [error, setError] = useState('')
   const decks = useMemo(() => [...new Set(cards.map((card) => card.deck))].sort(), [cards])
-  const previousEdit = useRef({ front, back, deck, noteId, source })
+  const fields = { front, back, deck, noteId, source, figure, imageData }
+  // A crop arriving from the reader is already an edit, even before the first keystroke.
+  const previousEdit = useRef<typeof fields | null>(incoming ? null : fields)
   const rememberDraft = useEffectEvent(() => {
-    onDraft?.({ ...draft, front, back, deck, noteId: noteId || undefined, source })
+    onDraft?.({ ...initial, ...fields, noteId: noteId || undefined })
   })
   useEffect(() => {
     const prev = previousEdit.current
     if (
+      prev &&
       prev.front === front &&
       prev.back === back &&
       prev.deck === deck &&
       prev.noteId === noteId &&
-      prev.source === source
+      prev.source === source &&
+      prev.figure === figure &&
+      prev.imageData === imageData
     )
       return
-    previousEdit.current = { front, back, deck, noteId, source }
+    previousEdit.current = fields
     rememberDraft()
-  }, [front, back, deck, noteId, source])
+  }, [front, back, deck, noteId, source, figure, imageData])
+  useEffect(
+    () => () => {
+      upload.current++
+    },
+    [],
+  )
   const book = books.find((item) => item.id === source?.bookId)
   const prompt = front.trim().toLowerCase()
   const duplicate =
@@ -52,6 +75,7 @@ export default function CardForm({
     )
 
   function save() {
+    if (preparing) return
     if (!front.trim() || !back.trim()) {
       setError('Write both a prompt and an answer before saving.')
       if (!front.trim()) frontInput.current?.focus()
@@ -61,15 +85,45 @@ export default function CardForm({
     onSave(
       createCard({
         // A recovered edit must not rewind grades or flags recorded in the meantime.
-        ...(cards.find((card) => card.id === draft.id) ?? draft),
+        ...(cards.find((card) => card.id === draft.id) ?? initial),
         front,
         back,
         deck,
         source,
+        figure,
         noteId: noteId || undefined,
         updated: Date.now(),
       }),
+      figure ? imageData : undefined,
     )
+  }
+
+  async function attach(file?: File, pasted = false) {
+    if (!file) return
+    const token = ++upload.current
+    setPreparing(true)
+    setImageError('')
+    try {
+      const next = await prepareFigure(file)
+      if (token !== upload.current) return
+      setFocusImage(!pasted)
+      setFigure(next.figure)
+      setImageData(next.imageData)
+    } catch (err) {
+      if (token === upload.current)
+        setImageError(err instanceof Error ? err.message : 'Could not add this image.')
+    } finally {
+      if (token === upload.current) setPreparing(false)
+    }
+  }
+
+  function removeImage() {
+    upload.current++
+    setPreparing(false)
+    setImageError('')
+    setFigure(undefined)
+    setImageData(undefined)
+    requestAnimationFrame(() => imageButton.current?.focus())
   }
 
   function rememberSelection(side: Selection['side'], input: HTMLTextAreaElement) {
@@ -103,7 +157,16 @@ export default function CardForm({
 
   return (
     <form
-      className="lc-form"
+      className={'lc-form' + (figure ? ' has-figure' : '')}
+      onPaste={(event) => {
+        const file = Array.from(event.clipboardData.files).find((entry) =>
+          entry.type.startsWith('image/'),
+        )
+        if (file) {
+          event.preventDefault()
+          void attach(file, true)
+        }
+      }}
       onSubmit={(event) => {
         event.preventDefault()
         save()
@@ -121,100 +184,144 @@ export default function CardForm({
       }}
     >
       <h2>{draft.id ? 'Edit card' : 'Add card'}</h2>
-      <div className="lc-form-fields">
-        <label>
-          Deck
-          <input
-            list="lc-decks"
-            value={deck}
-            onChange={(e) => setDeck(e.target.value)}
-            onFocus={(e) => e.currentTarget.select()}
-            placeholder="General"
-            autoComplete="off"
-          />
-          <datalist id="lc-decks">
-            {decks.map((name) => (
-              <option key={name} value={name} />
-            ))}
-          </datalist>
-        </label>
-        <label>
-          Linked note
-          <select value={noteId} onChange={(e) => setNoteId(e.target.value)}>
-            <option value="">None</option>
-            {notes.map((note) => (
-              <option key={note.id} value={note.id}>
-                {note.title || 'Untitled note'}
-              </option>
-            ))}
-          </select>
-        </label>
-      </div>
-      <label>
-        Front
-        <textarea
-          ref={frontInput}
-          aria-label="Front"
-          autoFocus
-          data-initial-focus
-          rows={3}
-          value={front}
-          onChange={(e) => updateSides(e.currentTarget.value, back)}
-          onSelect={(e) => rememberSelection('front', e.currentTarget)}
-          placeholder="Ask one specific question…"
-        />
-      </label>
-      <div className="lc-form-tools">
-        {previous ? (
-          <button type="button" onClick={() => updateSides(previous.front, previous.back)}>
-            <Undo2 size={14} />
-            Undo blank
-          </button>
-        ) : (
-          <button
-            type="button"
-            disabled={!selection}
-            title="Select part of a sentence on either side to turn it into a fill-in-the-blank card."
-            onMouseDown={(event) => event.preventDefault()}
-            onClick={hideSelection}
-          >
-            <Brackets size={14} />
-            Hide selection
-          </button>
-        )}
-        <button type="button" onClick={() => updateSides(back, front)} disabled={!front && !back}>
-          <ArrowDownUp size={14} />
-          Swap sides
-        </button>
-      </div>
-      <label>
-        Back
-        <textarea
-          ref={backInput}
-          aria-label="Back"
-          rows={4}
-          value={back}
-          onChange={(e) => updateSides(front, e.currentTarget.value)}
-          onSelect={(e) => rememberSelection('back', e.currentTarget)}
-          placeholder="Write the answer in your own words…"
-        />
-      </label>
-      {source && (
-        <div className="lc-form-source">
-          <BookOpen size={16} />
-          <span title={source.quote}>
-            {book?.title ?? 'Source'} · {book?.format === 'epub' ? 'Section' : 'Page'} {source.page}
-          </span>
-          <button
-            type="button"
-            onClick={() => setSource(undefined)}
-            aria-label="Unlink source"
-            title="Unlink source"
-          >
-            <X size={15} />
-          </button>
+      <input
+        type="file"
+        hidden
+        ref={imageInput}
+        aria-label="Image file"
+        accept="image/png,image/jpeg,image/webp"
+        onChange={(event) => {
+          void attach(event.currentTarget.files?.[0])
+          event.currentTarget.value = ''
+        }}
+      />
+      <div className="lc-form-body">
+        <div className="lc-card-copy">
+          <div className="lc-form-fields">
+            <label>
+              Deck
+              <input
+                list="lc-decks"
+                value={deck}
+                onChange={(e) => setDeck(e.target.value)}
+                onFocus={(e) => e.currentTarget.select()}
+                placeholder="General"
+                autoComplete="off"
+              />
+              <datalist id="lc-decks">
+                {decks.map((name) => (
+                  <option key={name} value={name} />
+                ))}
+              </datalist>
+            </label>
+            <label>
+              Linked note
+              <select value={noteId} onChange={(e) => setNoteId(e.target.value)}>
+                <option value="">None</option>
+                {notes.map((note) => (
+                  <option key={note.id} value={note.id}>
+                    {note.title || 'Untitled note'}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+          <label>
+            Front
+            <textarea
+              ref={frontInput}
+              aria-label="Front"
+              autoFocus
+              data-initial-focus
+              rows={3}
+              value={front}
+              onChange={(e) => updateSides(e.currentTarget.value, back)}
+              onSelect={(e) => rememberSelection('front', e.currentTarget)}
+              placeholder="Ask one specific question…"
+            />
+          </label>
+          <div className="lc-form-tools">
+            {previous ? (
+              <button type="button" onClick={() => updateSides(previous.front, previous.back)}>
+                <Undo2 size={14} />
+                Undo blank
+              </button>
+            ) : (
+              <button
+                type="button"
+                disabled={!selection}
+                title="Select part of a sentence on either side to turn it into a fill-in-the-blank card."
+                onMouseDown={(event) => event.preventDefault()}
+                onClick={hideSelection}
+              >
+                <Brackets size={14} />
+                Hide selection
+              </button>
+            )}
+            <button type="button" onClick={() => updateSides(back, front)} disabled={!front && !back}>
+              <ArrowDownUp size={14} />
+              Swap sides
+            </button>
+            {!figure && (
+              <button
+                type="button"
+                ref={imageButton}
+                title="Choose a PNG, JPEG or WebP, or paste an image into the card"
+                disabled={preparing}
+                onClick={() => imageInput.current?.click()}
+              >
+                <ImagePlus size={15} /> Add image
+              </button>
+            )}
+          </div>
+          {preparing && <p role="status">Preparing image…</p>}
+          {imageError && (
+            <p role="alert" className="lc-form-error">
+              {imageError}
+            </p>
+          )}
+          <label>
+            Back
+            <textarea
+              ref={backInput}
+              aria-label="Back"
+              rows={4}
+              value={back}
+              onChange={(e) => updateSides(front, e.currentTarget.value)}
+              onSelect={(e) => rememberSelection('back', e.currentTarget)}
+              placeholder="Write the answer in your own words…"
+            />
+          </label>
+          {source && (
+            <div className="lc-form-source">
+              <BookOpen size={16} />
+              <span title={source.quote}>
+                {book?.title ?? 'Source'} · {book?.format === 'epub' ? 'Section' : 'Page'} {source.page}
+              </span>
+              <button
+                type="button"
+                onClick={() => setSource(undefined)}
+                aria-label="Unlink source"
+                title="Unlink source"
+              >
+                <X size={15} />
+              </button>
+            </div>
+          )}
         </div>
-      )}
+        {figure && (
+          <FigureEditor
+            key={figure.id}
+            figure={figure}
+            imageData={imageData}
+            focusOnMount={focusImage}
+            getBlob={getBlob}
+            onChange={setFigure}
+            onReplace={() => imageInput.current?.click()}
+            onRemove={removeImage}
+          />
+        )}
+      </div>
       {error ? (
         <p role="alert" className="lc-form-error">
           {error}
@@ -226,7 +333,7 @@ export default function CardForm({
         <button type="button" className="btn" onClick={onClose}>
           Cancel
         </button>
-        <button type="submit" className="btn primary">
+        <button type="submit" className="btn primary" disabled={preparing}>
           Save card <kbd aria-hidden="true">⌘ / Ctrl ↵</kbd>
         </button>
       </div>
