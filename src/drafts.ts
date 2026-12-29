@@ -11,7 +11,7 @@ const name = 'lumen-tab-drafts-v1'
 // Isolate half-written edits from the library and from other tabs. Closing the
 // tab ends this recovery session. An in-memory fallback covers restricted storage.
 let fallback: Draft[] | undefined
-export function drafts(): Draft[] {
+function heldDrafts(): Draft[] {
   if (fallback) return fallback
   try {
     const data: unknown = JSON.parse(sessionStorage.getItem(name) ?? '[]')
@@ -21,6 +21,17 @@ export function drafts(): Draft[] {
   } catch {
     return []
   }
+}
+// Submitted copies remain recoverable on reload until IndexedDB commits.
+// They are not unfinished edits. Reopening the same note starts from the
+// current in-memory version, which may have normalized fields or new links.
+const submitted = new Map<string, { content: string | undefined }>()
+function inProgress(item: Draft) {
+  const pending = submitted.get(item.key)
+  return !!pending && pending.content === JSON.stringify(item)
+}
+export function drafts(): Draft[] {
+  return heldDrafts().filter((item) => !inProgress(item))
 }
 function store(next: Draft[]) {
   try {
@@ -39,10 +50,15 @@ function editorFields(item: Note | Flashcard) {
 }
 export function hold(item: Draft, original?: Note | Flashcard) {
   if (original) item.original = editorFields(original)
-  store([item, ...drafts().filter((d) => d.key !== item.key)])
+  store([item, ...heldDrafts().filter((d) => d.key !== item.key)])
 }
 export function discard(key: string) {
-  store(drafts().filter((d) => d.key !== key))
+  const others = heldDrafts().filter((d) => d.key !== key)
+  const pending = submitted.get(key)?.content
+  // Cancel only discards the current edit. Restore the earlier submitted
+  // value if a second edit replaced it before its write could be retried.
+  if (pending) others.unshift(JSON.parse(pending) as Draft)
+  store(others)
 }
 export function isDraftHeld(key: string) {
   return drafts().some((d) => d.key === key)
@@ -113,15 +129,15 @@ function asNew(item: Draft): Draft {
 }
 // Preserve writing as independent drafts when a new library takes over.
 export function detachDrafts() {
-  store(drafts().map(asNew))
+  store(heldDrafts().map(asNew))
 }
 
 // A closed edit must never overwrite text changed elsewhere, including when a
 // tab reopens after those changes. Pins, schedules and flags are not edits.
 export function detachChangedEdits(next: Library) {
-  const held = drafts()
+  const held = heldDrafts()
   const checked = held.map((item) => {
-    if (!item.original || !item.draft.id) return item
+    if (!item.original || !item.draft.id || inProgress(item)) return item
     const current = (item.kind === 'note' ? next.notes : next.cards).find((n) => n.id === item.draft.id)
     if (current && item.original === editorFields(current)) return item
     const copy = asNew(item)
@@ -133,25 +149,40 @@ export function detachChangedEdits(next: Library) {
   return detached
 }
 
-export function afterSave(library: Store, callback: () => void, waitForRetry = false) {
+function whenSettled(library: Store, callback: (saved: boolean) => void, waitForRetry: boolean) {
   const done = () => {
     const { status } = library.snapshot()
     if (status === 'saving' || (status === 'failed' && waitForRetry)) return
     unsubscribe()
-    if (status === 'saved') callback()
+    callback(status === 'saved')
   }
   const unsubscribe = library.subscribe(done)
   done()
 }
-export function finishDraft(library: Store, key: string, notify: () => void) {
-  const before = JSON.stringify(drafts().find((d) => d.key === key))
-  // Retry flushes the same in-memory changes. Clear their draft only when
-  // committed, and leave any writing made since the original attempt alone.
-  afterSave(
+
+export function afterSave(library: Store, callback: () => void, waitForRetry = false) {
+  whenSettled(
     library,
-    () => {
-      if (before && before !== JSON.stringify(drafts().find((d) => d.key === key))) return
-      if (before) discard(key)
+    (saved) => {
+      if (saved) callback()
+    },
+    waitForRetry,
+  )
+}
+
+export function finishDraft(library: Store, key: string, notify: () => void) {
+  const content = () => JSON.stringify(heldDrafts().find((d) => d.key === key))
+  const attempt = { content: content() }
+  submitted.set(key, attempt)
+  whenSettled(
+    library,
+    (saved) => {
+      // A second submission can reuse the same editor key. An older save
+      // must never clear the newer draft, including through a retry.
+      if (submitted.get(key) !== attempt) return
+      submitted.delete(key)
+      if (!saved || attempt.content !== content()) return
+      if (attempt.content) discard(key)
       notify()
     },
     true,
