@@ -580,7 +580,7 @@
   outline-offset: 1px;
 }
 .lc-short-options select {
-  padding: 6px 10px;
+  padding: 0 10px;
   text-overflow: ellipsis;
 }
 .lc-short-plan {
