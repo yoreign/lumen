@@ -232,6 +232,12 @@
   font: 600 clamp(18px, 1.65cqw, 23px)/1.19 var(--serif);
   letter-spacing: -0.027em;
 }
+.studio-citation {
+  color: light-dark(#984022, #ffb699);
+  font-size: 12px;
+  font-weight: 600;
+  gap: 6px;
+}
 .studio-snippet,
 .studio-item strong,
 .studio-memo {

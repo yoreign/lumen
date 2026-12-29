@@ -1,6 +1,6 @@
 import 'fake-indexeddb/auto'
 import { it, expect, vi } from 'vitest'
-import { seed } from '../src/seed'
+import { blank, seed } from '../src/seed'
 import { indexNotes } from '../src/links'
 import { openLibrary } from '../src/store'
 import type { Board, Library } from '../src/types'
@@ -15,10 +15,12 @@ import {
   putBoard,
   hasPin,
   matchesPublication,
+  passagesWithoutNotes,
+  publicationState,
   suggestTitle,
 } from '../src/studio/model'
 import { exportBackup, parseBackup } from '../src/backup'
-import { deleteNote } from '../src/versions'
+import { deleteNote, restoreVersion, saveNote } from '../src/versions'
 import { gradeCard } from '../src/recall/scheduler'
 
 it('moves evidence across lanes and orders it without mutating the original', () => {
@@ -250,4 +252,183 @@ it('round-trips publication state, accepts legacy boards and retains the draft a
   expect(recovered.note.id).not.toBe(first.note.id)
   expect(recovered.note.body).toBe(board.draft)
   expect(recovered.data.cards).toBe(deleted.cards)
+})
+
+const river = { bookId: 'book', page: 1, quote: 'River banks', start: 1, end: 12 }
+function crossing(includeOutline: boolean) {
+  const board = addPin(
+    { ...newBoard('How do we cross?'), draft: 'Build a bridge.' },
+    { source: river },
+    'support',
+  )
+  const options = { title: 'Crossing', includeOutline, question: board.title }
+  const { data, note } = publish(putBoard(blank(), board), board, options)
+  const saved = getBoard(data, board.id)!
+  const [original] = indexNotes(data.notes).outgoing.get(note.id)!
+  return { data, note, original, saved, options }
+}
+
+it.each([true, false])(
+  'checks the exact linked occurrence and preserves independent edits and grades (outline %s)',
+  (outline) => {
+    const { data, note, original, saved, options } = crossing(outline)
+    const { card, log } = gradeCard(data.cards[0], 3)
+    const direct = { ...note, body: note.body + '\n\nAn edit in Notes.' }
+    const edited = saveNote({ ...data, cards: [card], logs: [log] }, note, direct)
+    expect(matchesPublication(edited, saved)).toBe(true)
+    const repair = { ...options, repairOf: note.id }
+    expect(publish(edited, saved, repair).data).toBe(edited)
+    const renamed = saveNote(edited, original, { ...original, title: 'Banks of the river' })
+    expect(matchesPublication(renamed, saved)).toBe(true)
+    const other = { ...river, start: 101, end: 112 }
+    for (const source of [undefined, other]) {
+      const detached = saveNote(edited, original, { ...original, source })
+      expect(publicationState(detached, saved)).toEqual({
+        status: 'broken',
+        gaps: new Set([saved.items[0].id]),
+      })
+      expect(matchesPublication(detached, saved)).toBe(false)
+      // A stale ordinary submission cannot trigger a repair.
+      expect(publish(detached, saved, options).data).toBe(detached)
+      const trial = putBoard(detached, toggleTrial(saved))
+      expect(publish(trial, saved, repair).data).toBe(trial)
+      const revised = putBoard(detached, { ...saved, draft: 'Use a ferry.' })
+      expect(publish(revised, saved, repair).data).toBe(revised)
+      const fixed = publish(detached, saved, repair)
+      expect(fixed.note.id).not.toBe(note.id)
+      expect(fixed.data.notes).toContain(direct)
+      expect(fixed.data.cards).toBe(detached.cards)
+      expect(fixed.data.logs).toBe(detached.logs)
+      expect(indexNotes(fixed.data.notes).outgoing.get(fixed.note.id)).toMatchObject([{ source: river }])
+      expect(matchesPublication(fixed.data, getBoard(fixed.data, saved.id)!)).toBe(true)
+      expect(publish(fixed.data, saved, repair).data).toBe(fixed.data)
+      // The first repair dialog cannot act on a different version, even if it breaks too.
+      const brokenAgain = deleteNote(fixed.data, fixed.data.notes.at(-2)!.id)
+      expect(publish(brokenAgain, saved, repair).data).toBe(brokenAgain)
+    }
+  },
+)
+
+it.each([true, false])(
+  'distinguishes title reuse from a restored citation and rechecks before creating a version (outline %s)',
+  (outline) => {
+    const { data, note, original, saved, options } = crossing(outline)
+    const repair = { ...options, repairOf: note.id }
+    const deleted = deleteNote(data, original.id)
+    expect(matchesPublication(deleted, saved)).toBe(false)
+    const recreated = publish(deleted, saved, {
+      ...repair,
+      question: undefined,
+      includeOutline: !outline,
+    })
+    expect(getBoard(recreated.data, saved.id)?.publication?.includeOutline).toBe(!outline)
+    expect(indexNotes(recreated.data.notes).outgoing.get(recreated.note.id)).toMatchObject([
+      { source: river },
+    ])
+    expect(recreated.data.cards).toBe(deleted.cards)
+    const unrelated = { ...original, id: 'other', source: undefined, body: 'Financial institutions.' }
+    const reused = saveNote(deleted, undefined, unrelated)
+    expect(matchesPublication(reused, saved)).toBe(false)
+    const restored = restoreVersion(reused, deleted.noteHistory![0]).data
+    expect(passagesWithoutNotes(saved, restored.notes).size).toBe(0)
+    // Explicit links are restored by ID. A wiki link still resolves to the new owner of its title.
+    expect(matchesPublication(restored, saved)).toBe(!outline)
+    const fixed = publish(restored, saved, repair)
+    if (!outline) expect(fixed.data).toBe(restored)
+    else {
+      expect(fixed.data.notes).toHaveLength(restored.notes.length + 1)
+      expect(indexNotes(fixed.data.notes).outgoing.get(note.id)).toEqual([unrelated])
+    }
+    expect(indexNotes(fixed.data.notes).outgoing.get(fixed.note.id)).toMatchObject([
+      { id: original.id, source: river },
+    ])
+    const reconnected = restoreVersion(deleted, deleted.noteHistory![0]).data
+    expect(matchesPublication(reconnected, saved)).toBe(true)
+    expect(publish(reconnected, saved, { ...repair, includeOutline: !outline }).data).toBe(reconnected)
+  },
+)
+
+it.each([true, false])(
+  'flags only the lost passage and reuses a preexisting source note after a direct unlink (outline %s)',
+  (outline) => {
+    const { original, saved, options } = crossing(outline)
+    const other = { ...river, start: 101, end: 112 }
+    const board = addPin(
+      { ...saved, publication: undefined, resultId: undefined },
+      { source: other },
+      'challenge',
+    )
+    const first = publish({ ...blank(), notes: [original] }, board, options)
+    const b = getBoard(first.data, board.id)!
+    const direct = {
+      ...first.note,
+      body: first.note.body.replace('[[River banks]]', 'Edited in Notes'),
+      links: first.note.links.filter((id) => id !== original.id),
+    }
+    const edited = saveNote(first.data, first.note, direct)
+    expect(publicationState(edited, b)).toEqual({ status: 'broken', gaps: new Set([b.items[0].id]) })
+    expect(passagesWithoutNotes(b, edited.notes).size).toBe(0)
+    const fixed = publish(edited, b, { ...options, repairOf: first.note.id })
+    expect(fixed.data.notes).toHaveLength(edited.notes.length + 1)
+    expect(fixed.data.notes).toContain(direct)
+    expect(indexNotes(fixed.data.notes).outgoing.get(fixed.note.id)).toMatchObject([
+      { id: original.id, source: river },
+      { source: other },
+    ])
+  },
+)
+
+it('keeps repeated titles distinct and links an ambiguous imported title by ID', () => {
+  const { original, saved, options } = crossing(true)
+  const duplicate = { ...original, id: 'duplicate', title: 'RIVER BANKS', source: undefined }
+  const another = { ...duplicate, id: 'another', title: 'River banks (2)' }
+  const board = addPin(
+    addPin(
+      { ...saved, publication: undefined, resultId: undefined },
+      { source: { ...river, page: 2 } },
+      'support',
+    ),
+    { source: { ...river, page: 3 } },
+    'support',
+  )
+  const first = publish({ ...blank(), notes: [original, duplicate, another] }, board, options)
+  expect(first.note.links).toEqual([original.id])
+  expect(indexNotes(first.data.notes).outgoing.get(first.note.id)).toMatchObject([
+    { id: original.id },
+    { title: 'River banks (3)', source: { page: 2 } },
+    { title: 'River banks (4)', source: { page: 3 } },
+  ])
+  expect(matchesPublication(first.data, getBoard(first.data, board.id)!)).toBe(true)
+})
+
+it('checks a large set of passage pins without scanning the whole library for every citation', () => {
+  let reads = 0
+  const board = { ...newBoard('What changes?'), draft: 'Compare each occurrence.' }
+  const items = Array.from({ length: 500 }, (_, i) => ({
+    id: 'p' + i,
+    lane: 'support' as const,
+    title: '',
+    source: { ...river, page: i + 1 },
+  }))
+  const notes = items.map((item) => ({
+    id: 'n' + item.id,
+    title: 'Note ' + item.id,
+    body: '',
+    links: [],
+    tags: [],
+    created: 1,
+    updated: 1,
+    get source() {
+      reads++
+      return item.source
+    },
+  }))
+  const result = publish(
+    { ...blank(), notes },
+    { ...board, items },
+    { title: board.title, includeOutline: true },
+  )
+  expect(matchesPublication(result.data, getBoard(result.data, board.id)!)).toBe(true)
+  expect(indexNotes(result.data.notes).outgoing.get(result.note.id)).toHaveLength(notes.length)
+  expect(reads).toBeLessThan(notes.length * 12)
 })

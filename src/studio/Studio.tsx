@@ -16,6 +16,7 @@ import {
   Highlighter,
   Layers,
   Lightbulb,
+  Link2Off,
   PanelsTopLeft,
   Pencil,
   PenLine,
@@ -31,9 +32,10 @@ import {
   getBoard,
   labels,
   lanes,
-  matchesPublication,
+  passagesWithoutNotes,
   pinLabel,
   pinText,
+  publicationState,
   putBoard,
   shift,
   toggleTrial,
@@ -134,9 +136,15 @@ function StudioBoard({ board }: { board: Board }) {
   // Older boards have a note ID but no record of what was published.
   // Keep the note easy to open and let its author decide about a revision.
   const legacy = !!result && !board.publication
-  const current = useMemo(
-    () => !!result && !board.hidden && matchesPublication(data, board),
+  const publication = useMemo(
+    () => (result && !board.hidden ? publicationState(data, board) : undefined),
     [board, data.notes, result],
+  )
+  const current = publication?.status === 'current'
+  const gaps = publication?.status === 'broken' ? publication.gaps : undefined
+  const missing = useMemo(
+    () => gaps && passagesWithoutNotes(board, data.notes),
+    [gaps, board, data.notes],
   )
   const opensNote = !!result && (current || legacy)
   const saveState = store.snapshot().status
@@ -150,6 +158,7 @@ function StudioBoard({ board }: { board: Board }) {
     if (board.hidden) return 'Writing from memory'
     if (saveState === 'failed' || saveState === 'conflict') return 'Changes not saved'
     if (current) return saveState === 'saved' ? 'Saved' : 'Saving…'
+    if (gaps) return gaps.size === 1 ? '1 missing citation' : gaps.size + ' missing citations'
     if (legacy) return 'Earlier synthesis'
     if (result) return 'Revising synthesis'
     if (board.resultId) return 'Saved note removed'
@@ -163,6 +172,8 @@ function StudioBoard({ board }: { board: Board }) {
         : 'This synthesis is still in this tab. Back up your work before reloading.'
     if (current)
       return 'Edit your draft or material to save a new version. The saved note stays separate.'
+    if (gaps)
+      return 'The saved note no longer cites every passage. Save a new version to restore the links.'
     if (legacy) return 'Open the earlier synthesis to compare before saving a new version.'
     if (board.resultId && !result) return 'The saved note was removed. Your draft is still here.'
     return 'How do the pieces fit together? Explain it in your own words.'
@@ -205,7 +216,8 @@ function StudioBoard({ board }: { board: Board }) {
   function saveOrReveal() {
     if (board.hidden) toggle()
     else if (opensNote && result) openNote(result.id)
-    else if (board.draft.trim()) show({ kind: 'publish', boardId })
+    else if (board.draft.trim())
+      show({ kind: 'publish', boardId, repairOf: gaps ? board.resultId : undefined })
     else writeNow()
   }
   function focus(id: string) {
@@ -334,6 +346,12 @@ function StudioBoard({ board }: { board: Board }) {
           <GripVertical size={15} />
         </span>
         <strong>{label}</strong>
+        {gaps?.has(item.id) && (
+          <span className="row studio-citation">
+            <Link2Off size={14} />
+            {missing?.has(item.id) ? 'Citation missing' : 'Source unlinked'}
+          </span>
+        )}
         {desc && <span className="studio-snippet">{desc}</span>}
         {item.memo && <span className="studio-memo">{item.memo}</span>}
       </button>

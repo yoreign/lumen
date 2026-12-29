@@ -8,7 +8,8 @@ import { uid } from '../utils'
 export type Pin = { noteId: string; source?: never } | { source: Source; noteId?: never }
 export type StudioAction =
   | { kind: 'boards' | 'newBoard' }
-  | { kind: 'renameBoard' | 'publish'; boardId: string }
+  | { kind: 'renameBoard'; boardId: string }
+  | { kind: 'publish'; boardId: string; repairOf?: string }
   | { kind: 'collect'; boardId: string; lane: EvidenceLane }
   | { kind: 'evidence'; boardId: string; itemId: string }
   | { kind: 'pin'; material: Pin }
@@ -128,13 +129,57 @@ function materialStamp(data: Library, board: Board) {
   return stamp(JSON.stringify([board.title.trim(), columns]))
 }
 
-export function matchesPublication(data: Library, board: Board, saved = board.publication) {
+function sameInputs(data: Library, board: Board, saved: Board['publication']) {
   // Once the writer starts revising, skip walking the sources on each key.
   return (
     !!saved &&
     saved.response === stamp(board.draft.trim()) &&
     saved.material === materialStamp(data, board)
   )
+}
+
+// A book, page and quotation narrow the search. Only samePassage can decide
+// whether two selections refer to the same occurrence, including legacy marks.
+function passageNotes(notes: Note[]) {
+  const groups = new Map<string, Note[]>()
+  const key = (s: Source) => s.bookId + '/' + s.page + '/' + s.quote
+  function add(note: Note) {
+    const source = note.source
+    if (!source) return
+    const k = key(source)
+    const group = groups.get(k)
+    if (group) group.push(note)
+    else groups.set(k, [note])
+  }
+  for (const note of notes) add(note)
+  return {
+    add,
+    find: (s: Source) => groups.get(key(s))?.find((n) => samePassage(n.source, s)),
+  }
+}
+
+export function passagesWithoutNotes(board: Board, notes: Note[]) {
+  const missing = new Set<string>()
+  if (!board.items.some((i) => i.source)) return missing
+  const sources = passageNotes(notes)
+  for (const item of board.items) if (item.source && !sources.find(item.source)) missing.add(item.id)
+  return missing
+}
+
+export function publicationState(data: Library, board: Board) {
+  if (!board.resultId || !sameInputs(data, board, board.publication))
+    return { status: 'changed' } as const
+  // A wiki title may now belong to another note. Even a restored source
+  // elsewhere in the library only counts if this synthesis still links to it.
+  const linked = indexNotes(data.notes).outgoing.get(board.resultId)
+  if (!linked) return { status: 'changed' } as const
+  const gaps = passagesWithoutNotes(board, linked)
+  if (gaps.size) return { status: 'broken', gaps } as const
+  return { status: 'current' } as const
+}
+
+export function matchesPublication(data: Library, board: Board) {
+  return publicationState(data, board).status === 'current'
 }
 
 export function hasSynthesisCard(data: Library, question: string, draft: string) {
@@ -145,37 +190,66 @@ export function hasSynthesisCard(data: Library, question: string, draft: string)
   )
 }
 
-function uniqueTitle(base: string, names: Set<string>) {
-  let i = 1,
-    title = base
-  while (names.has(normalize(title))) title = base + ' (' + ++i + ')'
-  names.add(normalize(title))
-  return title
+function availableTitles(notes: Note[]) {
+  const names = new Set(notes.map((n) => normalize(n.title)))
+  // Several passages may begin with the same words. Continue from the last
+  // suffix allocated in this publication instead of trying them all again.
+  const suffixes = new Map<string, number>()
+  return (base: string) => {
+    const key = normalize(base)
+    let i = suffixes.get(key) ?? 1
+    let title = base
+    while (names.has(normalize(title))) title = base + ' (' + ++i + ')'
+    if (i > 1) suffixes.set(key, i)
+    names.add(normalize(title))
+    return title
+  }
 }
 
 export function suggestTitle(data: Library, board: Board) {
-  return uniqueTitle(cleanTitle(board.title), new Set(data.notes.map((n) => normalize(n.title))))
+  const uniqueTitle = availableTitles(data.notes)
+  return uniqueTitle(cleanTitle(board.title))
 }
 
-export type Publication = { title: string; question?: string; includeOutline: boolean }
+export type Publication = {
+  title: string
+  question?: string
+  includeOutline: boolean
+  repairOf?: string
+}
 // A passage becomes its own source note so that every citation, even in a
 // synthesis involving several books, can be followed from the map and cards.
 // Publish the notes, optional card and board marker in one transaction.
 export function publish(data: Library, board: Board, options: Publication) {
-  const body = board.draft.trim()
-  if (!body || !cleanTitle(options.title)) throw Error('Give the synthesis a title and a response.')
   const previous = getBoard(data, board.id)
   const result = previous?.resultId && indexNotes(data.notes).byId.get(previous.resultId)
+  if (options.repairOf) {
+    // Repair only the version the author inspected. A restored link or a
+    // repeated submission must not publish an extra version or review card.
+    if (!previous || !result)
+      throw Error('The saved synthesis was removed. Return to Studio to check the board.')
+    if (
+      result.id !== options.repairOf ||
+      previous.hidden ||
+      publicationState(data, previous).status !== 'broken'
+    )
+      return { data, note: result }
+    board = previous
+  }
+  const body = board.draft.trim()
+  if (!body || !cleanTitle(options.title)) throw Error('Give the synthesis a title and a response.')
   if (
+    !options.repairOf &&
     result &&
     previous.publication?.includeOutline === options.includeOutline &&
-    matchesPublication(data, board, previous.publication)
+    sameInputs(data, board, previous.publication)
   )
     return { data, note: result }
   const t = Date.now()
-  const names = new Set(data.notes.map((n) => normalize(n.title)))
-  const title = uniqueTitle(cleanTitle(options.title), names)
+  const uniqueTitle = availableTitles(data.notes)
+  const title = uniqueTitle(cleanTitle(options.title))
   const index = indexNotes(data.notes)
+  const sources = board.items.some((i) => i.source) ? passageNotes(data.notes) : undefined
   const added: Note[] = []
   const links = new Set<string>()
   const outline: string[] = []
@@ -184,10 +258,8 @@ export function publish(data: Library, board: Board, options: Publication) {
     for (const item of board.items.filter((i) => i.lane === lane)) {
       const source = item.source
       let ref = item.noteId ? index.byId.get(item.noteId) : undefined
-      if (source) {
-        ref =
-          data.notes.find((n) => samePassage(n.source, source)) ??
-          added.find((n) => samePassage(n.source, source))
+      if (source && sources) {
+        ref = sources.find(source)
         if (!ref) {
           const name = cleanTitle(source.quote)
           const label =
@@ -199,7 +271,7 @@ export function publish(data: Library, board: Board, options: Publication) {
               : name
           ref = {
             id: uid(),
-            title: uniqueTitle(label || pinLabel(data, item), names),
+            title: uniqueTitle(label || pinLabel(data, item)),
             body: options.includeOutline ? item.memo || '' : '',
             tags: ['Sources'],
             links: [],
@@ -208,12 +280,17 @@ export function publish(data: Library, board: Board, options: Publication) {
             updated: t,
           }
           added.push(ref)
+          sources.add(ref)
         }
       }
       if (!ref && item.noteId) continue
       // Inline wiki links are already indexed. A second explicit link would
       // survive deleting the reference from the outline.
-      const inline = options.includeOutline && ref && !/[\[\]\n]/.test(ref.title)
+      const inline =
+        options.includeOutline &&
+        ref?.title.trim() &&
+        !/[\[\]\r\n]/.test(ref.title) &&
+        (!index.byId.has(ref.id) || index.byName.get(normalize(ref.title)) === ref)
       if (ref && !inline) links.add(ref.id)
       const label = ref ? (inline ? '[[' + ref.title + ']]' : ref.title) : item.title
       if (label || item.memo)

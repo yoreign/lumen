@@ -28,11 +28,12 @@ import {
   labels,
   lanes,
   newBoard,
+  passagesWithoutNotes,
   pinLabel,
   pinText,
+  publicationState,
   publish,
   putBoard,
-  samePassage,
   suggestTitle,
   type Pin,
   type StudioAction,
@@ -529,7 +530,7 @@ function Inspect({ board, item }: { board: Board; item: Evidence }) {
     </form>
   )
 }
-function Publish({ board }: { board: Board }) {
+function Publish({ board, repairOf }: { board: Board; repairOf?: string }) {
   const { data, store, write, openNote, toast } = useWorkspace()
   const [initialTitle] = useState(() => suggestTitle(data, board))
   const [title, rename] = useState(initialTitle)
@@ -537,21 +538,33 @@ function Publish({ board }: { board: Board }) {
   const [q, question] = useState(board.title)
   const duplicate = useMemo(() => hasSynthesisCard(data, q, board.draft), [data.cards, q, board.draft])
   const [create, make] = useState(!board.resultId && !duplicate)
-  const sources = board.items.filter(
-    (i) => i.source && !data.notes.some((n) => samePassage(n.source, i.source)),
-  ).length
-  const missing = board.items.filter(
-    (i) => i.noteId && !indexNotes(data.notes).byId.has(i.noteId),
-  ).length
+  const { sources, missing, relink, stale } = useMemo(() => {
+    const sources = passagesWithoutNotes(board, data.notes).size
+    const missing = board.items.filter(
+      (i) => i.noteId && !indexNotes(data.notes).byId.has(i.noteId),
+    ).length
+    const state =
+      repairOf && repairOf === board.resultId && !board.hidden
+        ? publicationState(data, board)
+        : undefined
+    const relink = state?.status === 'broken' ? state.gaps.size - sources : 0
+    return { sources, missing, relink, stale: !!repairOf && state?.status !== 'broken' }
+  }, [board, data.notes, repairOf])
   const ok =
-    !!cleanTitle(title) && !!board.draft.trim() && (!create || (q.trim().length > 0 && !duplicate))
+    !stale &&
+    !!cleanTitle(title) &&
+    !!board.draft.trim() &&
+    (!create || (q.trim().length > 0 && !duplicate))
   function save() {
     if (!ok) return
     const latest = store.snapshot().data
+    if (repairOf && (getBoard(latest, board.id) !== board || latest.notes !== data.notes))
+      return toast('The board or its sources changed. Check the citations and try again.')
     const result = publish(latest, board, {
       title,
       includeOutline: outline,
       question: create ? q : undefined,
+      repairOf,
     })
     if (result.data !== latest) {
       write(() => result.data)
@@ -569,12 +582,26 @@ function Publish({ board }: { board: Board }) {
       }}
     >
       <h2>{board.resultId ? 'Save new version' : 'Save synthesis'}</h2>
-      <p>
-        {board.resultId
-          ? 'This creates a separate note. Earlier notes and review schedules stay as they are.'
-          : 'Save a new note linked to your material. Your board stays available.'}
-      </p>
-      {!!sources && (
+      {stale ? (
+        <p role="alert">The saved note or its links changed. Return to Studio to check the board.</p>
+      ) : (
+        <p>
+          {repairOf
+            ? 'Save this board draft with its passage links restored. The earlier note keeps your edits and review schedule.'
+            : board.resultId
+              ? 'This creates a separate note. Earlier notes and review schedules stay as they are.'
+              : 'Save a new note linked to your material. Your board stays available.'}
+        </p>
+      )}
+      {!!relink && (
+        <small className="board-info">
+          {relink}{' '}
+          {relink === 1
+            ? 'passage will link to an existing source note.'
+            : 'passages will link to existing source notes.'}
+        </small>
+      )}
+      {!stale && !!sources && (
         <small className="board-info">
           {sources}{' '}
           {sources === 1
@@ -647,6 +674,6 @@ export default function BoardDialogs({ action: o }: { action: StudioAction }) {
       return item ? <Inspect board={board} item={item} /> : <p>This item has been removed.</p>
     }
     case 'publish':
-      return <Publish board={board} />
+      return <Publish board={board} repairOf={o.repairOf} />
   }
 }
