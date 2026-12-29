@@ -393,3 +393,21 @@
     display: none;
   }
 }
+
+.connection-descriptions {
+  font-size: 14px;
+  line-height: 1.55;
+  gap: 10px;
+}
+.connection-descriptions > div {
+  padding: 8px 12px;
+  background: var(--paper);
+  border-radius: 9px;
+}
+.connection-descriptions strong {
+  color: light-dark(#964016, #ffbb9b);
+}
+.connection-descriptions p {
+  margin-top: 4px;
+  white-space: pre-wrap;
+}

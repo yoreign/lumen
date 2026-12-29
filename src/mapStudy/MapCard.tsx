@@ -211,7 +211,7 @@ function Builder({ id, hide }: { id: string; hide?: string }) {
           Show another group · {maxBranches} of {connected.length}
         </button>
       )}
-      <div className="between wrap">
+      <div className="between wrap map-card-actions">
         <button className="inline-action" disabled={!ready} onClick={exportImage}>
           <Download size={15} />
           Save unmasked PNG

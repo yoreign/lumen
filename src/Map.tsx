@@ -1,6 +1,14 @@
 import { LinkLabel, DescribeButton } from './LinkLabel'
 import { searchDescriptions } from './descriptions'
-import { useMemo, useEffect, useRef, useState, useLayoutEffect, type PointerEvent } from 'react'
+import {
+  useMemo,
+  useEffect,
+  useRef,
+  useState,
+  useLayoutEffect,
+  type PointerEvent,
+  type MouseEvent as MapClick,
+} from 'react'
 import {
   ArrowRight,
   ChevronRight,
@@ -27,7 +35,7 @@ import {
 import type { Note, Point } from './types'
 import { setNoteLink } from './versions'
 import { color, noteCard, useWorkspace } from './context'
-import { graph, indexNotes } from './links'
+import { graph, indexNotes, wiki } from './links'
 import { rankedMatches } from './search'
 import { PageButtons, Paged } from './Paged'
 import { Overview, hitNote, nearby, type Camera } from './Overview'
@@ -49,6 +57,7 @@ export default function Atlas() {
     setQuery(value)
     setCursor(0)
   }
+  const detail = useRef<HTMLElement>(null)
   const [panel, setPanel] = useState(window.innerWidth > 750)
   const [mode, setMode] = useState<'link' | 'path' | null>(null)
   const [path, setPath] = useState<string[]>([])
@@ -72,6 +81,9 @@ export default function Atlas() {
   )
   const { byId, adjacent } = indexNotes(notes)
   const current = byId.get(selection) ?? notes[0]
+  useLayoutEffect(() => {
+    detail.current?.scrollTo(0, 0)
+  }, [current?.id])
   const neighbors = adjacent.get(current?.id) ?? new Set<string>()
   const outline = useMemo(
     () => (tree && current ? branches(notes, current.id, branch) : undefined),
@@ -136,6 +148,9 @@ export default function Atlas() {
   )
   const jumping = useRef<string | null>(null)
   function fit() {
+    frame()
+  }
+  function frame(focus?: Note) {
     jumping.current = null
     const el = canvas.current
     if (!el || !list.length) return
@@ -150,7 +165,7 @@ export default function Atlas() {
       top = Math.min(top, y)
       bottom = Math.max(bottom, y)
     }
-    const z = Math.max(
+    const overview = Math.max(
       minZoom,
       Math.min(
         1.15,
@@ -158,7 +173,21 @@ export default function Atlas() {
         (el.clientHeight - 122) / (bottom - top + 90),
       ),
     )
-    move({ x: (-(left + right) * z) / 2, y: (-(top + bottom) * z) / 2 + 5, z })
+    // On a phone the detail sheet can leave less than 300px for the map.
+    // Frame a readable neighborhood around the selected note. Fit still
+    // explicitly zooms all the way out to show the entire graph.
+    const target = focus && base[focus.id]
+    const z = target ? Math.max(overview, Math.min(1, (el.clientWidth - 18) / 334)) : overview
+    function offset(low: number, high: number, span: number, target?: number) {
+      const available = Math.max(0, span / 2)
+      if (target === undefined || (high - low) * z <= 2 * available) return (-(low + high) * z) / 2
+      return -Math.min(high * z - available, Math.max(low * z + available, target * z))
+    }
+    move({
+      x: offset(left, right, el.clientWidth - 174 * z - 12, target?.x),
+      y: offset(top, bottom, el.clientHeight - 122 - 90 * z, target?.y) + 5,
+      z,
+    })
   }
   useLayoutEffect(() => {
     function resize() {
@@ -168,13 +197,13 @@ export default function Atlas() {
         height = el.clientHeight
       setBox((old) => (old.width === width && old.height === height ? old : { width, height }))
       if (jumping.current && large && current?.id === jumping.current) center(current)
-      else fit()
+      else frame(narrow && (!large || panel) ? current : undefined)
     }
     const ob = new ResizeObserver(resize)
     if (canvas.current) ob.observe(canvas.current)
     resize()
     return () => ob.disconnect()
-  }, [panel, narrow, list])
+  }, [panel, narrow, list, narrow && current?.id])
   function zoom(factor: number, cx = 0, cy = 0) {
     move((c) => {
       const z = Math.max(minZoom, Math.min(2.8, c.z * factor))
@@ -310,7 +339,9 @@ export default function Atlas() {
     window.addEventListener('keydown', key)
     return () => window.removeEventListener('keydown', key)
   })
+  const tap = useRef<{ id?: string } | null>(null)
   function begin(e: PointerEvent<HTMLDivElement>) {
+    tap.current = null
     if (e.button !== 0) return
     const el = e.target as HTMLElement
     if (el.closest('.atlas-tools,.map-floating,.atlas-blank')) return
@@ -358,7 +389,7 @@ export default function Atlas() {
     if (!s || !e.isPrimary) return
     const dx = e.clientX - s.x,
       dy = e.clientY - s.y
-    if (!s.dragged && Math.hypot(dx, dy) < 4) return
+    if (!s.dragged && Math.hypot(dx, dy) < (e.pointerType === 'touch' ? 8 : 4)) return
     s.dragged = true
     if (s.id) setDrag({ id: s.id, point: { x: s.point.x + dx / cam.z, y: s.point.y + dy / cam.z } })
     else move({ ...cam, x: s.point.x + dx, y: s.point.y + dy })
@@ -368,7 +399,19 @@ export default function Atlas() {
     pinch.current = null
     const s = start.current
     if (!s || !e.isPrimary) return
-    if (!s.dragged && !labels) {
+    if (!s.dragged) tap.current = { id: s.id }
+    else if (drag && tree) setTreePins({ ...treePins, [drag.id]: drag.point })
+    else if (drag) write((d) => ({ ...d, positions: { ...d.positions, [drag.id]: drag.point } }))
+    setDrag(undefined)
+    start.current = null
+  }
+  // Opening the bottom sheet on pointerup can put its buttons under the
+  // synthetic click generated by the very same tap. Consume the click first.
+  function activate(e: MapClick<HTMLDivElement>) {
+    const s = tap.current
+    tap.current = null
+    if (!s || !e.detail) return
+    if (!labels) {
       const r = e.currentTarget.getBoundingClientRect()
       const n = hitNote(list, points, cam, {
         x: e.clientX - r.left - r.width / 2,
@@ -376,18 +419,14 @@ export default function Atlas() {
       })
       if (n) choose(n, true)
       else if (!mode) zoom(2, e.clientX - r.left - r.width / 2, e.clientY - r.top - r.height / 2)
-    } else if (s.id && !s.dragged) {
+    } else if (s.id) {
       const n = byId.get(s.id)
       if (n) choose(n)
-    } else if (drag && tree) setTreePins({ ...treePins, [drag.id]: drag.point })
-    else if (drag) write((d) => ({ ...d, positions: { ...d.positions, [drag.id]: drag.point } }))
-    else if (!s.dragged) {
+    } else {
       setMode(null)
       setPath([])
-      if (window.innerWidth <= 750) setPanel(false)
+      if (narrow) setPanel(false)
     }
-    setDrag(undefined)
-    start.current = null
   }
   const selectedCards = useMemo(
     () =>
@@ -416,7 +455,9 @@ export default function Atlas() {
         onPointerDown={begin}
         onPointerMove={pointer}
         onPointerUp={finish}
+        onClick={activate}
         onPointerCancel={() => {
+          tap.current = null
           fingers.current.clear()
           pinch.current = null
           start.current = null
@@ -683,7 +724,7 @@ export default function Atlas() {
         </div>
       </div>
       {current && panel && (
-        <aside className="atlas-panel stack">
+        <aside ref={detail} className="atlas-panel stack">
           <div className="between">
             <div className="eyebrow">
               <Waypoints size={16} />
@@ -694,7 +735,11 @@ export default function Atlas() {
             </button>
           </div>
           <h1 aria-live="polite">{current.title}</h1>
-          <p>{(current.body || current.source?.quote || '').replaceAll('**', '')}</p>
+          <p>
+            {current.body
+              ? current.body.replace(wiki, '$1').replaceAll('**', '')
+              : current.source?.quote}
+          </p>
           <div className="between wrap">
             <button className="inline-action" onClick={() => openNote(current.id)}>
               Open note <ArrowRight size={15} />

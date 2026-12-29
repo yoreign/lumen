@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { Waypoints, ArrowRight, ArrowLeftRight, FileText, Layers, Shuffle } from 'lucide-react'
+import { Link2, Waypoints, ArrowRight, ArrowLeftRight, FileText, Layers, Shuffle } from 'lucide-react'
 import { color, useWorkspace } from './context'
 import { normalize, indexNotes } from './links'
 import { NoteSelect } from './NoteSelect'
@@ -12,7 +12,7 @@ import type { Note } from './types'
 
 export function Connection({ left, right }: { left: string; right?: string }) {
   const { data, write, openNote, show, toast, store } = useWorkspace()
-  const { byId, adjacent } = indexNotes(data.notes)
+  const { byId, adjacent, labels } = indexNotes(data.notes)
   const a = byId.get(left)
   const others = useMemo(() => data.notes.filter((n) => n.id !== left), [data.notes, left])
   const [id, setId] = useState(right)
@@ -41,6 +41,31 @@ export function Connection({ left, right }: { left: string; right?: string }) {
   const route = useMemo(
     () => (a && b && shown ? shortestPath(data.notes, a.id, b.id) : []),
     [a, b, data.notes, shown],
+  )
+
+  const descriptions = useMemo(
+    () =>
+      route.flatMap((to, i) => {
+        if (!i) return []
+        const from = route[i - 1]
+        return [
+          [from, to],
+          [to, from],
+        ].flatMap(([first, second]) => {
+          const info = labels.get(first + '/' + second)
+          return info
+            ? [
+                {
+                  key: first + '/' + second,
+                  first: byId.get(first)!.title,
+                  second: byId.get(second)!.title,
+                  info,
+                },
+              ]
+            : []
+        })
+      }),
+    [route, labels, byId],
   )
 
   if (!a || !b) return <p>Make at least two notes to try this exercise.</p>
@@ -140,9 +165,23 @@ export function Connection({ left, right }: { left: string; right?: string }) {
               <Paged items={route} label="connection path" size={18}>
                 {(key) => (
                   <span key={key} className="row">
-                    {key !== route[0] && <ArrowRight size={14} />}
+                    {key !== route[0] && <Link2 aria-hidden="true" size={14} />}
                     {byId.get(key)?.title}
                   </span>
+                )}
+              </Paged>
+            </div>
+          )}
+          {descriptions.length > 0 && (
+            <div role="group" aria-label="Saved relationships" className="connection-descriptions stack">
+              <Paged items={descriptions} label="saved relationships" size={4}>
+                {({ key, first, second, info }) => (
+                  <div key={key}>
+                    <span>
+                      {first} <strong>{info.label}</strong> {second}
+                    </span>
+                    {info.reason && <p>{info.reason}</p>}
+                  </div>
                 )}
               </Paged>
             </div>
