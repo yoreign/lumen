@@ -7,6 +7,7 @@ import {
   Plus,
   Upload,
   BookOpen,
+  NotebookText,
   Download,
   Trash2,
   Search,
@@ -217,6 +218,8 @@ export function LibraryView() {
         document.getElementById('book-' + idx)?.focus()
       } else if (e.key === 'Enter' && list[which] && !(e.target instanceof HTMLButtonElement))
         go('reader', list[which].id)
+      else if (e.key === 'b' && list.length)
+        show({ kind: 'bookNotebook', id: (list[which] ?? list[0]).id })
       else if (e.key === 'i') show({ kind: 'import' })
     }
     window.addEventListener('keydown', key)
@@ -227,7 +230,7 @@ export function LibraryView() {
       kind: 'confirm',
       title: 'Remove “' + book.title + '”?',
       description:
-        'This deletes the book and its highlights. Notes and cards keep their quoted text, but the source will no longer open.',
+        'This deletes the book and its highlights. Notes, cards and boards keep their quoted text, but the source will no longer open.',
       label: 'Remove book',
       action: () =>
         write((d) => ({
@@ -337,6 +340,14 @@ export function LibraryView() {
                     {progress(b) ? 'Continue' : 'Start reading'} <ChevronRight size={15} />
                   </button>
                   <span className="row">
+                    <button
+                      className="icon-btn"
+                      title="Book notebook (B)"
+                      aria-label={'Book notebook for ' + b.title}
+                      onClick={() => show({ kind: 'bookNotebook', id: b.id })}
+                    >
+                      <NotebookText size={16} />
+                    </button>
                     <button
                       className="icon-btn"
                       aria-label={'Edit ' + b.title}

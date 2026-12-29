@@ -11,6 +11,7 @@ import {
   Trash2,
   X,
 } from 'lucide-react'
+import { useWorkspace } from '../context'
 import type { Highlight, Note, ReaderProps, Source } from '../types'
 import type { ReadingDocument, Section } from './document'
 import { colors, findText } from './text'
@@ -364,6 +365,7 @@ function Notebook({
 }
 
 export default function ReaderPanel(props: PanelProps) {
+  const { show } = useWorkspace()
   const title =
     props.panel === 'search'
       ? 'Find in book'
@@ -376,6 +378,16 @@ export default function ReaderPanel(props: PanelProps) {
     <aside className="reader-panel" aria-label={title}>
       <header>
         <h3>{title}</h3>
+        {props.panel === 'notebook' && (
+          <button
+            className="inline-action"
+            style={{ marginLeft: 'auto', marginRight: 10, fontSize: 12 }}
+            aria-label={'Book notebook for ' + props.book.title}
+            onClick={() => show({ kind: 'bookNotebook', id: props.book.id })}
+          >
+            Full notebook
+          </button>
+        )}
         <button className="icon-btn" aria-label="Close panel" onClick={props.onClose}>
           <X size={17} />
         </button>
