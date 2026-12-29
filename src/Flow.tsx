@@ -2,6 +2,7 @@ import { useStudyKeys } from './navigation/useStudyKeys'
 import { modifierKey } from './utils'
 import { useMemo, useLayoutEffect, useState, useRef } from 'react'
 import {
+  ArrowDown,
   ArrowLeft,
   ArrowRight,
   BookOpen,
@@ -40,7 +41,9 @@ export default function Flow() {
   const prompt = session?.prompt ?? (custom ? 'custom' : 'explain')
   const question = prompt === 'custom' ? custom! : prompts[prompt]
   const [error, setError] = useState('')
+  const frame = useRef<HTMLDivElement>(null)
   const panel = useRef<HTMLDivElement>(null)
+  const response = useRef<HTMLTextAreaElement>(null)
   const step = session?.step ?? -1
   const result = notes.find((n) => n.id === session?.resultId)
   const practice = useMemo(() => {
@@ -186,8 +189,10 @@ export default function Flow() {
     patch({ step: step + 1, ...(step === 1 && !session?.first ? { first: draft.trim() } : {}) })
   }
   useLayoutEffect(() => {
+    // The whole scene scrolls on phones, only the writing pane on desktop.
+    frame.current?.scrollTo(0, 0)
     panel.current?.scrollTo(0, 0)
-    if (step === 1) panel.current?.querySelector('textarea')?.focus()
+    if (step === 1) response.current?.focus()
     else if (
       step !== 2 &&
       document.activeElement instanceof HTMLElement &&
@@ -195,6 +200,9 @@ export default function Flow() {
     )
       document.activeElement.blur()
   }, [step])
+  useLayoutEffect(() => {
+    if (error) panel.current?.querySelector('[role=alert]')?.scrollIntoView({ block: 'nearest' })
+  }, [error])
   useStudyKeys(active, (e) => {
     if (e.repeat || e.altKey || !current) return
     if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
@@ -214,13 +222,13 @@ export default function Flow() {
     if (e.key === 'ArrowLeft' && step > 0 && step < 4) patch({ step: step - 1 })
   })
   return (
-    <div className="flow">
+    <div ref={frame} className={session ? 'flow flow-session' : 'flow'}>
       <aside className="moon-scene">
         <span className="row">
           <Moon size={18} />
           Flow
         </span>
-        <div className="moon-caption">
+        <div className="moon-caption" aria-live="polite" aria-atomic="true">
           {step === -1 ? (
             <>
               <span>Guided study</span>
@@ -245,7 +253,21 @@ export default function Flow() {
               <span className="flow-emblem">
                 <Moon size={18} />
               </span>
-              Focus session
+              <span className="flow-label">Focus session</span>
+              {session && (
+                <span className="flow-stage" role="status">
+                  {step === 4 ? (
+                    'Complete'
+                  ) : (
+                    <>
+                      {steps[step]}{' '}
+                      <small>
+                        {step + 1} of {steps.length}
+                      </small>
+                    </>
+                  )}
+                </span>
+              )}
             </div>
             {session ? (
               <button onClick={cancel} className="flow-exit">
@@ -262,7 +284,9 @@ export default function Flow() {
                 {steps.map((s, i) => (
                   <div key={s} className={step > i ? 'done' : step === i ? 'here' : ''}>
                     <i />
-                    {step > i ? <Check size={13} /> : '0' + (i + 1)} {s}
+                    <span aria-current={step === i ? 'step' : undefined}>
+                      {step > i ? <Check size={13} /> : '0' + (i + 1)} {s}
+                    </span>
                   </div>
                 ))}
               </div>
@@ -321,6 +345,7 @@ export default function Flow() {
                     <h1>{current.title}</h1>
                     <p className="flow-question">{question}</p>
                     <textarea
+                      ref={response}
                       aria-label="Your explanation"
                       rows={6}
                       placeholder="From memory, I think…"
@@ -334,7 +359,18 @@ export default function Flow() {
                     <h1>What did you miss?</h1>
                     <p>Compare your answer with the source. Revise any gaps.</p>
                     <div className="flow-reading">
-                      <span>Original {current.note ? 'note' : 'passage'}</span>
+                      <div className="between flow-compare">
+                        <span>Original {current.note ? 'note' : 'passage'}</span>
+                        <button
+                          className="flow-jump"
+                          onClick={() => {
+                            response.current?.focus({ preventScroll: true })
+                            response.current?.scrollIntoView({ block: 'center' })
+                          }}
+                        >
+                          Edit answer <ArrowDown size={15} />
+                        </button>
+                      </div>
                       {original}
                     </div>
                     {session?.first && session.first !== draft.trim() && (
@@ -344,9 +380,10 @@ export default function Flow() {
                       </details>
                     )}
                     <p className="flow-question flow-reminder">{question}</p>
-                    <label className="stack">
+                    <label className="stack flow-answer">
                       Your explanation
                       <textarea
+                        ref={response}
                         rows={4}
                         value={draft}
                         onChange={(e) => patch({ draft: e.target.value })}

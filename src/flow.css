@@ -58,6 +58,10 @@
   font-weight: 550;
   color: #f9e7c3;
 }
+.flow-stage,
+.flow-jump {
+  display: none;
+}
 .flow-emblem {
   display: grid;
   place-items: center;
@@ -131,7 +135,7 @@
 }
 .flow-pick > .between,
 .flow-source,
-.flow-reading > span,
+.flow-compare,
 .flow-content label {
   font-weight: 500;
   font-size: 12px;
@@ -222,8 +226,7 @@
   font-size: 15px;
   color: #e3e7ed;
 }
-.flow-reading > span {
-  display: block;
+.flow-compare {
   margin-bottom: 8px;
 }
 .flow-reading .prose > :is(pre, blockquote),
@@ -332,6 +335,108 @@
   }
   .flow-foot {
     margin-top: 25px;
+  }
+
+  /* The landing scene becomes a single progress strip while studying. */
+  .flow-session {
+    --flow-edge: max(18px, 5vw, (100% - 580px) / 2);
+    --flow-base: max(12px, env(safe-area-inset-bottom));
+  }
+  .flow-session :is(.moon-scene, .flow-label, .step-track span) {
+    display: none;
+  }
+  .flow-session .flow-main {
+    padding: 0;
+    flex: 1 0 auto;
+  }
+  .flow-session .flow-sheet {
+    display: flex;
+    flex-direction: column;
+    max-width: none;
+    flex: 1 0 auto;
+    margin: 0;
+  }
+  .flow-session .flow-head {
+    padding: 8px var(--flow-edge);
+    text-shadow: 0 1px 3px #081326;
+    background:
+      linear-gradient(90deg, #09172bef, #0b1a30d9 42%, #0b1a3040 56%, #0b1a30e0 73%),
+      url(/moon.webp) center calc(30% - 6px) / cover;
+  }
+  .flow-stage {
+    display: flex;
+    align-items: baseline;
+    gap: 9px;
+    font: 650 17px var(--display);
+    color: #fff5df;
+  }
+  .flow-stage small {
+    color: var(--gold);
+    font:
+      500 12px 'Inter Variable',
+      sans-serif;
+  }
+  .flow-session .flow-exit {
+    color: #e2e8f0;
+    min-height: 44px;
+  }
+  .flow-session .step-track {
+    margin: 0;
+    gap: 4px;
+  }
+  .flow-session .step-track i {
+    margin: 0;
+    height: 2px;
+  }
+  .flow-session .flow-content {
+    flex: 1 0 auto;
+    justify-content: center;
+    padding: clamp(18px, 3dvh, 26px) var(--flow-edge) 8px;
+  }
+  .flow-session .flow-content textarea {
+    flex: 1 0 auto;
+    max-height: min(48dvh, 420px);
+  }
+  .flow-answer {
+    flex-grow: 1;
+    max-height: 300px;
+  }
+  .flow-jump {
+    display: inline-flex;
+    min-height: 40px;
+    margin-block: -8px -6px;
+    color: var(--gold);
+  }
+  .flow-session .flow-foot {
+    margin: 0;
+    padding: 14px var(--flow-edge) var(--flow-base);
+  }
+  .flow-session .flow-foot .flow-link {
+    min-height: 45px;
+  }
+  .flow-session .flow-next:only-child {
+    margin-left: auto;
+  }
+}
+@media (max-width: 365px) {
+  /* Keep even “Connect 4 of 4” clear of the bright summit. */
+  .flow-session .flow-emblem {
+    width: 18px;
+    background: none;
+  }
+  .flow-stage {
+    gap: 6px;
+    font-size: 16px;
+  }
+}
+@media (max-width: 720px) and (min-height: 460px) {
+  .flow-session {
+    scroll-padding-bottom: calc(66px + var(--flow-base));
+  }
+  .flow-session .flow-foot {
+    position: sticky;
+    bottom: 0;
+    background: linear-gradient(transparent, #101c2d 12px);
   }
 }
 .flow-kinds {
