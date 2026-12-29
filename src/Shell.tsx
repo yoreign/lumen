@@ -1,6 +1,7 @@
 import { TimerButton } from './FocusClock'
 import { pendingChecks } from './lab/records'
 import { TourRibbon } from './tour/run'
+import { useGuide } from './tour/useGuide'
 import { draftCount, watchDraftCount } from './drafts'
 import { modifierKey } from './utils'
 import { useMemo, useEffect, useState, useSyncExternalStore, type ReactNode } from 'react'
@@ -55,6 +56,7 @@ export default function Shell({ children }: { children: ReactNode }) {
   const [mobile, setMobile] = useState(false)
   const [expand, setExpand] = useState(false)
   const pending = pendingChecks(data.comparison, Date.now())
+  const guide = useGuide()
   const variant =
     page === 'tour' || page === 'compare'
       ? undefined
@@ -224,7 +226,12 @@ export default function Shell({ children }: { children: ReactNode }) {
           </button>
           <nav aria-label="Study modes" className="mode-switch">
             {modes.map(([k, label, Icon]) => (
-              <button key={k} aria-pressed={variant === k} onClick={() => go(k)}>
+              <button
+                key={k}
+                aria-pressed={variant === k}
+                title={guide.note ? 'Open ' + label + ' with ' + guide.note.title : undefined}
+                onClick={() => (guide.note ? guide.start(k) : go(k))}
+              >
                 <Icon size={16} />
                 {label}
               </button>

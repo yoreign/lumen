@@ -383,6 +383,11 @@ kbd {
     display: none !important;
   }
 }
+:root[data-switching-appearance] *,
+:root[data-switching-appearance] *::before,
+:root[data-switching-appearance] *::after {
+  transition: none !important;
+}
 @media (prefers-reduced-motion: reduce) {
   *,
   *:before,

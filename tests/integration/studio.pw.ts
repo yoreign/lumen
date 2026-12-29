@@ -2,6 +2,7 @@ import type { Page } from '@playwright/test'
 import { AxeBuilder } from '@axe-core/playwright'
 import { expect, test, goToDesk } from './harness'
 import { downloadBackup } from './download'
+import { withBlockedWrite } from './blocked'
 import { pdfFixture } from '../reader/fixtures'
 import { indexNotes } from '../../src/links'
 import { exportBackup } from '../../src/backup'
@@ -99,7 +100,13 @@ test('Studio in a narrow window separates prior writing and recall, publishes a 
   const nearby = page.getByRole('region', { name: 'Synthesis' }).getByText(title, { exact: true })
   await expect(nearby).toBeInViewport({ ratio: 1 })
   await expect(writer(page)).toBeInViewport({ ratio: 0.9 })
-  await writer(page).fill(attempt)
+  const savedHere = page.getByRole('region', { name: 'Synthesis' }).getByText('Saved locally')
+  await withBlockedWrite(page, async () => {
+    await writer(page).fill(attempt)
+    await expect(savedHere).toHaveCount(0)
+    await expect(page.locator('.studio-words')).toContainText('Saving…')
+  })
+  await expect(savedHere).toBeVisible()
   await page.reload()
   await expect(writer(page)).toHaveValue(attempt)
   await writer(page).press('Control+Enter')

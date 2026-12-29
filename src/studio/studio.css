@@ -189,6 +189,10 @@
     box-shadow 0.14s,
     border-color 0.14s;
 }
+.studio-item[data-start] {
+  border-color: var(--board-ink);
+  background: color-mix(in srgb, var(--board-faint), var(--paper) 65%);
+}
 .studio-item:hover,
 .studio-item:focus-visible {
   box-shadow:

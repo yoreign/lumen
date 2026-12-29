@@ -1,5 +1,6 @@
 import { useStudyKeys } from '../navigation/useStudyKeys'
-import { useMemo, useRef, useState, type DragEvent } from 'react'
+import { useTour } from '../tour/run'
+import { useEffect, useMemo, useRef, useState, type DragEvent } from 'react'
 import {
   ArrowUp,
   ArrowUpRight,
@@ -118,6 +119,10 @@ function BoardHeader({ board, status }: { board?: Board; status?: string }) {
 function StudioBoard({ board }: { board: Board }) {
   const { data, active, show, write, openNote, store } = useWorkspace()
   const boardId = board.id
+  const { run } = useTour()
+  const startId =
+    run.step === 'studio' ? board.items.find((item) => item.noteId === run.id)?.id : undefined
+  const opened = useRef<string | undefined>(undefined)
   const [over, setOver] = useState<{ lane: EvidenceLane; before?: string }>()
   const [moving, setMoving] = useState('')
   const refs = useRef(new Map<string, HTMLButtonElement>())
@@ -208,6 +213,17 @@ function StudioBoard({ board }: { board: Board }) {
     target?.focus({ preventScroll: true })
     target?.scrollIntoView({ block: 'nearest' })
   }
+  // The starting idea can be in the last column below the fold. Let the
+  // shell finish its page reset before bringing that evidence into view.
+  useEffect(() => {
+    if (!startId || !active || board.hidden || opened.current === startId) return
+    const frame = requestAnimationFrame(() => {
+      if (!refs.current.has(startId) || editor.current === document.activeElement) return
+      opened.current = startId
+      focus(startId)
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [startId, active, board.hidden])
   useStudyKeys(active, (e) => {
     if (e.ctrlKey || e.metaKey || e.altKey || editable(e.target)) return
     const k = e.key
@@ -283,6 +299,7 @@ function StudioBoard({ board }: { board: Board }) {
     return (
       <button
         className="studio-item"
+        data-start={item.id === startId || undefined}
         key={item.id}
         onClick={() => show({ kind: 'evidence', boardId, itemId: item.id })}
         ref={(node) => {
@@ -307,7 +324,13 @@ function StudioBoard({ board }: { board: Board }) {
       >
         <span className="row studio-kind">
           <Kind size={14} />
-          {item.noteId ? 'Note' : item.source ? 'Passage' : 'Idea'}
+          {item.id === startId
+            ? 'Starting note'
+            : item.noteId
+              ? 'Note'
+              : item.source
+                ? 'Passage'
+                : 'Idea'}
           <GripVertical size={15} />
         </span>
         <strong>{label}</strong>
@@ -440,6 +463,15 @@ function StudioBoard({ board }: { board: Board }) {
             <span>
               {words} {words === 1 ? 'word' : 'words'}
             </span>
+            {writing && (
+              <span>
+                {saveState === 'saved'
+                  ? 'Saved locally'
+                  : saveState === 'saving'
+                    ? 'Saving…'
+                    : 'Not saved'}
+              </span>
+            )}
             <span>{modifierKey} + Enter</span>
           </div>
           {!board.hidden && board.first && (

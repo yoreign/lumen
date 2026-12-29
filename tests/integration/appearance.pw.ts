@@ -35,3 +35,23 @@ test('night appearance follows the system, persists and respects the reader’s 
   await expect(theme).toHaveAttribute('data-appearance', 'day')
   await expect(page.locator('.reader')).toHaveAttribute('data-theme', 'sepia')
 })
+
+test('text changes with the page background even in the first frame of a theme switch', async ({
+  page,
+}) => {
+  await goToDesk(page)
+  await page.getByRole('button', { name: 'Settings', exact: true }).click()
+  for (const name of ['Night', 'Day']) {
+    const colors = await page
+      .getByRole('button', { name, exact: true })
+      .evaluate((choice: HTMLButtonElement) => {
+        const brand = document.querySelector('.brand-row button')!
+        const root = document.documentElement
+        const old = getComputedStyle(brand).color
+        choice.click()
+        return { old, foreground: getComputedStyle(brand).color, target: getComputedStyle(root).color }
+      })
+    expect(colors.foreground).not.toBe(colors.old)
+    expect(colors.foreground).toBe(colors.target)
+  }
+})

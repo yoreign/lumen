@@ -15,7 +15,19 @@ export function watchAppearance(fn: () => void) {
 }
 function paint() {
   const dark = preference === 'night' || (preference === 'system' && media.matches)
-  document.documentElement.dataset.appearance = dark ? 'night' : 'day'
+  const root = document.documentElement
+  const next = dark ? 'night' : 'day'
+  // A fading button can briefly show the old text on the new paper.
+  // Resolve both palettes in one style pass, then restore hover motion.
+  if (root.dataset.appearance !== next) {
+    const switching = root.dataset.appearance !== undefined
+    if (switching) root.setAttribute('data-switching-appearance', '')
+    root.dataset.appearance = next
+    if (switching) {
+      void root.offsetWidth
+      root.removeAttribute('data-switching-appearance')
+    }
+  }
   document.querySelector('meta[name=theme-color]')?.setAttribute('content', dark ? '#151d21' : '#fdfcf9')
   listeners.forEach((fn) => fn())
 }

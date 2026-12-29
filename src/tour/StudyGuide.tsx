@@ -13,12 +13,13 @@ import {
   PanelsTopLeft,
   Route,
   Waypoints,
+  X,
 } from 'lucide-react'
 import { useWorkspace } from '../context'
-import { indexNotes } from '../links'
 import { NoteSelect } from '../NoteSelect'
 import { editable } from '../utils'
-import { modes, practiceFor, useTour, type Step } from './run'
+import { modes, practiceFor } from './run'
+import { useGuide } from './useGuide'
 import './tour.css'
 
 const entries = [
@@ -26,75 +27,70 @@ const entries = [
     name: 'Desk',
     icon: Layers,
     headline: 'Test your recall',
-    body: 'Try a card from this note. Think of the answer, reveal it and rate the attempt in ungraded practice.',
+    body: 'Think of an answer, then flip the card to check. Your review schedule stays unchanged.',
   },
   {
     name: 'Atlas',
     icon: Waypoints,
     headline: 'Rebuild the map',
-    body: 'Trace one connection, then hide the neighboring ideas. Reconstruct as many as you can from memory.',
+    body: 'Follow a branch, then hide the linked ideas and recall them from memory.',
   },
   {
     name: 'Flow',
     icon: Moon,
     headline: 'Explain it to a friend',
-    body: 'Read the note once, hide it and explain the idea in your own words. Compare and revise your answer.',
+    body: 'Read the note once and hide it. Write your explanation, check it and revise.',
   },
   {
     name: 'Studio',
     icon: PanelsTopLeft,
     headline: 'Weigh the evidence',
-    body: 'Sort the evidence around a question. Hide your sources and write a short answer before checking it.',
+    body: 'Sort the evidence around a question. Hide the sources and write your answer.',
   },
 ] as const
 
 export default function StudyGuide() {
-  const { data, active, go, openNote, openSource, edit, show } = useWorkspace()
+  const { data, active, go, edit, show } = useWorkspace()
   const pending = pendingChecks(data.comparison, Date.now())
-  const { run, update } = useTour()
-  const { byId, adjacent } = indexNotes(data.notes)
-  const n = byId.get(run.id) ?? byId.get('idea-0') ?? data.notes[0]
-  const book = n?.source && data.books.find((b) => b.id === n.source?.bookId)
-  const visited = n?.id === run.id ? run.visited : []
+  const { note: n, book, visited, linked, board, choose, start } = useGuide()
   const playable = n && practiceFor(data, n.id).length
-  const linked = n && !!adjacent.get(n.id)?.size
-  const board = n && data.boards?.find((b) => b.items.some((item) => item.noteId === n.id))
-  function start(step: Step) {
-    if (!n) return
-    update({ id: n.id, step, visited })
-    if (step === 'read') return book && n.source ? openSource(n.source) : openNote(n.id)
-    if (step === 'studio') {
-      if (!board) return show({ kind: 'pin', material: { noteId: n.id } })
-      return go('studio', board.id)
-    }
-    if (step === 'desk') return go('desk')
-    go(step, n.id)
+  const cue = {
+    desk: playable
+      ? playable + (playable === 1 ? ' card' : ' cards') + ' · Ungraded practice'
+      : 'Make your first card',
+    atlas: linked ? linked + (linked === 1 ? ' connected idea' : ' connected ideas') : 'Create a branch',
+    flow: 'Write, check and revise',
+    studio: board?.title ?? 'Start a research board',
   }
   useStudyKeys(active, (e) => {
     if (e.metaKey || e.ctrlKey || e.altKey || e.repeat || editable(e.target)) return
-    if (/^[1-4]$/.test(e.key)) {
+    if (e.key === 'Escape') {
+      e.preventDefault()
+      go('desk')
+    } else if (/^[1-4]$/.test(e.key)) {
       e.preventDefault()
       start(modes[Number(e.key) - 1])
     }
   })
   return (
     <div className="page tour">
-      <header className="between wrap">
-        <div>
-          <h1>Study guide</h1>
-          <p>Try one idea in four modes, in any order.</p>
-          {hasExamples(data) && (
-            <div className="tour-examples">
-              Initial reading progress and note dates are examples.{' '}
-              <button className="inline-action" onClick={() => show({ kind: 'settings' })}>
-                Manage examples <ArrowRight size={14} />
-              </button>
-            </div>
-          )}
-        </div>
-        <button className="btn" onClick={() => show({ kind: 'guide' })}>
-          <Route size={16} /> Ten-minute guide
+      <header className="tour-heading">
+        <h1>Study guide</h1>
+        <p>Try one idea in four modes, in any order.</p>
+        <button
+          className="inline-action exit-guide"
+          title="Return to everyday Desk (Esc)"
+          aria-keyshortcuts="Escape"
+          onClick={() => go('desk')}
+        >
+          <X size={15} /> Exit guide
         </button>
+        {pending > 0 && (
+          <button className="btn due-check" onClick={() => go('compare')}>
+            <FlaskConical size={16} />
+            {pending} {pending === 1 ? 'check' : 'checks'} available <ArrowRight size={14} />
+          </button>
+        )}
       </header>
 
       {n ? (
@@ -103,12 +99,7 @@ export default function StudyGuide() {
             <FileText size={18} />
             <strong>Starting note</strong>
           </div>
-          <NoteSelect
-            label="Starting note"
-            items={data.notes}
-            value={n}
-            choose={(id) => update({ id, visited: [] })}
-          />
+          <NoteSelect label="Starting note" items={data.notes} value={n} choose={choose} />
           <button className="inline-action" onClick={() => start('read')}>
             <BookOpen size={16} />
             {book ? 'Read source' : 'Read note'} <ArrowRight size={14} />
@@ -134,11 +125,11 @@ export default function StudyGuide() {
           const tried = visited.includes(mode)
           const help =
             n && mode === 'desk' && !playable
-              ? 'Create a question from your starting note, then rehearse it before your next scheduled review.'
+              ? 'Create a question from this note, then try it in ungraded practice.'
               : n && mode === 'atlas' && !linked
-                ? 'Create a branch or connect an existing note. Then explain why those two ideas belong together.'
+                ? 'Create a branch or connect a note. Explain why the two ideas belong together.'
                 : n && mode === 'studio' && !board
-                  ? 'Add this note to a board. Collect a second perspective, then hide the sources to write your answer.'
+                  ? 'Start a board with this note. Add another perspective before writing your answer.'
                   : body
           return (
             <article className={'tour-tile tour-' + mode} key={mode}>
@@ -158,8 +149,14 @@ export default function StudyGuide() {
                   )}
                 </div>
                 <h2>{headline}</h2>
-                <p>{help}</p>
-                <button className="inline-action" disabled={!n} onClick={() => start(mode)}>
+                <p className="tour-description">{help}</p>
+                <p className="tour-cue">{n ? cue[mode] : 'Add a note to begin'}</p>
+                <button
+                  className="inline-action"
+                  disabled={!n}
+                  onClick={() => start(mode)}
+                  aria-label={n && mode === 'studio' && !board ? 'Add to Studio' : 'Open ' + name}
+                >
                   {n && mode === 'studio' && !board ? 'Add to Studio' : 'Open ' + name}
                   <ArrowRight size={15} />
                 </button>
@@ -177,19 +174,28 @@ export default function StudyGuide() {
           )}
           Return with <kbd>G</kbd> <kbd>T</kbd>
         </span>
-        <button className="inline-action" onClick={() => go('compare')}>
-          <FlaskConical size={16} />{' '}
-          {pending
-            ? pending + ' check' + (pending === 1 ? '' : 's') + ' available'
-            : data.comparison
-              ? 'Your comparison'
-              : 'Compare over two weeks'}{' '}
-          <ArrowRight size={14} />
+        <button className="inline-action" onClick={() => show({ kind: 'guide' })}>
+          <Route size={16} /> Ten-minute guide
         </button>
+        {!pending && (
+          <button className="inline-action" onClick={() => go('compare')}>
+            <FlaskConical size={16} />
+            {data.comparison ? 'Your comparison' : 'Compare over two weeks'}
+            <ArrowRight size={14} />
+          </button>
+        )}
         <button className="inline-action" onClick={() => show({ kind: 'science' })}>
           <Lightbulb size={16} /> Learning science <ArrowRight size={14} />
         </button>
       </footer>
+      {hasExamples(data) && (
+        <div className="tour-examples">
+          Initial reading progress and note dates are examples.{' '}
+          <button className="inline-action" onClick={() => show({ kind: 'settings' })}>
+            Manage examples <ArrowRight size={14} />
+          </button>
+        </div>
+      )}
     </div>
   )
 }

@@ -48,12 +48,48 @@ test('the guided trial follows one idea through four real modes without recordin
   await expect(page.getByText('0 of 4', { exact: true })).toBeVisible()
   await button(page, 'Read source').click()
   await expect(page.getByRole('region', { name: 'Reading area' })).toContainText('The spacing effect')
+  await expect(page.getByRole('region', { name: 'Citation preview' })).toBeVisible()
   await button(page, 'Guide').click()
   await expect(page.getByLabel('Starting note')).toHaveValue('idea-1')
   await button(page, 'Settings').click()
   const { data } = await downloadBackup(page)
+  expect(data.books.find((b) => b.id === 'guide-0')).toMatchObject({ page: 4, fraction: 0 })
   expect(data.logs).toHaveLength(0)
   expect(data.cards.some((c) => c.schedule)).toBe(false)
+})
+
+test('phone header tabs follow the chosen guide note until the learner exits', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 705 })
+  await page.goto('/#tour')
+  const tabs = page.getByRole('navigation', { name: 'Study modes' })
+  const open = async (name: string) => {
+    await expect(page.getByLabel('Starting note')).toHaveValue('idea-1')
+    await tabs.getByRole('button', { name, exact: true }).click()
+    await expect(tip(page)).toBeVisible()
+  }
+  await page.getByLabel('Starting note').selectOption('idea-1')
+  await open('Desk')
+  await button(page, 'Try practice').click()
+  await expect(page.getByRole('region', { name: 'Practice', exact: true })).toContainText(
+    'three practice attempts',
+  )
+  await button(page, 'Guide').click()
+  await open('Atlas')
+  await expect(button(page, 'The spacing effect')).toHaveAttribute('aria-pressed', 'true')
+  await button(page, 'Guide').click()
+  await open('Flow')
+  await expect(button(page, 'The spacing effect')).toBeVisible()
+  await button(page, 'Guide').click()
+  await open('Studio')
+  await expect(page.locator('.studio-item').filter({ hasText: 'The spacing effect' })).toBeVisible()
+  await button(page, 'Guide').click()
+  await expect(page.getByText('4 of 4', { exact: true })).toBeVisible()
+  await button(page, 'Exit guide').click()
+  await expect(button(page, 'Start review')).toBeVisible()
+  await expect(tip(page)).toHaveCount(0)
+  await button(page, 'Atlas').click()
+  await expect(button(page, 'Retrieval practice')).toHaveAttribute('aria-pressed', 'true')
+  await expect(tip(page)).toHaveCount(0)
 })
 
 test('the guide works on a narrow screen in a personal library with no examples or cards', async ({
@@ -69,6 +105,11 @@ test('the guide works on a narrow screen in a personal library with no examples 
   await button(page, 'Toggle sidebar').click()
   await button(page, 'Study guide').click()
   await expect(button(page, 'Open Desk')).toBeDisabled()
+  await button(page, 'Desk').click()
+  await expect(page.getByRole('heading', { name: 'Build your first deck' })).toBeVisible()
+  await expect(tip(page)).toHaveCount(0)
+  await button(page, 'Toggle sidebar').click()
+  await button(page, 'Study guide').click()
   await button(page, 'Create a note').click()
   const heading = 'The effect of a longer delay'
   await page.getByRole('textbox', { name: 'Note title' }).fill(heading)
@@ -173,4 +214,24 @@ test('Desk identifies example progress and offers the guided trial before person
   await page.keyboard.press('g')
   await page.keyboard.press('t')
   await expect(guide(page)).toBeVisible()
+})
+
+test('four modes fit together on a phone and Studio locates the chosen note in a later column', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/#tour')
+  for (const label of ['Desk', 'Atlas', 'Flow', 'Studio']) {
+    await expect(button(page, 'Open ' + label)).toBeInViewport({ ratio: 0.99 })
+  }
+  await expect(page.getByText('1 card · Ungraded practice')).toBeVisible()
+  await expect(page.getByText('6 connected ideas')).toBeVisible()
+  await page.getByLabel('Starting note').selectOption('idea-5')
+  await button(page, 'Open Studio').click()
+  const start = page.locator('.studio-item').filter({ hasText: 'Feedback loops' })
+  await expect(start).toBeFocused()
+  await expect(start).toContainText('Starting note')
+  await expect(start).toBeInViewport({ ratio: 0.99 })
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('dialog')).toContainText('Feedback loops')
 })
