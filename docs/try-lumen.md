@@ -72,7 +72,7 @@ When you move from the preview to the portable app, finish any half-written edit
 
 ## Start your own library
 
-1. In **Settings**, export a backup if you want to keep the examples and edits. **Remove examples** removes the original starter material, including any edits to the sample board. Your own boards, notes and cards remain. Source jumps to removed books stop working.
+1. In **Settings**, export a backup if you want to keep the starter guides’ reading progress and the example cards’ review history. **Remove examples** removes unchanged examples and their progress. Your own work, edited examples and guides with bookmarks, highlights or shelf changes stay. Links to removed examples become unavailable. **Add examples** brings back fresh copies with separate names where needed.
 2. Use **Library → Import book** for PDFs and DRM-free EPUBs. Try selecting several files, then [create a shelf](shelves.md) to work on one subject across those books. Use **Notes → Import or export Markdown** to bring in .md files and **Flashcards → Import or export cards** for tab-separated plain text or supported cards in trusted .apkg decks. Check the import preview. Media and scheduling history stay in the original package.
 3. **Settings → Enable offline access** saves the app and reader assets on supported browsers. Wait for the ready message before disconnecting. Offline access and an external backup serve different purposes.
 4. **Settings → Export backup** produces an unencrypted .lumen file containing your books, annotations, notes, positions, note history, Studio boards, saved Flow response, card images, cards and review log. Keep it private. Restore replaces the current library after confirmation. The app has no account or automatic cross-device sync.

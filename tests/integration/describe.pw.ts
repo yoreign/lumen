@@ -174,6 +174,11 @@ test('a closed edit can’t undo a later local wiki rename or erase its explanat
   await button(page, 'Remove examples').click()
   await button(page, 'Settings').click()
   const { data } = await downloadBackup(page)
-  expect(data.notes).toHaveLength(1)
-  expect(data.notes[0].descriptions).toEqual([])
+  // Renaming a starter note makes it the learner's own. Both the live
+  // relationship and its explanation survive removing the other examples.
+  expect(data.notes).toHaveLength(2)
+  const renamed = data.notes.find((n) => n.title === 'Spaced learning')!
+  expect(data.notes.find((n) => n.title === title)?.descriptions).toEqual([
+    { to: renamed.id, label: 'illustrates' },
+  ])
 })

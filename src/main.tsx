@@ -37,7 +37,6 @@ import { Notice, type NoticeValue } from './Notice'
 import { canPractice } from './recall/scheduler'
 import { prepareFigure } from './figures'
 import type { Source, Library } from './types'
-import { toggleExamples } from './seed'
 import type { Flashcard } from './recall/types'
 import { dailyPlan } from './recall/daily'
 import Shell from './Shell'
@@ -389,7 +388,7 @@ function App({ store, recovered }: { store: Store; recovered: Recovered[] }) {
     store,
     guidePractice: guideNote ? { title: guideNote.title, count: practiceIds.length } : undefined,
     restoreBackup: (next) => updateCollection('backup', next),
-    updateExamples: () => updateCollection('examples', toggleExamples(data)),
+    updateExamples: (next) => updateCollection('examples', next),
     importNotes: (notes) => {
       if (notes.length)
         void updateCollection(

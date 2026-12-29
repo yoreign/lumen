@@ -1,5 +1,6 @@
 import { useWorkspace } from '../context'
 import { indexNotes } from '../links'
+import { starterNote } from '../seedContent'
 import { useTour, type Step } from './run'
 
 // The header tabs, guide tiles and number keys all start the same trial.
@@ -8,7 +9,9 @@ export function useGuide() {
   const { data, page, go, openNote, openSource, show } = useWorkspace()
   const { run, update } = useTour()
   const index = page === 'tour' ? indexNotes(data.notes) : undefined
-  const note = index && (index.byId.get(run.id) ?? index.byId.get('idea-0') ?? data.notes[0])
+  const example = index?.byId.get('idea-0')
+  const note =
+    index && (index.byId.get(run.id) ?? (example && starterNote(example) ? example : data.notes[0]))
   const visited = note?.id === run.id ? run.visited : []
   const book = note?.source && data.books.find((b) => b.id === note.source?.bookId)
   const linked = (note && index?.adjacent.get(note.id)?.size) ?? 0

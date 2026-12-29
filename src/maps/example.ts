@@ -1,5 +1,5 @@
 import type { Board, Library, MapStep } from '../types'
-import { indexNotes } from '../links'
+import { starterGuide, starterNote } from '../seedContent'
 import type { MapBoard } from './workspace'
 
 // An invitation, never an automatic change to the starter library.
@@ -27,8 +27,14 @@ export function canIllustrate(data: Library) {
   // even after someone removes the outline and keeps the Studio board.
   if (data.boards?.some((b) => b.structure || b.id === exampleTrainId || b.title === exampleTitle))
     return false
-  const { byId } = indexNotes(data.notes)
-  return route.every((s) => byId.get(s.noteId)?.source?.bookId?.startsWith('guide-'))
+  const wanted = new Set(route.map((step) => step.noteId))
+  const guides = new Set(data.books.filter(starterGuide).map((book) => book.id))
+  for (const n of data.notes) {
+    if (wanted.has(n.id) && starterNote(n) && n.source && guides.has(n.source.bookId))
+      wanted.delete(n.id)
+    if (!wanted.size) return true
+  }
+  return false
 }
 
 export function exampleTrain(): MapBoard {

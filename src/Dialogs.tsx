@@ -42,7 +42,7 @@ import { Body } from './Notes'
 import { PassagePicker } from './zettel/Extract'
 import { NoteActions } from './zettel/NoteActions'
 import { download } from './utils'
-import { exampleMapWarning, hasExamples } from './seed'
+import { inspectExamples } from './seed'
 import science from '../docs/science.md?raw'
 import guide from '../docs/try-lumen.md?raw'
 
@@ -117,6 +117,16 @@ function Settings() {
     },
     [],
   )
+  const [review, setReview] = useState<Awaited<ReturnType<typeof inspectExamples>>>()
+  useEffect(() => {
+    let cancelled = false
+    void inspectExamples(data, store.getBlob).then((next) => {
+      if (!cancelled) setReview(next)
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [data, store])
   const [proposal, setProposal] = useState<Replacement>()
   const [recover, setRecover] = useState(false)
   const saveState = store.snapshot().status
@@ -214,26 +224,16 @@ function Settings() {
       />
     )
   }
-  const samples = hasExamples(data)
+  const checked = review?.source === data ? review : undefined
+  const samples = checked?.removing
   function sampleChange() {
+    if (!checked) return
     show({
       kind: 'confirm',
       title: samples ? 'Remove example library?' : 'Add example library?',
-      description: samples
-        ? [
-            'This removes the starter books, highlights inside them, starter notes, the sample board, cards and their history, including your edits to those examples. Your own notes, books and cards stay.',
-            exampleMapWarning(data),
-            data.forecast?.active?.noteId.startsWith('idea-') &&
-              'This closes the current one-day check. Any saved scores will remain.',
-            data.flow?.noteId?.startsWith('idea-') &&
-              data.flow.step < 4 &&
-              'This also ends the open Flow session and removes its response.',
-          ]
-            .filter(Boolean)
-            .join(' ')
-        : 'Add three illustrated guides, 15 notes, 12 cards and a Studio board to your library.',
+      description: checked.description,
       label: samples ? 'Remove examples' : 'Add examples',
-      action: updateExamples,
+      action: () => updateExamples(checked.apply()),
     })
   }
   return (
@@ -339,9 +339,10 @@ function Settings() {
           The three Lumen Editions guides include linked notes, cards and a Studio board. Initial reading
           positions and note dates are examples. Review history starts empty.
         </p>
-        <button className="btn" onClick={sampleChange}>
-          {samples ? <Trash2 size={16} /> : <Plus size={16} />}
-          {samples ? 'Remove examples' : 'Add examples'}
+        {checked?.notice && <p role="status">{checked.notice}</p>}
+        <button className="btn" onClick={sampleChange} disabled={!checked || busy}>
+          {checked && (samples ? <Trash2 size={16} /> : <Plus size={16} />)}
+          {!checked ? 'Checking examples…' : samples ? 'Remove examples' : 'Add examples'}
         </button>
       </div>
       <button className="inline-action" onClick={() => show({ kind: 'guide' })}>

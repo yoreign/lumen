@@ -33,7 +33,7 @@ Use **Hide sources** for a separate attempt from memory. After **Check against s
 - Edit your response, the research question or your evidence to reveal **Save new version**. Review its proposed title before saving. Each version is a separate note. Earlier notes and card schedules stay intact. A new card is optional and unchecked for revisions.
 - An older backup may link to an earlier synthesis without recording which draft produced it. You can open that note or explicitly save a new version. If a saved note was deleted, the board keeps its draft. Restore the original from **Settings → Note history** or save a new version.
 - **My boards** reopens an earlier question. Edit a board from the pencil next to its title. Deleting the board removes the draft and comments but keeps any separate notes, highlights and cards. Back up boards with **Settings → Export backup**. The backup includes unpublished material and is unencrypted.
-- The example board belongs to the starter collection. Removing the examples also removes changes to that board. Start your own board for work you plan to keep.
+- **Remove examples** removes the unchanged sample board and sample train. If you edited either one, its outline, evidence and writing stay. Removed starter notes appear as missing until you choose **Add examples** to reconnect fresh copies.
 
 ## Keyboard
 

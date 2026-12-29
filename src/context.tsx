@@ -75,7 +75,7 @@ export interface Workspace {
   write: Write
   store: Store
   restoreBackup: (next: { data: Library; files: Record<string, Blob> }) => void
-  updateExamples: () => void
+  updateExamples: (next: { data: Library; files: Record<string, Blob> }) => void
   importNotes: (notes: Note[]) => void
   importBooks: (books: Book[], files: Record<string, Blob>, open: boolean) => void
   plan: ReturnType<typeof dailyPlan>

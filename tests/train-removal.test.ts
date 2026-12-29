@@ -85,6 +85,35 @@ it('protects personal maps even with identical sample content and distinguishes 
   expect(exampleMapWarning(mixed)).not.toMatch(/sample train/i)
   expect(toggleExamples(mixed).data.boards?.map((b) => b.id)).toEqual([personal.id])
   const mapped = putBoard(data, appendSteps(data.boards[0], ['idea-0']))
-  expect(exampleMapWarning(mapped)).toMatch(/removes the map on the sample Studio board/i)
-  expect(toggleExamples(mapped).data.boards).toEqual([])
+  expect(exampleMapWarning(mapped)).toMatch(/missing.*add examples again/i)
+  expect(toggleExamples(mapped).data.boards).toEqual(mapped.boards)
+})
+
+it('requires the actual route notes and their guides before offering the sample train', () => {
+  const { data } = seed()
+  const personal = { ...data.notes[0], body: 'My own reconstruction' }
+  expect(canIllustrate({ ...data, notes: [personal, ...data.notes.slice(1)] })).toBe(false)
+  expect(canIllustrate({ ...data, books: [] })).toBe(false)
+  expect(
+    canIllustrate({ ...data, books: [{ ...data.books[0], title: 'Mine' }, ...data.books.slice(1)] }),
+  ).toBe(false)
+  const other = { ...data.books[0], id: 'guide-personal' }
+  expect(
+    canIllustrate({
+      ...data,
+      books: [other, ...data.books],
+      notes: data.notes.map((n) => ({ ...n, source: { ...n.source!, bookId: other.id } })),
+    }),
+  ).toBe(false)
+})
+
+it('warns about links to actual removals only and preserves writing on the original Studio board', () => {
+  const { data } = seed()
+  const edited = { ...data.boards[0], draft: 'An original argument' }
+  const personal = newMap('My outline', 'hub', ['idea-personal', 'idea-0'])
+  const notes = [{ ...data.notes[0], title: 'My replacement' }, ...data.notes.slice(1)]
+  expect(exampleMapWarning({ ...data, notes, boards: [personal] })).toBe('')
+  const result = toggleExamples({ ...data, notes, boards: [edited, personal] })
+  expect(result.data.boards).toEqual([edited, personal])
+  expect(hasExamples(result.data)).toBe(false)
 })
