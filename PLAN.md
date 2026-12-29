@@ -1,10 +1,11 @@
 # Lumen • build plan
 
-One local-first learning library, three functional prototypes. Compare the same material across all three. Keep the path from a passage to a durable idea to retrieval short. The learner should be able to check a card against its source, and to come back a day later without rebuilding context.
+One local-first learning library. Compare the same material through four functional prototypes. Keep the path from a passage to a durable idea to retrieval short. The learner should be able to check a card against its source, and to come back a day later without rebuilding context.
 
 1. **Desk** is a quiet daily home, with review queue, active books, recent notes and a live map. Start a review in one keystroke. Browse or import real books.
 2. **Atlas** is a spatial workspace. Explore a neighborhood, connect ideas, pin positions, read an inspector, and start retrieval from the selected material.
 3. **Flow** is a guided keyboard session. Read, recall without cues, connect the response to earlier work, and test it. Save work to the same library.
+4. **Studio** collects evidence for a research question, including conflicting accounts and gaps. Write and test a synthesis across several notes and readings.
 
 ## Factory
 
@@ -49,3 +50,13 @@ The accessibility scan now covers the eight main surfaces in day and night modes
 - Recall engineer owns image entry, mask editing, accessible comparison and rehearsal.
 - Integration lead owns image validation, storage, recovery and backup compatibility.
 - Independent reviewer runs isolated large-library and small-library trials and reports reproducible issues.
+
+## Synthesis and recovery
+
+Keep the three existing entry points and add a fourth, **Studio**, for work that takes longer than one guided recall. Collect references to notes and highlights around a question. Distinguish evidence for a claim, complications and open questions. Use keyboard or pointer to arrange sources. Hide them for a first account, check the account against the originals, and save a linked synthesis with a review question. Make interrupted boards resumable, include them in backups, and provide a compact phone view.
+
+A daily workspace should let a learner recover from ordinary editing mistakes. Keep bounded, visible history for saved notes and recently deleted ideas, including metadata needed to reconnect cards on recovery. Confirm destructive actions, show what is retained, and offer permanent removal. Verify old backups, absent sources, duplicate titles, stale drafts and unsuccessful writes.
+
+### Verification
+
+Use independent fresh-browser tests for large and empty workspaces, upgrade and recovery, art and keyboard behavior on compact screens, and a real end-to-end study example. Validate the distribution and its startup guide in a clean directory. Keep the research rationale separate from the design of each workspace.

@@ -1,13 +1,14 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { ArrowRight, Check, Circle, Layers, Network, NotebookPen, Waypoints } from 'lucide-react'
 import { color, useWorkspace } from './context'
-import { graph, normalize } from './links'
+import { indexNotes, normalize } from './links'
 import { canPractice } from './recall/scheduler'
 import { editable, modifierKey } from './utils'
 import type { Note } from './types'
 import './mapRecall.css'
 
 const batchSize = 6
+const maxCheck = batchSize * 2
 
 function RecallDiagram({
   root,
@@ -86,15 +87,15 @@ export default function MapRecall({ id }: { id: string }) {
   const [answer, write] = useState('')
   const [shown, reveal] = useState(false)
   const [checked, mark] = useState(new Set<string>())
-  const root = data.notes.find((n) => n.id === id)
-  const connected = useMemo(() => {
-    const neighbors = new Set(
-      graph(data.notes)
-        .filter((edge) => edge.includes(id))
-        .flat(),
-    )
-    return data.notes.filter((n) => n.id !== id && neighbors.has(n.id))
-  }, [data.notes, id])
+  const index = indexNotes(data.notes)
+  const root = index.byId.get(id)
+  const all = useMemo(() => {
+    const neighbors = index.adjacent.get(id)
+    return data.notes.filter((n) => neighbors?.has(n.id))
+  }, [data.notes, index, id])
+  const [sample, setSample] = useState<Note[]>()
+  const connected = sample ?? all.slice(0, maxCheck)
+  const hub = all.length > maxCheck
   const branches = connected.slice(page * batchSize, (page + 1) * batchSize)
   const missed = connected.filter((n) => !checked.has(n.id))
   const missedIds = new Set(missed.map((n) => n.id))
@@ -111,7 +112,22 @@ export default function MapRecall({ id }: { id: string }) {
     // Only preselect complete title lines. Paraphrases and partial answers
     // require a learner’s judgment. The check never affects FSRS.
     const lines = new Set(answer.split('\n').map(normalize))
-    mark(new Set(connected.filter((n) => lines.has(normalize(n.title))).map((n) => n.id)))
+    const hits = all.filter((n) => lines.has(normalize(n.title))).slice(0, maxCheck)
+    const correct = new Set(hits.map((n) => n.id))
+    if (hub) {
+      // A hub may have thousands of neighbors. Keep the exact names the
+      // learner supplied and draw fresh comparison ideas for unfilled slots.
+      const others = all.filter((n) => !correct.has(n.id))
+      const check = hits.slice()
+      while (check.length < maxCheck && others.length) {
+        const i = Math.floor(Math.random() * others.length)
+        check.push(others[i])
+        others[i] = others.at(-1)!
+        others.pop()
+      }
+      setSample(check)
+    }
+    mark(correct)
     reveal(true)
   }
   function toggle(key: string) {
@@ -162,7 +178,13 @@ export default function MapRecall({ id }: { id: string }) {
             ' related ' +
             (connected.length === 1 ? 'idea' : 'ideas') +
             ' and explain why.' +
-            (pages > 1 ? ' Compare them in groups of six.' : '')}
+            (hub
+              ? ' This note has ' +
+                all.length +
+                ' neighbors. We’ll check up to 12 exact names you wrote, then fill any remaining spots with a sample.'
+              : pages > 1
+                ? ' Compare them in groups of six.'
+                : '')}
       </p>
       <RecallDiagram root={root} branches={branches} checked={checked} toggle={toggle} shown={shown} />
       {shown ? (
@@ -175,7 +197,7 @@ export default function MapRecall({ id }: { id: string }) {
           )}
           <div className="between wrap">
             <strong role="status">
-              {checked.size} of {connected.length} recalled
+              {checked.size} of {connected.length} recalled{hub ? ' in this sample' : ''}
             </strong>
             <span className="muted">Practice only · schedule unchanged</span>
           </div>

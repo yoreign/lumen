@@ -310,3 +310,9 @@
   background: var(--paper);
   box-shadow: var(--shadow);
 }
+
+/* Leave the answer and grading row visible, including with a phone keyboard. */
+#root:has(.lc-review) > .toast {
+  top: max(10px, env(safe-area-inset-top));
+  bottom: auto;
+}

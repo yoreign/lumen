@@ -47,7 +47,7 @@
 - [x] Support margin writing while reading
 - [x] Offer bounded scheduled sessions on large queues
 - [x] Evaluate and improve the guided session with a personal library
-- [ ] Verify prototype layouts with small and large collections
+- [x] Verify prototype layouts with small and large collections
 - [x] Keep idle browser tabs in step and preserve work when concurrent edits collide
 - [x] Make the ten-minute trial guide available inside the app
 - [x] Reconstruct neighboring ideas in Atlas and practise missed cards
@@ -62,8 +62,18 @@
 - [x] Scan eight study surfaces for critical or serious automated accessibility issues in both themes
 - [x] Process local diagrams with bounded size and no embedded metadata
 - [ ] Persist and restore diagrams with cards, including draft and backup recovery
-- [ ] Capture a region of a document with keyboard or pointer
-- [ ] Mask a diagram and recall the hidden parts in review
+- [x] Capture a region of a document with keyboard or pointer
+- [x] Mask a diagram and recall the hidden parts in review
 - [ ] Exercise the real crop to grade to source loop
-- [ ] Independently test a large linked library and a sparse library
-- [ ] Improve navigation and responsiveness based on the trials
+- [x] Independently test a large linked library and a sparse library
+- [x] Improve navigation and responsiveness based on the trials
+
+### Synthesis and recovery
+- [ ] Record a bounded history of edits and deleted notes
+- [ ] Restore deleted ideas with surviving links and associated cards
+- [ ] Check recovery integrity and provide permanent removal
+- [ ] Build the Studio evidence board with multiple sources and guided writing
+- [ ] Connect Studio to search, notes, reading, review and portable backups
+- [ ] Check pointer, keyboard, mobile and both themes on a sample and a fresh board
+- [ ] Validate recovery after interruption, missing material and imported libraries
+- [ ] Make a realistic, self-contained study example for the morning trial
