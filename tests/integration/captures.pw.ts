@@ -226,3 +226,23 @@ for (const via of ['margin', 'full editor']) {
     },
   )
 }
+
+test('a rejected reference save cannot start an orphaned card or steal focus on retry', async ({
+  page: p,
+}) => {
+  await shelf(p)
+  await selection(p, 'm')
+  const body = field(p, 'Margin note')
+  await body.fill(gloss)
+  await rejectWrite(p, 'notes')
+  await body.press('Control+Shift+Enter')
+  await expect(button(p, 'Retry')).toBeVisible()
+  await expect(dialog(p)).toHaveCount(0)
+  await button(p, 'Retry').click()
+  await expect(button(p, 'Open saved note')).toBeVisible()
+  await expect(dialog(p)).toHaveCount(0)
+  await button(p, 'Open saved note').click()
+  await button(p, 'Make card').click()
+  await expect(field(p, 'Back')).toHaveValue(gloss)
+  await expect(p.getByLabel('Linked note', { exact: true })).toHaveValue(/.+/)
+})

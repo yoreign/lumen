@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Feather } from 'lucide-react'
 import { useWorkspace } from '../context'
-import { indexNotes } from '../links'
+import { normalize } from '../links'
 import { saveNote } from '../versions'
 import { modifierKey, uid } from '../utils'
 import type { Note } from '../types'
@@ -23,7 +23,11 @@ export function Fleeting({
     const body = text.trim()
     if (!body) return
     const now = Date.now()
-    const title = captureTitle(body, new Set(indexNotes(data.notes).byName.keys()), 'Fleeting note')
+    const title = captureTitle(
+      body,
+      new Set(data.notes.map((note) => normalize(note.title))),
+      'Fleeting note',
+    )
     const note: Note = {
       id: uid(),
       title,

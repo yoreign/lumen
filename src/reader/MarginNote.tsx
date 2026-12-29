@@ -2,7 +2,7 @@ import { useLayoutEffect, useMemo, useReducer, useRef } from 'react'
 import { ArrowUpRight, Layers, MapPin, Split, X } from 'lucide-react'
 import { noteCard, useWorkspace } from '../context'
 import { captureTitle, develop } from '../zettel/roles'
-import { discard, drafts, finishDraft, hold, transientOnly } from '../drafts'
+import { afterSave, discard, drafts, finishDraft, hold, isDraftHeld, transientOnly } from '../drafts'
 import { normalize } from '../links'
 import { saveNote } from '../versions'
 import type { Book, Note, Source } from '../types'
@@ -105,8 +105,19 @@ export function MarginNote({ book, page, pageSource, visit, request, onHandled }
       refresh()
       toast('Note saved · ' + label, { kind: 'note', id: note.id })
     })
-    if (next === 'card') card({ ...noteCard(note), deck: note.tags[0] || book.title })
-    if (next === 'main') show(develop(note))
+    if (next) {
+      // The next draft needs a committed parent ID. A failed save is still
+      // recoverable, but retrying it later must not open a surprise editor.
+      const focus = document.activeElement
+      afterSave(store, () => {
+        if (!input.current || isDraftHeld(key) || document.querySelector('dialog[open]')) return
+        if (document.activeElement !== focus && document.activeElement !== document.body) return
+        const saved = store.snapshot().data.notes.find((n) => n.id === note.id)
+        if (!saved) return
+        if (next === 'card') card({ ...noteCard(saved), deck: saved.tags[0] || book.title })
+        else show(develop(saved))
+      })
+    }
   }
 
   const location = (
