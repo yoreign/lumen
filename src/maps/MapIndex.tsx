@@ -19,7 +19,7 @@ import { useStudyKeys } from '../navigation/useStudyKeys'
 import { useWorkspaceSearch } from '../navigation/useWorkspaceSearch'
 import type { BoardHit, SearchAction } from '../navigation/workspaceSearch'
 import { indexNotes, normalize } from '../links'
-import { putBoard } from '../studio/model'
+import { putBoard } from '../studio/boards'
 import { editable } from '../utils'
 import { canIllustrate, exampleTitle, exampleTrain } from './example'
 import { mapLimit } from './model'
@@ -135,7 +135,21 @@ export default function MapIndex({ missing = false }: { missing?: boolean }) {
   const grid = useRef<HTMLDivElement>(null)
   const maps = useMemo(() => (data.boards ?? []).filter(mapped).sort(byDate), [data.boards])
   const topics = useMemo(() => tagsOf(data.notes), [data.notes])
-  const canTry = useMemo(() => canIllustrate(data), [data.notes, data.boards])
+  // One extra note flags an oversized topic without keeping the full list.
+  // Defer sorting until the user asks to start a particular hub.
+  const members = useMemo(() => {
+    const groups = new Map<string, typeof data.notes>()
+    for (const n of data.notes) {
+      if (n.role && n.role !== 'main') continue
+      for (const topic of n.tags) {
+        const notes = groups.get(topic)
+        if (!notes) groups.set(topic, [n])
+        else if (notes.length <= mapLimit && notes.at(-1) !== n) notes.push(n)
+      }
+    }
+    return groups
+  }, [data.notes])
+  const canTry = useMemo(() => canIllustrate(data), [data.notes, data.boards, data.books])
   const term = normalize(query)
   const { rows, request, loading } = useWorkspaceSearch(
     { ...data, boards: maps },
@@ -314,10 +328,8 @@ export default function MapIndex({ missing = false }: { missing?: boolean }) {
           <p className="muted">Explore a topic or start a hub with its main notes.</p>
           <div className="atlas-topics">
             {matches.slice(0, topicLimit).map(([topic, count]) => {
-              const ids = data.notes
-                .filter((n) => (n.role ?? 'main') === 'main' && n.tags.includes(topic))
-                .sort(byDate)
-                .map((n) => n.id)
+              const notes = members.get(topic) ?? []
+              const fits = notes.length > 0 && notes.length <= mapLimit
               return (
                 <div key={topic} className="row">
                   <button className="topic-link" onClick={() => go('notes', 'tag:' + topic)}>
@@ -331,15 +343,15 @@ export default function MapIndex({ missing = false }: { missing?: boolean }) {
                     aria-label={'Start a hub for ' + topic}
                     title={
                       'New hub · ' +
-                      (ids.length && ids.length <= mapLimit
-                        ? ids.length + ' main notes'
+                      (fits
+                        ? notes.length + (notes.length === 1 ? ' main note' : ' main notes')
                         : 'choose notes')
                     }
                     onClick={() =>
                       show({
                         kind: 'mapDetails',
                         title: topic,
-                        noteIds: ids.length > mapLimit ? [] : ids,
+                        noteIds: fits ? [...notes].sort(byDate).map((n) => n.id) : [],
                       })
                     }
                   >

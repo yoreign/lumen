@@ -80,6 +80,21 @@ test('map search jumps from step four to a matching Why here, title or premise',
   await expect(page.getByRole('combobox', { name: 'First idea' })).toHaveValue('idea-5')
 })
 
+test('Studio follows a search for another step on the current board', async ({ page }) => {
+  await sample(page)
+  await page.keyboard.press('w')
+  const active = page.getByRole('region', { name: 'Map outline' }).locator('[aria-current="step"]')
+  await expect(active).toContainText(first)
+  await page.keyboard.press('v')
+  await expect(button(page, 'Evidence')).toHaveAttribute('aria-pressed', 'true')
+  await (await palette(page, 'map: ' + fourth)).press('Shift+Enter')
+  await expect(button(page, 'Write in Studio')).toBeVisible()
+  await page.keyboard.press('w')
+  await expect(active).toContainText(fourth)
+  await button(page, 'Atlas').click()
+  await expect(selected(page)).toContainText(fourth)
+})
+
 test('a hidden Studio map exposes only its title and resumes the private attempt', async ({ page }) => {
   await sample(page)
   await (await palette(page, 'map:puzzle')).press('Shift+Enter')
@@ -119,6 +134,19 @@ test('a hidden Studio map exposes only its title and resumes the private attempt
   await maps(page).press('Enter')
   await expect(button(page, 'Show sources')).toBeVisible()
   await expect(text).toHaveValue('Private recollection phrase')
+
+  // An existing member and an outsider see the same sealed board.
+  for (const note of [first, 'Interleaved practice']) {
+    await (await palette(page, 'note: ' + note)).press('Enter')
+    await expect(page.locator('.note-maps')).toBeVisible()
+    await expect(page.locator('.note-maps')).not.toContainText(title)
+    await page.keyboard.press('t')
+    const row = dialog(page).getByRole('button', { name: new RegExp(title.slice(0, -1)) })
+    await expect(row).toContainText('Resume in Studio')
+    await expect(row).not.toContainText('6 notes')
+    await row.click()
+    await expect(text).toHaveValue('Private recollection phrase')
+  }
 })
 
 test('the narrow Maps filter includes hubs and keeps ordinary Studio boards in Boards', async ({
@@ -149,4 +177,35 @@ test('the narrow Maps filter includes hubs and keeps ordinary Studio boards in B
   await input.press('Enter')
   await expect(page).toHaveURL(/#studio\/sample-board$/)
   await expect(page.getByRole('heading', { name: ordinary })).toBeVisible()
+})
+
+test('a background pin never changes the map attached to the current Studio editor', async ({
+  page: p,
+}) => {
+  await sample(p)
+  await index(p)
+  await button(p, 'Start a hub for Memory').click()
+  const other = 'Memory in context'
+  await field(p, 'Map title').fill(other)
+  await button(p, 'Create map').click()
+  await expect(p.getByRole('heading', { name: other })).toBeVisible()
+  const id = p.url().split('/').at(-1)
+  await p.keyboard.press('g')
+  await p.keyboard.press('s')
+  await expect(p).toHaveURL(/#studio$/)
+  await expect(p.getByRole('heading', { name: other })).toBeVisible()
+  const prompt = await palette(p, 'note: Feedback loops')
+  await prompt.press('Shift+Enter')
+  await button(p, 'Pin to Studio').click()
+  const pick = dialog(p).getByRole('combobox', { name: 'Board', exact: true })
+  await expect(pick).toHaveValue(id!)
+  await pick.selectOption('sample-train')
+  await expect(dialog(p).getByLabel('Open the board after adding')).not.toBeChecked()
+  await button(p, 'Add to board').click()
+  await expect(p.getByText('Added to Studio', { exact: true })).toBeVisible()
+  await expect(p.getByRole('heading', { name: other })).toBeVisible()
+  await button(p, 'Flow').click()
+  await expect(p).toHaveURL(new RegExp('#bridge/' + id + '$'))
+  await button(p, 'Atlas').click()
+  await expect(p).toHaveURL(new RegExp('#maps/' + id + '$'))
 })

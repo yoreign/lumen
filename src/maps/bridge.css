@@ -425,3 +425,74 @@
     margin-bottom: 10px;
   }
 }
+
+.pair-question kbd {
+  font:
+    500 11px/1.4 'Inter Variable',
+    sans-serif;
+  letter-spacing: 0;
+  margin-left: 10px;
+  color: var(--muted);
+  vertical-align: middle;
+}
+.pair-question:has(+ textarea:focus) kbd {
+  visibility: hidden;
+}
+.bridge-workspace:has(.comparing, .thought-done) .bridge-banner > div {
+  padding-block: 18px;
+}
+.bridge-workspace:has(.comparing, .thought-done) .bridge-banner h1 {
+  font-size: 25px;
+  margin-top: 6px;
+}
+.bridge-workspace:has(.comparing, .thought-done) .bridge-banner p {
+  display: none;
+}
+.compared-note h3 button {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.pair-evidence h2 {
+  scroll-margin-block-start: 60px;
+}
+@media (pointer: coarse), (max-width: 600px) {
+  .pair-question kbd {
+    display: none;
+  }
+}
+@media (min-width: 840px) and (max-height: 830px) {
+  .bridge-workspace {
+    padding-block-start: 14px;
+  }
+  .bridge-nav {
+    margin-bottom: 11px;
+  }
+  .bridge-banner > div {
+    padding-block: 23px;
+  }
+  .bridge-banner h1 {
+    font-size: clamp(32px, 4.4cqw, 38px);
+    margin-top: 8px;
+  }
+  .pair-nav {
+    margin-top: 8px;
+  }
+  .idea-choice {
+    padding-block: 14px;
+  }
+  .pair-attempt {
+    margin-top: 16px;
+  }
+  .pair-response > textarea {
+    padding-block: 13px;
+  }
+  .pair-response {
+    gap: 11px;
+  }
+  .pair-question {
+    font-size: 25px;
+  }
+  .pair-end {
+    margin-top: 0;
+  }
+}

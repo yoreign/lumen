@@ -107,16 +107,17 @@ export function captureActions(w: Workspace, held: ReturnType<typeof drafts>) {
       const { boardId, first, second } = item.bridge
       const board = w.data.boards?.find((b) => b.id === boardId)
       if (board?.hidden) continue
+      const a = w.data.notes.find((n) => n.id === first)
+      const b = w.data.notes.find((n) => n.id === second)
       if (
+        a &&
+        b &&
         board?.structure &&
-        [first, second].every(
-          (id) =>
-            board.structure!.steps.some((s) => s.noteId === id) && w.data.notes.some((n) => n.id === id),
-        )
+        [first, second].every((id) => board.structure!.steps.some((s) => s.noteId === id))
       ) {
         actions.push({
           label: 'Resume connection',
-          detail: board.title,
+          detail: a.title + ' → ' + b.title + ' · ' + board.title,
           icon: Moon,
           run: () => {
             rememberStep(w.store, boardId, first, second)

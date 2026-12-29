@@ -161,6 +161,7 @@ const shortcuts: Record<Page, Section> = {
     name: 'Thinking in Flow',
     keys: [
       ['Change pair', 'J / K'],
+      ['Focus your explanation or continue after saving', 'Space'],
       ['Compare notes or keep an explanation', save],
       ['Return to map', 'Esc'],
     ],

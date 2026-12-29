@@ -1,11 +1,28 @@
 import { expect, it } from 'vitest'
 import { seed } from '../src/seed'
 import { mapCards, newMap } from '../src/maps/model'
-import { checkThought, keepThought, startPair } from '../src/maps/pair'
+import { checkThought, keepThought, pairDraft, revisit, startPair } from '../src/maps/pair'
 import { putBoard } from '../src/studio/model'
 import { indexNotes } from '../src/links'
 import { restoreVersion } from '../src/versions'
 import { describe } from '../src/descriptions'
+
+it('keeps the link label and the learner’s edited question when a paused pair becomes a note', () => {
+  const { a, b, t } = setup()
+  const question = 'What assumption is missing?'
+  const held = pairDraft({ ...t, output: 'link', label: 'challenges', question }, a, b)
+  expect(held.draft.body).toBe('Relationship · challenges\n\n' + t.answer)
+  expect(held.draft.question).toBe(question)
+  expect(revisit(held.bridge, { ...a, title: 'Changed title' }, b).question).toBe(question)
+})
+
+it('regenerates a default explanation prompt after a source is renamed', () => {
+  const { a, b, t } = setup()
+  const held = pairDraft({ ...t, output: 'card' }, a, b)
+  const resumed = revisit(held.bridge, a, { ...b, title: 'Revised observation' })
+  expect(resumed.question).toContain('Revised observation')
+  expect(resumed.answer).toBe(t.answer)
+})
 
 function setup() {
   const lib = seed().data
@@ -74,4 +91,10 @@ it('card only leaves notes and maps unchanged and guards duplicates and stale pa
   expect(checkThought({ ...data, notes: [] }, t)).toMatch(/Restore/)
   expect(checkThought(putBoard(data, { ...board, hidden: true }), t)).toMatch(/pair/)
   expect(checkThought(data, { ...t, answer: '   ' })).toMatch(/own words/)
+})
+
+it('never embeds an overlong generated cue in a fallback note after a paired draft loses its map', () => {
+  const { a, b, board } = setup()
+  const t = startPair(board.id, { ...a, title: 'a'.repeat(2000) }, { ...b, title: 'b'.repeat(2000) })
+  expect(t.question).toBe('')
 })

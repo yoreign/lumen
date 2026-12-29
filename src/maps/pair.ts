@@ -1,6 +1,6 @@
 import { indexNotes, normalize } from '../links'
 import { createCard } from '../recall/scheduler'
-import { getBoard, putBoard } from '../studio/model'
+import { getBoard, putBoard } from '../studio/boards'
 import type { Library, Note } from '../types'
 import { uid } from '../utils'
 import { saveNote } from '../versions'
@@ -22,10 +22,14 @@ export type PairThought = {
   title: string
   label: string
   question: string
+  autoQuestion?: boolean
   addToMap: boolean
   makeCard: boolean
 }
 export function pairPrompt(a: Note, b: Note, lens: PairThought['lens']) {
+  // A title in an imported vault can be much longer than a useful prompt.
+  // Ask the reader for a shorter cue rather than silently truncating a claim.
+  if (a.title.length + b.title.length > 3900) return ''
   switch (lens) {
     case 'limit':
       return 'Where does the analogy between “' + a.title + '” and “' + b.title + '” break down?'
@@ -46,11 +50,36 @@ export function startPair(boardId: string, a: Note, b: Note): PairThought {
     label: '',
     output: 'main',
     question: pairPrompt(a, b, 'explain'),
+    autoQuestion: true,
     addToMap: true,
     makeCard: false,
   }
 }
 export const pairTags = (a: Note, b: Note) => [...new Set([...a.tags, ...b.tags])]
+
+// A suspended exercise can outlive a map, a source note or a restored
+// library. Keep a portable version of the user's words in the note draft.
+export function pairDraft(thought: PairThought, a: Note, b: Note) {
+  const custom = thought.question !== pairPrompt(a, b, thought.lens)
+  const label = thought.output === 'link' && thought.label.trim()
+  return {
+    bridge: { ...thought, autoQuestion: !custom },
+    draft: {
+      title: thought.title || undefined,
+      body: label ? 'Relationship · ' + label + '\n\n' + thought.answer : thought.answer,
+      question:
+        (custom || thought.makeCard || thought.output === 'card') && thought.question.length <= 4000
+          ? thought.question
+          : undefined,
+      links: [a.id, b.id],
+      tags: pairTags(a, b),
+    },
+  }
+}
+
+export function revisit(t: PairThought, a: Note, b: Note) {
+  return t.autoQuestion ? { ...t, question: pairPrompt(a, b, t.lens) } : t
+}
 
 export function checkThought(data: Library, t: PairThought) {
   const b = getBoard(data, t.boardId)

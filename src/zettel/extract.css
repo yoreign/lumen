@@ -164,3 +164,8 @@
     flex: 1 0 auto;
   }
 }
+.extraction-summary blockquote > small {
+  display: block;
+  color: var(--muted);
+  margin-bottom: 4px;
+}

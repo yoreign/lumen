@@ -1,11 +1,12 @@
-import { useRef, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { ArrowRight, Check, ChevronRight, Eye, Feather, Layers, Link2, RotateCcw } from 'lucide-react'
 import { useWorkspace } from '../context'
 import { hold, discard, drafts, finishDraft, transientOnly } from '../drafts'
 import { indexNotes } from '../links'
 import { Body, Citation } from '../Notes'
 import { LinkLabel } from '../LinkLabel'
-import { modifierKey, uid } from '../utils'
+import { useStudyKeys } from '../navigation/useStudyKeys'
+import { modifierKey, uid, editable } from '../utils'
 import type { Note } from '../types'
 import { mapLimit } from './model'
 import {
@@ -13,7 +14,8 @@ import {
   keepThought,
   lenses,
   pairPrompt,
-  pairTags,
+  pairDraft,
+  revisit,
   startPair,
   type PairThought,
 } from './pair'
@@ -64,9 +66,20 @@ export function Thought({ board, a, b, next }: { board: MapBoard; a: Note; b: No
   const w = useWorkspace()
   const { data, store, show, write, toast } = w
   const [entry, set] = useState(() => initial(board, a, b))
-  const { key, thought: t } = entry
-  const [done, setDone] = useState<{ noteId: string; cardId?: string }>()
-  const [checked, reveal] = useState(false)
+  const { key } = entry
+  const t = revisit(entry.thought, a, b)
+  const [done, setDone] = useState<{ noteId: string; cardId?: string; added: boolean }>()
+  // An edit arriving from another tab can change the evidence while
+  // the learner is writing. Require comparison with that version too.
+  const evidence = useMemo(
+    () =>
+      JSON.stringify(
+        [a, b].map((n) => [n.title, n.body, n.source, n.links, n.descriptions, contextFor(board, n)]),
+      ),
+    [a, b, board],
+  )
+  const [reviewed, reveal] = useState<string>()
+  const checked = reviewed === evidence
   const [problem, explain] = useState('')
   const area = useRef<HTMLTextAreaElement>(null)
   const review = useRef<HTMLHeadingElement>(null)
@@ -94,7 +107,8 @@ export function Thought({ board, a, b, next }: { board: MapBoard; a: Note; b: No
     )
   function change(fields: Partial<PairThought>) {
     const thought = { ...t, ...fields }
-    set({ key, thought })
+    const fallback = pairDraft(thought, a, b)
+    set({ key, thought: fallback.bridge })
     explain('')
     // Keep a portable note draft as a fallback if either source or the map
     // disappears while this tab is away. Never make a card on interruption.
@@ -102,14 +116,7 @@ export function Thought({ board, a, b, next }: { board: MapBoard; a: Note; b: No
       hold({
         key,
         kind: 'note',
-        bridge: thought,
-        draft: {
-          title: thought.title || undefined,
-          body: thought.answer,
-          question: thought.makeCard || thought.output === 'card' ? thought.question : undefined,
-          links: [a.id, b.id],
-          tags: pairTags(a, b),
-        },
+        ...fallback,
       })
     else discard(key)
   }
@@ -117,7 +124,7 @@ export function Thought({ board, a, b, next }: { board: MapBoard; a: Note; b: No
     if (!done) discard(key)
     setDone(undefined)
     set({ key: uid(), thought: { ...startPair(board.id, a, b), addToMap: canAdd } })
-    reveal(false)
+    reveal(undefined)
     explain('')
     requestAnimationFrame(() => area.current?.focus())
   }
@@ -134,11 +141,12 @@ export function Thought({ board, a, b, next }: { board: MapBoard; a: Note; b: No
   }
   function save() {
     if (!checked) {
-      reveal(true)
+      reveal(evidence)
       requestAnimationFrame(() => review.current?.focus({ preventScroll: false }))
       return
     }
-    const error = checkThought(data, t)
+    const submitted = { ...t, addToMap: canAdd && t.addToMap }
+    const error = checkThought(data, submitted)
     if (error) {
       explain(error)
       requestAnimationFrame(() => message.current?.focus())
@@ -147,10 +155,10 @@ export function Thought({ board, a, b, next }: { board: MapBoard; a: Note; b: No
     const apply = () => {
       if (data !== store.snapshot().data)
         return toast('The library changed. Check this pair before saving again.')
-      const result = keepThought(data, t)
+      const result = keepThought(data, submitted)
       rememberStep(store, board.id, a.id, b.id)
       write(() => result.data)
-      setDone({ noteId: result.noteId, cardId: result.cardId })
+      setDone({ noteId: result.noteId, cardId: result.cardId, added: compose && submitted.addToMap })
       finishDraft(store, key, () =>
         toast(link ? 'Connection saved' : compose ? 'Main note saved' : 'Card saved'),
       )
@@ -170,6 +178,21 @@ export function Thought({ board, a, b, next }: { board: MapBoard; a: Note; b: No
       })
     } else apply()
   }
+  useStudyKeys(w.active, (e) => {
+    if (
+      e.key !== ' ' ||
+      e.ctrlKey ||
+      e.metaKey ||
+      e.altKey ||
+      editable(e.target) ||
+      e.target instanceof HTMLButtonElement
+    )
+      return
+    e.preventDefault()
+    if (e.repeat) return
+    if (done) next()
+    else area.current?.focus()
+  })
   const saved = store.snapshot().status === 'saved'
   if (done)
     return (
@@ -209,7 +232,7 @@ export function Thought({ board, a, b, next }: { board: MapBoard; a: Note; b: No
           )}
           <button
             className="inline-action"
-            onClick={() => enterMap(w, board.id, compose && t.addToMap ? done.noteId : a.id)}
+            onClick={() => enterMap(w, board.id, done.added ? done.noteId : a.id)}
           >
             Back to map
           </button>
@@ -248,6 +271,11 @@ export function Thought({ board, a, b, next }: { board: MapBoard; a: Note; b: No
         </div>
       )}
       <div className="pair-response">
+        {reviewed && !checked && (
+          <p role="status">
+            These ideas changed while you were writing. Compare the updated notes before saving.
+          </p>
+        )}
         {!checked && (
           <div role="group" aria-label="Thinking prompt" className="bridge-options">
             {(['explain', 'limit', 'apply'] as const).map((lens, i) => (
@@ -267,15 +295,17 @@ export function Thought({ board, a, b, next }: { board: MapBoard; a: Note; b: No
         )}
         <label htmlFor="relate-response" className="pair-question">
           {checked ? 'Revise in your own words' : lenses[t.lens]}
+          <kbd aria-hidden>Space</kbd>
         </label>
         <textarea
           id="relate-response"
           ref={area}
           aria-label="Your explanation"
-          rows={checked ? 5 : 6}
+          aria-keyshortcuts="Space"
+          rows={checked ? 5 : 4}
           maxLength={24000}
           value={t.answer}
-          placeholder="Try an explanation, a counterexample or a question…"
+          placeholder="Start with a sentence, a counterexample or a question…"
           onChange={(e) => change({ answer: e.currentTarget.value })}
         />
         <div className="between wrap answer-status">
@@ -390,7 +420,7 @@ export function Thought({ board, a, b, next }: { board: MapBoard; a: Note; b: No
             <button
               className="btn"
               onClick={() => {
-                reveal(false)
+                reveal(undefined)
                 area.current?.focus()
               }}
             >
