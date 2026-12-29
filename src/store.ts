@@ -264,10 +264,31 @@ export async function openLibrary(onBlocked?: () => void) {
   // A backup reads files one by one, possibly across a restore in another
   // tab. Only release the archive if both the tab and the on-disk revision
   // stayed put. Unsaved tabs can still export their own recovery snapshots.
-  async function prepareBackup(source: Library, build: () => Promise<Blob>) {
+  async function prepareBackup(
+    source: Library,
+    build: () => Promise<Blob>,
+    recoverPending?: (read: (id: string) => Promise<Blob>) => Promise<Blob>,
+  ) {
     const start = snapshot
     if (start.data !== source || start.status === 'saving') return
-    const before = await conn.get('revision', 'main')
+    let before
+    try {
+      before = await conn.get('revision', 'main')
+    } catch (error) {
+      // An upgrade in another tab closes this connection. The old tab may
+      // still have edits and files that have never reached the database.
+      if (!(error instanceof DOMException && error.name === 'InvalidStateError')) throw error
+      if (!recoverPending)
+        throw Error(
+          'The library connection closed. Download a recovery copy before reloading. It can only include records and files held in this tab.',
+        )
+      if (snapshot !== start) return
+      const result = await recoverPending(async (id) => {
+        if (!pending[id]) throw Error('File unavailable in this tab.')
+        return pending[id]
+      })
+      return snapshot === start ? result : undefined
+    }
     if (snapshot !== start || (start.status === 'saved' && before !== revision)) return
     const result = await build()
     if ((await conn.get('revision', 'main')) === before && snapshot === start) return result
