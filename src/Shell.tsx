@@ -1,3 +1,4 @@
+import { TimerButton } from './FocusClock'
 import { pendingChecks } from './lab/records'
 import { TourRibbon } from './tour/run'
 import { modifierKey } from './utils'
@@ -18,11 +19,6 @@ import {
   LayoutDashboard,
   Moon,
   Menu,
-  X,
-  Timer,
-  Pause,
-  Play,
-  RotateCcw,
   TriangleAlert,
   ChevronDown,
 } from 'lucide-react'
@@ -42,104 +38,6 @@ const modes = [
   ['flow', 'Flow', Moon],
   ['studio', 'Studio', PanelsTopLeft],
 ] as const
-
-function TimerButton() {
-  const [seconds, setSeconds] = useState(25 * 60)
-  const [end, setEnd] = useState<number | null>(null)
-  const [open, setOpen] = useState(false)
-  const { toast } = useWorkspace()
-  useEffect(() => {
-    if (!end) return
-    const tick = setInterval(() => {
-      const left = Math.max(0, Math.ceil((end - Date.now()) / 1000))
-      setSeconds(left)
-      if (left === 0) {
-        setEnd(null)
-        toast('Focus session complete. Time for a break.')
-      }
-    }, 500)
-    return () => clearInterval(tick)
-  }, [end])
-  useEffect(() => {
-    if (!open) return
-    const click = (e: Event) => {
-      if (!(e.target as HTMLElement).closest('.focus-clock')) setOpen(false)
-    }
-    const escape = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        e.stopPropagation()
-        setOpen(false)
-      }
-    }
-    document.addEventListener('pointerdown', click)
-    window.addEventListener('keydown', escape, true)
-    return () => {
-      document.removeEventListener('pointerdown', click)
-      window.removeEventListener('keydown', escape, true)
-    }
-  }, [open])
-  const display =
-    String(Math.floor(seconds / 60)).padStart(2, '0') + ':' + String(seconds % 60).padStart(2, '0')
-  return (
-    <div className="focus-clock">
-      <button
-        className={'clock-button ' + (end ? 'running' : '')}
-        aria-label="Focus timer"
-        aria-expanded={open}
-        title="Focus timer"
-        onClick={() => setOpen(!open)}
-      >
-        <Timer size={19} />
-        {end || seconds % 60 !== 0 ? display : null}
-      </button>
-      {open && (
-        <div className="panel clock-panel stack">
-          <div className="between">
-            <strong>Focus timer</strong>
-            <button className="icon-btn" aria-label="Close timer" onClick={() => setOpen(false)}>
-              <X size={16} />
-            </button>
-          </div>
-          <div className="timer-readout">{display}</div>
-          <div className="row">
-            {[5, 15, 25, 50].map((m) => (
-              <button
-                className="btn small-btn"
-                key={m}
-                onClick={() => {
-                  setEnd(null)
-                  setSeconds(m * 60)
-                }}
-              >
-                {m}m
-              </button>
-            ))}
-          </div>
-          <div className="row">
-            <button
-              disabled={!seconds}
-              className="btn primary grow"
-              onClick={() => setEnd(end ? null : Date.now() + seconds * 1000)}
-            >
-              {end ? <Pause size={16} /> : <Play size={16} />}
-              {end ? 'Pause' : 'Start'}
-            </button>
-            <button
-              className="btn"
-              aria-label="Reset timer"
-              onClick={() => {
-                setEnd(null)
-                setSeconds(1500)
-              }}
-            >
-              <RotateCcw size={15} />
-            </button>
-          </div>
-        </div>
-      )}
-    </div>
-  )
-}
 
 export default function Shell({ children }: { children: ReactNode }) {
   const {
@@ -298,6 +196,7 @@ export default function Shell({ children }: { children: ReactNode }) {
               </span>
             )}
           </button>
+          <TimerButton mobile onOpen={() => setMobile(false)} />
           <button onClick={() => modal('help')}>
             <Keyboard size={18} />
             Shortcuts<kbd>?</kbd>

@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
-import { ArrowLeft, Layers, X } from 'lucide-react'
-import { useWorkspace, noteCard } from '../context'
+import { ArrowLeft, X } from 'lucide-react'
+import { useWorkspace } from '../context'
 import { indexNotes } from '../links'
 import { canPractice } from '../recall/scheduler'
 import type { Library } from '../types'
@@ -17,7 +17,8 @@ function initial(): Walk {
   try {
     const value = JSON.parse(sessionStorage.getItem(key) ?? 'null')
     if (typeof value?.id !== 'string' || !Array.isArray(value.visited)) return blank
-    return { id: value.id, visited: modes.filter((name) => value.visited.includes(name)) }
+    const step = value.step === 'read' || modes.includes(value.step) ? value.step : undefined
+    return { id: value.id, step, visited: modes.filter((name) => value.visited.includes(name)) }
   } catch {
     return blank
   }
@@ -27,15 +28,15 @@ export const useTour = () => useContext(Trial)
 
 export function TourProvider({ children }: { children: ReactNode }) {
   const [run, update] = useState(initial)
-  // Keep only a note ID and the modes opened in this tab. No answer text,
+  // Keep only a note ID, current step and the modes opened in this tab. No answer text,
   // bookmarks or review grades need to be copied to the walkthrough.
   useEffect(() => {
     try {
-      sessionStorage.setItem(key, JSON.stringify({ id: run.id, visited: run.visited }))
+      sessionStorage.setItem(key, JSON.stringify(run))
     } catch {
       /* private tab */
     }
-  }, [run.id, run.visited])
+  }, [run])
   return <Trial.Provider value={{ run, update }}>{children}</Trial.Provider>
 }
 
@@ -47,7 +48,7 @@ export function practiceFor(data: Library, id: string) {
 }
 
 const clues = {
-  desk: 'Try a question without changing the schedule.',
+  desk: 'Press Space to try a question. Your schedule stays unchanged.',
   atlas: 'Press Q to recall linked ideas. Press I to hide part of the map on a card.',
   flow: 'Read the note, then hide it and explain it in your own words.',
   studio: 'Move a note between columns. Hide sources and answer the question.',
@@ -55,14 +56,14 @@ const clues = {
 }
 
 export function TourRibbon() {
-  const { page, active, data, go, card, review } = useWorkspace()
+  const { page, active, data, go, guidePractice } = useWorkspace()
   const { run, update } = useTour()
   const { id, step, visited } = run
   const note = step && data.notes.find((n) => n.id === id)
   const matched =
     step &&
     (step === page ||
-      (step === 'desk' && page === 'review') ||
+      (step === 'desk' && page === 'review' && !!guidePractice) ||
       (step === 'read' && (page === 'reader' || page === 'notes')))
   useEffect(() => {
     if (!step || !active) return
@@ -70,13 +71,12 @@ export function TourRibbon() {
     else if (step !== 'read' && !visited.includes(step)) update({ ...run, visited: [...visited, step] })
   }, [run, active, matched, note, step, visited, update])
   if (!step || !note || !matched) return null
-  const ids = page === 'desk' ? practiceFor(data, id) : []
   const clue =
     page === 'review'
       ? 'Try an answer, reveal with Space and choose 1–4.'
       : page === 'notes'
         ? 'Read the idea and inspect its links, then return to the guide.'
-        : page === 'desk' && !ids.length
+        : page === 'desk' && !guidePractice?.count
           ? 'Make a question to review with this note.'
           : step === 'atlas' && !indexNotes(data.notes).adjacent.get(note.id)?.size
             ? 'Use B to add a branch, then try Q to recall it.'
@@ -87,16 +87,6 @@ export function TourRibbon() {
         <ArrowLeft size={15} /> Guide
       </button>
       <span>{clue}</span>
-      {page === 'desk' && (
-        <button
-          className="btn small-btn"
-          title={note.title}
-          onClick={() => (ids.length ? review({ practice: true, ids }) : card(noteCard(note)))}
-        >
-          <Layers size={15} />
-          {ids.length ? 'Try practice' : 'Make a card'}
-        </button>
-      )}
       <button
         className="icon-btn"
         aria-label="Hide study guide tip"

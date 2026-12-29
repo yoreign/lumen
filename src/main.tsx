@@ -1,3 +1,4 @@
+import { TimerProvider } from './FocusClock'
 import {
   useSyncExternalStore,
   useLayoutEffect,
@@ -15,14 +16,22 @@ import { createRoot } from 'react-dom/client'
 import './base.css'
 import './appearance'
 import { openLibrary, type Store } from './store'
-import { Context, replace, type Page, type Overlay, type Workspace, type SavedItem } from './context'
+import {
+  Context,
+  replace,
+  noteCard,
+  type Page,
+  type Overlay,
+  type Workspace,
+  type SavedItem,
+} from './context'
 import { Notice, type NoticeValue } from './Notice'
 import { canPractice } from './recall/scheduler'
 import type { Source } from './types'
 import type { ReviewOptions, Flashcard } from './recall/types'
 import { dailyPlan } from './recall/daily'
 import Shell from './Shell'
-import { TourProvider } from './tour/run'
+import { TourProvider, useTour, practiceFor } from './tour/run'
 import Desk, { LibraryView } from './Desk'
 import { editable } from './utils'
 import { detachChangedEdits } from './drafts'
@@ -92,6 +101,7 @@ class Boundary extends Component<{ children: ReactNode }, { error: boolean }> {
 function App({ store }: { store: Store }) {
   const { data, status } = useSyncExternalStore(store.subscribe, store.snapshot)
   const { write } = store
+  const { run } = useTour()
   const [route, setRoute] = useState(getRoute)
   const { page, id, target, options } = route
   const [overlay, setOverlay] = useState<Overlay | null>(null)
@@ -220,11 +230,24 @@ function App({ store }: { store: Store }) {
   const edit: Workspace['edit'] = (draft = {}) => show({ kind: 'note', draft })
   const card: Workspace['card'] = (draft = {}) => show({ kind: 'card', draft })
   const review: Workspace['review'] = (options = {}) => navigate('review', '', { options })
+  const guideNote =
+    run.step === 'desk' && (page === 'desk' || (page === 'review' && options.practice))
+      ? data.notes.find((n) => n.id === run.id)
+      : undefined
+  const practiceIds = guideNote ? practiceFor(data, guideNote.id) : []
+  function startDesk() {
+    if (guideNote) {
+      if (practiceIds.length) review({ practice: true, ids: practiceIds })
+      else card(noteCard(guideNote))
+    } else if (due.length) review()
+    else go('cards')
+  }
   function back(fallback: Page) {
     if (history.state?.internal) history.back()
     else go(fallback)
   }
   const ctx: Workspace = {
+    guidePractice: guideNote ? { title: guideNote.title, count: practiceIds.length } : undefined,
     store,
     data,
     write,
@@ -287,6 +310,12 @@ function App({ store }: { store: Store }) {
       }
       if (prefix.current > Date.now()) {
         prefix.current = 0
+        if (e.key === 'b') {
+          e.stopImmediatePropagation()
+          e.preventDefault()
+          if (!e.repeat) show({ kind: 'timer' })
+          return
+        }
         if (e.key === 'o') {
           e.stopImmediatePropagation()
           e.preventDefault()
@@ -340,13 +369,12 @@ function App({ store }: { store: Store }) {
         show({ kind: 'plan' })
         return
       }
-      if (e.key === 'r' && page !== 'flow' && page !== 'cards') {
-        due.length ? review() : go('cards')
-        return
-      }
-      if (e.key === ' ' && page === 'desk' && !(e.target instanceof HTMLButtonElement)) {
+      if (
+        (e.key === 'r' && page !== 'flow' && page !== 'cards') ||
+        (e.key === ' ' && page === 'desk' && !(e.target instanceof HTMLButtonElement))
+      ) {
         e.preventDefault()
-        if (!e.repeat) due.length ? review() : go('cards')
+        if (!e.repeat) startDesk()
       }
     }
     window.addEventListener('keydown', key, true)
@@ -375,7 +403,7 @@ function App({ store }: { store: Store }) {
       case 'tour':
         return <StudyGuide />
       case 'desk':
-        return <Desk />
+        return <Desk start={startDesk} />
       case 'atlas':
         return <Atlas />
       case 'studio':
@@ -478,19 +506,19 @@ function App({ store }: { store: Store }) {
   }
   return (
     <Context.Provider value={ctx}>
-      <TourProvider>
+      <TimerProvider>
         <Shell>
           <Boundary key={page === 'notes' ? page : page + id}>
             <Suspense fallback={<div className="empty-state">Opening…</div>}>{content()}</Suspense>
           </Boundary>
         </Shell>
-      </TourProvider>
-      {overlay && (
-        <Suspense fallback={null}>
-          <Dialogs key={overlay.kind} overlay={overlay} />
-        </Suspense>
-      )}
-      {notice && <Notice notice={notice} open={openRecent} dismiss={hideNotice} />}
+        {overlay && (
+          <Suspense fallback={null}>
+            <Dialogs key={overlay.kind} overlay={overlay} />
+          </Suspense>
+        )}
+        {notice && <Notice notice={notice} open={openRecent} dismiss={hideNotice} />}
+      </TimerProvider>
     </Context.Provider>
   )
 }
@@ -508,7 +536,9 @@ openLibrary(() =>
     detachChangedEdits(store.snapshot().data)
     root.render(
       <Boundary>
-        <App store={store} />
+        <TourProvider>
+          <App store={store} />
+        </TourProvider>
       </Boundary>,
     )
   })

@@ -1,3 +1,4 @@
+import { TimerPanel } from './FocusClock'
 import { ReviewPlan, PlanSetting } from './ReviewPlan'
 import MapCard from './mapStudy/MapCard'
 import EditGuard from './EditGuard'
@@ -52,6 +53,7 @@ import {
   RotateCcw,
   Waypoints,
   Moon,
+  Timer,
   Sun,
   Monitor,
   Keyboard,
@@ -224,6 +226,7 @@ function Palette({ create = false }: { create?: boolean }) {
     },
     { label: 'Mind map', icon: Waypoints, detail: 'Atlas', run: () => go('atlas') },
     { label: 'Study session', icon: Moon, detail: 'Flow', run: () => go('flow') },
+    { label: 'Focus timer', detail: 'G B', icon: Timer, run: () => show({ kind: 'timer' }) },
     { label: 'Keyboard shortcuts', icon: Keyboard, run: () => show({ kind: 'help' }) },
     ...(data.notes.length > 1
       ? [
@@ -818,6 +821,7 @@ function Help() {
       ['Repeat the last Open note or Practice confirmation', 'G O'],
       ['Start review on Desk', 'Space'],
       ['Set the daily plan on Desk', 'D'],
+      ['Open focus timer', 'G B'],
       ['Review current cards', 'R'],
       ['Keep note or card draft in this tab', 'Esc'],
       ['Shortcuts', '?'],
@@ -1045,6 +1049,8 @@ export default function Dialogs({ overlay }: { overlay: Overlay }) {
         return <Palette create />
       case 'markdown':
         return <MarkdownTransfer />
+      case 'timer':
+        return <TimerPanel />
       case 'settings':
         return <Settings />
       case 'help':
@@ -1072,7 +1078,7 @@ export default function Dialogs({ overlay }: { overlay: Overlay }) {
                 Cancel
               </button>
               <button
-                className="btn danger"
+                className={'btn ' + (o.tone ?? 'danger')}
                 onClick={() => {
                   close()
                   o.action()
@@ -1088,7 +1094,7 @@ export default function Dialogs({ overlay }: { overlay: Overlay }) {
   return (
     <dialog
       ref={ref}
-      aria-label={o.kind}
+      aria-label={o.kind === 'timer' ? 'Focus timer' : o.kind}
       className={'modal modal-' + o.kind}
       onKeyDown={(e) => {
         // A repeated native cancel can become noncancelable while a

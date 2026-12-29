@@ -2,7 +2,7 @@
 
 Try the four modes in one browser profile. Spend two minutes on each exercise and save the optional activities for later. Your reading position, notes, links and review history follow you. The example library contains three short original field guides, 15 notes, a Studio board and 12 cards. Initial progress markers and note times are illustrative. Your actual review history starts empty.
 
-Use **Study guide** or press **G T** to compare the same note across the four modes. Choose your starting note and use **1–4** to open a mode. **Guide** takes you back. **Try practice** in the Desk tip lets you test up to three linked cards without recording a grade. Writing notes, editing boards and choosing **Start review** affect the real library.
+Use **Study guide** or press **G T** to compare the same note across the four modes. Choose your starting note and use **1–4** to open a mode. **Guide** takes you back. When **Guided practice** appears on Desk, **Try practice**, **Space** and **R** rehearse up to three linked cards without recording a grade. With no linked cards, the same controls open a new question. Close the guide tip with **×** to return to your everyday Desk. Writing notes, editing boards and choosing **Start review** affect the real library.
 
 Choose **Day**, **Night** or **System** in Settings. In the reader, press **A** to pick a page color independently.
 
@@ -13,6 +13,8 @@ Press **Space** to begin. Try answering before you press **Space** again. Compar
 On Desk, press **D** to set the daily number of new cards. The default is 20 across all decks. **Pause** leaves scheduled work available and holds back new introductions. You can override the plan with **All due** in Flashcards.
 
 On **Flashcards**, press **S** to choose a short scheduled review. Try five cards and cap how many can be new. Open **Insights** to see what changed. Practice from a note or a group on the map is a rehearsal. Only scheduled reviews change intervals and history.
+
+To set aside time, press **G B** or open **Focus timer** from the toolbar or phone sidebar. Pick a preset or enter 1 to 180 minutes. Press Enter to start. Open it again to pause or reset, or choose a five-minute break when time ends. The deadline stays in this browser tab through refreshes when session storage is available. It has no effect on review intervals and sends no outside notifications.
 
 ## 2. Read and capture • two minutes
 
@@ -27,6 +29,8 @@ To find a phrase without knowing the book, press **Ctrl/⌘ + K**, type “darke
 Press **Ctrl/⌘ + K** and find the note by title. Open its source citation to check the exact passage. **Make card** opens a linked draft with an editable answer. Start with your explanation or choose **Source quote**, then press **Tab** from Front to edit the answer. After saving, choose **Practice** or press **G O** to test just that card without changing the schedule.
 
 ## 3. Atlas • two minutes
+
+On a phone, the detail sheet keeps the selected neighborhood large enough to read. Drag the background to pan. Use **Fit to view** or **0** for the complete map. The comparison exercise shows existing links after you try writing a connection. Read the relationship and explanation in the order they were saved, including when you reach the link from the other end.
 
 From a note, choose **Show in Atlas**. Drag a node, pan the background or zoom with a wheel or pinch. **0** fits the map. Use the arrow keys to move between nearby ideas and **Shift + arrows** to follow connected ideas. **Mind map** arranges two levels around the selected note. Select another note to change the center. **Network** restores the overview and saved positions.
 

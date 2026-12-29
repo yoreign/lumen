@@ -179,33 +179,6 @@
   height: 22px;
   background: var(--line);
 }
-.clock-button {
-  min-height: 36px;
-  min-width: 30px;
-  color: light-dark(#575b55, #c1cbcf);
-  font-variant-numeric: tabular-nums;
-}
-.clock-button:hover,
-.clock-button.running {
-  color: var(--accent);
-}
-.focus-clock {
-  position: relative;
-}
-.clock-panel {
-  position: absolute;
-  top: 46px;
-  right: -40px;
-  z-index: 6;
-  padding: 16px 20px 20px;
-  box-shadow: 0 20px 55px #1a160e20;
-}
-.timer-readout {
-  text-align: center;
-  font-size: 40px;
-  letter-spacing: -0.06em;
-  font-variant-numeric: tabular-nums;
-}
 .new-button {
   height: 36px;
   min-height: 36px;
@@ -297,8 +270,7 @@
   .mode-switch svg,
   .new-button span,
   .new-button svg:last-child,
-  .top-divider,
-  .focus-clock {
+  .top-divider {
     display: none;
   }
   .new-button {

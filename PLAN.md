@@ -110,3 +110,13 @@ An independent tester is working from the built interface without being led thro
 A live tester showed that checking a citation during a scheduled review can replace the saved reading position. Open references temporarily and offer an explicit way to continue reading there. The reader specialist owns position handling and cross-format tests. Keep returning to the prompt or reflection easy.
 
 The code reviewer identified two other handoffs to test. Give the study guide's Desk step a consistent ungraded action for mouse and keyboard. Preserve an unfinished explanation if its second note disappears or the learner changes it. Verify the actual backup and grade history. Make timer controls accessible during a session and keep a running or paused countdown through a tab refresh without saving timer data to the study library.
+
+## Map clarity and reading traces
+
+The learner's phone check showed 4 px labels after selecting a node on a tall map. Prefer a neighborhood around the chosen idea when the detail sheet is open. Reserve the Fit button for getting an overview. Delay activation until the touch click arrives so the panel cannot catch the rest of that tap. Show the original order, label and rationale of a relationship only after a comparison answer is attempted. Keep the editor action visible when the diagram is taller than the display.
+
+A passage that became a note should still be discoverable when rereading the book. Use a quiet indicator only when the document's native text can be located. Preserve selection, highlights, citation checks, screen-reader alternatives and hidden-answer practice. Test light and dark pages with duplicate passages, annotations at the same location and a book without a text layer.
+
+## Commit a restore before returning to the library
+
+The integration suite reloaded immediately after seeing the restored card count. Chromium reopened the prior library before the new transaction had completed. Treat a library replacement differently from an ordinary edit. Keep the prior snapshot authoritative until the write commits, show progress and preserve drafts on failure. The independent reviewer will probe this path with deliberately delayed transactions. Retest the original browser case, interrupted loads and cross-tab conflicts.

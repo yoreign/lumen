@@ -165,12 +165,27 @@
 
 - [x] Place the verified comparison, discovery and OCR build on the private preview
 - [x] Have an independent tester try a reading workflow without prior instructions
-- [ ] Offer a direct route from a saved passage to its note and an ungraded card practice option
-- [ ] Let learners choose between their own explanation and a source quotation in the card editor
-- [ ] Check clean keyboard navigation through titles, note text, questions and answers
-- [ ] Resolve further reproducible blockers identified by the first-use tester
-- [ ] Practice the newly written reflection instead of its starting note when both have cards
-- [ ] Keep the reading position intact when checking a citation, including a long EPUB and a PDF
-- [ ] Ensure the guided Desk step starts ungraded practice for pointer, Space and R
-- [ ] Handle a removed or changed second note without losing or misattributing an explanation
-- [ ] Check timer controls and expiry with a keyboard, mobile layout, an open review and a tab reload
+- [x] Offer a direct route from a saved passage to its note and an ungraded card practice option
+- [x] Let learners choose between their own explanation and a source quotation in the card editor
+- [x] Check clean keyboard navigation through titles, note text, questions and answers
+- [x] Resolve further reproducible blockers identified by the first-use tester
+- [x] Practice the newly written reflection instead of its starting note when both have cards
+- [x] Keep the reading position intact when checking a citation, including a long EPUB and a PDF
+- [x] Ensure the guided Desk step starts ungraded practice for pointer, Space and R
+- [x] Handle a removed or changed second note without losing or misattributing an explanation
+- [x] Check timer controls and expiry with a keyboard, mobile layout, an open review and a tab reload
+
+
+### Readable connections
+- [x] Preserve the direction and reason for saved relationships when tracing a path backwards
+- [x] Open Atlas on the selected neighborhood at 390 × 720, hide markup and preserve Fit for an overview
+- [x] Reproduce a touch selecting a newly appeared button and fix it without intercepting keyboard activation
+- [x] Keep the card editor button in view on a 940 × 660 screen
+- [ ] Surface saved note locations inside PDF and EPUB text when the anchor can be verified
+- [ ] Retest touch, mouse, pen-like drag and keyboard gestures across engines
+
+### Restore timing
+- [x] Investigate the fresh-profile restore test with a reload immediately after confirmation
+- [ ] Hold the previous library and its drafts until the replacement commits on disk
+- [ ] Show clear progress, keep the previous library on failure and prevent a stale restore
+- [ ] Verify a delayed restore, failed restore and immediate reload in fresh browser profiles

@@ -1,0 +1,106 @@
+import { expect, test } from './harness'
+import { downloadBackup } from './download'
+
+test('saving an edit that removes the selected topic keeps shortcuts on the edited note', async ({
+  page,
+}) => {
+  await page.goto('/#notes')
+  await page
+    .getByRole('complementary', { name: 'Sidebar' })
+    .getByRole('button', { name: /^Memory/ })
+    .click()
+  await page
+    .getByRole('button', { name: /^Retrieval practice/ })
+    .first()
+    .click()
+  const note = page.getByRole('article')
+  await expect(note.getByRole('heading', { name: 'Retrieval practice' })).toBeVisible()
+  await page.keyboard.press('e')
+  const input = page.getByRole('textbox', { name: 'Note', exact: true })
+  const text = 'A new explanation to practice from this note.'
+  await input.fill(text)
+  await page.getByRole('textbox', { name: 'Note title' }).fill('Reconstructing the slate')
+  await page.getByRole('textbox', { name: 'Topics' }).fill('Personal')
+  await input.press('Control+Enter')
+  await expect(page.getByRole('button', { name: 'Clear topic' })).toHaveCount(0)
+  await expect(note).toContainText(text)
+  await page.keyboard.press('c')
+  await expect(page.getByRole('textbox', { name: 'Back', exact: true })).toHaveValue(text)
+  await page.keyboard.press('Escape')
+  const search = page.getByRole('textbox', { name: 'Search notes' })
+  await search.fill('slate')
+  await page
+    .getByRole('button', { name: /^Reconstructing the slate/ })
+    .first()
+    .click()
+  await expect(search).toHaveValue('slate')
+  await page.keyboard.press('e')
+  const title = page.getByRole('textbox', { name: 'Note title' })
+  const edited = 'Designing a first question'
+  await title.fill(edited)
+  await title.press('Control+Enter')
+  await expect(search).toHaveValue('')
+  await expect(note.getByRole('heading', { name: edited })).toBeVisible()
+  await page.keyboard.press('p')
+  await expect(page.getByRole('dialog')).toContainText(edited)
+})
+
+test('Flow protects the explanation when changing or losing a second note, even on reload', async ({
+  page,
+}) => {
+  await page.goto('/#notes/idea-0')
+  await page.getByRole('button', { name: 'Study in Flow' }).click()
+  await page.getByRole('button', { name: /Start session/ }).click()
+  await page.getByRole('button', { name: /Hide note/ }).click()
+  const writing = page.getByRole('textbox', { name: 'Your explanation' })
+  await writing.fill('Answer before looking back.')
+  await writing.press('Control+Enter')
+  await page.getByRole('button', { name: /Connect ideas/ }).click()
+  const picker = page.getByRole('combobox', { name: 'Connect with' })
+  await picker.selectOption({ label: 'Feedback loops' })
+  const why = page.getByRole('textbox', { name: 'Explain the connection' })
+  const rationale = 'I can use an error to choose the next question.'
+  await why.fill(rationale)
+  await picker.selectOption({ label: 'Working memory' })
+  const modal = page.getByRole('dialog')
+  await expect(modal).toContainText('Working memory')
+  await modal.getByRole('button', { name: 'Cancel' }).click()
+  await expect(picker).toHaveValue('idea-5')
+  await expect(why).toHaveValue(rationale)
+  await picker.selectOption({ label: 'Working memory' })
+  await modal.getByRole('button', { name: 'Keep and edit' }).click()
+  await expect(picker).toHaveValue('idea-10')
+  await expect(why).toHaveValue(rationale)
+  const elaboration = 'A shorter question is easier to keep in mind.'
+  await why.fill(elaboration)
+  await page.getByRole('button', { name: 'Notes', exact: true }).click()
+  await page
+    .getByRole('button', { name: /^Working memory/ })
+    .first()
+    .click()
+  await page.getByRole('article').getByRole('button', { name: 'Delete note' }).click()
+  await modal.getByRole('button', { name: 'Delete note' }).click()
+  await page.getByRole('button', { name: 'Flow', exact: true }).click()
+  const extra = page.getByRole('textbox', { name: 'Extra thought' })
+  await expect(extra).toHaveValue(elaboration)
+  await page.reload()
+  await expect(page.getByText(/second note is no longer available/)).toBeVisible()
+  await expect(extra).toHaveValue(elaboration)
+  await extra.press('Control+Enter')
+  const title = 'Reflection on Retrieval practice'
+  await page.getByRole('button', { name: title }).click()
+  await expect(page.getByRole('article')).toContainText(elaboration)
+  await page.keyboard.press('e')
+  const corrected = 'A short question reduces the work of holding instructions in mind.'
+  const note = page.getByRole('textbox', { name: 'Note', exact: true })
+  await note.fill(corrected)
+  await note.press('Control+Enter')
+  await expect(page.getByRole('article')).toContainText(corrected)
+  await page.getByRole('button', { name: 'Flow', exact: true }).click()
+  await page.getByRole('button', { name: 'Make card', exact: true }).click()
+  await expect(page.getByRole('textbox', { name: 'Back', exact: true })).toHaveValue(corrected)
+  await page.keyboard.press('Escape')
+  await page.getByRole('button', { name: 'Settings', exact: true }).click()
+  const { data } = await downloadBackup(page)
+  expect(data.notes.find((n) => n.title === title)?.links).toEqual(['idea-0'])
+})

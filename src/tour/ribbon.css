@@ -23,9 +23,6 @@
 .tour-ribbon .tour-back:hover {
   text-decoration: underline;
 }
-.tour-ribbon .btn {
-  color: var(--ink);
-}
 .tour-ribbon .icon-btn {
   margin-inline: -6px;
 }
@@ -43,9 +40,6 @@
   }
   .tour-ribbon .tour-back {
     border: none;
-  }
-  .tour-ribbon .btn {
-    justify-self: start;
   }
   .tour-ribbon .icon-btn {
     grid-column: 3;

@@ -20,6 +20,7 @@ export type Page =
 export type Overlay =
   | StudioAction
   | { kind: 'plan' }
+  | { kind: 'timer' }
   | { kind: 'bookNotebook'; id: string }
   | { kind: 'mapCard'; id: string; hide?: string }
   | { kind: 'describe'; from: string; to?: string; directed?: boolean }
@@ -29,9 +30,17 @@ export type Overlay =
   | { kind: 'note'; resume?: string; draft: Partial<Note> }
   | { kind: 'card'; resume?: string; draft: CardDraft }
   | { kind: 'search' | 'settings' | 'help' | 'create' | 'import' | 'science' | 'guide' | 'markdown' }
-  | { kind: 'confirm'; title: string; description: string; label: string; action: () => void }
+  | {
+      kind: 'confirm'
+      title: string
+      description: string
+      label: string
+      action: () => void
+      tone?: 'primary' | 'danger'
+    }
 export type SavedItem = { kind: 'note' | 'card'; id: string }
 export interface Workspace {
+  guidePractice?: { title: string; count: number }
   data: Library
   write: Write
   store: Store

@@ -74,6 +74,27 @@ export default function Flow() {
     setError('')
     write((d) => (d.flow ? { ...d, flow: { ...d.flow, ...partial } } : d))
   }
+  const priorLink = useRef<string | undefined>(undefined)
+  function chooseConnection(id: string) {
+    const previous = session?.link ?? priorLink.current
+    const link = links.find((n) => n.id === id)
+    function useConnection() {
+      priorLink.current = link?.id ?? previous
+      patch({ link: link?.id })
+    }
+    if (!link || link.id === previous || !rationale.trim()) return useConnection()
+    show({
+      kind: 'confirm',
+      title: 'Use this explanation for a different connection?',
+      description:
+        'Keep your text and review how it relates to “' +
+        link.title +
+        '” before saving. Cancel to leave your current choice and explanation together.',
+      label: 'Keep and edit',
+      tone: 'primary',
+      action: useConnection,
+    })
+  }
   function start(n: Material) {
     setError('')
     write((d) => ({
@@ -126,7 +147,11 @@ export default function Flow() {
         title: label,
         body:
           draft.trim() +
-          (other ? '\n\n**Connection to [[' + other.title + ']]**\n\n' + rationale.trim() : ''),
+          (other
+            ? '\n\n**Connection to [[' + other.title + ']]**\n\n' + rationale.trim()
+            : rationale.trim()
+              ? '\n\n' + rationale.trim()
+              : ''),
         created: t,
         updated: t,
         tags: current.note ? [...current.note.tags] : [],
@@ -337,19 +362,31 @@ export default function Flow() {
                           value={other}
                           label="Connect with"
                           optional
-                          choose={(id) => patch({ link: id || undefined })}
+                          choose={chooseConnection}
                         />
                       </div>
                     )}
                     {other && (
+                      <div className="flow-reading">
+                        <Body text={other.body || other.source?.quote || other.title} />
+                      </div>
+                    )}
+                    {(other || session?.rationale !== undefined) && (
                       <>
-                        <div className="flow-reading">
-                          <Body text={other.body || other.source?.quote || other.title} />
-                        </div>
+                        {!other && (
+                          <p className="flow-prompt">
+                            {session?.link ? 'The second note is no longer available. ' : ''}
+                            Your extra thought will be saved with the reflection unless you clear it.
+                          </p>
+                        )}
                         <textarea
-                          aria-label="Explain the connection"
+                          aria-label={other ? 'Explain the connection' : 'Extra thought'}
                           rows={3}
-                          placeholder="These ideas are connected because…"
+                          placeholder={
+                            other
+                              ? 'These ideas are connected because…'
+                              : 'Add a thought without a link…'
+                          }
                           value={rationale}
                           onChange={(e) => patch({ rationale: e.target.value })}
                         />
@@ -382,10 +419,7 @@ export default function Flow() {
                             <Waypoints size={17} />
                             View map
                           </button>
-                          <button
-                            className="flow-link"
-                            onClick={() => card(noteCard(result))}
-                          >
+                          <button className="flow-link" onClick={() => card(noteCard(result))}>
                             <Layers size={17} />
                             Make card
                           </button>

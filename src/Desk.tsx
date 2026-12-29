@@ -86,11 +86,11 @@ export function NoteRow({ n }: { n: Note }) {
   )
 }
 
-export default function Desk() {
+export default function Desk({ start }: { start: () => void }) {
   const {
     data,
     go,
-    review,
+    guidePractice,
     plan: { cards: due, reserve },
     show,
     edit,
@@ -111,59 +111,85 @@ export default function Desk() {
           {date.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}
         </span>
       </div>
-      <section className="hero">
-        <button
-          className="eyebrow desk-plan"
-          title="Daily review plan (D)"
-          aria-label="Daily review plan"
-          aria-keyshortcuts="D"
-          onClick={() => show({ kind: 'plan' })}
-        >
-          <Layers size={17} />
-          Daily review <ChevronDown size={15} />
-        </button>
-        <h2>
-          {count
-            ? count + ' ' + (count === 1 ? 'card' : 'cards') + ' to review'
-            : data.cards.length
-              ? later?.count
-                ? 'Caught up for now'
-                : reserve
-                  ? 'Daily plan complete'
-                  : 'All caught up'
-              : 'Build your first deck'}
-        </h2>
-        <p>
-          {count ? (
-            <>
-              {decks} {decks === 1 ? 'deck' : 'decks'} <i /> About {minutes(count)}
-              {!!reserve && (
-                <button className="desk-reserve" onClick={() => show({ kind: 'plan' })}>
-                  {reserve.toLocaleString()} in reserve
-                </button>
-              )}
-            </>
-          ) : data.cards.length ? (
-            later?.count ? (
+      {guidePractice ? (
+        <section className="hero">
+          <div className="eyebrow row">
+            <Layers size={17} />
+            Guided practice
+          </div>
+          <h2>
+            {guidePractice.count
+              ? guidePractice.count === 1
+                ? 'Practice one card'
+                : 'Practice ' + guidePractice.count + ' cards'
+              : 'Ask a question'}
+          </h2>
+          <p>
+            <span className="truncate" title={guidePractice.title}>
+              {guidePractice.title}
+            </span>
+          </p>
+          <button className="btn primary" onClick={start}>
+            {guidePractice.count ? 'Try practice' : 'Make a card'}
+            <ArrowRight size={17} />
+            <kbd aria-hidden="true">Space</kbd>
+          </button>
+        </section>
+      ) : (
+        <section className="hero">
+          <button
+            className="eyebrow desk-plan"
+            title="Daily review plan (D)"
+            aria-label="Daily review plan"
+            aria-keyshortcuts="D"
+            onClick={() => show({ kind: 'plan' })}
+          >
+            <Layers size={17} />
+            Daily review <ChevronDown size={15} />
+          </button>
+          <h2>
+            {count
+              ? count + ' ' + (count === 1 ? 'card' : 'cards') + ' to review'
+              : data.cards.length
+                ? later?.count
+                  ? 'Caught up for now'
+                  : reserve
+                    ? 'Daily plan complete'
+                    : 'All caught up'
+                : 'Build your first deck'}
+          </h2>
+          <p>
+            {count ? (
               <>
-                {later.count} due later today <i /> Next at {shortTime(later.first)}
+                {decks} {decks === 1 ? 'deck' : 'decks'} <i /> About {minutes(count)}
+                {!!reserve && (
+                  <button className="desk-reserve" onClick={() => show({ kind: 'plan' })}>
+                    {reserve.toLocaleString()} in reserve
+                  </button>
+                )}
               </>
-            ) : reserve ? (
-              <button className="desk-reserve" onClick={() => show({ kind: 'plan' })}>
-                {reserve.toLocaleString()} new {reserve === 1 ? 'card' : 'cards'} in reserve
-              </button>
+            ) : data.cards.length ? (
+              later?.count ? (
+                <>
+                  {later.count} due later today <i /> Next at {shortTime(later.first)}
+                </>
+              ) : reserve ? (
+                <button className="desk-reserve" onClick={() => show({ kind: 'plan' })}>
+                  {reserve.toLocaleString()} new {reserve === 1 ? 'card' : 'cards'} in reserve
+                </button>
+              ) : (
+                'No cards due right now.'
+              )
             ) : (
-              'No cards due right now.'
-            )
-          ) : (
-            'Turn an idea into a question.'
-          )}
-        </p>
-        <button className="btn primary" onClick={() => (count ? review() : go('cards'))}>
-          {count ? 'Start review' : 'Flashcards'} <ArrowRight size={17} />
-          {!!count && <kbd>Space</kbd>}
-        </button>
-      </section>
+              'Turn an idea into a question.'
+            )}
+          </p>
+          <button className="btn primary" onClick={start}>
+            {count ? 'Start review' : 'Flashcards'} <ArrowRight size={17} />
+            {!!count && <kbd>Space</kbd>}
+          </button>
+        </section>
+      )}
       <section className="reading">
         <div className="between section-title">
           <h2>{books.length ? 'Continue reading' : 'Start reading'}</h2>

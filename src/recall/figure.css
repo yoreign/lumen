@@ -237,21 +237,6 @@ button.lc-mask:focus-visible {
     min-height: 118px;
   }
 }
-@media (max-width: 909px) and (min-height: 460px) {
-  .lc-form.has-figure .lc-form-actions {
-    position: sticky;
-    bottom: 0;
-    z-index: 2;
-    background: var(--paper);
-    border-top: 1px solid var(--line);
-    padding-block: 10px;
-    margin-bottom: -10px;
-  }
-  .lc-editor,
-  .lc-form.has-figure :is(input, textarea, select, button) {
-    scroll-margin-bottom: 64px;
-  }
-}
 @media (max-width: 600px) {
   .lc-editor {
     padding: 7px 10px 12px;

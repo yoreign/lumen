@@ -1,0 +1,172 @@
+.clock-button {
+  min-height: 36px;
+  min-width: 30px;
+  color: light-dark(#575b55, #c1cbcf);
+  font-variant-numeric: tabular-nums;
+}
+.clock-button span {
+  min-width: 5ch;
+  font-size: 13px;
+  font-weight: 600;
+}
+.clock-button:hover,
+.clock-button.running {
+  color: light-dark(#9e391d, #ffa77f);
+}
+.rail-foot .timer-mobile {
+  display: none;
+}
+@media (max-width: 650px) {
+  .top-end .clock-button {
+    display: none;
+  }
+  .rail-foot button.timer-mobile {
+    display: flex;
+  }
+  .timer-mobile span:last-child:not(:nth-child(2)) {
+    margin-left: auto;
+    font-variant-numeric: tabular-nums;
+    color: light-dark(#9e391d, #ffa77f);
+  }
+  .shell:has(.clock-button.running) .show-rail {
+    position: relative;
+  }
+  .shell:has(.clock-button.running) .show-rail:after {
+    content: '';
+    position: absolute;
+    top: 4px;
+    right: 3px;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--accent);
+  }
+}
+dialog.modal-timer {
+  width: min(92vw, 409px);
+}
+.focus-timer {
+  text-align: center;
+  gap: 16px;
+}
+.focus-timer h2 {
+  padding-inline: 30px;
+  font: 530 25px/1.2 var(--serif);
+  letter-spacing: -0.035em;
+}
+.timer-face {
+  display: grid;
+  place-items: center;
+  width: clamp(166px, 29dvh, 229px);
+  aspect-ratio: 1;
+  margin-inline: auto;
+  background: radial-gradient(
+    closest-side,
+    color-mix(in srgb, var(--accent) 10%, transparent),
+    transparent
+  );
+}
+.timer-face > * {
+  grid-area: 1/1;
+}
+.timer-face svg {
+  width: 100%;
+  height: auto;
+  transform: rotate(-90deg);
+}
+.timer-face circle {
+  fill: none;
+  stroke: var(--line);
+  stroke-width: 4px;
+}
+.timer-face circle + circle {
+  stroke: var(--accent);
+  stroke-linecap: round;
+}
+.timer-face > div {
+  display: grid;
+  gap: 4px;
+  justify-content: center;
+  justify-items: center;
+}
+.timer-face .eyebrow {
+  font-size: 11px;
+  color: light-dark(#9e391d, #ffa77f);
+  letter-spacing: 0.1em;
+}
+.timer-face small,
+.focus-timer .muted {
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--muted);
+}
+.timer-readout {
+  font: 520 clamp(35px, 6.2dvh, 49px)/1.2 var(--serif);
+  letter-spacing: -0.06em;
+  font-variant-numeric: tabular-nums lining-nums;
+}
+.timer-duration,
+.timer-choices {
+  display: flex;
+  align-items: end;
+  gap: 5px;
+  justify-content: center;
+}
+.timer-choices {
+  flex: 1;
+}
+.timer-duration label {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  font-size: 12px;
+  text-align: left;
+  gap: 4px;
+}
+.timer-duration label input {
+  padding: 6px 6px 6px 10px;
+  width: 68px;
+  height: 36px;
+  font-variant-numeric: tabular-nums;
+  font-size: 16px;
+}
+.timer-choices .btn {
+  height: 36px;
+  padding: 0 5px;
+  flex: 1;
+  min-width: 42px;
+}
+.timer-choices button[aria-pressed='true'] {
+  color: light-dark(#9e391d, #ffa77f);
+  border-color: light-dark(#9e391d, #ffa77f);
+  background: color-mix(in srgb, var(--accent) 7%, var(--paper));
+}
+@media (max-width: 380px) {
+  .timer-duration label input {
+    width: 56px;
+    padding: 5px;
+  }
+  .timer-choices .btn {
+    min-width: 36px;
+    font-size: 12px;
+  }
+}
+@media (max-height: 450px) and (min-width: 480px) {
+  dialog.modal-timer {
+    width: min(94vw, 620px);
+  }
+  .focus-timer {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    align-content: center;
+    gap: 10px 20px;
+  }
+  .timer-face {
+    grid-column: 1;
+    grid-row: 1/6;
+    align-self: center;
+  }
+  .timer-duration {
+    flex-wrap: wrap;
+  }
+}

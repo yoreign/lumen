@@ -197,7 +197,7 @@
   flex-wrap: wrap;
   gap: 5px;
   font-size: 12px;
-  margin: -14px 0 0;
+  margin: -9px 0 0;
   color: var(--muted);
 }
 .lc-answer-origin button {
@@ -211,4 +211,20 @@
   background: var(--soft);
   color: var(--ink);
   border-color: color-mix(in srgb, var(--line), var(--ink) 25%);
+}
+
+@media (max-width: 909px) and (min-height: 460px) {
+  .lc-form .lc-form-actions {
+    position: sticky;
+    bottom: 0;
+    z-index: 2;
+    background: var(--paper);
+    border-top: 1px solid var(--line);
+    padding-block: 10px;
+    margin-bottom: -10px;
+  }
+  .lc-editor,
+  .lc-form :is(input, textarea, select, button) {
+    scroll-margin-bottom: 64px;
+  }
 }

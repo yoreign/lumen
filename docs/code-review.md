@@ -16,3 +16,7 @@ The review traced event handlers, selected note IDs and saved study data across 
 - Save a new item and dismiss its confirmation. Press **G O** after editing a different item. The shortcut description should match which save actions it remembers.
 
 For related executable coverage, see [the study guide](../tests/integration/tour.pw.ts), [Flow](../tests/integration/flow.pw.ts) and [library recovery](../tests/integration/durability.pw.ts).
+
+## Follow-up verification
+
+In the revised production build, the guided Desk step uses the same ungraded action for its primary button, Space and R. Closing the guide restores the daily queue. A Chromium test also checked the saved history after a reload. The [study context checks](../tests/integration/study-context.pw.ts) reproduced the original selection, explanation and stale-answer scenarios and passed with the changes. The [capture checks](../tests/integration/quick-capture.pw.ts) followed the source through the note and practice card and checked the exported data.
