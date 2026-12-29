@@ -86,6 +86,7 @@ export default function MapRecall({ id }: { id: string }) {
   const [page, setPage] = useState(0)
   const [answer, write] = useState('')
   const [shown, reveal] = useState(false)
+  const [focusId, focus] = useState<string>()
   const [checked, mark] = useState(new Set<string>())
   const index = indexNotes(data.notes)
   const root = index.byId.get(id)
@@ -99,7 +100,16 @@ export default function MapRecall({ id }: { id: string }) {
   const branches = connected.slice(page * batchSize, (page + 1) * batchSize)
   const missed = connected.filter((n) => !checked.has(n.id))
   const missedIds = new Set(missed.map((n) => n.id))
-  const cards = data.cards.filter((c) => c.noteId && missedIds.has(c.noteId) && canPractice(c))
+  const linked = data.cards.filter((c) => c.noteId && missedIds.has(c.noteId))
+  const cards = linked.filter((c) => canPractice(c))
+  const available = new Set(cards.map((c) => c.noteId))
+  const existing = new Set(linked.map((c) => c.noteId))
+  const missing = missed.filter((n) => !existing.has(n.id))
+  // Prefer a branch with no existing card. A buried or suspended card is
+  // different from a missing one. Show both states to avoid duplicate work.
+  const subject = missed.find((n) => n.id === focusId) ?? missing[0] ?? missed[0]
+  const state = (n: Note) =>
+    available.has(n.id) ? 'Cards available' : existing.has(n.id) ? 'Buried or suspended' : 'No card yet'
   const pages = Math.ceil(connected.length / batchSize)
   const heading = useRef<HTMLHeadingElement>(null)
   const entry = useRef<HTMLTextAreaElement>(null)
@@ -201,8 +211,59 @@ export default function MapRecall({ id }: { id: string }) {
             </strong>
             <span className="muted">Practice only · schedule unchanged</span>
           </div>
-          <div className="row wrap recall-follow">
-            {answer.trim() && (
+          {page + 1 === pages && subject && (
+            <div className="recall-gaps">
+              <div className="between wrap">
+                <span>
+                  {missed.length === 1
+                    ? 'One idea to revisit.'
+                    : 'Practice cards cover ' +
+                      available.size +
+                      ' of ' +
+                      missed.length +
+                      ' missed ideas.'}
+                </span>
+                <small>{state(subject)}</small>
+              </div>
+              <label>
+                Focus on
+                <select
+                  aria-label="Missed idea"
+                  value={subject.id}
+                  onChange={(e) => focus(e.target.value)}
+                >
+                  {['No card yet', 'Cards available', 'Buried or suspended'].map((group) => {
+                    const choices = missed.filter((n) => state(n) === group)
+                    return choices.length ? (
+                      <optgroup key={group} label={group}>
+                        {choices.map((n) => (
+                          <option value={n.id} key={n.id}>
+                            {n.title}
+                          </option>
+                        ))}
+                      </optgroup>
+                    ) : null
+                  })}
+                </select>
+              </label>
+              <div className="row wrap recall-follow">
+                <button
+                  className="inline-action"
+                  onClick={() => show({ kind: 'mapCard', id, hide: subject.id })}
+                >
+                  <Image size={16} /> Make a map card
+                </button>
+                <button
+                  className="inline-action"
+                  onClick={() => show({ kind: 'connection', left: id, right: subject.id })}
+                >
+                  <Waypoints size={16} /> Explain a missed link
+                </button>
+              </div>
+            </div>
+          )}
+          {answer.trim() && (
+            <div className="row wrap recall-follow">
               <button
                 className="inline-action"
                 onClick={() =>
@@ -217,25 +278,8 @@ export default function MapRecall({ id }: { id: string }) {
                 <NotebookPen size={16} />
                 Refine as a note
               </button>
-            )}
-            {page + 1 === pages && missed.length > 0 && (
-              <>
-                <button
-                  className="inline-action"
-                  onClick={() => show({ kind: 'mapCard', id, hide: missed[0].id })}
-                >
-                  <Image size={16} /> Make a map card
-                </button>
-                <button
-                  className="inline-action"
-                  onClick={() => show({ kind: 'connection', left: id, right: missed[0].id })}
-                >
-                  <Waypoints size={16} />
-                  Explain a missed link
-                </button>
-              </>
-            )}
-          </div>
+            </div>
+          )}
           <div className="modal-actions wrap">
             {page > 0 && (
               <button className="btn" onClick={() => setPage(page - 1)}>
@@ -248,7 +292,7 @@ export default function MapRecall({ id }: { id: string }) {
                 onClick={() => review({ practice: true, ids: cards.map((c) => c.id) })}
               >
                 <Layers size={16} />
-                Practice missed · {cards.length}
+                Practice {cards.length} {cards.length === 1 ? 'card' : 'cards'}
               </button>
             )}
             <button className="btn primary" onClick={next}>
