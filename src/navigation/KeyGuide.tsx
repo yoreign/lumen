@@ -126,6 +126,7 @@ const shortcuts: Record<Page, Section> = {
       ['Choose a starting note', 'J / K'],
       ['Start or hide the source', 'Space'],
       ['Advance while writing', save],
+      ['Find related notes at Connect', 'U'],
       ['Previous step outside an editor', '←'],
     ],
   },

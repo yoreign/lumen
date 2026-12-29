@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useState } from 'react'
 import type { Note } from '../types'
-import { indexNotes, recommendationPass, suggestions } from '../links'
-import { textLimit, visible, type Suggestion, type Filter } from './rank'
+import { suggestionIndex, recommendationPass, suggestions } from '../links'
+import { textLimit, visible, type Suggestion, type SuggestionMode, type Filter } from './rank'
 import type { ScanMessage, Scored } from './scanner.worker'
 
 // Copy only the bounded text needed for discovery. Links in this private
 // message are adjacency lists, including incoming and wiki references.
-function row(n: Note, links: Set<string>): Note {
+function row(n: Note, links?: Set<string>): Note {
   const { id, title, body, tags, created, updated, source } = n
   return {
     id,
@@ -16,11 +16,11 @@ function row(n: Note, links: Set<string>): Note {
     created,
     updated,
     source: source ? { ...source, quote: source.quote.slice(0, textLimit) } : undefined,
-    links: [...links],
+    links: links ? [...links] : [],
   }
 }
-function compare(note: Note, notes: Note[], all: boolean, done: (items: Suggestion[]) => void) {
-  const { byId, adjacent } = indexNotes(notes)
+function compare(note: Note, notes: Note[], mode: SuggestionMode, done: (items: Suggestion[]) => void) {
+  const { byId, adjacent } = suggestionIndex(notes, mode)
   let worker: Worker | undefined
   let timer: number
   let frame: number
@@ -42,7 +42,7 @@ function compare(note: Note, notes: Note[], all: boolean, done: (items: Suggesti
     if (stopped) return
     worker?.terminate()
     clearTimeout(timer)
-    const pass = recommendationPass(note, notes, all)
+    const pass = recommendationPass(note, notes, mode)
     function batch() {
       const end = performance.now() + 6
       do {
@@ -81,13 +81,13 @@ function compare(note: Note, notes: Note[], all: boolean, done: (items: Suggesti
         let bytes = 0
         while (index < notes.length && rows.length < 256 && bytes < 512 * 1024) {
           const original = notes[index++]
-          const entry = row(original, adjacent.get(original.id)!)
+          const entry = row(original, adjacent.get(original.id))
           bytes += 2 * (entry.body.length + entry.title.length + (entry.source?.quote.length ?? 0))
           rows.push(entry)
         }
         try {
           task.postMessage({ rows } satisfies ScanMessage)
-          if (index === notes.length) task.postMessage({ start: note.id, all } satisfies ScanMessage)
+          if (index === notes.length) task.postMessage({ start: note.id, mode } satisfies ScanMessage)
           else timer = window.setTimeout(send, 0)
         } catch {
           fallback()
@@ -102,23 +102,28 @@ function compare(note: Note, notes: Note[], all: boolean, done: (items: Suggesti
   timer = window.setTimeout(begin, 90)
   return stop
 }
-export function useSuggestions(note: Note, notes: Note[], all = false) {
+export function useSuggestions(note: Note, notes: Note[], mode: SuggestionMode = 'top') {
   const immediate = useMemo(
     () =>
       notes.length <= 120 &&
       notes.reduce((size, n) => size + n.body.length + (n.source?.quote.length ?? 0), 0) < 90000
-        ? suggestions(note, notes, all)
+        ? suggestions(note, notes, mode)
         : undefined,
-    [note, notes, all],
+    [note, notes, mode],
   )
-  const [later, setLater] = useState<{ note: Note; notes: Note[]; all: boolean; items: Suggestion[] }>()
+  const [later, setLater] = useState<{
+    note: Note
+    notes: Note[]
+    mode: SuggestionMode
+    items: Suggestion[]
+  }>()
   useEffect(() => {
     if (immediate) return
-    return compare(note, notes, all, (items) => setLater({ note, notes, all, items }))
-  }, [note, notes, all, immediate])
+    return compare(note, notes, mode, (items) => setLater({ note, notes, mode, items }))
+  }, [note, notes, mode, immediate])
   return (
     immediate ??
-    (later?.note === note && later.notes === notes && later.all === all ? later.items : undefined)
+    (later?.note === note && later.notes === notes && later.mode === mode ? later.items : undefined)
   )
 }
 

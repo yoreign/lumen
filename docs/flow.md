@@ -17,6 +17,14 @@ Once you edit the question, changing the title leaves your wording alone. If ano
 
 After saving, **Make card** uses the question on the front. **Predict recall** uses it for a [one-day check](forecast.md). Both let you edit the wording. Flow allows up to 4,000 characters for a question. The one-day check asks you to shorten anything over 2,000. Existing cards and the original note keep their wording.
 
+## Look for another idea
+
+At **Connect**, choose **Find related notes** or press **U** outside a text field. Lumen compares the wording of your reflection and the material you read with your saved notes. Use **J / K** to inspect up to three matches. **Escape** closes the suggestions without making a link. **Enter** on the opening heading chooses the visible note. Explain what makes the connection worth keeping, then save.
+
+For instance, a paper on delayed temperature readings might bring back a note called “A burnt batch.” Look for a mechanism the two cases share, such as a sensor that lags behind the temperature of the pan. Write what would make the comparison fail.
+
+Matches use literal words and title mentions. Similar wording can be a coincidence and synonyms can go unnoticed. The scan uses up to 3,750 characters each from the explanation and reference plus short title excerpts. It omits the starting note, a pending one-day check and an empty citation of the same passage. You can always choose a different title manually or save without a second note.
+
 ## Return to unfinished work
 
 Switch workspaces and reopen Flow to continue. The saved draft includes your first attempt, revision, question and connection. **End session** asks before discarding your writing. A [library backup](backup.md) includes unfinished Flow work. Finish the reflection before moving to an older release that cannot read backups with unfinished questions.

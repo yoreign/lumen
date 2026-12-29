@@ -16,6 +16,7 @@ export type Suggestion = {
   topic?: string
   cross: boolean
 }
+export type SuggestionMode = 'top' | 'all' | 'reflection'
 export type Filter = 'suggestions' | 'mentions' | 'across' | 'path' | 'all'
 const common = new Set(
   'about after also been before being between both chapter check could does each even example find first found from have here however idea ideas into just know like make many might more most much must need next note notes only other over page part read same second should some such than that their them then there these they this those through under used using very well what when where which while will with without would your'.split(
@@ -99,12 +100,23 @@ function sharedNeighbor(net: Network, a: Set<string>, b: Set<string>) {
   }
   return choice
 }
+function hasClue(hit: Suggestion) {
+  // Matching one common word is seldom a useful lead. Keep a single
+  // term if it is distinctive in this collection.
+  return (
+    !!hit.mention ||
+    hit.shared.length > 1 ||
+    (hit.shared.length === 1 && hit.shared[0].length >= 5 && hit.score >= 4)
+  )
+}
+
 export function* rank(
   note: Note,
   notes: Note[],
   net: Network,
-  all = false,
+  mode: SuggestionMode = 'top',
 ): Generator<void, Suggestion[]> {
+  const all = mode === 'all'
   const selected = summary(note)
   const direct = net.adjacent.get(note.id) ?? noLinks
   const tags = new Set(note.tags.map(fold))
@@ -154,9 +166,9 @@ export function* rank(
       mutual +
       (hit.topic ? 1 : 0)
   }
-  const ranked = (all ? choices : choices.filter((x) => x.score)).sort(
-    (a, b) => b.score - a.score || b.n.updated - a.n.updated,
-  )
+  const ranked = (
+    all ? choices : choices.filter((x) => (mode === 'reflection' ? hasClue(x) : x.score))
+  ).sort((a, b) => b.score - a.score || b.n.updated - a.n.updated)
   return all ? ranked : ranked.slice(0, 3)
 }
 

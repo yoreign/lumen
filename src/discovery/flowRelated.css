@@ -1,0 +1,126 @@
+.flow-find {
+  min-height: 32px;
+  font-size: 12px;
+  gap: 6px;
+  color: #ffdb96;
+}
+.flow-find:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.flow-find kbd,
+.flow-browse kbd {
+  background: transparent;
+  border-color: #ffffff42;
+  color: inherit;
+}
+.flow-matches {
+  color: #fff8e7;
+  gap: 17px;
+  font-size: 14px;
+  font-weight: 400;
+}
+.modal-related {
+  color-scheme: dark;
+  --ink: #fff8e7;
+  --paper: #132136;
+  --muted: #d3deed;
+  --soft: #203149;
+  background: #132136;
+  color: #fff8e7;
+  border: 1px solid #ffffff30;
+}
+.modal-related::backdrop {
+  background-color: #061220a6;
+}
+.flow-matches h2 {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-right: 24px;
+  font: 600 19px var(--display);
+}
+.flow-matches h2:focus {
+  outline: none;
+}
+.flow-matches h2 svg {
+  color: #ffdb96;
+}
+.flow-matches > p,
+.flow-matches div[role='status'] > p {
+  color: #bfcbdc;
+  font-size: 14px;
+  line-height: 1.55;
+}
+.flow-match {
+  background: #203149;
+  border: 1px solid #ffffff24;
+  border-radius: 12px;
+  padding: 18px;
+  gap: 10px;
+  overflow-wrap: anywhere;
+}
+.flow-match h3 {
+  color: #fff7e4;
+  font: 500 clamp(20px, 4vw, 25px)/1.2 var(--serif);
+}
+.flow-match small {
+  color: #ffdb96;
+  font-size: 12px;
+  font-weight: 550;
+  line-height: 1.6;
+}
+.flow-match p {
+  color: #e1e9f4;
+  line-height: 1.6;
+}
+.flow-match mark {
+  color: #ffdea2;
+  background: #614b2a;
+  border-radius: 2px;
+}
+.flow-browse {
+  justify-content: center;
+  gap: 14px;
+}
+.flow-browse .icon-btn {
+  width: auto;
+  padding-inline: 7px;
+}
+.flow-browse span {
+  font-size: 13px;
+  color: #d3deed;
+  font-variant-numeric: tabular-nums;
+}
+.flow-choices {
+  justify-content: flex-end;
+  border-top: 1px solid #ffffff30;
+  padding-top: 17px;
+}
+.flow-matches .btn:not(.primary) {
+  background: transparent;
+  border-color: #ffffff40;
+}
+.flow-matches .btn.primary {
+  background: #ffdb96;
+  border-color: #ffdb96;
+  color: #241a0a;
+}
+.flow-matches .btn.primary:hover:not(:disabled) {
+  background: #ffe7b9;
+}
+@media (max-width: 500px) {
+  .flow-matches {
+    gap: 12px;
+  }
+  .flow-find kbd,
+  .flow-matches kbd {
+    display: none;
+  }
+  .flow-match {
+    padding: 14px;
+  }
+  .flow-choices button {
+    padding: 0 10px;
+  }
+}

@@ -1,4 +1,4 @@
-import { rank } from './discovery/rank'
+import { rank, type SuggestionMode } from './discovery/rank'
 import type { Note, Library, LinkDescription } from './types'
 export const normalize = (s: string) => s.trim().toLowerCase()
 export const wiki = /\[\[([^\[\]\n]+)\]\]/g
@@ -79,11 +79,17 @@ export function removeNote(d: Library, id: string) {
     forecast: d.forecast?.active?.noteId === id ? { totals: d.forecast.totals } : d.forecast,
   }
 }
-export function recommendationPass(note: Note, notes: Note[], all = false) {
-  return rank(note, notes, indexNotes(notes), all)
+// Reflection queries have no links. Avoid rebuilding the complete graph for
+// a transient row each time the learner asks for related material in Flow.
+export function suggestionIndex(notes: Note[], mode: SuggestionMode) {
+  if (mode !== 'reflection') return indexNotes(notes)
+  return { byId: new Map(notes.map((n) => [n.id, n])), adjacent: new Map<string, Set<string>>() }
 }
-export function suggestions(note: Note, notes: Note[], all = false) {
-  const pass = recommendationPass(note, notes, all)
+export function recommendationPass(note: Note, notes: Note[], mode: SuggestionMode = 'top') {
+  return rank(note, notes, suggestionIndex(notes, mode), mode)
+}
+export function suggestions(note: Note, notes: Note[], mode: SuggestionMode = 'top') {
+  const pass = recommendationPass(note, notes, mode)
   let step = pass.next()
   while (!step.done) step = pass.next()
   return step.value

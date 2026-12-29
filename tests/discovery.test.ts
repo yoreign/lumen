@@ -23,7 +23,7 @@ it('prioritizes literal mentions from either note or citation and keeps the dire
   x.body += ' A fold changes the shape.'
   const notes = [x, y, z, other, inBoth]
   const before = JSON.stringify(notes)
-  const picks = suggestions(x, notes, true)
+  const picks = suggestions(x, notes, 'all')
   expect(picks[0].n).toBe(inBoth)
   expect(picks[0].mention).toBe('both')
   expect(picks.find((p) => p.n === y)).toMatchObject({ mention: 'from', cross: true })
@@ -45,7 +45,7 @@ it('avoids fragments inside words, handles Unicode normalization and treats prog
   const accent = make('Café')
   const cjk = { ...make('光合作用'), id: 'cjk' }
   const kana = { ...make('さくら'), id: 'kana' }
-  const found = suggestions(x, [x, y, z, accent, cjk, kana], true)
+  const found = suggestions(x, [x, y, z, accent, cjk, kana], 'all')
   expect(found.find((p) => p.n === y)?.mention).toBeUndefined()
   for (const n of [z, accent, cjk, kana]) expect(found.find((p) => p.n === n)?.mention).toBe('from')
   expect(excerpt(x, ['café']).match).toBe('café')
@@ -58,7 +58,7 @@ it('skips direct links in either direction, including wiki markup, and identifie
   const y = make('Tides')
   const incoming = make('Erosion', 'See [[Basins]]')
   const notes = [a, b, x, y, incoming, make('Islands')]
-  const candidates = suggestions(a, notes, true)
+  const candidates = suggestions(a, notes, 'all')
   expect(candidates.map((hit) => hit.n)).toEqual([b, notes.at(-1)])
   expect(candidates[0].via).toBe(y)
   expect(visible(candidates, 'path', '')).toEqual(candidates)
@@ -71,7 +71,7 @@ it('ranks shared distinctive words over ubiquitous filler and keeps arbitrary no
   const c = make('Model C', 'Observation fulcrum.')
   const many = Array.from({ length: 24 }, (_, i) => make('Draft ' + i, 'Observation and leverage.'))
   const notes = [a, b, c, ...many]
-  const hits = suggestions(a, notes, true)
+  const hits = suggestions(a, notes, 'all')
   expect(hits[0].n).toBe(c)
   expect(hits[0].shared).toEqual(['fulcrum'])
   expect(visible(hits, 'suggestions', '')).toHaveLength(1)
@@ -87,7 +87,7 @@ it('bounds scans while keeping longer text reachable through explicit search', (
       'Other cases follow. '.repeat(20),
   )
   const far = make('Book', 'More '.repeat(Math.ceil(textLimit / 5)) + 'Clockwork')
-  const picks = suggestions(a, [a, near, far], true)
+  const picks = suggestions(a, [a, near, far], 'all')
   expect(visible(picks, 'mentions', '').map((x) => x.n)).toEqual([near])
   expect(visible(picks, 'all', 'clockwork').map((x) => x.n)).toEqual([near, far])
   expect(excerpt(far, [], 'CLOCKW').match).toBe('Clockw')
@@ -104,7 +104,7 @@ it('returns a late match among 10,000 different notes with the same choice in qu
   )
   others[9997].body += ' There is an enclosed courtyard near the house.'
   const notes = [start, ...others]
-  const pass = recommendationPass(start, notes, true)
+  const pass = recommendationPass(start, notes, 'all')
   let step = pass.next(),
     count = 0
   while (!step.done) {

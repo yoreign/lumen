@@ -1,7 +1,7 @@
-import { rank, type Suggestion } from './rank'
+import { rank, type SuggestionMode, type Suggestion } from './rank'
 import type { Note } from '../types'
 
-export type ScanMessage = { rows: Note[] } | { start: string; all: boolean }
+export type ScanMessage = { rows: Note[] } | { start: string; mode: SuggestionMode }
 export type Scored = Omit<Suggestion, 'n' | 'via'> & { n: string; via?: string }
 
 const notes: Note[] = []
@@ -12,11 +12,11 @@ self.onmessage = ({ data }: MessageEvent<ScanMessage>) => {
     for (const n of data.rows) {
       notes.push(n)
       byId.set(n.id, n)
-      adjacent.set(n.id, new Set(n.links))
+      if (n.links.length) adjacent.set(n.id, new Set(n.links))
     }
     return
   }
-  const pass = rank(byId.get(data.start)!, notes, { byId, adjacent }, data.all)
+  const pass = rank(byId.get(data.start)!, notes, { byId, adjacent }, data.mode)
   let step = pass.next()
   while (!step.done) step = pass.next()
   const results: Scored[] = step.value.map(({ n, via, ...values }) => ({

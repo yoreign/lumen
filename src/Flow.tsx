@@ -11,6 +11,7 @@ import {
   Moon,
   NotebookPen,
   Play,
+  ScanSearch,
   Sunrise,
   Waypoints,
   X,
@@ -25,6 +26,7 @@ import { editable, uid } from './utils'
 import type { Note, Library } from './types'
 import { MaterialPicker, useMaterials, type Material } from './FlowMaterial'
 import { hasUnfinishedFlow, suggestedQuestion } from './flowSession'
+import { FlowRelated } from './discovery/FlowRelated'
 import './flow.css'
 
 const steps = ['Read', 'Recall', 'Check', 'Connect']
@@ -68,6 +70,9 @@ export default function Flow() {
   const response = useRef<HTMLTextAreaElement>(null)
   const connect = useRef<HTMLHeadingElement>(null)
   const cue = useRef<HTMLTextAreaElement>(null)
+  const [finding, find] = useState(false)
+  const explanation = useRef<HTMLTextAreaElement>(null)
+  const focusConnection = useRef(false)
   const step = session?.step ?? -1
   const { status, disconnected } = store.snapshot()
   const waiting = status === 'saving' || (status === 'failed' && !disconnected)
@@ -130,10 +135,11 @@ export default function Flow() {
     panel.current?.querySelector<HTMLButtonElement>('.flow-next')?.focus({ preventScroll: true })
   }
   const priorLink = useRef<string | undefined>(undefined)
-  function chooseConnection(id: string) {
+  function chooseConnection(id: string, fromSearch = false) {
     const previous = session?.link ?? priorLink.current
     const link = links.find((n) => n.id === id)
     function useConnection() {
+      focusConnection.current = fromSearch
       priorLink.current = link?.id ?? previous
       patch({ link: link?.id })
     }
@@ -150,6 +156,11 @@ export default function Flow() {
       action: useConnection,
     })
   }
+  useLayoutEffect(() => {
+    if (!focusConnection.current) return
+    focusConnection.current = false
+    explanation.current?.focus()
+  }, [session?.link, finding])
   function start(n: Material) {
     setError('')
     write((d) => ({
@@ -263,7 +274,7 @@ export default function Flow() {
   useLayoutEffect(() => {
     if (error) panel.current?.querySelector('[role=alert]')?.scrollIntoView({ block: 'nearest' })
   }, [error])
-  useStudyKeys(active, (e) => {
+  useStudyKeys(active && !finding, (e) => {
     if (e.repeat || e.altKey || !current) return
     if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
       e.preventDefault()
@@ -271,6 +282,10 @@ export default function Flow() {
       return
     }
     if (editable(e.target) || e.metaKey || e.ctrlKey) return
+    if (step === 3 && e.key === 'u' && links.length && !pending) {
+      e.preventDefault()
+      find(true)
+    }
     if (step === -1 && (e.key === 'j' || e.key === 'k')) {
       e.preventDefault()
       move(e.key === 'j' ? 1 : -1)
@@ -526,7 +541,17 @@ export default function Flow() {
                     </div>
                     {!!links.length && (
                       <div className="stack flow-connect">
-                        Connect with another idea
+                        <div className="between wrap">
+                          <span>Connect with another idea</span>
+                          <button
+                            className="flow-find"
+                            aria-keyshortcuts="U"
+                            disabled={pending}
+                            onClick={() => find(true)}
+                          >
+                            <ScanSearch size={15} /> Find related notes <kbd aria-hidden="true">U</kbd>
+                          </button>
+                        </div>
                         <NoteSelect
                           items={links}
                           value={other}
@@ -541,6 +566,20 @@ export default function Flow() {
                             <strong className="grow truncate">{localIdea.title}</strong>
                             <ArrowRight size={15} />
                           </button>
+                        )}
+                        {finding && (
+                          <FlowRelated
+                            material={current}
+                            candidates={links}
+                            waiting={data.forecast?.active?.noteId}
+                            explanation={draft}
+                            title={session?.title}
+                            close={() => find(false)}
+                            choose={(id) => {
+                              find(false)
+                              chooseConnection(id, true)
+                            }}
+                          />
                         )}
                       </div>
                     )}
@@ -558,6 +597,7 @@ export default function Flow() {
                           </p>
                         )}
                         <textarea
+                          ref={explanation}
                           aria-label={other ? 'Explain the connection' : 'Extra thought'}
                           rows={3}
                           placeholder={

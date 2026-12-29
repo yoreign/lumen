@@ -8,12 +8,14 @@ type Guard = RefObject<{ cancel: () => void } | null>
 // A native modal makes the rest of the workspace inert for keyboard and touch.
 export default function Modal({
   kind,
+  label,
   dismiss,
   cancel = dismiss,
   guard,
   children,
 }: {
   kind: string
+  label?: string
   dismiss: () => void
   cancel?: () => void
   guard?: Guard
@@ -34,7 +36,9 @@ export default function Modal({
   return (
     <dialog
       ref={root}
-      aria-label={kind === 'timer' ? 'Focus timer' : kind === 'forecast' ? 'One-day check' : kind}
+      aria-label={
+        label ?? (kind === 'timer' ? 'Focus timer' : kind === 'forecast' ? 'One-day check' : kind)
+      }
       className={'modal modal-' + kind}
       onKeyDown={(e) => {
         // Repeated native cancellation can otherwise close the parent of

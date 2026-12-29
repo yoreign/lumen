@@ -24,7 +24,7 @@ const filters: { key: Filter; name: string }[] = [
 function Explore({ start }: { start: Note }) {
   const { data, active, openNote, show, go, write, back } = useWorkspace()
   const { notes } = data
-  const found = useSuggestions(start, notes, true)
+  const found = useSuggestions(start, notes, 'all')
   const [filter, setFilter] = useState<Filter>('suggestions')
   const [query, setQuery] = useState('')
   const [chosen, choose] = useState('')
