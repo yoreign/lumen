@@ -11,12 +11,13 @@ import './margin.css'
 type Props = {
   book: Book
   page: number
+  pageSource: () => Source
   visit: (page: number, source?: Source) => void
   request?: { source?: Source }
   onHandled: () => void
 }
 
-export function MarginNote({ book, page, visit, request, onHandled }: Props) {
+export function MarginNote({ book, page, pageSource, visit, request, onHandled }: Props) {
   const { data, show, store, write, toast } = useWorkspace()
   const key = 'margin-' + book.id
   // The full editor and New → Resume update this same draft. Read the latest
@@ -41,7 +42,9 @@ export function MarginNote({ book, page, visit, request, onHandled }: Props) {
       : ''
 
   function change(fields: Partial<Note>) {
-    const next = { ...draft, source, ...fields }
+    // Read the viewport on the first edit, before the debounced library position
+    // necessarily catches up. Later edits stay attached to the original place.
+    const next = { ...draft, source: draft.source ?? pageSource(), ...fields }
     if (
       !next.title &&
       !next.body &&
@@ -128,7 +131,7 @@ export function MarginNote({ book, page, visit, request, onHandled }: Props) {
       }}
     >
       <div className="reader-margin-header">
-        {source.quote || page !== source.page ? (
+        {held || source.quote || page !== source.page ? (
           <button type="button" title={'Go to ' + label} onClick={() => visit(source.page, source)}>
             {location}
           </button>
@@ -151,7 +154,14 @@ export function MarginNote({ book, page, visit, request, onHandled }: Props) {
             disabled={writing}
             aria-label="Remove quoted passage"
             title="Remove quoted passage"
-            onClick={() => change({ source: { bookId: book.id, page: source.page, quote: '' } })}
+            onClick={() =>
+              change({
+                source:
+                  source.page === page
+                    ? pageSource()
+                    : { bookId: book.id, page: source.page, quote: '' },
+              })
+            }
           >
             <X size={14} />
           </button>
@@ -187,7 +197,13 @@ export function MarginNote({ book, page, visit, request, onHandled }: Props) {
           type="button"
           disabled={writing}
           title="Add links, tags or preview your note"
-          onClick={() => show({ kind: 'note', resume: key, draft: { ...draft, source } })}
+          onClick={() =>
+            show({
+              kind: 'note',
+              resume: key,
+              draft: { ...draft, source: draft.source ?? pageSource() },
+            })
+          }
         >
           Full editor <ArrowUpRight size={15} />
         </button>

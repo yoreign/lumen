@@ -10,6 +10,8 @@ Open **Library** and choose a book, or try **The Art of Memory** from the starte
 4. Use **Ctrl/⌘ + Enter** or **Save** to add the note to your library. Leave the title blank to use the first line. Type an existing title inside double brackets, such as **[[Feedback loops]]**, to link ideas. Choose **Full editor** for topics, link suggestions and a Markdown preview.
 5. Find saved notes under **Notebook → Linked notes**. Open one and follow its citation to revisit the passage. Use **Make card** to turn the idea into a [review question](cards.md) or **Show in Atlas** to explore nearby ideas.
 
+Notes and cards made without selecting text remember your scroll position within the page or section. A margin note uses the position of your first edit. Reflowing text on a different screen can shift that location slightly. Select a passage for an exact citation. Once you follow a citation or bookmark, reading further updates your resume position.
+
 **Draft · this tab** means the note is still temporary. Each book has room for one margin draft at a time. To add a quote to a page note, select text on that page and press **M**. If you have already cited a passage or started writing on a different page, save the draft first or use **N** for a separate note. Closing Notebook and switching views keep your work. **New → Resume note** also opens your draft. Press **Esc** in the full editor to keep changes or **Cancel** to discard the draft.
 
 Drafts normally survive a reload in the same tab. If browser storage is restricted, **Draft · until reload** means the draft lives in memory. Save before closing the tab. Temporary drafts are outside your library backup.

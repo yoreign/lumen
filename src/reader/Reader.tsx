@@ -110,7 +110,12 @@ function OpenBook(props: ReaderProps) {
       selection.removeAllRanges()
   }
 
-  function visit(next: number, focus?: Source, anchor?: string, fraction = 0) {
+  function pageSource(): Source {
+    const fraction = loaded?.page === page ? scrollFraction(viewport.current) : 0
+    return { bookId: book.id, page, quote: '', ...(fraction ? { fraction } : {}) }
+  }
+
+  function visit(next: number, focus?: Source, anchor?: string, fraction = focus?.fraction ?? 0) {
     if (next < 1 || next > pages) return
     clearClip()
     if (narrow) setPanel(undefined)
@@ -126,7 +131,7 @@ function OpenBook(props: ReaderProps) {
   useEffect(() => {
     if (initial === lastSource.current) return
     lastSource.current = initial
-    if (initial) visit(initial.page, initial, undefined, initial.fraction)
+    if (initial) visit(initial.page, initial)
   }, [initial])
 
   useEffect(() => {
@@ -187,7 +192,7 @@ function OpenBook(props: ReaderProps) {
     }
     clearClip()
     setPreferences(false)
-    setCapture({ ...figures, source: { bookId: book.id, page, quote: '' } })
+    setCapture({ ...figures, source: pageSource() })
   }
 
   function highlight(color: MarkColor) {
@@ -221,7 +226,7 @@ function OpenBook(props: ReaderProps) {
       if (passage) props.onStudy(passage)
       return
     }
-    const source = passage || { bookId: book.id, page, quote: '' }
+    const source = passage || pageSource()
     if (kind === 'note') onNote(source)
     else onCard(source)
   }
@@ -638,6 +643,7 @@ function OpenBook(props: ReaderProps) {
               marks={marks}
               related={related}
               page={page}
+              pageSource={pageSource}
               onDeleteHighlight={(id) => {
                 if (location.focus?.highlightId === id) locate({ page })
                 props.onDeleteHighlight(id)

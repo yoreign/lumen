@@ -1,0 +1,100 @@
+import type { Page } from '@playwright/test'
+import { dailyTitle, longEpub } from '../reader/longBook'
+import { expect, test } from './harness'
+
+test.describe.configure({ timeout: 90_000 })
+const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
+const area = (page: Page) => page.getByRole('region', { name: 'Reading area' })
+const position = (page: Page) =>
+  area(page).evaluate((el) => el.scrollTop / (el.scrollHeight - el.clientHeight))
+const ready = (page: Page) => expect(button(page, 'Select text')).toBeEnabled({ timeout: 15_000 })
+
+async function load(page: Page, ncx = false) {
+  await page.goto('/#library')
+  await button(page, 'Import book').click()
+  await page.getByLabel('Import book file').setInputFiles(longEpub(ncx))
+  await ready(page)
+}
+
+async function scroll(page: Page, fraction: number) {
+  await area(page).evaluate(
+    (el, f) => (el.scrollTop = (el.scrollHeight - el.clientHeight) * f),
+    fraction,
+  )
+  // The first of two sections accounts for half the book's progress.
+  await expect
+    .poll(() => page.locator('.reader-progress i').evaluate((el) => parseFloat(el.style.width) / 50))
+    .toBeCloseTo(fraction, 2)
+}
+
+async function notebook(page: Page) {
+  await button(page, 'Notebook').click()
+  await button(page, 'Book notebook for ' + dailyTitle).click()
+  await expect(page.getByRole('region', { name: 'Book notebook' })).toBeVisible()
+}
+
+test('an unquoted note and a bookmark reopen within a long section without overriding later reading', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 745 })
+  await load(page)
+  await scroll(page, 0.72)
+  await page.keyboard.press('n')
+  await page.getByLabel('Note title').fill('Model calibration')
+  await page.getByLabel('Note', { exact: true }).fill('Compare this observation with early winter.')
+  await page.keyboard.press('Control+Enter')
+  await expect(page.getByText('Note saved', { exact: true })).toBeVisible()
+  await scroll(page, 0.25)
+  await notebook(page)
+  await button(page, 'Section 1').click()
+  await expect.poll(() => position(page)).toBeCloseTo(0.72, 2)
+  await scroll(page, 0.87)
+  await page.reload()
+  await ready(page)
+  await expect.poll(() => position(page)).toBeCloseTo(0.87, 2)
+  await scroll(page, 0.6)
+  await page.keyboard.press('b')
+  await expect(button(page, 'Remove bookmark')).toBeVisible()
+  await scroll(page, 0.1)
+  await notebook(page)
+  await button(page, 'Bookmarks 1').click()
+  await page
+    .getByRole('region', { name: 'Book notebook' })
+    .getByRole('listitem')
+    .getByRole('button')
+    .click()
+  await expect.poll(() => position(page)).toBeCloseTo(0.6, 2)
+  await scroll(page, 0.82)
+  await page.reload()
+  await ready(page)
+  await expect.poll(() => position(page)).toBeCloseTo(0.82, 2)
+})
+
+test('the margin keeps the first writing position and an unquoted card has its own position', async ({
+  page,
+}) => {
+  await load(page)
+  await scroll(page, 0.39)
+  await page.keyboard.press('m')
+  const form = page.getByRole('form', { name: 'Margin note' })
+  const input = form.getByRole('textbox', { name: 'Margin note', exact: true })
+  await input.fill('The winter and summer readings differ.')
+  await input.press('Escape')
+  await scroll(page, 0.68)
+  await form.getByRole('button', { name: 'Section 1' }).click()
+  await expect.poll(() => position(page)).toBeCloseTo(0.39, 2)
+  await input.press('Control+Enter')
+  await expect(page.locator('.reader-linked')).toHaveCount(1)
+  await button(page, 'Close panel').click()
+  await scroll(page, 0.58)
+  await page.keyboard.press('c')
+  await page.getByLabel('Front', { exact: true }).fill('What is measured here?')
+  await page.getByLabel('Back', { exact: true }).fill('Incoming sunlight.')
+  await page.keyboard.press('Control+Enter')
+  await expect(page.getByText('Card saved', { exact: true })).toBeVisible()
+  await scroll(page, 0.12)
+  await notebook(page)
+  await button(page, 'Cards 1').click()
+  await button(page, 'Section 1').click()
+  await expect.poll(() => position(page)).toBeCloseTo(0.58, 2)
+})

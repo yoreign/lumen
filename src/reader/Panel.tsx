@@ -35,6 +35,7 @@ type PanelProps = Pick<
   marks: Highlight[]
   related: Note[]
   page: number
+  pageSource: () => Source
   query: string
   onQuery: (query: string) => void
   onVisit: (page: number, focus?: Source) => void
@@ -255,6 +256,7 @@ function Notebook({
   openNote,
   onDeleteHighlight,
   page,
+  pageSource,
 }: PanelProps) {
   const label = book.format === 'pdf' ? 'Page' : 'Section'
   const [pending, setPending] = useState('')
@@ -267,6 +269,7 @@ function Notebook({
       <MarginNote
         book={book}
         page={page}
+        pageSource={pageSource}
         visit={onVisit}
         request={marginRequest}
         onHandled={onMarginHandled}
