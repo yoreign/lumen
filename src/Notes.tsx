@@ -612,7 +612,7 @@ export default function Notes() {
     }
   }, [id])
   const size = 100
-  const selected = focus ? list.indexOf(focus) : -1
+  const selected = focus && !(browsing && query) ? list.indexOf(focus) : -1
   const last = Math.max(0, Math.ceil(list.length / size) - 1)
   const page = browsing ? Math.min(browse.page, last) : Math.max(0, Math.floor(selected / size))
   const current = selected >= 0 && Math.floor(selected / size) === page ? focus : list[page * size]
@@ -695,7 +695,10 @@ export default function Notes() {
             }}
             placeholder="Search notes"
             aria-label="Search notes"
-            onChange={(e) => setQuery(e.target.value)}
+            onChange={(e) => {
+              setBrowse({ id, page: 0 })
+              setQuery(e.target.value)
+            }}
           />
         </label>
         {tag && (
