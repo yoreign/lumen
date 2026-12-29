@@ -20,6 +20,7 @@ import type { ReaderProps, Source } from '../types'
 import { editable, uid } from '../utils'
 import { DisplayMenu, PagePicker, PassageActions, readDisplay, type Clip } from './Controls'
 import ReaderPanel, { type Panel } from './Panel'
+import { useBookSearch } from './Find'
 import { selectedText, type MarkColor } from './text'
 import { scrollFraction, useBook, usePage, usePosition, useWidth, type Location } from './useDocument'
 import { bookmarkAt, byPosition, describePlace, type Bookmark } from './Bookmarks'
@@ -49,7 +50,6 @@ function OpenBook(props: ReaderProps) {
   const [clip, setClip] = useState<Clip>()
   const [capture, setCapture] = useState<CaptureTarget>()
   const [hidden, setHidden] = useState<Set<string>>(new Set())
-  const [query, setQuery] = useState('')
   const [notice, setNotice] = useState('')
   const root = useRef<HTMLDivElement>(null)
   const viewport = useRef<HTMLDivElement>(null)
@@ -62,6 +62,7 @@ function OpenBook(props: ReaderProps) {
   const narrow = width < 880
   const { doc, problem } = useBook(props, attempt)
   const pages = doc?.pages || book.pages
+  const search = useBookSearch(doc, book.id, panel === 'search')
   const sectionWidth = pdf
     ? Math.round(
         (Math.min(900, Math.max(1, windowWidth - (windowWidth < 520 ? 16 : 64))) * display.scale) / 100,
@@ -82,7 +83,7 @@ function OpenBook(props: ReaderProps) {
     loaded,
     location,
     marks: pageMarks,
-    query: panel === 'search' ? query : '',
+    query: panel === 'search' ? search.query : '',
     viewport,
     fraction: initial ? (initial.fraction ?? 0) : book.fraction,
     onPosition,
@@ -647,6 +648,7 @@ function OpenBook(props: ReaderProps) {
               marks={marks}
               related={related}
               page={page}
+              anchor={location.anchor}
               pageSource={pageSource}
               onDeleteHighlight={(id) => {
                 if (location.focus?.highlightId === id) locate({ page })
@@ -656,8 +658,7 @@ function OpenBook(props: ReaderProps) {
               jump={jump}
               toggleBookmark={toggleBookmark}
               switchPanel={setPanel}
-              query={query}
-              onQuery={setQuery}
+              search={search}
               onVisit={visit}
               onClose={() => setPanel(undefined)}
             />

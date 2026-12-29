@@ -146,3 +146,74 @@ test('scrolling away releases a keyboard passage and S starts near the current l
     )
     .toEqual([extended])
 })
+
+test('mobile search reaches every match and resumes from the last jump after the drawer closes', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 745 })
+  await load(page)
+  const query = page.getByRole('searchbox', { name: 'Find in book' })
+  const target = (station: number) =>
+    expect
+      .poll(() =>
+        page.evaluate(() => {
+          const [hit] = CSS.highlights.get('reader-target') || []
+          return hit?.startContainer.parentElement?.textContent?.split('.')[0]
+        }),
+      )
+      .toBe('Station ' + station)
+  await page.keyboard.press('f')
+  await query.fill('Station')
+  await expect(page.getByText('160 matches', { exact: true })).toBeVisible()
+  await expect(page.locator('.reader-find >button')).toHaveCount(24)
+  await query.press('Shift+Enter')
+  await target(160)
+  await expect(page.getByLabel('Jump to section')).toHaveValue('2')
+  await page.keyboard.press('f')
+  await expect(page.getByText('160 of 160 matches', { exact: true })).toBeVisible()
+  await query.press('Enter')
+  await target(1)
+  await page.keyboard.press('f')
+  await query.press('Enter')
+  await target(2)
+  await page.keyboard.press('f')
+  await query.press('PageDown')
+  await expect(page.getByText('25–48 of 160', { exact: true })).toBeVisible()
+  await query.press('PageUp')
+  await expect(page.getByText('1–24 of 160', { exact: true })).toBeVisible()
+  for (let i = 0; i < 4; i++) await button(page, 'Later matches').click()
+  await expect(page.getByText('97–120 of 160', { exact: true })).toBeVisible()
+  await page.locator('.reader-find>button').nth(4).click()
+  await target(101)
+  await page.keyboard.press('f')
+  await expect(page.getByText('101 of 160 matches', { exact: true })).toBeVisible()
+  await query.fill('observation 39')
+  await expect(page.getByText('1 match', { exact: true })).toBeVisible()
+  await expect(page.getByRole('navigation', { name: 'Search result pages' })).toHaveCount(0)
+  // Do not lose Enter when it arrives before the debounce completes.
+  await query.fill('Station 154.')
+  await query.press('Enter')
+  await target(154)
+})
+
+for (const ncx of [false, true]) {
+  test(
+    (ncx ? 'NCX' : 'EPUB 3') + ' contents preserve multiple headings in a single section',
+    async ({ page }) => {
+      await page.setViewportSize({ width: 390, height: 780 })
+      await load(page, ncx)
+      await button(page, 'Contents').click()
+      const chapters = page.locator('.reader-chapters>button')
+      await expect(chapters).toHaveCount(5)
+      await chapters.filter({ hasText: 'A worked model' }).click()
+      await expect(area(page).getByRole('heading', { name: 'A worked model' })).toBeInViewport()
+      await button(page, 'Contents').click()
+      await expect(chapters.filter({ hasText: 'A worked model' })).toHaveAttribute(
+        'aria-current',
+        'page',
+      )
+      await chapters.filter({ hasText: 'Cycles' }).click()
+      await expect(area(page).getByRole('heading', { name: 'Cycles' })).toBeInViewport()
+    },
+  )
+}

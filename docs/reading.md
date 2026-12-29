@@ -32,6 +32,8 @@ The card uses the underlying PDF page or embedded raster image, with a maximum o
 
 ## Navigate the book
 
+Choose **Contents** to jump to a heading. Several headings can share one EPUB section. Search lists up to 24 matches at a time. With the search field focused, **Page Up** and **Page Down** browse the list without moving the book. On a phone, a result opens the passage and closes the drawer. Reopen search to continue from the last match.
+
 | Keys                    | Action                                                                                     |
 | ----------------------- | ------------------------------------------------------------------------------------------ |
 | **J / K**               | Scroll down or up.                                                                         |

@@ -523,18 +523,21 @@
 .reader-panel > header .icon-btn {
   margin-right: -8px;
 }
-.reader-panel h3 {
+.reader-panel h2 {
   font-size: 18px;
 }
-.reader-panel h4 {
+.reader-panel h3 {
   align-items: center;
   margin: 25px 0 8px;
   display: flex;
   font-size: 13px;
   gap: 8px;
   font-weight: 600;
+  font-family: inherit;
+  line-height: inherit;
+  letter-spacing: inherit;
 }
-.reader-panel h4 span {
+.reader-panel h3 span {
   color: var(--muted);
   margin-left: auto;
   font-weight: 450;
@@ -1096,4 +1099,20 @@
     overflow: hidden;
     clip-path: inset(50%);
   }
+}
+.reader-find-pages {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-variant-numeric: tabular-nums;
+  border-top: 1px solid var(--line);
+  margin-top: 3px;
+  padding-top: 4px;
+}
+.reader-find-pages .icon-btn {
+  width: 30px;
+  min-height: 30px;
+}
+.reader-find:has(.reader-find-pages) > button {
+  scroll-margin-top: 202px;
 }

@@ -8,6 +8,7 @@ export interface DocumentInfo {
 export interface Section {
   page: number
   title: string
+  anchor?: string
 }
 
 export interface ReadingDocument extends DocumentInfo {

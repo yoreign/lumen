@@ -1,6 +1,6 @@
 import { unzip, type Unzipped } from 'fflate'
 import { staticFigure } from './figures'
-import { thumbnailOf, type ReadingDocument } from './document'
+import { thumbnailOf, type ReadingDocument, type Section } from './document'
 import { appendBlockBreak } from './text'
 
 const MiB = 1024 * 1024
@@ -160,22 +160,42 @@ export async function openEpub(bytes: ArrayBuffer): Promise<ReadingDocument> {
     .map((el) => clean(el.textContent))
     .filter(Boolean)
     .join(', ')
-  const labels = new Map<string, string>()
+  // Several chapters can live in a single spine document. Keep the fragment
+  // alongside each label without allowing navigation outside the archive.
+  const labels = new Map<string, Map<string, string>>()
+  const copies = new Map<string, number>()
+  for (const path of spine) copies.set(path, (copies.get(path) || 0) + 1)
+  // Keep one title per section even if a file with a very long list of
+  // headings is repeated thousands of times in a malformed spine.
+  let extraHeadings = 10_000
+  function label(path: string, href: string, title: string) {
+    const count = copies.get(path)
+    if (!count || !title) return
+    const anchor = decode(href.split('#')[1] || '')
+    if (!labels.has(path)) labels.set(path, new Map())
+    const entries = labels.get(path)!
+    if (entries.has(anchor) || (entries.size && extraHeadings < count)) return
+    if (entries.size) extraHeadings -= count
+    entries.set(anchor, title.slice(0, 150))
+  }
   if (nav) {
     const contents = markup(read(nav))
     const toc = Array.from(contents.querySelectorAll('nav')).find(
       (n) => n.getAttribute('epub:type') === 'toc',
     )
     for (const link of (toc || contents).querySelectorAll('a[href]')) {
-      const path = localFile(nav, link.getAttribute('href') || '')
-      if (!labels.has(path)) labels.set(path, clean(link.textContent))
+      const href = link.getAttribute('href') || ''
+      label(localFile(nav, href), href, clean(link.textContent))
     }
   }
   if (ncx) {
+    const fromNavigation = new Set(labels.keys())
     const contents = markup(read(ncx))
     for (const point of contents.querySelectorAll('navpoint')) {
-      const path = localFile(ncx, point.querySelector('content')?.getAttribute('src') || '')
-      if (!labels.has(path)) labels.set(path, clean(point.querySelector('navlabel')?.textContent))
+      const href = point.querySelector('content')?.getAttribute('src') || ''
+      const path = localFile(ncx, href)
+      if (!fromNavigation.has(path))
+        label(path, href, clean(point.querySelector('navlabel')?.textContent))
     }
   }
   const source = (path: string) => {
@@ -303,20 +323,27 @@ export async function openEpub(bytes: ArrayBuffer): Promise<ReadingDocument> {
       }
     },
     async outline() {
-      return spine.map((path, index) => {
-        let label = labels.get(path)
-        if (!label) {
-          try {
-            const fragment = source(path)
-            label = clean(
-              (fragment.querySelector('h1,h2,h3') || fragment.querySelector('title'))?.textContent,
-            )
-          } catch {
-            // The rest of the book may still be readable.
-          }
+      const sections: Section[] = []
+      for (const [index, path] of spine.entries()) {
+        const page = index + 1
+        const entries = labels.get(path)
+        if (entries) {
+          for (const [anchor, title] of entries)
+            sections.push({ page, title, anchor: anchor || undefined })
+          continue
         }
-        return { page: index + 1, title: label?.slice(0, 150) || 'Section ' + (index + 1) }
-      })
+        let title = ''
+        try {
+          const fragment = source(path)
+          title = clean(
+            (fragment.querySelector('h1,h2,h3') || fragment.querySelector('title'))?.textContent,
+          )
+        } catch {
+          // The rest of the book may still be readable.
+        }
+        sections.push({ page, title: title.slice(0, 150) || 'Section ' + page })
+      }
+      return sections
     },
     async render(host, page, _width, signal) {
       const fragment = chapter(spine[page - 1], signal)
