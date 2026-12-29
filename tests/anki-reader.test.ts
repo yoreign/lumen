@@ -30,10 +30,34 @@ describe('package worker lifetime', () => {
   })
   it('terminates the isolated worker on cancellation', async () => {
     const { file, controller, terminate, postMessage } = reader()
+    const payload = await file.arrayBuffer()
+    vi.spyOn(file, 'arrayBuffer').mockResolvedValue(payload)
     const pending = readPackage(file, controller.signal)
-    expect(postMessage).toHaveBeenCalledWith(file)
+    await vi.waitFor(() => expect(postMessage).toHaveBeenCalledWith(payload, [payload]))
     controller.abort()
     await expect(pending).rejects.toThrow('canceled')
+    expect(terminate).toHaveBeenCalledTimes(1)
+  })
+  it('never posts bytes that arrive after cancellation', async () => {
+    const { file, controller, terminate, postMessage } = reader()
+    let deliver!: (buffer: ArrayBuffer) => void
+    const reading = new Promise<ArrayBuffer>((resolve) => {
+      deliver = resolve
+    })
+    vi.spyOn(file, 'arrayBuffer').mockReturnValue(reading)
+    const pending = readPackage(file, controller.signal)
+    controller.abort()
+    await expect(pending).rejects.toThrow('canceled')
+    deliver(new ArrayBuffer(3))
+    await reading
+    expect(postMessage).not.toHaveBeenCalled()
+    expect(terminate).toHaveBeenCalledTimes(1)
+  })
+  it('reports a file read error and releases the worker', async () => {
+    const { file, controller, terminate, postMessage } = reader()
+    vi.spyOn(file, 'arrayBuffer').mockRejectedValue(Error('file unavailable'))
+    await expect(readPackage(file, controller.signal)).rejects.toThrow('Could not open')
+    expect(postMessage).not.toHaveBeenCalled()
     expect(terminate).toHaveBeenCalledTimes(1)
   })
   it('terminates a stalled parse before committing any result', async () => {

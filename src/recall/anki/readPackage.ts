@@ -14,7 +14,10 @@ export function readPackage(file: File, signal: AbortSignal) {
       20_000,
     )
     const abort = () => finish({ error: 'Import canceled.' })
+    let settled = false
     function finish(result: ImportResult) {
+      if (settled) return
+      settled = true
       clearTimeout(timeout)
       signal.removeEventListener('abort', abort)
       worker.terminate()
@@ -27,10 +30,16 @@ export function readPackage(file: File, signal: AbortSignal) {
       event.preventDefault()
       finish({ error: 'Could not start the local Anki reader. Try reloading or importing plain text.' })
     }
-    try {
-      worker.postMessage(file)
-    } catch {
-      finish({ error: 'Could not open the selected Anki package.' })
+    // A file and an embedded worker may have separate opaque origins.
+    // Read the bounded bytes here, then transfer ownership without copying.
+    async function send() {
+      try {
+        const bytes = await file.arrayBuffer()
+        if (!settled) worker.postMessage(bytes, [bytes])
+      } catch {
+        finish({ error: 'Could not open the selected Anki package.' })
+      }
     }
+    void send()
   })
 }

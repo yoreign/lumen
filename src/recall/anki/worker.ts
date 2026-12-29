@@ -7,10 +7,10 @@ import { readDatabase } from './database'
 // Explicit local URL also works when a dev server prebundles dependencies.
 const initialize: (options: { locateFile: (name: string) => string }) => ReturnType<typeof init> = init
 
-self.onmessage = async ({ data: file }: MessageEvent<File>) => {
+self.onmessage = async ({ data }: MessageEvent<ArrayBuffer>) => {
   let result: ImportResult
   try {
-    const collection = extractDatabase(new Uint8Array(await file.arrayBuffer()))
+    const collection = extractDatabase(new Uint8Array(data))
     const sqlite = await initialize({ locateFile: () => wasmFile })
     result = { deck: readDatabase(sqlite, collection) }
   } catch (error) {
