@@ -1,4 +1,4 @@
-import { useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, type Ref } from 'react'
+import { useId, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, type Ref } from 'react'
 import { ArrowLeftRight, ChevronRight, CornerDownRight, Lightbulb } from 'lucide-react'
 import { MathText } from '../math/MathText'
 import type { Note } from '../types'
@@ -11,6 +11,7 @@ type Props = {
   ref: Ref<IdeaControls>
   note?: Note
   quote?: string
+  differentSource: boolean
   front: string
   back: string
   onUse: (front: string, back: string) => void
@@ -26,7 +27,8 @@ const labels: Record<SuggestionKind, string> = {
   fallback: 'Complete the card',
 }
 
-export default function CardIdeas({ ref, note, quote, front, back, onUse }: Props) {
+export default function CardIdeas({ ref, note, quote, differentSource, front, back, onUse }: Props) {
+  const warningId = useId()
   const body = note?.body.trim() ?? ''
   const passage = quote?.trim() ?? ''
   const both = !!(body && passage && body !== passage)
@@ -116,6 +118,7 @@ export default function CardIdeas({ ref, note, quote, front, back, onUse }: Prop
               type="button"
               className="lc-idea-use"
               aria-keyshortcuts="Control+Shift+. Meta+Shift+."
+              aria-describedby={differentSource ? warningId : undefined}
               disabled={same}
               onClick={apply}
             >
@@ -125,6 +128,11 @@ export default function CardIdeas({ ref, note, quote, front, back, onUse }: Prop
           </div>
         )}
       </div>
+      {differentSource && (
+        <div className="lc-idea-source" role="status" id={warningId}>
+          The linked note doesn’t cite this exact source. Using an idea keeps the citation below.
+        </div>
+      )}
       <div
         ref={preview}
         className="lc-idea-preview"

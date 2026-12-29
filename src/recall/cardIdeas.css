@@ -82,6 +82,27 @@
   color: var(--muted);
   font-size: 12px;
 }
+.lc-idea-source {
+  margin-block: 4px;
+  font-size: 12px;
+  color: light-dark(#873a19, #ffb28e);
+}
+.lc-form-source:has(.lc-idea-unlink) {
+  flex-wrap: wrap;
+}
+.lc-form-source:has(.lc-idea-unlink) span {
+  flex: 1 1 160px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.lc-form-source button.lc-idea-unlink {
+  flex: none;
+  font-size: 12px;
+  font-weight: 550;
+  gap: 4px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
 @media (max-width: 600px) {
   .lc-ideas {
     padding: 6px 9px 10px;

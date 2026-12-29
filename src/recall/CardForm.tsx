@@ -2,6 +2,7 @@ import { useLayoutEffect, useEffect, useEffectEvent, useMemo, useRef, useState }
 import { ArrowDownUp, BookOpen, Brackets, ImagePlus, Undo2, X } from 'lucide-react'
 import { prepareFigure } from '../figures'
 import { uid } from '../utils'
+import { sameSource } from '../versions'
 import { NoteSelect } from '../NoteSelect'
 import FigureEditor from './FigureEditor'
 import EquationField from './EquationField'
@@ -69,12 +70,20 @@ export default function CardForm({
   const [alternate, rememberAnswer] = useState<string>()
   const own = draft.id ? undefined : linkedNote?.body.trim()
   const quote = source?.quote
+  const differentSource = !!(
+    !draft.id &&
+    !figure &&
+    source &&
+    linkedNote &&
+    !sameSource(source, linkedNote.source)
+  )
   const hasChoice = !!(
     !draft.id &&
     quote &&
     own &&
     own !== quote &&
     linkedNote?.id === draft.noteId &&
+    !differentSource &&
     linkedNote?.source?.quote === quote
   )
   function chooseAnswer(answer: string) {
@@ -210,7 +219,8 @@ export default function CardForm({
 
   function applyIdea(nextFront: string, nextBack: string) {
     updateSides(nextFront, nextBack)
-    setPrevious({ front, back, idea: true })
+    // Trying several suggestions is one edit. Undo returns to the learner's text.
+    setPrevious(previous?.idea ? previous : { front, back, idea: true })
     const input = nextBack ? frontInput : backInput
     requestAnimationFrame(() => {
       input.current?.focus()
@@ -425,6 +435,7 @@ export default function CardForm({
               ref={ideas}
               note={linkedNote}
               quote={quote}
+              differentSource={differentSource}
               front={front}
               back={back}
               onUse={applyIdea}
@@ -457,8 +468,10 @@ export default function CardForm({
                 }}
                 aria-label="Unlink source"
                 title="Unlink source"
+                className={differentSource ? 'lc-idea-unlink' : undefined}
               >
                 <X size={15} />
+                {differentSource && 'Unlink source'}
               </button>
             </div>
           )}

@@ -17,10 +17,12 @@ const label = /^[\p{L}\p{N}][\p{L}\p{M}\p{N} '\u2019()/-]{0,68}$/u
 const generic =
   /^(?:it|this|that|these|those|we|they|i|you|he|she|there|here|note|example|warning|tip|figure|chapter|section|answer|question|step|q|a)\b/i
 const close: Record<string, string> = { '(': ')', '[': ']', '{': '}' }
+// Keep dotted abbreviations such as U.S. imports and i.e. with their continuation.
+const sentenceBreak = /(?<=[.!?؟])(?<!\p{L}\.\p{L}\.)(?<!\b(?:Dr|Mr|Ms|Mrs|Prof|St)\.)\s+|(?<=[。！？])/u
 
 // A sum can contain an index such as i=1. Only split at a single outer equality.
 function leftSide(expression: string) {
-  if (!safeFormula(expression) || /[<>!%&:;]|\\(?:begin|end)\b|\\\\/.test(expression)) return
+  if (!safeFormula(expression) || /[<>!%&:;?？؟]|\\(?:begin|end)\b|\\\\/.test(expression)) return
   const stack: string[] = []
   let equal = -1
   for (let i = 0; i < expression.length; i++) {
@@ -39,6 +41,7 @@ function leftSide(expression: string) {
   const right = expression.slice(equal + 1).trim()
   if (!left || !right || left === right || /[+\-*/^_]$/.test(left) || /[+\-*/^_]$|^[*/^_]/.test(right))
     return
+  if (/^(?:[\s.{}()[\]…_]|\\(?:[lc]?dots|square|Box|boxed|underline|text)\b)+$/u.test(right)) return
   return { left, right }
 }
 
@@ -117,7 +120,7 @@ function fact(sentence: string): CardSuggestion | undefined {
     )
   if (!match) return
   const [, subject, modal, verb, object] = match
-  const back = object.replace(/\.$/, '')
+  const back = object.replace(/(?<!\p{L}\.\p{L})\.$/u, '')
   if (
     !label.test(subject) ||
     generic.test(subject.replace(/^(?:an?|the) /i, '')) ||
@@ -197,7 +200,7 @@ export function suggestCards({ text, title = '', cue = '' }: SuggestionInput): C
     .trim()
   const marked = paragraph.match(/\*\*([^*]+)\*\*|\[\[([^\[\]]+)\]\]/)
   const plain = paragraph.replace(/\*\*([^*]+)\*\*|\[\[([^\[\]]+)\]\]/g, '$1$2')
-  const [sentence, next] = plain.split(/(?<=[.!?؟])\s+|(?<=[。！？])/u, 2)
+  const [sentence, next] = plain.split(sentenceBreak, 2)
   if (sentence && sentence.length <= 360 && !markup.test(sentence)) {
     if (question.test(sentence)) {
       if (next && next.length <= 360 && !question.test(next) && !markup.test(next) && !supplied)

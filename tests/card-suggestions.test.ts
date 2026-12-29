@@ -74,6 +74,23 @@ describe('prompts from readings and notes', () => {
       expect(candidate(text, 'question'), text).toBeUndefined()
   })
 
+  it('retains dotted abbreviations in facts, definitions and explicit answers', () => {
+    const claim = 'The exchange rate can affect U.S. imports.'
+    const definition = 'Acceleration is a vector, i.e. it has direction.'
+    expect(candidate(claim + ' Imports also depend on demand.', 'question')?.back).toBe('U.S. imports')
+    expect(candidate(definition + ' Speed is a scalar.', 'definition')?.back).toBe(
+      'a vector, i.e. it has direction.',
+    )
+    expect(candidate('Who led the study? Dr. Chen. The team followed up later.', 'question')?.back).toBe(
+      'Dr. Chen.',
+    )
+    expect(candidate('Changes may affect the U.S.', 'question')?.back).toBe('the U.S.')
+    for (const text of [claim, definition]) {
+      const gap = candidate(text, 'gap')!
+      expect(gap.front.replace('[…]', gap.back)).toBe(text)
+    }
+  })
+
   it('prefers authored wording if the same prompt would be offered twice', () => {
     const cue = 'What does “Albedo” mean?'
     const text = '# Light\n\nAlbedo is the fraction of sunlight a surface reflects.'
@@ -196,6 +213,22 @@ describe('a single recoverable gap', () => {
 })
 
 describe('equations', () => {
+  it('declines unanswered equations and can still extract a later complete equation', () => {
+    for (const text of [
+      String.raw`\(E = ?\)`,
+      String.raw`\[E = \boxed{?}\]`,
+      String.raw`$$E = \ldots$$`,
+      String.raw`\(E = \underline{ }\)`,
+      String.raw`\(E = ？\)`,
+      'E = ...',
+    ]) {
+      expect(candidate(text, 'equation'), text).toBeUndefined()
+    }
+    const full = String.raw`\(E = mc^2\)`
+    expect(candidate(String.raw`\(E = ?\) then ` + full, 'equation')?.back).toBe(full)
+    expect(candidate(String.raw`\(s = 1 + 2 + \cdots + n\)`, 'equation')).toBeDefined()
+  })
+
   it.each([
     [String.raw`\(E = mc^2\)`, String.raw`\(E = ?\)`],
     [String.raw`\[\frac{d}{dx}x^2 = 2x\]`, String.raw`\[\frac{d}{dx}x^2 = ?\]`],

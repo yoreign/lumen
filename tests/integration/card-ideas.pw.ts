@@ -17,16 +17,20 @@ async function start(page: Page) {
   return { front, back }
 }
 
-test('a selected EPUB sentence offers an editable question and a reversible gap without changing the selection', async ({
-  page,
-}) => {
+async function passageCard(page: Page) {
   await page.goto('/#reader/guide-1')
   await expect(button(page, 'Select text')).toBeVisible()
   await page.keyboard.press('s')
   await expect(page.getByRole('group', { name: 'Passage actions' })).toBeVisible()
   await page.keyboard.press('ArrowDown')
   await expect.poll(() => page.evaluate(() => window.getSelection()?.toString().trim())).toBe(quote)
-  const { front, back } = await start(page)
+  return start(page)
+}
+
+test('a selected EPUB sentence offers an editable question and a reversible gap without changing the selection', async ({
+  page,
+}) => {
+  const { front, back } = await passageCard(page)
   await expect(front).toHaveValue('')
   await expect(back).toHaveValue(quote)
   await expect(preview(page)).toContainText(question)
@@ -63,6 +67,43 @@ test('a selected EPUB sentence offers an editable question and a reversible gap 
   expect(data.cards.some((c) => c.front === gap || c.front === question)).toBe(false)
 })
 
+test('using a different note discloses the original citation and lets the learner explicitly unlink it', async ({
+  page,
+}) => {
+  const { front, back } = await passageCard(page)
+  const linked = page.getByRole('combobox', { name: 'Linked note' })
+  const source = page.locator('.lc-form-source')
+  const warning = preview(page).locator('.lc-idea-source')
+  await expect(warning).toHaveCount(0)
+  await linked.selectOption('idea-0')
+  await preview(page)
+    .getByRole('button', { name: /^From quote/ })
+    .click()
+  await expect(button(page, 'Use idea')).toHaveAccessibleDescription(/doesn’t cite this exact source/)
+  await expect(warning).toContainText('keeps the citation below')
+  await expect(back).toHaveValue(quote)
+  await button(page, 'Use idea').click()
+  await expect(front).toHaveValue('What does a closed book change?')
+  await expect(back).toHaveValue(/rebuild the argument/)
+  await expect(source).toContainText('Section 2')
+  await expect(source.locator('span')).toHaveAttribute('title', quote)
+  await expect(warning).toBeVisible()
+  await expect(button(page, 'Unlink source')).toHaveText('Unlink source')
+  await button(page, 'Unlink source').click()
+  await expect(source).toHaveCount(0)
+  await expect(warning).toHaveCount(0)
+  await expect(linked).toHaveValue('idea-0')
+  await expect(back).toBeFocused()
+  await back.press('Control+Enter')
+  await expect(button(page, 'Practice saved card')).toBeVisible()
+  await button(page, 'Settings').click()
+  const { data } = await downloadBackup(page)
+  const card = data.cards.find((c) => c.front === 'What does a closed book change?')
+  expect(card?.noteId).toBe('idea-0')
+  expect(card?.source).toBeUndefined()
+  expect(data.notes.find((n) => n.id === 'idea-0')?.source?.bookId).toBe('guide-0')
+})
+
 test('a saved cue and note stay intact when switching between note and passage ideas', async ({
   page,
 }) => {
@@ -77,6 +118,7 @@ test('a saved cue and note stay intact when switching between note and passage i
   const { front, back } = await start(page)
   await expect(front).toHaveValue(cue)
   await expect(back).toHaveValue(original)
+  await expect(preview(page).locator('.lc-idea-source')).toHaveCount(0)
   const edited = 'My draft explanation'
   await back.fill(edited)
   await preview(page)
@@ -100,6 +142,32 @@ test('a saved cue and note stay intact when switching between note and passage i
   await expect(front).toHaveValue(cue)
   await expect(back).toHaveValue(edited)
   await button(page, 'Cancel').click()
+})
+
+test('undo after multiple suggestions returns to the last question and answer typed by the learner', async ({
+  page,
+}) => {
+  await page.goto('/#notes')
+  await createNote(page, 'Lake glossary', 'Albedo is the fraction of sunlight a surface reflects.')
+  const { front, back } = await start(page)
+  await front.fill('My original wording')
+  await back.fill('My own explanation')
+  await back.press('Control+Shift+Period')
+  await expect(front).toHaveValue('What does “Albedo” mean?')
+  await button(page, 'Next idea').click()
+  await button(page, 'Use idea').click()
+  await expect(back).toHaveValue('Albedo')
+  await button(page, 'Undo idea').click()
+  await expect(front).toHaveValue('My original wording')
+  await expect(back).toHaveValue('My own explanation')
+  await button(page, 'Use idea').click()
+  await front.fill('A revised question')
+  await expect(button(page, 'Undo idea')).toHaveCount(0)
+  await button(page, 'Next idea').click()
+  await button(page, 'Use idea').click()
+  await button(page, 'Undo idea').click()
+  await expect(front).toHaveValue('A revised question')
+  await expect(back).toHaveValue('Albedo')
 })
 
 test('a definition reverses into a term prompt, and a saved card has no generator', async ({ page }) => {
