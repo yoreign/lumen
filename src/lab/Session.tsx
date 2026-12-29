@@ -95,6 +95,24 @@ export default function Session({ t, change, position }: Edit & { position?: Pos
     el?.focus()
     el?.scrollIntoView({ block: 'center' })
   }
+  useEffect(() => {
+    if (!active) return
+    const submit = (e: KeyboardEvent) => {
+      if (
+        e.key !== 'Enter' ||
+        !(e.metaKey || e.ctrlKey) ||
+        e.altKey ||
+        e.isComposing ||
+        e.defaultPrevented
+      )
+        return
+      if (e.target !== document.body && !form.current?.contains(e.target as Node)) return
+      e.preventDefault()
+      if (!e.repeat) next()
+    }
+    window.addEventListener('keydown', submit)
+    return () => window.removeEventListener('keydown', submit)
+  })
   const edit = {
     t,
     change: (trial: Trial) => {
@@ -109,12 +127,6 @@ export default function Session({ t, change, position }: Edit & { position?: Pos
       onSubmit={(e) => {
         e.preventDefault()
         next()
-      }}
-      onKeyDown={(e) => {
-        if (e.key === 'Enter' && (e.metaKey || e.ctrlKey) && !e.altKey && !e.nativeEvent.isComposing) {
-          e.preventDefault()
-          if (!e.repeat) next()
-        }
       }}
     >
       <div className="between wrap">

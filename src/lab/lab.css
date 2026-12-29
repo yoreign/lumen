@@ -459,8 +459,7 @@
   min-height: 42px;
   padding: 0 18px;
 }
-@container (min-width:760px) {
-  .lab-score ~ .lab-reading,
+@container (min-width:781px) {
   .lab-columns:has(.lab-score) .lab-reading {
     position: sticky;
     top: 22px;

@@ -1,3 +1,4 @@
+import { useRef } from 'react'
 import { ArrowDown, ArrowRight, BookOpen, EyeOff } from 'lucide-react'
 import { methodNames, reading } from './model'
 import { maxWriting, methods, type Field, type Trial } from './records'
@@ -13,6 +14,7 @@ export function Response({
   placeholder,
   rows = 3,
 }: Edit & { field: Field; label: string; placeholder?: string; rows?: number; skip?: boolean }) {
+  const answer = useRef<HTMLTextAreaElement>(null)
   const value = t.text[field] ?? ''
   const write = (value: string) => change({ ...t, text: { ...t.text, [field]: value } })
   return (
@@ -20,6 +22,7 @@ export function Response({
       <label>
         <span>{label}</span>
         <textarea
+          ref={answer}
           rows={rows}
           maxLength={maxWriting}
           data-response={field}
@@ -32,7 +35,10 @@ export function Response({
         <button
           type="button"
           className="inline-action"
-          onClick={() => write(missed)}
+          onClick={() => {
+            answer.current?.focus()
+            write(missed)
+          }}
           aria-label={'I don’t recall · ' + label}
         >
           I don’t recall
@@ -45,7 +51,11 @@ export function Response({
 export function Passage({ t }: { t: Trial }) {
   const l = reading(t)
   return (
-    <section aria-label="Original reading" className="lab-reading">
+    <section
+      aria-label="Original reading"
+      className="lab-reading"
+      tabIndex={t.stage === 'score' || t.stage === 'result' ? 0 : undefined}
+    >
       <div className="eyebrow">
         <BookOpen size={16} /> Original reading
       </div>

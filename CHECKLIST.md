@@ -127,8 +127,19 @@
 
 - [x] Provide a visual study guide with artwork for each mode
 - [x] Navigate between all modes with G T and 1–4
-- [ ] Check the guide on a fresh profile, personal notes, empty library and both themes
-- [ ] Verify the matched readings, worked examples and unfamiliar applications
-- [ ] Keep an immediate demo separate from the delayed records
+- [x] Check the guide on a fresh profile, personal notes, empty library and both themes
+- [x] Verify the matched readings, worked examples and unfamiliar applications
+- [x] Keep an immediate demo separate from the delayed records
 - [ ] Test a full simulated two-week sequence, reloads, feedback and recovery
 - [ ] Test transferring checked work to normal notes and cards
+
+- [x] Inspect the personal comparison screens down to 320 px
+- [ ] Confirm keyboard flow after skipping an answer
+- [ ] Verify the comparison with automated accessibility checks in both palettes
+
+### Durability and release
+
+- [x] Preserve the first working private preview during the final build
+- [ ] Guard backups against another open tab changing the source files
+- [ ] Test recovery for conflicted and unsaved tabs separately from ordinary exports
+- [ ] Verify delivery archives and a clean rebuild from the source package

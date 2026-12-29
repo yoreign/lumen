@@ -45,7 +45,8 @@ function status(t: Trial, index: number, run: Comparison, now: number) {
   return 'Resume'
 }
 function RunList({ run }: { run: Comparison }) {
-  const { go, now, show, write, store, toast } = useWorkspace()
+  const { go, show, write, store, toast } = useWorkspace()
+  const now = Date.now()
   const next = prioritized(run, now)
   const finished = run.trials.filter((t) => t.stage === 'result')
   function remove() {
@@ -233,7 +234,7 @@ function Welcome() {
           <section className="lab-steps" aria-label="Plan">
             <div>
               <BookOpen size={19} />
-              <h2>Read for ten minutes</h2>
+              <h2>Study for ten minutes</h2>
               <p>
                 Study one short reading on four days each week. Make two notes and try a card, a map, an
                 explanation or a synthesis.

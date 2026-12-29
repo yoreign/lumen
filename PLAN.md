@@ -88,3 +88,7 @@ A phone-size trial of a long EPUB exposed three problems. Correct inaccurate pag
 The study guide at `#tour` carries one note into the four workspaces. Keep the quick path separate from deliberate practice. Show the action in the workspace, support keys 1–4 and a fast return with G T. Check actual grade logs and the empty-library path. Retain the ten-minute written guide.
 
 Offer a second, opt-in check of learning after a delay. The reviewer prepares original readings and answer keys. Use a separate demo for learning the controls. In the real comparison assign two distinct lessons to each study routine, balance the order, record time and keep the delayed application prompt hidden until recall is submitted. Keep study material out of the ordinary queue, preserve in-progress work in local backups, and let the learner choose whether to copy checked ideas into Notes. Describe the limits of comparing a few self-rated activities explicitly. No automated messages or efficacy claims.
+
+## Durability under everyday use
+
+The independent reviewer reproduced a tab with Settings open pairing older metadata with files restored later in another tab. Check the saved revision around every export, explain how to refresh safely, and preserve the ability to recover unsaved work on a conflicted tab. Verify with independent browser profiles and use synthetic data. Check typed responses, formulae, graphics, note links and offline assets after reloading or changing libraries. Keep the first running preview available until the new build passes.
