@@ -104,3 +104,9 @@ The reader specialist is testing whether an optional recognition step can turn s
 ## A learner’s first session
 
 An independent tester is working from the built interface without being led through its controls. The first passage exercise exposed two gaps. Saving from a book gave no direct route to the new note, and a new card copied the quotation ahead of the learner’s own explanation. Add deliberate open and practice actions without interrupting the reading position. Prefer the note text on cards made from notes and retain a clear quotation option. Check the keyboard paths, the tablet layout and a direct start with no examples. Use fresh profile tests to validate the actual saved source, note and schedule.
+
+## Preserving study context
+
+A live tester showed that checking a citation during a scheduled review can replace the saved reading position. Open references temporarily and offer an explicit way to continue reading there. The reader specialist owns position handling and cross-format tests. Keep returning to the prompt or reflection easy.
+
+The code reviewer identified two other handoffs to test. Give the study guide's Desk step a consistent ungraded action for mouse and keyboard. Preserve an unfinished explanation if its second note disappears or the learner changes it. Verify the actual backup and grade history. Make timer controls accessible during a session and keep a running or paused countdown through a tab refresh without saving timer data to the study library.

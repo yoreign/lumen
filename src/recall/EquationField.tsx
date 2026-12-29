@@ -41,6 +41,19 @@ export default function EquationField({ label, text, input, change, children }: 
     selection.current = [start + 2, start + 2 + content.length]
     change(text.slice(0, start) + wrapped + text.slice(end))
   }
+  const button = (
+    <button
+      type="button"
+      className="lc-insert-equation"
+      aria-label={'Insert equation on ' + label.toLowerCase()}
+      aria-keyshortcuts="Alt+="
+      title="Wrap a selection in TeX or insert an example (Alt + =)"
+      onMouseDown={(event) => event.preventDefault()}
+      onClick={insert}
+    >
+      <Sigma size={14} /> Equation
+    </button>
+  )
   return (
     <div
       className="lc-equation-field"
@@ -51,21 +64,12 @@ export default function EquationField({ label, text, input, change, children }: 
         }
       }}
     >
+      {label === 'Front' && button}
       <label>
         {label}
         {children}
       </label>
-      <button
-        type="button"
-        className="lc-insert-equation"
-        aria-label={'Insert equation on ' + label.toLowerCase()}
-        aria-keyshortcuts="Alt+="
-        title="Wrap a selection in TeX or insert an example (Alt + =)"
-        onMouseDown={(event) => event.preventDefault()}
-        onClick={insert}
-      >
-        <Sigma size={14} /> Equation
-      </button>
+      {label === 'Back' && button}
       {!!matches.length && (
         <div className="lc-equation-preview" role="group" aria-label={label + ' equation preview'}>
           {matches.slice(0, 6).map((item) => (

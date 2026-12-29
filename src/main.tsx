@@ -15,7 +15,9 @@ import { createRoot } from 'react-dom/client'
 import './base.css'
 import './appearance'
 import { openLibrary, type Store } from './store'
-import { Context, replace, type Page, type Overlay, type Workspace } from './context'
+import { Context, replace, type Page, type Overlay, type Workspace, type SavedItem } from './context'
+import { Notice, type NoticeValue } from './Notice'
+import { canPractice } from './recall/scheduler'
 import type { Source } from './types'
 import type { ReviewOptions, Flashcard } from './recall/types'
 import { dailyPlan } from './recall/daily'
@@ -109,9 +111,10 @@ function App({ store }: { store: Store }) {
     },
     [store],
   )
-  const [notice, setNotice] = useState('')
+  const [notice, setNotice] = useState<NoticeValue>()
+  const recent = useRef<SavedItem | undefined>(undefined)
+  const hideNotice = useCallback(() => setNotice(undefined), [])
   const [now, setTime] = useState(Date.now)
-  const toastTimer = useRef<number>(0)
   const prefix = useRef(0)
   const active = !overlay
   const plan = useMemo(
@@ -119,10 +122,23 @@ function App({ store }: { store: Store }) {
     [data.cards, data.logs, data.dailyNew, now],
   )
   const due = plan.cards
-  function toast(msg: string) {
-    setNotice(msg)
-    clearTimeout(toastTimer.current)
-    toastTimer.current = window.setTimeout(() => setNotice(''), 3200)
+  function toast(text: string, item?: SavedItem) {
+    if (item) recent.current = item
+    setNotice({ text, item })
+  }
+  function openRecent() {
+    const item = recent.current
+    if (!item) return toast('Save a new note or card in this tab first.')
+    if (page === 'review') return toast('Finish the current review before opening another item.')
+    hideNotice()
+    if (item.kind === 'note') {
+      if (data.notes.some((n) => n.id === item.id)) openNote(item.id)
+      else toast('The saved note is no longer in this library.')
+    } else {
+      const c = data.cards.find((c) => c.id === item.id)
+      if (c && canPractice(c)) review({ ids: [item.id], practice: true })
+      else toast('The saved card is no longer available for practice.')
+    }
   }
   const followTabs =
     active &&
@@ -244,6 +260,7 @@ function App({ store }: { store: Store }) {
     document.title =
       (page === 'cards' ? 'Flashcards' : page[0].toUpperCase() + page.slice(1)) + ' · Lumen'
     prefix.current = 0
+    setNotice((last) => (last?.item ? undefined : last))
   }, [page])
   useLayoutEffect(() => {
     const key = (e: KeyboardEvent) => {
@@ -262,6 +279,12 @@ function App({ store }: { store: Store }) {
       }
       if (prefix.current > Date.now()) {
         prefix.current = 0
+        if (e.key === 'o') {
+          e.stopImmediatePropagation()
+          e.preventDefault()
+          openRecent()
+          return
+        }
         const nav: Record<string, Page> = {
           d: 'desk',
           t: 'tour',
@@ -455,11 +478,7 @@ function App({ store }: { store: Store }) {
           <Dialogs key={overlay.kind} overlay={overlay} />
         </Suspense>
       )}
-      {notice && (
-        <div className="toast" role="status">
-          {notice}
-        </div>
-      )}
+      {notice && <Notice notice={notice} open={openRecent} dismiss={hideNotice} />}
     </Context.Provider>
   )
 }

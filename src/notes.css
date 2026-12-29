@@ -147,6 +147,12 @@
 .composer {
   position: relative;
 }
+.composer .preview-toggle {
+  position: absolute;
+  top: 0;
+  right: 0;
+  min-height: 20px;
+}
 .composer textarea {
   width: 100%;
   min-height: 148px;

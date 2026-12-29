@@ -815,6 +815,7 @@ function Help() {
       ['Discover connections', 'G U'],
       ['Open library, notes or cards', 'G L', 'G N', 'G C'],
       ['New note or card', 'N', 'A'],
+      ['Open last note or practice last card saved in this tab', 'G O'],
       ['Start review on Desk', 'Space'],
       ['Set the daily plan on Desk', 'D'],
       ['Review current cards', 'R'],
@@ -930,16 +931,21 @@ function Help() {
 }
 
 export default function Dialogs({ overlay }: { overlay: Overlay }) {
-  const { data, show, write, toast, store } = useWorkspace()
+  const { data, show, write, toast, store, page } = useWorkspace()
   const [o] = useState(() => reopenDraft(overlay, data))
   const close = () => show(null)
   const ref = useRef<HTMLDialogElement>(null)
   const [key] = useState(
     () => ('resume' in o && o.resume) || ('draft' in o ? o.kind + '-' + (o.draft.id ?? uid()) : ''),
   )
-  const finish = (saved = false) => {
-    if (saved) finishDraft(store, key, () => toast(o.kind === 'note' ? 'Note saved' : 'Card saved'))
-    else discard(key)
+  const finish = (savedId?: string) => {
+    if (savedId && (o.kind === 'note' || o.kind === 'card')) {
+      const kind = o.kind
+      const offer = !o.draft.id && page !== 'review'
+      finishDraft(store, key, () =>
+        toast(kind === 'note' ? 'Note saved' : 'Card saved', offer ? { kind, id: savedId } : undefined),
+      )
+    } else discard(key)
     close()
   }
   const editGuard = useRef<{ cancel: () => void }>(null)
@@ -1027,7 +1033,7 @@ export default function Dialogs({ overlay }: { overlay: Overlay }) {
               const files =
                 c.figure && imageData ? { [c.figure.id]: decodeFigure(imageData) } : undefined
               write((d) => ({ ...d, cards: replace(d.cards, c) }), files)
-              finish(true)
+              finish(c.id)
             }}
             onClose={() => finish()}
           />

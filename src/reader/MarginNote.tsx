@@ -101,7 +101,7 @@ export function MarginNote({ book, page, pageSource, visit, request, onHandled }
     write((d) => saveNote(d, old, note))
     finishDraft(store, key, () => {
       refresh()
-      toast('Note saved · ' + label)
+      toast('Note saved · ' + label, { kind: 'note', id: note.id })
     })
   }
 

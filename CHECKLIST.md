@@ -169,3 +169,8 @@
 - [ ] Let learners choose between their own explanation and a source quotation in the card editor
 - [ ] Check clean keyboard navigation through titles, note text, questions and answers
 - [ ] Resolve further reproducible blockers identified by the first-use tester
+- [ ] Practice the newly written reflection instead of its starting note when both have cards
+- [ ] Keep the reading position intact when checking a citation, including a long EPUB and a PDF
+- [ ] Ensure the guided Desk step starts ungraded practice for pointer, Space and R
+- [ ] Handle a removed or changed second note without losing or misattributing an explanation
+- [ ] Check timer controls and expiry with a keyboard, mobile layout, an open review and a tab reload

@@ -39,11 +39,15 @@ export default function Flow() {
   const panel = useRef<HTMLDivElement>(null)
   const step = session?.step ?? -1
   const result = notes.find((n) => n.id === session?.resultId)
-  const cue = useMemo(
-    () =>
-      current?.note ? data.cards.find((c) => c.noteId === current.id && canPractice(c, now)) : undefined,
-    [data.cards, current, now],
-  )
+  const practice = useMemo(() => {
+    if (!result) return
+    const active = (id: string) =>
+      data.cards.filter((c) => c.noteId === id && canPractice(c, now)).map((c) => c.id)
+    const reflection = active(result.id)
+    if (reflection.length) return { ids: reflection, label: 'Practice reflection' }
+    const source = current?.note && active(current.id)
+    if (source?.length) return { ids: source, label: 'Practice source' }
+  }, [data.cards, current, result, now])
   const near = useMemo(
     () =>
       current?.note
@@ -380,18 +384,18 @@ export default function Flow() {
                           </button>
                           <button
                             className="flow-link"
-                            onClick={() => card({ ...noteCard(result), back: draft })}
+                            onClick={() => card(noteCard(result))}
                           >
                             <Layers size={17} />
                             Make card
                           </button>
-                          {cue && (
+                          {practice && (
                             <button
                               className="flow-link"
-                              onClick={() => review({ practice: true, ids: [cue.id] })}
+                              onClick={() => review({ practice: true, ids: practice.ids })}
                             >
                               <Play size={15} />
-                              Practice
+                              {practice.label}
                             </button>
                           )}
                         </div>

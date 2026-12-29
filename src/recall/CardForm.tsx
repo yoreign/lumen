@@ -41,6 +41,22 @@ export default function CardForm({
   const [error, setError] = useState('')
   const decks = useMemo(() => [...new Set(cards.map((card) => card.deck))].sort(), [cards])
   const linkedNote = useMemo(() => notes.find((note) => note.id === noteId), [notes, noteId])
+  const [alternate, rememberAnswer] = useState<string>()
+  const own = linkedNote?.body.trim()
+  const quote = source?.quote
+  const hasChoice = !!(
+    !draft.id &&
+    quote &&
+    own &&
+    own !== quote &&
+    linkedNote?.id === draft.noteId &&
+    linkedNote?.source?.quote === quote
+  )
+  function chooseAnswer(answer: string) {
+    if (back !== own && back !== quote && back.trim()) rememberAnswer(back)
+    updateSides(front, answer)
+  }
+
   const fields = { front, back, deck, noteId, source, figure, imageData }
   // A crop arriving from the reader is already an edit, even before the first keystroke.
   const previousEdit = useRef<typeof fields | null>(incoming ? null : fields)
@@ -252,6 +268,42 @@ export default function CardForm({
               placeholder="Ask one specific question…"
             />
           </EquationField>
+          <EquationField
+            label="Back"
+            input={backInput}
+            text={back}
+            change={(value) => updateSides(front, value)}
+          >
+            <textarea
+              ref={backInput}
+              aria-label="Back"
+              rows={4}
+              value={back}
+              onChange={(e) => updateSides(front, e.currentTarget.value)}
+              onSelect={(e) => rememberSelection('back', e.currentTarget)}
+              placeholder="Write the answer in your own words…"
+            />
+          </EquationField>
+          {hasChoice && (
+            <div className="lc-answer-origin" role="group" aria-label="Answer text">
+              <span>Use</span>
+              <button type="button" aria-pressed={back === own} onClick={() => chooseAnswer(own)}>
+                My note
+              </button>
+              <button type="button" aria-pressed={back === quote} onClick={() => chooseAnswer(quote)}>
+                Source quote
+              </button>
+              {alternate && (
+                <button
+                  type="button"
+                  aria-pressed={back === alternate}
+                  onClick={() => chooseAnswer(alternate)}
+                >
+                  Edited answer
+                </button>
+              )}
+            </div>
+          )}
           <div className="lc-form-tools">
             {previous ? (
               <button type="button" onClick={() => updateSides(previous.front, previous.back)}>
@@ -292,22 +344,6 @@ export default function CardForm({
               {imageError}
             </p>
           )}
-          <EquationField
-            label="Back"
-            input={backInput}
-            text={back}
-            change={(value) => updateSides(front, value)}
-          >
-            <textarea
-              ref={backInput}
-              aria-label="Back"
-              rows={4}
-              value={back}
-              onChange={(e) => updateSides(front, e.currentTarget.value)}
-              onSelect={(e) => rememberSelection('back', e.currentTarget)}
-              placeholder="Write the answer in your own words…"
-            />
-          </EquationField>
           {source && (
             <div className="lc-form-source">
               <BookOpen size={16} />

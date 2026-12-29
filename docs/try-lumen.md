@@ -18,13 +18,13 @@ On **Flashcards**, press **S** to choose a short scheduled review. Try five card
 
 On Desk open **Living Systems**. Press **Z** to focus. Select a sentence and press **H** to highlight it. In browsers with CSS Custom Highlights, press **R** to cover the highlighted words on a page with text. Reconstruct them and press **Space** to check. **B** toggles a bookmark at the current position. Press **Shift+B** to see your bookmarks.
 
-For a keyboard-only selection press **S**, move with **↑/↓** and extend with **Shift+↑/↓**. This uses the book’s text layer, so try pointer selection if a PDF groups words in the wrong order. Select a sentence and press **N**. Give the note a unique title such as “Why a late signal leads to overshoot”. Write an explanation in your own words. Type **[[Feed** and choose **Feedback loops** to make a wiki link. Add the topic “Systems” and save with **Ctrl/⌘ + Enter**. The citation stays with the note. Press **Z** to leave focus mode.
+For a keyboard-only selection press **S**, move with **↑/↓** and extend with **Shift+↑/↓**. This uses the book’s text layer, so try pointer selection if a PDF groups words in the wrong order. Select a sentence and press **N**. Give the note a unique title such as “Why a late signal leads to overshoot”. Write an explanation in your own words. Type **[[Feed** and choose **Feedback loops** to make a wiki link. Add the topic “Systems” and save with **Ctrl/⌘ + Enter**. The citation stays with the note. Press **Z** to leave focus mode. **Open note** on the save message or **G O** takes you to the note.
 
 To write with the book in view, select another passage and press **M**. Your margin draft stays anchored to the page where you started it. **Ctrl/⌘ + Enter** saves it. The full editor adds topics, links and Markdown preview.
 
 To find a phrase without knowing the book, press **Ctrl/⌘ + K**, type “darker water” and press **Ctrl/⌘ + Enter**. Lumen reads one local book at a time. Use **↑/↓** and **Enter** to open the first matching excerpt on a page. Use **F** in the book for all occurrences. **Stop** keeps partial results and changing your query ends the scan.
 
-Press **Ctrl/⌘ + K** and find the note by title. Open its source citation to check the exact passage. **Make card** opens a linked draft with an editable answer. Replace the quotation with a concise explanation if that makes the question easier to grade.
+Press **Ctrl/⌘ + K** and find the note by title. Open its source citation to check the exact passage. **Make card** opens a linked draft with an editable answer. Start with your explanation or choose **Source quote**, then press **Tab** from Front to edit the answer. After saving, choose **Practice** or press **G O** to test just that card without changing the schedule.
 
 ## 3. Atlas • two minutes
 

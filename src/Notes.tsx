@@ -124,7 +124,7 @@ export function NoteForm({
 }: {
   draft: Partial<Note>
   onDraft: (draft: Partial<Note>) => void
-  onFinish: (saved?: boolean) => void
+  onFinish: (savedId?: string) => void
 }) {
   const { data, write, page, openNote } = useWorkspace()
   const [title, setTitle] = useState(draft.title ?? '')
@@ -197,7 +197,7 @@ export function NoteForm({
       updated: Date.now(),
     }
     write((d) => saveNote(d, old, note))
-    onFinish(true)
+    onFinish(note.id)
     if (page === 'notes') openNote(note.id)
   }
   return (
@@ -208,9 +208,9 @@ export function NoteForm({
         save()
       }}
       onKeyDown={(e) => {
-        if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
+        if ((e.metaKey || e.ctrlKey) && e.key === 'Enter' && !e.nativeEvent.isComposing) {
           e.preventDefault()
-          save()
+          if (!e.repeat) save()
         }
       }}
     >
@@ -232,12 +232,7 @@ export function NoteForm({
         </div>
       )}
       <div className="composer">
-        <div className="between">
-          <label htmlFor="note-text">Note</label>
-          <button type="button" className="inline-action" onClick={() => setPreview(!preview)}>
-            {preview ? 'Write' : 'Preview'}
-          </button>
-        </div>
+        <label htmlFor="note-text">Note</label>
         {preview ? (
           <Body preview text={body || 'Nothing to preview yet.'} />
         ) : (
@@ -265,6 +260,13 @@ export function NoteForm({
             }}
           />
         )}
+        <button
+          type="button"
+          className="inline-action preview-toggle"
+          onClick={() => setPreview(!preview)}
+        >
+          {preview ? 'Write' : 'Preview'}
+        </button>
         {!preview && choices.length > 0 && (
           <div className="wikichoices panel">
             {choices.map((n, i) => (
@@ -627,12 +629,14 @@ export default function Notes() {
     openNote(next)
   }
   const focus = data.notes.find((n) => n.id === id)
+  // An edit can remove the active note from the current query or topic.
+  // Changing the search itself must still be allowed to narrow the results.
   useEffect(() => {
     if (focus && !list.includes(focus)) {
       setFilter('')
       setQuery('')
     }
-  }, [id])
+  }, [id, focus])
   const size = 100
   const selected = focus && !(browsing && query) ? list.indexOf(focus) : -1
   const last = Math.max(0, Math.ceil(list.length / size) - 1)

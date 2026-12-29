@@ -30,6 +30,7 @@ export type Overlay =
   | { kind: 'card'; resume?: string; draft: CardDraft }
   | { kind: 'search' | 'settings' | 'help' | 'create' | 'import' | 'science' | 'guide' | 'markdown' }
   | { kind: 'confirm'; title: string; description: string; label: string; action: () => void }
+export type SavedItem = { kind: 'note' | 'card'; id: string }
 export interface Workspace {
   data: Library
   write: Write
@@ -46,7 +47,7 @@ export interface Workspace {
   card: (draft?: CardDraft) => void
   review: (options?: ReviewOptions) => void
   show: (overlay: Overlay | null) => void
-  toast: (message: string) => void
+  toast: (message: string, item?: SavedItem) => void
   back: (fallback: Page) => void
 }
 export const Context = createContext<Workspace>(null!)
@@ -82,5 +83,5 @@ export const noteCard = (n: Note) => ({
   deck: n.tags[0],
   noteId: n.id,
   source: n.source,
-  back: n.source?.quote || n.body,
+  back: n.body.trim() || n.source?.quote || '',
 })
