@@ -46,7 +46,9 @@ export function pdfFixture() {
     '<< /Type /Pages /Count 3 /Kids [4 0 R 6 0 R 8 0 R] >>',
     '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>',
     body(5),
-    stream('BT /F1 18 Tf 22 540 Td (First page with selectable text.) Tj ET'),
+    stream(
+      'BT /F1 18 Tf 22 540 Td (First page with selectable text.) Tj 0 -45 Td (Letters become landmarks.) Tj ET',
+    ),
     body(7),
     stream('BT /F1 18 Tf 22 540 Td (Another chance to remember.) Tj ET'),
     body(9),

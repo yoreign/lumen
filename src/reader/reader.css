@@ -814,9 +814,21 @@
 .reader [data-recall='true'] .reader-body {
   user-select: none;
 }
-.reader-mask {
+.reader-announce {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+  overflow: hidden;
+  white-space: nowrap;
+}
+.reader-text-tools {
   position: absolute;
   left: 18px;
+  display: flex;
+  gap: 2px;
+}
+.reader-mask {
   color: var(--muted);
   min-height: 34px;
   min-width: 34px;
@@ -830,8 +842,8 @@
   background: var(--soft);
   color: var(--ink);
 }
-@container reading (width < 675px) {
-  .reader-mask {
+@container reading (width < 820px) {
+  .reader-text-tools {
     left: 5px;
   }
   .reader-mask span {

@@ -13,6 +13,7 @@ import {
   Minimize2,
   NotebookPen,
   Search,
+  TextSelect,
 } from 'lucide-react'
 import type { ReaderProps, Source } from '../types'
 import { editable, uid } from '../utils'
@@ -21,6 +22,7 @@ import ReaderPanel, { type Panel } from './Panel'
 import { selectedText, type MarkColor } from './text'
 import { scrollFraction, useBook, usePage, usePosition, useWidth, type Location } from './useDocument'
 import { bookmarkAt, byPosition, describePlace, type Bookmark } from './Bookmarks'
+import { movePassage, type PassageCursor } from './passages'
 import './reader.css'
 
 export default function Reader(props: ReaderProps) {
@@ -48,6 +50,8 @@ function OpenBook(props: ReaderProps) {
   const viewport = useRef<HTMLDivElement>(null)
   const controls = useRef<HTMLDivElement>(null)
   const surface = useRef<HTMLDivElement>(null)
+  const cursor = useRef<PassageCursor | undefined>(undefined)
+  const lastFocus = useRef<Source | undefined>(undefined)
   const width = useWidth(root)
   const windowWidth = useWidth(viewport)
   const narrow = width < 880
@@ -93,6 +97,7 @@ function OpenBook(props: ReaderProps) {
   }
 
   function clearClip() {
+    cursor.current = undefined
     setClip(undefined)
     const selection = window.getSelection()
     if (selection?.anchorNode && surface.current?.contains(selection.anchorNode))
@@ -119,7 +124,16 @@ function OpenBook(props: ReaderProps) {
   }, [sourceKey])
 
   useEffect(() => {
+    if (!loaded || loaded.page !== page || !active || panel === 'search') return
+    if (location.focus && lastFocus.current !== location.focus) {
+      viewport.current?.focus({ preventScroll: true })
+      lastFocus.current = location.focus
+    }
+  }, [loaded, page, location.focus, panel, active])
+
+  useEffect(() => {
     if (!active || !loaded) {
+      cursor.current = undefined
       setClip(undefined)
       return
     }
@@ -129,16 +143,34 @@ function OpenBook(props: ReaderProps) {
     }
     function outside(e: PointerEvent) {
       if (!(e.target instanceof Element)) return
-      if (!e.target.closest('.reader-actions')) setClip(undefined)
+      if (!e.target.closest('.reader-actions')) {
+        cursor.current = undefined
+        setClip(undefined)
+      }
       if (!controls.current?.contains(e.target)) setPreferences(false)
     }
     document.addEventListener('selectionchange', select)
     document.addEventListener('pointerdown', outside)
+    // PDF.js can expose selectable spans before the canvas finishes painting.
+    // Catch selections made while this page was still rendering.
+    select()
     return () => {
       document.removeEventListener('selectionchange', select)
       document.removeEventListener('pointerdown', outside)
     }
   }, [active, loaded, page, book.id])
+
+  function chooseText(direction: 1 | -1 = 1, extend = false) {
+    if (!loaded || !viewport.current || hidden.size || (panel && narrow)) return
+    const fresh = !cursor.current
+    cursor.current = movePassage(loaded.content, viewport.current, direction, extend, cursor.current)
+    if (!cursor.current) {
+      setNotice('No selectable text. Press N to write a page note.')
+      return
+    }
+    setClip(liveSelection())
+    if (fresh) setNotice('↑ ↓ to move · Shift + ↑ ↓ to extend')
+  }
 
   function highlight(color: MarkColor) {
     const source = (clip || liveSelection())?.source
@@ -250,6 +282,9 @@ function OpenBook(props: ReaderProps) {
           if (place) jump(place)
         })
       else if (key === 'b') press(() => (e.shiftKey ? toggle('bookmarks') : toggleBookmark()))
+      else if (key === 's') press(() => chooseText())
+      else if (cursor.current && (key === 'arrowup' || key === 'arrowdown'))
+        press(() => chooseText(key === 'arrowup' ? -1 : 1, e.shiftKey))
       else if (key === 'z') press(focus)
       else if ((key === 'r' && canMask) || (key === ' ' && hidden.size)) press(recall)
       else if (key === 'f' || key === '/') press(() => toggle('search'))
@@ -375,6 +410,8 @@ function OpenBook(props: ReaderProps) {
             ref={viewport}
             tabIndex={0}
             aria-label="Reading area"
+            aria-keyshortcuts="S"
+            aria-description="S selects a passage. Use up and down to move. Hold Shift to extend. H highlights, N adds a note and C makes a card."
             role="region"
             onScroll={() => {
               scroll()
@@ -453,17 +490,31 @@ function OpenBook(props: ReaderProps) {
                 }}
               />
             </div>
-            {canMask && (
-              <button
-                className="reader-mask"
-                title={recallLabel + ' (R)'}
-                aria-label={recallLabel}
-                aria-pressed={!!hidden.size}
-                onClick={recall}
-              >
-                {hidden.size ? <Eye size={16} /> : <EyeOff size={16} />} <span>{recallLabel}</span>
-              </button>
-            )}
+            <div className="reader-text-tools">
+              {!!loaded?.index.text.trim() && !hidden.size && (
+                <button
+                  className="reader-mask"
+                  aria-label="Select text"
+                  aria-keyshortcuts="S"
+                  title="Select text with the keyboard (S)"
+                  onClick={() => chooseText()}
+                >
+                  <TextSelect size={16} />
+                  <span>Select text</span>
+                </button>
+              )}
+              {canMask && (
+                <button
+                  className="reader-mask"
+                  title={recallLabel + ' (R)'}
+                  aria-label={recallLabel}
+                  aria-pressed={!!hidden.size}
+                  onClick={recall}
+                >
+                  {hidden.size ? <Eye size={16} /> : <EyeOff size={16} />} <span>{recallLabel}</span>
+                </button>
+              )}
+            </div>
             <button
               className="icon-btn"
               aria-label={'Previous ' + label.toLowerCase()}
@@ -543,6 +594,13 @@ function OpenBook(props: ReaderProps) {
           close={clearClip}
         />
       )}
+      <span className="reader-announce" aria-live="polite">
+        {cursor.current && clip
+          ? 'Selected. ' + clip.source.quote
+          : location.focus?.quote
+            ? 'Source. ' + location.focus.quote
+            : ''}
+      </span>
       {notice && (
         <span className="reader-notice" role="status">
           <Check size={15} />

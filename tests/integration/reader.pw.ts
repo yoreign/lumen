@@ -218,3 +218,48 @@ test('reader focus and named bookmarks keep two positions within a single sectio
   await button(page, 'Contents').click()
   await expect(button(page, 'Bookmarks (1)')).toBeVisible()
 })
+
+test('PDF selections survive initial drawing and keyboard notes return to the cited line', async ({
+  page,
+}) => {
+  // Deliberately select the first available span before waiting for canvas paint.
+  // This catches the timing gap between PDF.js text and page readiness in WebKit.
+  await page.addInitScript(() => {
+    const observer = new MutationObserver(() => {
+      const span = document.querySelector('.reader-body .textLayer span')
+      if (!span) return
+      observer.disconnect()
+      const range = document.createRange()
+      range.selectNodeContents(span)
+      const selection = window.getSelection()!
+      selection.removeAllRanges()
+      selection.addRange(range)
+    })
+    observer.observe(document, { subtree: true, childList: true })
+  })
+  await load(page, pdfFixture())
+  const actions = page.getByRole('group', { name: 'Passage actions' })
+  await expect(actions).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(actions).toHaveCount(0)
+  await page.keyboard.press('s')
+  await expect(actions).toBeVisible()
+  await expect(area(page)).toBeFocused()
+  const selection = () => page.evaluate(() => window.getSelection()?.toString().trim())
+  await expect.poll(selection).toBe('First page with selectable text.')
+  await page.keyboard.press('Shift+ArrowDown')
+  await expect.poll(selection).toMatch(/^First page with selectable text.\s*Letters become landmarks\.$/)
+  await page.keyboard.press('ArrowUp')
+  await expect.poll(selection).toBe('First page with selectable text.')
+  await page.keyboard.press('ArrowDown')
+  await expect.poll(selection).toBe('Letters become landmarks.')
+  await page.keyboard.press('n')
+  await expect(page.locator('.source-quote')).toContainText('Letters become landmarks.')
+  await page.getByLabel('Note title').fill('Visual cues on the page')
+  await page.keyboard.press('Control+Enter')
+  await button(page, 'Notebook').press('Enter')
+  await page.locator('.reader-linked').filter({ hasText: 'Visual cues on the page' }).press('Enter')
+  await page.locator('.source-quote button').press('Enter')
+  await expect.poll(() => highlightText(page, 'target')).toEqual(['Letters become landmarks.'])
+  await expect(area(page)).toBeFocused()
+})
