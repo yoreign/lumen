@@ -6,8 +6,8 @@ import { copyFile, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
-import { crc32 } from 'node:zlib'
 import { chromium, firefox, webkit, expect as playwrightExpect } from '@playwright/test'
+import { inspectBackup } from './inspect-backup.mjs'
 import { serve } from './local-server.mjs'
 import { epubFixture, scannedPdf } from './reader/fixtures.ts'
 
@@ -68,24 +68,6 @@ async function nativeState(seed) {
     result.database = error.name
   }
   return result
-}
-
-// The sample plus a short edit fits the single-section format. Decode the
-// real download independently of the app, including its checksum and files.
-function inspect(buffer) {
-  assert.match(buffer.subarray(0, 8).toString(), /^LUMEN-[2-5]\n$/)
-  assert.equal(crc32(buffer.subarray(0, -4)), buffer.readUInt32BE(buffer.length - 4))
-  let offset = 12 + buffer.readUInt32BE(8)
-  const { version, data, sizes } = JSON.parse(buffer.subarray(12, offset).toString())
-  assert.equal(version, Number(buffer.toString('ascii', 6, 7)))
-  assert.equal(sizes.length, data.books.length)
-  const books = sizes.map((size) => {
-    const start = offset
-    offset += size
-    return buffer.subarray(start, offset)
-  })
-  assert.equal(offset, buffer.length - 4)
-  return { data, books }
 }
 
 async function checkPortable(browser, directory, backup) {
@@ -310,7 +292,9 @@ try {
   await guide()
   await button('Backup options').click()
   const buffer = await backup()
-  const { data, books } = inspect(buffer)
+  const { version, data, sizes, books } = inspectBackup(buffer)
+  assert.equal(version, 8)
+  assert.equal(sizes.length, data.books.length)
   assert.equal(data.logs.length, 1)
   assert.equal(data.logs[0].grade, 3)
   const pdf = data.books.findIndex((book) => book.format === 'pdf')
@@ -318,6 +302,8 @@ try {
   assert.equal(books[pdf].subarray(0, 5).toString(), '%PDF-')
   const note = data.notes.find((item) => item.title === title)
   assert.equal(note?.body, body)
+  assert.equal(note.role, 'reference')
+  assert.deepEqual(note.tags, [topic])
   assert.equal(note.source?.bookId, data.books[pdf].id)
   assert(note.source.quote?.trim(), 'Missing selected passage in backup')
   assert.equal(await warned(), true, 'Saved trial writing still needs an unload warning')
@@ -331,7 +317,7 @@ try {
   await guide()
   await expect(page.getByText('0 of 4', { exact: true })).toBeVisible()
   await button('Backup options').click()
-  const fresh = inspect(await backup()).data
+  const fresh = inspectBackup(await backup()).data
   assert.equal(fresh.notes.length, data.notes.length - 1)
   assert(!fresh.notes.some((item) => item.title === title))
   assert(!fresh.books.some((book) => book.format === 'pdf'))
@@ -343,11 +329,13 @@ try {
   await button('Restore backup').click()
   await expect(heading('Today')).toBeVisible()
   await button('Backup options').click()
-  const restored = inspect(await backup())
+  const saved = await backup()
+  const restored = inspectBackup(saved)
   assert.deepEqual(restored.data, data)
   books.forEach((book, i) =>
     assert(book.equals(restored.books[i]), 'Attachment changed: ' + data.books[i].title),
   )
+  assert(saved.equals(buffer), 'Trial export changed after restoring the backup')
   // Exercise the actual offline workers under file: URLs. The test EPUB
   // contains a network image and executable markup that must stay inert.
   await key('Escape')

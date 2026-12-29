@@ -6,6 +6,7 @@ import assert from 'node:assert/strict'
 import { existsSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
+import { inspectBackup } from './inspect-backup.mjs'
 import { serve } from './local-server.mjs'
 import { chromium, expect } from '@playwright/test'
 
@@ -21,12 +22,7 @@ const entry = (p) => p.locator('script[src][type="module"]').first().getAttribut
 async function exportFromSettings(p) {
   const download = p.waitForEvent('download')
   await button(p, 'Export backup').click()
-  const bytes = await readFile(await (await download).path())
-  // The small sample library fits in a single metadata section.
-  assert.match(bytes.subarray(0, 8).toString(), /^LUMEN-[2-5]\n$/)
-  const end = 12 + bytes.readUInt32BE(8)
-  const { data, sizes } = JSON.parse(bytes.subarray(12, end).toString())
-  return { data, sizes, attachments: bytes.subarray(end, -4) }
+  return inspectBackup(await readFile(await (await download).path()))
 }
 
 const browser = await chromium.launch({ executablePath })
@@ -119,7 +115,7 @@ try {
       .getByText(/musician/i)
       .first(),
   ).toBeVisible({ timeout: 30000 })
-  for (const version of [2, 3]) {
+  for (const version of [2, 3, 4]) {
     const result = await next.evaluate(
       (version) =>
         new Promise((resolve) => {
