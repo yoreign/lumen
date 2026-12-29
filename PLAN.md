@@ -257,3 +257,27 @@ The new guide makes the same promise on each entry path. The selected note shoul
 The reading reviewer reproduced a real timing gap with a densely drawn PDF. The text layer was selectable before the final chart had painted. A native selection now carries its original offsets immediately. A queued keyboard selection waits for its passage to appear. From a book or an existing highlight, use L to add a source to an existing note after checking it. The committed reference index and the history of that same note are the acceptance criteria.
 
 The first release rehearsal at 950b397 passed 343 unit tests. Three earlier builds, including both previous portable editions, upgraded with the network disconnected. A second independent pass identified interrupted changes that had just moved to a different field, such as a hidden Studio answer after revealing the sources. Exercise these transitions, protect unfinished questions and check repeated recovery before shipping.
+
+## Primary library safeguards
+
+Reviewing a real first morning exposed a handoff risk. A file can be a valid recovery copy and still omit book or diagram files that were unreadable in the damaged library. Before any restore, show what this specific file would replace, with counts of notes, reviews, images and boards, and offer an independent export of the current library. Keep the revision check on the final write and exercise a concurrent change. Make it easier to recognize which site and browser profile contain the current copy. A later check can remember the date of an exact byte comparison, without treating clicking Download as proof of a safe copy.
+
+For short exact-answer practice, try an optional comparison of the two visible answers after a typed reveal. Keep grades manual and avoid presenting a text difference as a judgment about meaning. This work and the restore review are isolated from the 1.2 builds.
+
+## Testing a fresh release
+
+Two clean ZIP extractions reproduced the application and a 24-screen offline guide. The rehearsal upgraded three earlier installed editions offline with all 19,457 test attachment bytes intact. The new Firefox interruption suite passed. A WebKit run showed that a suggested Flow question can lose its text selection during Tab navigation. Reproduce the actual event order, keep native editing for existing user text, and check another frozen build before publishing.
+
+For the next round, trace two longer-term uses of a primary library. First, follow someone reading several books who wants to know which passage to revisit next. Then, follow what happens to older cards and research boards after correcting an assertion. Select features based on real gaps in these paths. Preserve the quiet reading canvas, four clear ways to start and the keyboard controls.
+
+## Download and practice without a server
+
+Build 1.2 at 3363ead corrected the keyboard selection issue. The new case and the original passage-to-question sequence passed on three engines. Clean source installation passed 348 unit tests and reproduced the entire portable build. All three offline upgrades retained the original attachment bytes. The personal preview remains on 1.1 after its restart was blocked. Treat the portable download as the release.
+
+A morning trial should take one file and open locally. Build an additional, offline, temporary edition from the same source. Keep its learning and reading features, separate all browser state from installed copies, refuse network access in the page, show the lifetime of its library at all times and make export easy. Prefer the portable server edition for a durable library. Verify the trial in several browser engines, including reopening it from disk, and move a real exported library into the durable version.
+
+## Finding and checking connections
+
+Follow one realistic case. A paper about thermal control can explain an older roasting mistake, even when the old note title contains none of the words in the paper. In Flow, offer related material after the revision and only on request. Show inspectable language, require a reason and keep the option to save without another link. Let readers search just one shelf when an entire library would exceed the result cap.
+
+When material changes, help the learner compare a linked card with its current note. Accept each correction separately and leave the learning schedule intact. Check published Studio material against the source notes still linked, and keep the old version when repairing a missing citation. Review what happens when a Flow prompt changes mid-session.

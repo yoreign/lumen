@@ -252,7 +252,7 @@
 - [x] Block an IndexedDB plan change and check for early success
 - [x] Reject and retry an edit with the answer visible during a review
 - [x] Check a first load, immediate refresh and simulated local midnight together
-- [ ] Repeat with the other engines on the combined build
+- [x] Repeat with the other engines on the combined build
 
 ### First-keystroke capture
 - [x] Demonstrate that N and A lose input when the editor files have not arrived
@@ -306,7 +306,7 @@
 - [x] Add keyboard scrolling, full text expansion and collapse for long passages
 - [x] Keep focus and save shortcuts after unlinking a card or choosing a note link
 - [x] Rebuild version 1.1 from the delivered ZIP and regenerate the standalone guide offline
-- [ ] Repeat Highlights and editor tests in the other two engines
+- [x] Repeat Highlights and editor tests in the other two engines
 
 ### Search and phone workspaces
 - [x] Review 1.1 screenshots and search behavior independently
@@ -320,7 +320,7 @@
 - [x] Test short and long responses through all Flow steps on narrow screens
 - [x] Keep the synthesis and its save action reachable from a long Studio board
 - [x] Trace one idea through Desk, Notes and Practice in the offline walkthrough
-- [ ] Repeat gallery and offline archive checks after integration
+- [x] Repeat gallery and offline archive checks after integration
 
 ### Independent keyboard and persistence checks
 - [x] Reproduce a discarded response that originally left the wrong note selected
@@ -340,7 +340,7 @@
 - [x] Use an actual sentence tap in the phone capture and check the practice note, source and unchanged schedule
 - [x] Verify phone instructions, keyboard hints and offline gallery operation at 320–1600 px
 - [x] Recheck revised Atlas gestures on the three engines
-- [ ] Verify the integrated release including the new gallery, launcher and an offline upgrade from 1.1
+- [x] Verify the integrated release including the new gallery, launcher and an offline upgrade from 1.1
 
 ### Primary-library review
 - [x] Investigate common reading and migration issues with two independent reviews
@@ -383,4 +383,33 @@
 - [x] Switch the appearance without fading daylight text over a dark background
 - [x] Confirm the first-frame night appearance and retained text across Firefox and WebKit
 - [x] Test forced interruption between writing stages, explicit question clearing and repeated blocked recovery
-- [ ] Recheck all previously failing engine cases and publish the next verified preview and archives
+- [x] Test replacing a suggested Flow question immediately after Tab in WebKit and preserve native pointer selection
+- [x] Recheck all previously failing engine cases and publish the verified 1.2 archives
+- [x] Record the blocked preview restart and distinguish the earlier preview from the new downloads
+
+### Primary library safeguards
+- [x] Check portable documentation links and the plain daily address
+- [x] Show the browser location of this library and explain the preview transfer
+- [x] Share record counts across backup verification and restore, including images and reviews
+- [x] Let the learner export the current library from the restore preview without confirming replacement
+- [x] Protect replacement from stale confirmations, failed writes and duplicate actions
+- [x] Check the preview in a small window, with keyboard navigation and both appearances
+- [x] Add a last verified backup date only for successful byte comparisons and distinguish subsequent changes
+- [x] Compare spelling in short typed answers only after reveal, with no change to the scheduler
+
+### Personal projects and corrections
+- [x] Independently review link and citation behavior across revisions and compare three ways to help readers find relevant work
+- [x] Find a match from the source and the corrected explanation among 154 notes, with no automatic linking
+- [ ] Confirm rejection, changes of mind, compact width and fallback when no strong match exists
+- [ ] Search just one shelf across the library, including matches after the global result limit
+- [ ] Compare an existing card with its linked note and accept or undo changes independently
+- [ ] Detect a missing citation on a published board, retain the original note and rebuild without creating a duplicate review
+- [ ] Protect Flow from joining an old answer to a changed custom question
+
+### Single-file trial
+- [ ] Build an offline trial without a server, separate from the durable browser library
+- [ ] Check that reload starts fresh and existing local library work never appears
+- [ ] Show that the trial is temporary through all four modes and make a portable backup easy
+- [ ] Render the illustrated guides, load a PDF and EPUB, select text, save a note, link and review
+- [ ] Prove the trial never needs an external network request
+- [ ] Verify cross-engine behavior and import a trial backup into a clean portable copy
