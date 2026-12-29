@@ -4,6 +4,9 @@ import { expect, test, goToDesk } from './harness'
 import { downloadBackup } from './download'
 import { pdfFixture } from '../reader/fixtures'
 import { indexNotes } from '../../src/links'
+import { exportBackup } from '../../src/backup'
+import { seed } from '../../src/seed'
+import { publish } from '../../src/studio/model'
 
 const button = (p: Page, name: string) => p.getByRole('button', { name, exact: true })
 const title = 'What makes a memory last?'
@@ -79,7 +82,7 @@ test('Studio in a narrow window separates prior writing and recall, publishes a 
   page,
 }) => {
   test.setTimeout(90000)
-  await page.setViewportSize({ width: 320, height: 740 })
+  await page.setViewportSize({ width: 320, height: 568 })
   await open(page)
   const draft = 'My earlier account with evidence.'
   const attempt = 'Recall improves with spacing.'
@@ -92,6 +95,10 @@ test('Studio in a narrow window separates prior writing and recall, publishes a 
   await expect(page.locator('.studio-item')).toHaveCount(0)
   await expect(writer(page)).toHaveValue('')
   await expect(writer(page)).toBeFocused()
+  await expect(writer(page)).toHaveAccessibleDescription(title)
+  const nearby = page.getByRole('region', { name: 'Synthesis' }).getByText(title, { exact: true })
+  await expect(nearby).toBeInViewport({ ratio: 1 })
+  await expect(writer(page)).toBeInViewport({ ratio: 0.9 })
   await writer(page).fill(attempt)
   await page.reload()
   await expect(writer(page)).toHaveValue(attempt)
@@ -117,7 +124,7 @@ test('Studio in a narrow window separates prior writing and recall, publishes a 
   await expect(button(page, title)).toHaveAttribute('aria-pressed', 'true')
   await page.keyboard.press('g')
   await page.keyboard.press('s')
-  await expect(button(page, 'Open last synthesis')).toBeVisible()
+  await expect(button(page, 'Open saved synthesis')).toBeVisible()
   await page.setViewportSize({ width: 1300, height: 860 })
   await button(page, 'Settings').click()
   const saved = await downloadBackup(page)
@@ -193,12 +200,12 @@ test('a first PDF passage becomes evidence, cited note and synthesis, survives b
   await expect(page.getByText('Backup loaded', { exact: true })).toBeVisible()
   await page.reload()
   await button(page, 'Studio').click()
-  await expect(button(page, 'Open last synthesis')).toBeVisible()
+  await expect(button(page, 'Open saved synthesis')).toBeVisible()
   await page.locator('.studio-item').filter({ hasText: quote }).click()
   await button(page, 'Read in context').click()
   await expect(area.getByText(quote)).toBeVisible()
   await button(page, 'Desk').click()
-  await page.getByRole('button',{name:/^Start review/}).click()
+  await page.getByRole('button', { name: /^Start review/ }).click()
   await expect(page.getByRole('heading', { name: research })).toBeVisible()
   await page.keyboard.press('Space')
   await expect(page.getByText('A text layer makes the words addressable.').first()).toBeVisible()
@@ -277,4 +284,142 @@ test('adding a reference mid-thought keeps the unfinished idea in the same dialo
   await expect(dialog(page).getByLabel('Details')).toHaveValue('What is the baseline?')
   await button(page, 'Add idea').click()
   await expect(page.locator('.studio-item')).toHaveCount(8)
+})
+
+test('a published board opens its note, keeps direct edits and creates another version only on request', async ({
+  page,
+}) => {
+  test.setTimeout(90_000)
+  await open(page)
+  const response = 'Recall a claim, then check it.'
+  const article = page.getByRole('article')
+  await writer(page).fill(response)
+  await button(page, 'Save synthesis').click()
+  await button(page, 'Save note and card').click()
+  await expect(article).toContainText(response)
+  const original = page.url()
+  await button(page, 'Studio').click()
+  await expect(page.getByText('Saved', { exact: true })).toBeVisible()
+  await page.reload()
+  await expect(button(page, 'Open saved synthesis')).toBeVisible()
+  await expect(button(page, 'Save synthesis')).toHaveCount(0)
+  await expect(button(page, 'Save new version')).toHaveCount(0)
+  await writer(page).press('Control+Enter')
+  await expect(page).toHaveURL(original)
+
+  const direct = 'Changed independently in Notes.'
+  await button(page, 'Edit').click()
+  const body = dialog(page).getByRole('textbox', { name: 'Note', exact: true })
+  await body.fill(direct)
+  await body.press('Control+Enter')
+  await expect(article).toContainText(direct)
+  await button(page, 'Studio').click()
+  await expect(writer(page)).toHaveValue(response)
+  await button(page, 'Open saved synthesis').click()
+  await expect(page).toHaveURL(original)
+  await expect(article).toContainText(direct)
+  await button(page, 'Studio').click()
+  await page.locator('.studio-item').first().click()
+  const memo = 'A counterexample matters.'
+  await dialog(page).getByLabel('Why it matters').fill(memo)
+  await button(page, 'Save changes').click()
+  await button(page, 'Save new version').click()
+  const make = dialog(page).getByRole('checkbox', { name: 'Also make a review card' })
+  await expect(make).not.toBeChecked()
+  await expect(dialog(page).getByLabel('Note title')).toHaveValue(title + ' (2)')
+  await make.check()
+  await expect(dialog(page)).toContainText('already exist in Synthesis')
+  await expect(button(page, 'Save note and card')).toBeDisabled()
+  await make.uncheck()
+  await button(page, 'Save note').click()
+  await expect(article).toContainText(memo)
+  await button(page, 'Settings').click()
+  const { data } = await downloadBackup(page)
+  const versions = data.notes.filter((n) => n.tags.includes('Synthesis'))
+  expect(versions.map((n) => n.title)).toEqual([title, title + ' (2)'])
+  expect(versions[0].body).toBe(direct)
+  expect(data.cards.filter((c) => c.deck === 'Synthesis')).toMatchObject([
+    { noteId: versions[0].id, back: response },
+  ])
+  expect(data.boards![0].resultId).toBe(versions[1].id)
+})
+
+test('a failed synthesis stays available for retry without claiming success or scheduling twice', async ({
+  page,
+}) => {
+  test.setTimeout(90_000)
+  await open(page)
+  const draft = 'An answer that has to survive a failed save.'
+  await writer(page).fill(draft)
+  await button(page, 'Settings').click()
+  await expect(button(page, 'Restore backup')).toBeEnabled()
+  await page.keyboard.press('Escape')
+  await button(page, 'Save synthesis').click()
+  await page.evaluate(() => {
+    const put = IDBObjectStore.prototype.put
+    IDBObjectStore.prototype.put = function (value, key) {
+      // Reject the board block after both the note and card are queued.
+      if (this.name === 'parts' && Array.isArray(key) && key[0] === 'boards') {
+        IDBObjectStore.prototype.put = put
+        throw new DOMException('No room for this board.', 'QuotaExceededError')
+      }
+      return put.call(this, value, key)
+    }
+  })
+  await button(page, 'Save note and card').click()
+  await expect(page.getByRole('alert')).toContainText('Couldn’t save.')
+  await expect(page.getByText('Synthesis and card saved', { exact: true })).toHaveCount(0)
+  await button(page, 'Studio').click()
+  await expect(page.getByText('Changes not saved', { exact: true })).toBeVisible()
+  await expect(button(page, 'Open synthesis')).toBeVisible()
+  await expect(button(page, 'Save synthesis')).toHaveCount(0)
+  await button(page, 'Retry').click()
+  await expect(button(page, 'Open saved synthesis')).toBeVisible()
+  await page.reload()
+  await button(page, 'Open saved synthesis').click()
+  await expect(page.getByRole('article')).toContainText(draft)
+  await button(page, 'Settings').click()
+  const { data } = await downloadBackup(page)
+  expect(data.notes.filter((n) => n.body.startsWith(draft))).toHaveLength(1)
+  expect(data.cards.filter((c) => c.back === draft)).toHaveLength(1)
+})
+
+test('an older published board opens its saved note and keeps the draft available after deletion', async ({
+  page,
+}) => {
+  test.setTimeout(90_000)
+  const { data, files } = seed()
+  const draft = 'Verify what you can retrieve.'
+  const board = { ...data.boards[0], draft }
+  const saved = publish(data, board, { title, question: title, includeOutline: true })
+  delete saved.data.boards![0].publication
+  const backup = await exportBackup(saved.data, async (id) => files[id])
+  await goToDesk(page)
+  await button(page, 'Settings').click()
+  await page.getByLabel('Backup file').setInputFiles({
+    name: 'older.lumen',
+    mimeType: 'application/octet-stream',
+    buffer: Buffer.from(await backup.arrayBuffer()),
+  })
+  await expect(dialog(page).getByRole('heading', { name: 'Restore backup?' })).toBeVisible()
+  await dialog(page).getByRole('button', { name: 'Restore backup', exact: true }).click()
+  await expect(page.getByText('Backup loaded', { exact: true })).toBeVisible()
+  await button(page, 'Studio').click()
+  await expect(page.getByText('Earlier synthesis', { exact: true })).toBeVisible()
+  await expect(button(page, 'Save new version')).toBeVisible()
+  await button(page, 'Open saved synthesis').click()
+  await expect(page.getByRole('article')).toContainText(draft)
+  await button(page, 'Delete note').click()
+  await dialog(page).getByRole('button', { name: 'Delete note', exact: true }).click()
+  await button(page, 'Studio').click()
+  await expect(writer(page)).toHaveValue(draft)
+  await expect(button(page, 'Open saved synthesis')).toHaveCount(0)
+  await button(page, 'Save new version').click()
+  await expect(dialog(page).getByRole('checkbox', { name: 'Also make a review card' })).not.toBeChecked()
+  await button(page, 'Save note').click()
+  await expect(page.getByRole('article')).toContainText(draft)
+  await button(page, 'Settings').click()
+  const restored = await downloadBackup(page)
+  expect(restored.data.cards.filter((card) => card.back === draft)).toHaveLength(1)
+  expect(restored.data.boards![0].resultId).not.toEqual(saved.note.id)
 })

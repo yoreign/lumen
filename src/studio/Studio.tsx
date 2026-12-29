@@ -1,5 +1,5 @@
 import { useStudyKeys } from '../navigation/useStudyKeys'
-import { useRef, useState, type DragEvent } from 'react'
+import { useMemo, useRef, useState, type DragEvent } from 'react'
 import {
   ArrowUpRight,
   BookOpen,
@@ -29,6 +29,7 @@ import {
   getBoard,
   labels,
   lanes,
+  matchesPublication,
   pinLabel,
   pinText,
   putBoard,
@@ -53,7 +54,7 @@ function snippet(s: string) {
     .trim()
 }
 
-function BoardHeader({ board }: { board?: Board }) {
+function BoardHeader({ board, status }: { board?: Board; status?: string }) {
   const { data, show } = useWorkspace()
   return (
     <>
@@ -98,13 +99,7 @@ function BoardHeader({ board }: { board?: Board }) {
             <Layers size={15} />
             {board.items.length} {board.items.length === 1 ? 'item' : 'items'}
             <i aria-hidden="true" />
-            <span>
-              {board.hidden
-                ? 'Writing from memory'
-                : board.draft.trim()
-                  ? 'Draft in progress'
-                  : 'Ready to explore'}
-            </span>
+            <span>{status}</span>
           </div>
         ) : (
           <div>
@@ -120,7 +115,7 @@ function BoardHeader({ board }: { board?: Board }) {
 }
 
 function StudioBoard({ board }: { board: Board }) {
-  const { data, active, show, write, openNote } = useWorkspace()
+  const { data, active, show, write, openNote, store } = useWorkspace()
   const boardId = board.id
   const [over, setOver] = useState<{ lane: EvidenceLane; before?: string }>()
   const [moving, setMoving] = useState('')
@@ -128,10 +123,42 @@ function StudioBoard({ board }: { board: Board }) {
   const editor = useRef<HTMLTextAreaElement>(null)
   const lastItem = useRef('')
   const result = board.resultId && indexNotes(data.notes).byId.get(board.resultId)
+  // Older boards have a note ID but no record of what was published.
+  // Keep the note easy to open and let its author decide about a revision.
+  const legacy = !!result && !board.publication
+  const current = useMemo(
+    () => !!result && !board.hidden && matchesPublication(data, board),
+    [board, data.notes, result],
+  )
+  const opensNote = !!result && (current || legacy)
+  const saveState = store.snapshot().status
+  const openLabel = saveState === 'saved' ? 'Open saved synthesis' : 'Open synthesis'
+  const publishLabel = board.resultId ? 'Save new version' : 'Save synthesis'
   const groups = lanes.map((lane) => ({ lane, items: board.items.filter((i) => i.lane === lane) }))
   const writing = board.hidden ? board.recall || '' : board.draft
   const controls = useRef<HTMLButtonElement>(null)
   const words = writing.match(/\S+/g)?.length || 0
+  function boardStatus() {
+    if (board.hidden) return 'Writing from memory'
+    if (saveState === 'failed' || saveState === 'conflict') return 'Changes not saved'
+    if (current) return saveState === 'saved' ? 'Saved' : 'Saving…'
+    if (legacy) return 'Earlier synthesis'
+    if (result) return 'Revising synthesis'
+    if (board.resultId) return 'Saved note removed'
+    return board.draft.trim() ? 'Draft in progress' : 'Ready to explore'
+  }
+  function guidance() {
+    if (board.hidden) return board.title
+    if (current && saveState !== 'saved')
+      return saveState === 'saving'
+        ? 'Saving your synthesis. Keep this tab open.'
+        : 'This synthesis is still in this tab. Back up your work before reloading.'
+    if (current)
+      return 'Edit your draft or material to save a new version. The saved note stays separate.'
+    if (legacy) return 'Open the earlier synthesis to compare before saving a new version.'
+    if (board.resultId && !result) return 'The saved note was removed. Your draft is still here.'
+    return 'How do the pieces fit together? Explain it in your own words.'
+  }
   function save(changes: Partial<Board>) {
     write((d) => putBoard(d, { ...board, ...changes }))
   }
@@ -150,6 +177,7 @@ function StudioBoard({ board }: { board: Board }) {
   }
   function saveOrReveal() {
     if (board.hidden) toggle()
+    else if (opensNote && result) openNote(result.id)
     else if (board.draft.trim()) show({ kind: 'publish', boardId })
     else writeNow()
   }
@@ -268,7 +296,7 @@ function StudioBoard({ board }: { board: Board }) {
   }
   return (
     <>
-      <BoardHeader board={board} />
+      <BoardHeader board={board} status={boardStatus()} />
       <div className="between studio-tools">
         <div className="row">
           <button ref={controls} className="btn" onClick={toggle} title="Recall without looking (Space)">
@@ -350,10 +378,8 @@ function StudioBoard({ board }: { board: Board }) {
             <PenLine size={17} />
             <h3>{board.hidden ? 'Write from memory' : 'Your synthesis'}</h3>
           </div>
-          <p>
-            {board.hidden
-              ? 'Answer the question without looking. Then check your answer against your sources.'
-              : 'How do the pieces fit together? Explain it in your own words.'}
+          <p id="studio-guidance" className={board.hidden ? 'studio-question' : undefined}>
+            {guidance()}
           </p>
           <textarea
             value={writing}
@@ -369,6 +395,7 @@ function StudioBoard({ board }: { board: Board }) {
             onChange={(e) => save(board.hidden ? { recall: e.target.value } : { draft: e.target.value })}
             rows={board.hidden ? 10 : 7}
             aria-label="Your synthesis"
+            aria-describedby="studio-guidance"
             placeholder="Start writing…"
           />
           <div className="between studio-words">
@@ -403,15 +430,26 @@ function StudioBoard({ board }: { board: Board }) {
           <button
             className="btn primary"
             onClick={saveOrReveal}
-            disabled={!board.hidden && !board.draft.trim()}
+            disabled={!board.hidden && !opensNote && !board.draft.trim()}
           >
-            {board.hidden ? <Eye size={16} /> : <FileText size={16} />}
-            {board.hidden ? 'Check against sources' : 'Save synthesis'}
+            {board.hidden ? (
+              <Eye size={16} />
+            ) : opensNote ? (
+              <ArrowUpRight size={16} />
+            ) : (
+              <FileText size={16} />
+            )}
+            {board.hidden ? 'Check against sources' : opensNote ? openLabel : publishLabel}
           </button>
-          {!board.hidden && result && (
+          {!board.hidden && result && !opensNote && (
             <button className="inline-action" onClick={() => openNote(result.id)}>
-              Open last synthesis
+              {openLabel}
               <ArrowUpRight size={15} />
+            </button>
+          )}
+          {!board.hidden && legacy && board.draft.trim() && (
+            <button className="inline-action" onClick={() => show({ kind: 'publish', boardId })}>
+              Save new version
             </button>
           )}
         </section>

@@ -48,7 +48,13 @@ export function pinText(data: Library, pin: Pin | Evidence) {
   return note?.body || note?.source?.quote || pin.source?.quote || ''
 }
 export const samePassage = (a?: Source, b?: Source) =>
-  !!a && !!b && a.bookId === b.bookId && a.page === b.page && a.quote === b.quote && a.start === b.start
+  !!a &&
+  !!b &&
+  a.bookId === b.bookId &&
+  a.page === b.page &&
+  a.quote === b.quote &&
+  a.start === b.start &&
+  (!!a.quote || a.fraction === b.fraction)
 export function hasPin(board: Board, pin: Pin) {
   return board.items.some((e) =>
     pin.noteId ? e.noteId === pin.noteId : samePassage(e.source, pin.source),
@@ -87,12 +93,74 @@ export function cleanTitle(s: string) {
     .replace(/\s+/g, ' ')
     .trim()
 }
+
+// A compact change detector for the board. The saved note can be edited
+// independently, so comparing its body to the draft would be misleading.
+function stamp(value: string) {
+  let a = 2166136261,
+    b = 5381
+  for (let i = 0; i < value.length; i++) {
+    const unit = value.charCodeAt(i)
+    a = Math.imul(a ^ unit, 16777619)
+    b = Math.imul(b, 33) ^ unit
+  }
+  return [value.length, a >>> 0, b >>> 0].map((n) => n.toString(36)).join('-')
+}
+
+function citation(s?: Source) {
+  return s && [s.bookId, s.page, s.fraction, s.quote, s.start, s.end, s.highlightId]
+}
+
+function materialStamp(data: Library, board: Board) {
+  const notes = indexNotes(data.notes).byId
+  // Follow the visible order in each column. Ignore internal pin IDs,
+  // timestamps and blind trials, including after a backup round trip.
+  const columns = lanes.map((lane) =>
+    board.items
+      .filter((i) => i.lane === lane)
+      .map((i) => {
+        const note = i.noteId ? notes.get(i.noteId) : undefined
+        return [
+          i.title,
+          i.memo || '',
+          i.noteId,
+          citation(i.source),
+          note?.title,
+          note?.body,
+          citation(note?.source),
+        ]
+      }),
+  )
+  return stamp(JSON.stringify([board.title.trim(), columns]))
+}
+
+export function matchesPublication(data: Library, board: Board, saved = board.publication) {
+  // Once the writer starts revising, skip walking the sources on each key.
+  return (
+    !!saved &&
+    saved.response === stamp(board.draft.trim()) &&
+    saved.material === materialStamp(data, board)
+  )
+}
+
+export function hasSynthesisCard(data: Library, question: string, draft: string) {
+  const front = question.trim(),
+    back = draft.trim()
+  return data.cards.some(
+    (card) => card.deck === 'Synthesis' && card.front === front && card.back === back,
+  )
+}
+
 function uniqueTitle(base: string, names: Set<string>) {
   let i = 1,
     title = base
   while (names.has(normalize(title))) title = base + ' (' + ++i + ')'
   names.add(normalize(title))
   return title
+}
+
+export function suggestTitle(data: Library, board: Board) {
+  return uniqueTitle(cleanTitle(board.title), new Set(data.notes.map((n) => normalize(n.title))))
 }
 
 export type Publication = { title: string; question?: string; includeOutline: boolean }
@@ -102,6 +170,14 @@ export type Publication = { title: string; question?: string; includeOutline: bo
 export function publish(data: Library, board: Board, options: Publication) {
   const body = board.draft.trim()
   if (!body || !cleanTitle(options.title)) throw Error('Give the synthesis a title and a response.')
+  const previous = getBoard(data, board.id)
+  const result = previous?.resultId && indexNotes(data.notes).byId.get(previous.resultId)
+  if (
+    result &&
+    previous.publication?.includeOutline === options.includeOutline &&
+    matchesPublication(data, board, previous.publication)
+  )
+    return { data, note: result }
   const t = Date.now()
   const names = new Set(data.notes.map((n) => normalize(n.title)))
   const title = uniqueTitle(cleanTitle(options.title), names)
@@ -160,16 +236,26 @@ export function publish(data: Library, board: Board, options: Publication) {
     created: t,
     updated: t,
   }
-  const card = options.question?.trim()
-    ? createCard({ front: options.question, back: body, deck: 'Synthesis', noteId: record.id }, t)
-    : undefined
+  const card =
+    options.question?.trim() && !hasSynthesisCard(data, options.question, body)
+      ? createCard({ front: options.question, back: body, deck: 'Synthesis', noteId: record.id }, t)
+      : undefined
   const next = putBoard(
     {
       ...data,
       notes: [...data.notes, ...added, record],
       cards: card ? [...data.cards, card] : data.cards,
     },
-    { ...board, resultId: record.id, hidden: false },
+    {
+      ...board,
+      resultId: record.id,
+      hidden: false,
+      publication: {
+        response: stamp(body),
+        material: materialStamp(data, board),
+        includeOutline: options.includeOutline,
+      },
+    },
   )
   return { data: next, note: record }
 }

@@ -23,6 +23,7 @@ import {
   cleanTitle,
   getBoard,
   hasPin,
+  hasSynthesisCard,
   labels,
   lanes,
   newBoard,
@@ -31,6 +32,7 @@ import {
   publish,
   putBoard,
   samePassage,
+  suggestTitle,
   type Pin,
   type StudioAction,
 } from './model'
@@ -527,39 +529,49 @@ function Inspect({ board, item }: { board: Board; item: Evidence }) {
 }
 function Publish({ board }: { board: Board }) {
   const { data, store, write, openNote, toast } = useWorkspace()
-  const [title, rename] = useState(cleanTitle(board.title))
-  const [outline, include] = useState(true)
-  const [create, make] = useState(true)
+  const [initialTitle] = useState(() => suggestTitle(data, board))
+  const [title, rename] = useState(initialTitle)
+  const [outline, include] = useState(board.publication?.includeOutline ?? true)
   const [q, question] = useState(board.title)
+  const duplicate = useMemo(() => hasSynthesisCard(data, q, board.draft), [data.cards, q, board.draft])
+  const [create, make] = useState(!board.resultId && !duplicate)
   const sources = board.items.filter(
     (i) => i.source && !data.notes.some((n) => samePassage(n.source, i.source)),
   ).length
   const missing = board.items.filter(
     (i) => i.noteId && !indexNotes(data.notes).byId.has(i.noteId),
   ).length
-  const ok = !!cleanTitle(title) && !!board.draft.trim() && (!create || q.trim().length > 0)
+  const ok =
+    !!cleanTitle(title) && !!board.draft.trim() && (!create || (q.trim().length > 0 && !duplicate))
   function save() {
     if (!ok) return
-    const result = publish(data, board, {
+    const latest = store.snapshot().data
+    const result = publish(latest, board, {
       title,
       includeOutline: outline,
       question: create ? q : undefined,
     })
-    write(() => result.data)
-    afterSave(store, () => toast(create ? 'Synthesis and card saved' : 'Synthesis saved'))
+    if (result.data !== latest) {
+      write(() => result.data)
+      afterSave(store, () => toast(create ? 'Synthesis and card saved' : 'Synthesis saved'))
+    }
     openNote(result.note.id)
   }
   return (
     <form
       className="board-panel stack"
-      data-unsaved={q !== board.title || title !== cleanTitle(board.title)}
+      data-unsaved={q !== board.title || title !== initialTitle}
       onSubmit={(e) => {
         e.preventDefault()
         save()
       }}
     >
-      <h2>Save synthesis</h2>
-      <p>Save a new note linked to your material. Your board stays available.</p>
+      <h2>{board.resultId ? 'Save new version' : 'Save synthesis'}</h2>
+      <p>
+        {board.resultId
+          ? 'This creates a separate note. Earlier notes and review schedules stay as they are.'
+          : 'Save a new note linked to your material. Your board stays available.'}
+      </p>
       {!!sources && (
         <small className="board-info">
           {sources}{' '}
@@ -593,6 +605,12 @@ function Publish({ board }: { board: Board }) {
             Review question
             <input value={q} onChange={(e) => question(e.target.value)} />
           </label>
+          {duplicate && (
+            <small className="board-info" role="status">
+              This question and answer already exist in Synthesis. Change the question or leave the card
+              unchecked.
+            </small>
+          )}
           <div className="board-clip" role="region" aria-label="Selected material" tabIndex={0}>
             <small className="row">
               <Layers size={14} />

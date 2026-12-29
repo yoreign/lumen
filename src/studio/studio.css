@@ -295,6 +295,11 @@
   line-height: 1.6;
   font-size: 13px;
 }
+.studio-paper > .studio-question {
+  color: var(--ink);
+  font: 560 21px/1.35 var(--serif);
+  overflow-wrap: anywhere;
+}
 .studio-paper textarea {
   border: 0;
   width: 100%;
@@ -359,6 +364,10 @@
   font-size: 19px;
 }
 @container studio (width < 1010px) {
+  .studio-space[data-hidden='true'] .studio-paper textarea {
+    height: clamp(124px, 39dvh, 310px);
+    scroll-margin-block: min(22dvh, 125px);
+  }
   .studio-space {
     display: flex;
     flex-direction: column;
