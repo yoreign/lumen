@@ -13,6 +13,12 @@ To work across readings, **P** pins the passage to [Studio](studio.md). To start
 
 **/** searches the highlighted text, book title, author or highlight color. Press **Enter** in the box to select a match and **Enter** again to check the source. **Esc** clears an active search. From the passage, **H** or **Esc** returns to the same books. A new Library visit starts with the books.
 
+## Add a source to an idea you already have
+
+Press **L** or choose **Cite in existing note**. Search by title. The choices are notes without a source, including imported Markdown. Use the arrows and **Enter** to inspect one. Check the wording and question, then choose **Attach citation**. **Change note** goes back and **Esc** cancels. If there is an unfinished edit, finish it before attaching the passage.
+
+This changes the source on the same note. Its title, body, connections and recall question stay intact. Existing cards retain their own sources and schedules. To change the citation later, open the note, choose **Edit → Remove citation**, and save. You can also restore the previous version in **Note history** while that version is retained.
+
 ## What counts
 
 - A note or card must cite the exact passage. Even a suspended or buried card can have a citation. A link to a different note, bookmark, board pin or page number alone cannot identify that passage.

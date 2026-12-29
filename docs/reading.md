@@ -20,6 +20,12 @@ Notes and cards made without selecting text remember your scroll position within
 
 Drafts normally survive a reload in the same tab. If browser storage is restricted, **Draft · until reload** means the draft lives in memory. Save before closing the tab. Temporary drafts are outside your library backup.
 
+## Cite a note you wrote earlier
+
+Select a passage and press **L**. On a touch screen, tap **Note → Cite in existing note** before typing. Choose a note without a source and review it before attaching the citation. You can do this from [Highlights](highlights.md) or a book search result’s actions too.
+
+If text appears before the illustrations finish painting, you can still select the words with a pointer. For keyboard selection, press **S** once and wait for the passage controls before pressing the next key.
+
 ## Reopen a note while reading
 
 A dotted underline marks a passage you cited in a saved note. Tap or click the words and choose a title. If you also highlighted those words, the highlight tools appear below the titles. **A → Underline linked notes** turns the marks on or off for this browser. Hiding highlights for recall temporarily hides the underlines too.
@@ -30,7 +36,7 @@ When you follow a citation, Lumen checks the saved words at their original posit
 
 ## Check a citation without losing your place
 
-Open a source from a note, flashcard, review, Flow or Studio. **Citation preview** shows the place kept for **Continue reading**. Scroll within that PDF page or EPUB section, zoom in, highlight a line or add a bookmark. Use the top-left arrow or **Esc** to return. During review you can check a source and come back to the same revealed answer before grading.
+Open a source from a note, flashcard, review, Flow, Studio or the study guide. **Citation preview** shows the place kept for **Continue reading**. Scroll within that PDF page or EPUB section, zoom in, highlight a line or add a bookmark. Use the top-left arrow or **Esc** to return. During review you can check a source and come back to the same revealed answer before grading.
 
 To continue reading at the spot on screen, choose **Read from here** or press **Shift+R**. Turning a page or section, following a book link or jumping to a bookmark, heading or search result also resumes saving your position. Opening a book through Library or its book notebook uses normal reading mode.
 

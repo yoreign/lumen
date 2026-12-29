@@ -2,7 +2,7 @@
 
 Try the four modes in one browser profile. Spend two minutes on each exercise and save the optional activities for later. Your reading position, notes, links and review history follow you. The example library contains three short original field guides, 15 notes, a Studio board and 12 cards. Initial progress markers and note times are illustrative. Your actual review history starts empty.
 
-Use **Study guide** or press **G T** to compare the same note across the four modes. Choose your starting note and use **1–4** to open a mode. **Guide** takes you back. When **Guided practice** appears on Desk, **Try practice**, **Space** and **R** rehearse up to three linked cards without recording a grade. With no linked cards, the same controls open a new question. Close the guide tip with **×** to return to your everyday Desk. Writing notes, editing boards and choosing **Start review** affect the real library.
+Use **Study guide** or press **G T** to compare the same note across the four modes. Choose a starting note. The illustrated choices, tabs at the top and **1–4** all follow that note. **Read source** previews the passage without losing your place. **Guide** takes you back. **Exit guide** or **Esc** on the guide page takes you to the regular Desk. When **Guided practice** appears on Desk, **Try practice**, **Space** and **R** rehearse up to three linked cards without recording a grade. With no linked cards, the same controls open a new question. Close the guide tip with **×** to return to your everyday Desk. Writing notes, editing boards and choosing **Start review** affect the real library.
 
 Choose **Day**, **Night** or **System** in Settings. In the reader, press **A** to pick a page color independently.
 

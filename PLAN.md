@@ -249,3 +249,11 @@ A Firefox trial exposed a forced reload before a reflection title reached disk. 
 ## Reading accuracy
 
 The book finder compares normalized letters without moving the quoted text. Mixed typography, raw checkpoint offsets and mathematical notation have dedicated checks. Both the full-book scan and Find resolved the same EPUB glyphs in Chromium, Firefox and WebKit. The renderer now keeps target IDs on illustrations and follows delayed layout until deliberate scrolling. A page containing an OCR quotation that duplicates a printed caption uses the actual crop location. Ambiguous quotations no longer jump to a guessed first occurrence.
+
+## One note across the four prototypes
+
+The new guide makes the same promise on each entry path. The selected note should follow the header tabs, the illustrations and keys 1 to 4. The desktop view gives instructions. The phone view shows what is available for that note. Even when the last column is two screens down, the starting note should be identifiable on arrival. Previewing the original passage should leave the reading bookmark alone.
+
+The reading reviewer reproduced a real timing gap with a densely drawn PDF. The text layer was selectable before the final chart had painted. A native selection now carries its original offsets immediately. A queued keyboard selection waits for its passage to appear. From a book or an existing highlight, use L to add a source to an existing note after checking it. The committed reference index and the history of that same note are the acceptance criteria.
+
+The first release rehearsal at 950b397 passed 343 unit tests. Three earlier builds, including both previous portable editions, upgraded with the network disconnected. A second independent pass identified interrupted changes that had just moved to a different field, such as a hidden Studio answer after revealing the sources. Exercise these transitions, protect unfinished questions and check repeated recovery before shipping.

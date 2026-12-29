@@ -348,7 +348,7 @@
 - [x] Restore exact illustrated EPUB targets through image layout changes and constrain raster image sizes
 - [x] Respect gutters between PDF text columns when selecting a line
 - [x] Match equivalent Unicode book text while preserving exact UTF-16 source offsets and mathematical distinctions
-- [ ] Attach an existing highlight to an existing uncited idea with explicit confirmation and no loss of history
+- [x] Attach an existing highlight to an existing uncited idea with explicit confirmation and no loss of history
 - [x] Make later recall cues distinct for two different reflections from the same section
 - [x] Keep the active topic for every blank note after browsing, searching and opening a second note
 - [x] Check that the saved note still appears in that topic and gives a linked card its default deck
@@ -370,5 +370,17 @@
 - [x] Capture pending Flow and Studio text only during an interrupted navigation with an incomplete save
 - [x] Preserve separate text if the active session, task, board, stage or saved field is different
 - [x] Test dismissed Studio recovery on a 320 px screen through a second reload
-- [ ] Test applied Flow recovery, keyboard focus, accessibility and the normal committed reload on three engines
-- [ ] Rehearse the complete version 4 database upgrade using the original production assets and a stopped network
+- [x] Test applied Flow recovery, keyboard focus, accessibility and the normal committed reload on three engines
+- [x] Rehearse the complete version 4 database upgrade using the original production assets and a stopped network
+
+
+### Following the same idea on a phone
+- [x] Keep every guide entry path on the chosen note and preview books without changing reading position
+- [x] Offer all four modes on a single 390 × 844 screen, including card counts, links and the open board question
+- [x] Cite a note from Highlights, book search results and selected text without erasing an unfinished edit
+- [x] Reproduce a quote lost during slow PDF rendering and preserve a live selection through an immediate keyboard action
+- [x] Focus the right evidence even in the final Studio column, with a visible local save receipt for writing
+- [x] Switch the appearance without fading daylight text over a dark background
+- [ ] Confirm the first-frame night appearance and retained text across Firefox and WebKit
+- [ ] Test forced interruption between writing stages, explicit question clearing and repeated blocked recovery
+- [ ] Recheck all previously failing engine cases and publish the next verified preview and archives
