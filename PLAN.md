@@ -1,5 +1,25 @@
 # Lumen • build plan
 
+## Current work • One study library, 29 December evening
+
+The user has tried the four workspaces and wants an integrated system. This takes priority over the earlier prototype comparison. A learner should be able to select a sentence, separate a fact from an idea, revisit the source, follow a trail of connected claims, and publish a piece of writing without re-entering material. Keep the earlier standalone paths to reading, thinking and review available.
+
+### Decisions
+
+- **Capture with a purpose.** A highlight keeps wording. A reference note adds the reader’s marginalia. A fleeting note catches an observation without asking for a source or category. These two forms of capture share an inbox. Filing a capture preserves it. Existing notes remain main notes, even when they cite a book.
+- **Develop a claim.** A main note can stand on its own. Develop one or more from a capture, preserving the original, its exact citation and a backlink. An existing idea can acquire a supporting passage. Keep links explicit and encourage a short explanation of the relationship.
+- **Choose what to rehearse.** A factual card can come directly from a selection or any note. Offer editable, source-grounded question, definition, equation and gap suggestions. Make it easy to see the source and existing cards before saving. Include an optional on-device language model when the browser supports one, with a clear offline alternative and a review step before any changes.
+- **Organize by meaning.** Topics remain open-ended tags. A hub curates entry points. A train of thought gives an authored order and supports side branches. A searchable index lets a learner return by topic or named map. Map membership, evidence roles, and direct links between notes answer different questions. No extra links or supporting claims are inferred from proximity.
+- **Give a map one identity.** An optional structure on the Studio board holds a short premise and ordered live note IDs, with an optional reason and nesting per entry. The outline, visual Atlas, group practice, thinking in Flow and writing in Studio operate on that same collection. Reordering evidence leaves the authored outline alone. Flag missing members, even if another note takes their title.
+- **Let Flow bridge ideas.** Keep the individual explanation and comparison session. Add a focused opportunity to explain the relationship between two chosen ideas before looking, compare, then keep an authored connection or note. A study session never silently grades a card.
+- **Finish in Studio.** Keep the selected map and its outline beside the writing. Invite questions, counterexamples and explicit support. Trace the resulting synthesis to its notes and sources. Keep writing useful outside the app through a portable export.
+
+### Validation strategy
+
+Use the lake field guide and a fresh book to exercise fact → card and observation → main note → map → explanation → writing. Verify keyboard-only operation, small screens, light and dark modes, deliberate cancellation, failed writes, backups and independent review. Preserve existing user data through versioned storage and test upgrades offline. Rebuild user downloads only after clean rehearsals. Record research scope and adaptations in [Method](docs/method.md).
+
+The previous pause finished at `73b8c83`. On resuming, all four pending book recall tests passed in Chromium, Firefox and WebKit after making the Likely selector exact. The WebKit journal failure was reproduced by holding a database transaction. Show the distinction between a selected mark and its completed save before a deliberate reload.
+
 One local-first learning library. Compare the same material through four functional prototypes. Keep the path from a passage to a durable idea to retrieval short. The learner should be able to check a card against its source, and to come back a day later without rebuilding context.
 
 1. **Desk** is a quiet daily home, with review queue, active books, recent notes and a live map. Start a review in one keystroke. Browse or import real books.

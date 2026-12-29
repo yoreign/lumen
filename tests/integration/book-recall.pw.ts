@@ -203,7 +203,7 @@ test('pending one-day material stays out of a phone comparison after a long answ
   await p.keyboard.press('q')
   await field(p, 'Question').fill('What happens if feedback is late?')
   await field(p, 'Reference answer').fill(quote)
-  await p.getByRole('radio', { name: 'Likely' }).check()
+  await p.getByRole('radio', { name: 'Likely', exact: true }).check()
   await p.keyboard.press('Control+Enter')
   await expect(dialog(p)).toContainText('Prediction saved')
   await p.keyboard.press('Escape')

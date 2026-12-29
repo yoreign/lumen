@@ -32,6 +32,7 @@ export interface LinkDescription {
   label: string
   reason?: string
 }
+export type NoteRole = 'fleeting' | 'reference' | 'main'
 export interface Note {
   id: string
   title: string
@@ -40,6 +41,10 @@ export interface Note {
   tags: string[]
   links: string[]
   descriptions?: LinkDescription[]
+  /** Older notes and new independent claims are main notes by default. */
+  role?: NoteRole
+  /** Remove a processed capture from the inbox without removing its text. */
+  filed?: boolean
   source?: Source
   updated: number
   created: number
@@ -90,12 +95,24 @@ export interface Evidence {
   source?: Source
   memo?: string
 }
+export interface MapStep {
+  noteId: string
+  reason?: string
+  level?: number
+}
+export interface Structure {
+  kind: 'hub' | 'train'
+  premise?: string
+  steps: MapStep[]
+}
 export interface Board {
   id: string
   title: string
   created: number
   updated: number
   items: Evidence[]
+  /** Authored order is independent of how evidence is classified in Studio. */
+  structure?: Structure
   draft: string
   first?: string
   recall?: string

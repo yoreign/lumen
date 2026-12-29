@@ -1,5 +1,29 @@
 # Implementation checklist
 
+## Current priority • One study library
+
+- [x] Resume the paused checkpoint and run the four book-recall scenarios on three engines
+- [x] Compare the author’s public material with the existing workflow and independent learner critique
+- [x] Define the distinction between a capture, a main idea, a card, a connection and a map
+- [x] Document primary sources, adaptations and limits of research access
+- [ ] Protect optional note roles and map structures in local storage, history, drafts and backups
+- [ ] Surface the committed state before reloading a two-week journal
+- [ ] Capture a passing thought without a title, then return to the exact reading or working position
+- [ ] Save a margin comment as a reference and distinguish the reader’s words from the author’s
+- [ ] Process the inbox, develop multiple linked claims, file and reopen references
+- [ ] Make editable cards from selections, reference notes, equations, claims and terms
+- [ ] Check duplicates, context, answer leakage, schedules and suggestion quality
+- [ ] Offer optional on-device language assistance with an explicit review step and offline fallback
+- [ ] Build an index, topic hubs and ordered trains of thought with branches and reasons
+- [ ] Connect the same named map to Atlas, main notes, Flow, group practice and Studio
+- [ ] Preserve authored order across edits, changes of view, evidence classification and publication
+- [ ] Practice by topic, book and map without duplicating or silently grading any cards
+- [ ] Think through a pair of related ideas in Flow and save a reason or a linked claim
+- [ ] Trace a published draft to its selected claims and sources and export the writing
+- [ ] Update navigation, study guide and starter material around one continuous journey
+- [ ] Test a novice and expert path, interruption, accessibility, dark mode and narrow phones
+- [ ] Resolve review findings, run the complete cross-engine gate, verify offline migration and fresh downloads
+
 - [x] Inspect environment and prepare local Git repository
 - [x] Assign reader, recall and independent QA roles
 - [x] Define prototype goals and data contracts
