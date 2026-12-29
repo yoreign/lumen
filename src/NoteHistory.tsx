@@ -1,0 +1,251 @@
+import { useMemo, useRef, useState, type KeyboardEvent } from 'react'
+import { Copy, History, RotateCcw, Search, Trash2 } from 'lucide-react'
+import { useWorkspace } from './context'
+import { afterSave, detachChangedEdits } from './drafts'
+import { normalize } from './links'
+import { restoredTitle, restoreVersion, sameContent } from './versions'
+import './history.css'
+
+const timestamp = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'medium' })
+const filters = { note: 'This note', all: 'All changes', deleted: 'Deleted notes' } as const
+type Filter = keyof typeof filters
+
+export default function NoteHistory({ id }: { id?: string }) {
+  const { data, store, write, show, openNote, toast } = useWorkspace()
+  const [filter, setFilter] = useState<Filter>(id ? 'note' : 'all')
+  const [query, setQuery] = useState('')
+  const [selected, setSelected] = useState('')
+  const search = useRef<HTMLInputElement>(null)
+  const list = useRef<HTMLDivElement>(null)
+  const history = data.noteHistory ?? []
+  const live = useMemo(() => new Map(data.notes.map((n) => [n.id, n])), [data.notes])
+  const matches = useMemo(() => {
+    const q = normalize(query)
+    const deleted = new Set<string>()
+    return history.filter(({ kind, note }) => {
+      const current = live.get(note.id)
+      if (filter === 'note' && note.id !== id) return false
+      if (filter === 'deleted') {
+        if (current || kind !== 'delete' || deleted.has(note.id)) return false
+        deleted.add(note.id)
+      }
+      return (
+        !q ||
+        [note.title, current?.title, note.body, note.source?.quote, ...note.tags].some(
+          (text) => text && normalize(text).includes(q),
+        )
+      )
+    })
+  }, [history, filter, query, live, id])
+  const version = matches.find((v) => v.id === selected) ?? matches[0]
+  const note = version?.note
+  const current = note && live.get(note.id)
+  const unchanged = current && sameContent(current, note)
+  const book = note?.source && data.books.find((b) => b.id === note.source?.bookId)
+  const { status } = store.snapshot()
+  const blocked = status === 'failed' || status === 'conflict'
+
+  function navigate(e: KeyboardEvent) {
+    if (e.metaKey || e.altKey || e.ctrlKey || e.nativeEvent.isComposing) return
+    const typing = e.target === search.current
+    if (!typing && e.key === '/') {
+      e.preventDefault()
+      search.current?.focus()
+      return
+    }
+    if (!version) return
+    // Keep arrow keys available for scrolling the preview. J/K also work
+    // from the filters and action buttons, except while typing a query.
+    const arrows = typing || list.current?.contains(e.target as Node)
+    const forward = (arrows && e.key === 'ArrowDown') || (!typing && e.key === 'j')
+    const back = (arrows && e.key === 'ArrowUp') || (!typing && e.key === 'k')
+    if (!forward && !back && !(typing && e.key === 'Enter')) return
+    e.preventDefault()
+    const index = typing
+      ? back
+        ? matches.length - 1
+        : 0
+      : Math.max(0, Math.min(matches.length - 1, matches.indexOf(version) + (forward ? 1 : -1)))
+    setSelected(matches[index].id)
+    list.current?.querySelectorAll('button')[index]?.focus()
+  }
+
+  function restore(copy = false) {
+    const title = restoredTitle(data.notes, note, copy)
+    const renamed = !copy && title !== note.title
+    const label = copy ? 'Save copy' : current ? 'Restore version' : 'Restore note'
+    const details = copy
+      ? 'The copy will be a separate note. Existing notes and cards will stay in place.'
+      : current
+        ? 'The current version of “' + current.title + '” will go into history.'
+        : 'Surviving links and cards that are still unlinked will reconnect.'
+    show({
+      kind: 'confirm',
+      title: label + '?',
+      description:
+        (renamed ? 'The old title is in use. ' : '') +
+        (copy ? 'Save a copy as “' : 'Restore as “') +
+        title +
+        '”. ' +
+        details,
+      label,
+      action: () => {
+        const result = restoreVersion(store.snapshot().data, version, copy)
+        const detached = !copy && detachChangedEdits(result.data)
+        write(() => result.data)
+        openNote(result.note.id)
+        afterSave(store, () =>
+          toast(
+            detached
+              ? 'Note restored. Unfinished edits are in New.'
+              : copy
+                ? 'Copy saved'
+                : 'Note restored',
+          ),
+        )
+      },
+    })
+  }
+
+  function clear() {
+    show({
+      kind: 'confirm',
+      title: 'Clear all note history?',
+      description:
+        'This permanently removes earlier versions and deleted notes from this browser. Current notes and previously exported backups stay intact.',
+      label: 'Clear history',
+      action: () => {
+        write((d) => ({ ...d, noteHistory: undefined }))
+        afterSave(store, () => toast('Note history cleared'))
+      },
+    })
+  }
+
+  return (
+    <div className="versions" onKeyDown={navigate}>
+      <header>
+        <h2 className="row">
+          <History size={21} /> Note history
+        </h2>
+        <p className="muted">Up to 50 recent changes, stored locally and included in backups.</p>
+      </header>
+      <div className="versions-tools">
+        <label>
+          <Search size={16} />
+          <input
+            type="search"
+            aria-label="Search note history"
+            placeholder="Search versions"
+            ref={search}
+            value={query}
+            onChange={(e) => {
+              setQuery(e.target.value)
+              setSelected('')
+            }}
+          />
+        </label>
+        <div className="versions-filters">
+          {(Object.keys(filters) as Filter[]).map(
+            (key) =>
+              (key !== 'note' || id) && (
+                <button
+                  key={key}
+                  data-initial-focus={(!version && filter === key) || undefined}
+                  aria-pressed={filter === key}
+                  onClick={() => {
+                    setFilter(key)
+                    setSelected('')
+                  }}
+                >
+                  {filters[key]}
+                </button>
+              ),
+          )}
+        </div>
+      </div>
+      {version ? (
+        <div className="versions-pane">
+          <div className="versions-list" key={filter + query} ref={list}>
+            {matches.map((v) => (
+              <button
+                key={v.id}
+                data-initial-focus={version === v || undefined}
+                aria-pressed={version === v}
+                tabIndex={version === v ? 0 : -1}
+                onClick={() => setSelected(v.id)}
+              >
+                <strong className="truncate">{v.note.title}</strong>
+                {v.note.body && <span className="truncate">{v.note.body.slice(0, 120)}</span>}
+                <span>
+                  {v.kind === 'delete' ? 'Deleted' : 'Edited'} · {timestamp.format(v.at)}
+                </span>
+              </button>
+            ))}
+          </div>
+          <div className="versions-preview">
+            <section key={version.id} tabIndex={0} aria-label="Version preview">
+              <p className="muted">
+                {version.kind === 'delete' ? 'Before deletion' : 'Before edit'} ·{' '}
+                {timestamp.format(version.at)}
+              </p>
+              <h3>{note.title}</h3>
+              {note.tags.length > 0 && (
+                <p className="muted">{note.tags.map((tag) => '#' + tag).join(' ')}</p>
+              )}
+              {note.source && (
+                <blockquote>
+                  {note.source.quote}
+                  <p>
+                    {book
+                      ? book.title +
+                        (book.format === 'pdf' ? ' · p. ' : ' · Section ') +
+                        note.source.page
+                      : 'Source removed'}
+                  </p>
+                </blockquote>
+              )}
+              <p className="versions-body">{note.body}</p>
+              {note.links.length > 0 && (
+                <p className="versions-links muted">
+                  <b>Links</b> ·{' '}
+                  {note.links.map((id) => live.get(id)?.title ?? 'Removed note').join(' · ')}
+                </p>
+              )}
+            </section>
+            <div className="versions-actions">
+              <button className="btn" disabled={blocked} onClick={() => restore(true)}>
+                <Copy size={15} /> Save copy
+              </button>
+              <button className="btn primary" disabled={blocked || unchanged} onClick={() => restore()}>
+                <RotateCcw size={15} />{' '}
+                {unchanged ? 'Current version' : current ? 'Restore version' : 'Restore note'}
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : (
+        <p className="versions-empty muted" role="status">
+          {query
+            ? 'No matching versions.'
+            : filter === 'deleted'
+              ? 'No deleted notes to recover.'
+              : 'Earlier versions will appear here after you edit a note.'}
+        </p>
+      )}
+      {blocked && <p role="alert">Resolve the save issue before changing note history.</p>}
+      <footer className="between muted">
+        <span aria-live="polite">
+          {matches.length} {matches.length === 1 ? 'version' : 'versions'}
+        </span>
+        <span className="versions-keys">
+          <kbd>J</kbd> <kbd>K</kbd> Browse <kbd>/</kbd> Search
+        </span>
+        {filter === 'all' && history.length > 0 && (
+          <button className="inline-action" disabled={blocked} onClick={clear}>
+            <Trash2 size={15} /> Clear history
+          </button>
+        )}
+      </footer>
+    </div>
+  )
+}

@@ -1,0 +1,200 @@
+dialog.modal-history {
+  width: min(94vw, 860px);
+}
+.versions {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  font-size: 13px;
+}
+.versions header p {
+  margin-top: 7px;
+  padding-right: 24px;
+}
+.versions-tools,
+.versions-filters,
+.versions-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.versions-tools label {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  color: var(--muted);
+}
+.versions-tools label svg {
+  position: absolute;
+  top: 12px;
+  left: 13px;
+}
+.versions .versions-tools input[type='search'] {
+  width: 100%;
+  color: var(--ink);
+  padding-left: 36px;
+}
+.versions-filters {
+  background: var(--soft);
+  border-radius: 10px;
+  gap: 2px;
+  padding: 4px;
+}
+.versions-filters button {
+  border-radius: 7px;
+  min-height: 33px;
+  font-weight: 500;
+  flex: 1 0 auto;
+  padding: 0 12px;
+}
+.versions-filters button[aria-pressed='true'] {
+  background: var(--paper);
+  box-shadow: var(--shadow);
+}
+.versions-pane {
+  display: grid;
+  grid-template-columns: minmax(0, 0.82fr) minmax(0, 1.18fr);
+  height: clamp(265px, 48dvh, 450px);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--bg);
+  overflow: hidden;
+}
+.versions-list,
+.versions-preview section {
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.versions-list button {
+  width: 100%;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 4px;
+  justify-items: start;
+  text-align: left;
+  padding: 13px 15px;
+  border-bottom: 1px solid var(--line);
+}
+.versions-list button:hover {
+  background: var(--soft);
+}
+.versions-list button[aria-pressed='true'] {
+  background: var(--peach);
+  box-shadow: inset 3px 0 var(--accent);
+}
+.versions-list button:focus-visible,
+.versions-preview section:focus-visible {
+  outline-offset: -3px;
+}
+.versions-list .truncate {
+  max-width: 100%;
+}
+.versions-list strong {
+  font-weight: 600;
+  font-size: 14px;
+}
+.versions-list span:last-child {
+  font-size: 12px;
+  opacity: 0.79;
+}
+.versions-preview {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  min-height: 0;
+  border-left: 1px solid var(--line);
+  background: var(--paper);
+}
+.versions-preview section {
+  padding: 20px;
+}
+.versions-preview h3 {
+  margin: 8px 0 4px;
+  font: 600 23px/1.25 var(--serif);
+}
+.versions-preview blockquote {
+  margin: 15px 0;
+  border-left: 2px solid var(--accent);
+  padding-left: 12px;
+}
+.versions-preview blockquote p {
+  margin-top: 6px;
+  color: var(--muted);
+}
+.versions-body {
+  margin-top: 16px;
+  font: 16px/1.55 var(--serif);
+  white-space: pre-wrap;
+}
+.versions-links {
+  margin-top: 18px;
+  border-top: 1px solid var(--line);
+  padding-top: 10px;
+}
+.versions-actions {
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  padding: 13px;
+  border-top: 1px solid var(--line);
+}
+.versions-empty {
+  text-align: center;
+  padding: 45px 16px;
+  background: var(--bg);
+  border: 1px dashed var(--line);
+  border-radius: 12px;
+}
+.versions footer button {
+  min-height: 28px;
+}
+.versions-keys kbd:last-of-type {
+  margin-left: 14px;
+}
+@media (max-width: 680px) {
+  .versions,
+  .versions-tools {
+    gap: 10px;
+  }
+  .versions-tools {
+    align-items: stretch;
+    flex-direction: column;
+  }
+  .versions-filters button {
+    padding: 0 3px;
+    font-size: 12px;
+    flex-shrink: 1;
+  }
+  .versions-pane {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(85px, 31%) minmax(0, 1fr);
+    height: clamp(305px, 53dvh, 510px);
+  }
+  .versions-preview {
+    border: 0;
+    border-top: 1px solid var(--line);
+  }
+  .versions-list button,
+  .versions-preview section {
+    padding: 9px 12px;
+  }
+  .versions-preview h3 {
+    font-size: 20px;
+  }
+  .versions-actions {
+    gap: 6px;
+    padding: 8px;
+  }
+  .versions-actions .btn {
+    font-size: 12px;
+    padding: 0 8px;
+    gap: 4px;
+    flex: 1;
+  }
+  .versions-keys {
+    display: none;
+  }
+}
+@media (max-width: 370px) {
+  .versions-actions svg {
+    display: none;
+  }
+}
