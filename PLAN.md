@@ -15,3 +15,7 @@ The integration lead owns the architecture, shell, prototypes, notes, storage an
 - Real browser paths for reading, capturing, editing, linking, reviewing and returning to a source. No compulsory signup or remote book upload.
 - Check keyboard, mobile, missing items, safe import, reload and backup recovery. Label sample material and explain tradeoffs. Document research separately from design hypotheses.
 - Verify production build and serve it for personal testing. Provide how-to, evidence and limitations.
+
+## Refinement pass
+
+Browser trials found issues with typed shortcut keys leaking into new drafts, search focus, stale layout and navigation state, and backup round trips. The next pass prioritizes data portability, large collections, keyboard-only workflows, accessibility, mobile controls, and useful differences between prototypes. Test the bundled build in a clean profile and deliver a portable local copy as well as the preview.

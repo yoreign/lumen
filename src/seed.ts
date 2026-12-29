@@ -2,77 +2,219 @@ import { strToU8, zipSync } from 'fflate'
 import { createCard } from './recall/scheduler'
 import type { Book, Library, Note } from './types'
 
-type Lesson = [heading:string, claim:string, example:string, question:string, answer:string, links:number[]]
-const lessons: Lesson[] = [
- ['Retrieval practice','Trying to produce an answer changes what you will remember later.',
- 'Close a book you have just read. Describe the argument on a blank sheet, then reopen the book and look for the first point where your account diverged. The effort of reconstructing the argument gives you practice doing the very thing a later exam might demand. Checking the text helps stop a plausible mistake from becoming your new story.',
- 'What should you do between reading a passage and checking it again?','Reconstruct its meaning from memory. Then compare it with the source and correct any errors.',[1,3,5,10]],
- ['The spacing effect','Spreading practice over time often improves delayed recall compared with one concentrated session.',
- 'Two walks through a new neighborhood on separate days require you to find your way twice. When the second walk follows immediately, the first route might still be in mind. The best gap depends on how long you hope to remember. Too long a gap can leave you with little to retrieve.',
- 'How would you distribute three practice attempts for a test next month?','Space them over several days or weeks, revisiting difficult items sooner.',[0,6,12]],
- ['Retrieval cues','A useful cue narrows the search for a memory without supplying the answer.',
- 'Imagine a drawer full of keys. A tag reading “key” does little work. “The small brass one for the garden gate” does more. A distinct question can serve the same function, especially if it brings back the setting in which the idea made sense. Later, vary the question to see whether you can use the idea elsewhere.',
- 'Why is a distinctive cue more helpful than a very general one?','It activates fewer competing possibilities and points toward the intended memory.',[0,10,13]],
- ['Fluency and familiarity','The ease of recognizing a sentence can mislead you about your ability to explain it.',
- 'A musician following a score may feel secure until the score disappears. Likewise, a paragraph can feel obvious while it is on the page. Before moving on, predict how much you could explain tomorrow. Tomorrow, test that prediction without looking. A gap between prediction and performance is useful information.',
- 'How can you check whether familiarity has misled you?','Hide the material and try to explain it after a delay. Check against the original.',[0,11]],
- ['Interleaved practice','Mixing similar problem types can help you learn how to choose between methods.',
- 'A page headed “area of a triangle” has already made a decision for you. A mixture of shapes asks you to identify the relevant features and select a rule. Learn enough about each method to get started before mixing them. Benefits vary with the task and the kinds of distinctions involved.',
- 'What decision does a mixed problem set ask you to make?','Which method applies, based on the features of this particular problem.',[1,9,13]],
- ['Feedback loops','In a feedback loop, the result of an action influences what happens next.',
- 'Stand beside a pond at the end of winter. As ice melts, darker water absorbs more sunlight. Extra warmth can melt more ice. Draw the arrows from ice loss to absorption to warming and back to ice loss. The last arrow makes the story a loop. A reinforcing loop amplifies change in either direction.',
- 'What makes the melting ice example a reinforcing loop?','Less ice exposes darker water. Greater absorption warms the water and promotes further melting.',[6,7,8]],
- ['Delays in a system','A delayed response can lead to overcorrection.',
- 'Water a dry plant and check the surface immediately. If the water has yet to spread, the soil may still look dry. Repeatedly adding more water before the first dose has moved through the pot can flood the roots. Draw the delay on the arrow between your intervention and what you can observe.',
- 'Why can a delayed response cause overshoot?','You keep intervening before you see the full effect of the earlier interventions.',[5,7]],
- ['Dynamic equilibrium','A stock can remain constant while material continues to flow through it.',
- 'Watch a tide pool fed by a trickle from the rocks. As much water leaks out as enters, leaving the level steady. A snapshot tells you how much is there, but says little about turnover. To distinguish a sealed pool from a flowing one you would need an observation of movement.',
- 'What must be true if a stock stays constant while flows continue?','The total inflow equals the total outflow over the interval.',[5,8]],
- ['Resilience and diversity','Different responses to disturbance can help sustain a shared ecological function.',
- 'Two pollinator species visit the same orchard. One works on cold mornings and the other on hot afternoons. A heat wave may reduce the activity of one while the other continues visiting flowers. Count species, but also ask which stresses affect each of them and whether they perform the same job.',
- 'How could two pollinators make an orchard more resilient to heat?','If one tolerates heat better, it can continue pollinating as the other becomes less active.',[7,9]],
- ['Choosing a boundary','What counts as an external influence depends on where you draw the boundary of a system.',
- 'For a study of water in one pond, rainfall may simply appear as an input. For a regional model of the water cycle, evaporation and precipitation can both be internal processes. State the question before drawing a boundary. Expand the diagram when an important cause seems to come from nowhere.',
- 'How might rainfall change roles between a pond model and a regional model?','It may be an external input for the pond and part of an internal cycle for the region.',[5,14]],
- ['Working memory','Only a limited amount of unfamiliar information can be kept actively available at once.',
- 'Try to plan a route while holding a long order number in mind. Write down the number and the route becomes easier to consider. The paper holds one piece of the problem steady. Choose which details to put on the page and which relationships you want to rehearse mentally.',
- 'Why might writing down intermediate results help with a complex task?','It reduces the amount you must keep active at the same time.',[11,12,13]],
- ['The cost of switching','Switching tasks can slow the next response even when you know a switch is coming.',
- 'Read the numbers from one to ten, then the letters from A to J. Now alternate one, A, two, B and so on. Each switch requires the relevant rule to be ready again. If a message interrupts a difficult proof, marking the next step before leaving can give you a place to resume.',
- 'What is one way to make it easier to resume interrupted work?','Leave a short cue describing the next step before switching away.',[10,14]],
- ['Selective attention','Selecting one stream of information leaves less opportunity to process others.',
- 'Listen for the bass line in a busy piece of music, then follow only the drums. The sound entering your ears may stay the same while your experience changes. Before opening a difficult chapter, write one question to guide your attention, then return for a second pass with a different question.',
- '', '',[10,14]],
- ['Chunking','Several elements can become one meaningful unit when you know how they fit together.',
- 'An experienced chess player can see a familiar formation where a beginner sees separate pieces. The advantage relies on structured knowledge. Scatter the pieces randomly and many useful patterns disappear. A good chunk gives you a way to reconstruct its parts, much like a familiar street name brings back a row of shops.',
- '', '',[2,10]],
- ['A question before reading','A question gives a reading session a reason to end.',
- 'Suppose you want to understand why a plant has wilted. You might read until you can name two explanations and one observation that would distinguish them. Close the page and try that task. If you cannot do it, the missing observation gives you a more precise question for the next pass.',
- '', '',[0,12,9]]
+type Lesson = [
+  heading: string,
+  claim: string,
+  example: string,
+  question: string,
+  answer: string,
+  links: number[],
 ]
-const titles = ['The Art of Memory','Living Systems','The Focused Mind']
-const tags = ['Memory','Systems','Attention']
-const esc=(s:string)=>s.replaceAll('&','&amp;').replaceAll('<','&lt;')
-function epub(book:Book,i:number){
- const files:Record<string,Uint8Array>={mimetype:strToU8('application/epub+zip')}
- files['META-INF/container.xml']=strToU8('<container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container"><rootfiles><rootfile full-path="book.opf" media-type="application/oebps-package+xml"/></rootfiles></container>')
- const list=lessons.slice(5*i,5*i+5)
- const html=(title:string,body:string)=>strToU8(`<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops" lang="en"><head><title>${esc(title)}</title></head><body>${body}</body></html>`)
- list.forEach(([heading,claim,example,q],j)=>{
- files[j+'.xhtml']=html(heading,`<h1>${esc(heading)}</h1><p>${esc(claim)}</p><p>${esc(example)}</p><h2>Try it from memory</h2><p>${esc(q||'What is a different example that would show the same principle?')}</p><p>Close the chapter and explain it in your own words. Reopen the text to check your account and save one connection to an earlier idea.</p>`)
- })
- files['nav.xhtml']=html('Contents','<nav epub:type="toc"><ol>'+list.map(([h],j)=>`<li><a href="${j}.xhtml">${esc(h)}</a></li>`).join('')+'</ol></nav>')
- files['book.opf']=strToU8(`<package version="3.0" xmlns="http://www.idpf.org/2007/opf" unique-identifier="id"><metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:identifier id="id">lumen-${i}</dc:identifier><dc:title>${book.title}</dc:title><dc:creator>${book.author}</dc:creator><dc:language>en</dc:language><meta property="dcterms:modified">2026-01-01T00:00:00Z</meta></metadata><manifest><item id="toc" href="nav.xhtml" properties="nav" media-type="application/xhtml+xml"/>${list.map((_,j)=>`<item id="c${j}" href="${j}.xhtml" media-type="application/xhtml+xml"/>`).join('')}</manifest><spine>${list.map((_,j)=>`<itemref idref="c${j}"/>`).join('')}</spine></package>`)
- return new Blob([new Uint8Array(zipSync(files,{level:0}))],{type:'application/epub+zip'})
+const lessons: Lesson[] = [
+  [
+    'Retrieval practice',
+    'Trying to produce an answer changes what you will remember later.',
+    'Close a book you have just read. Describe the argument on a blank sheet, then reopen the book and look for the first point where your account diverged. The effort of reconstructing the argument gives you practice doing the very thing a later exam might demand. Checking the text helps stop a plausible mistake from becoming your new story.',
+    'What should you do between reading a passage and checking it again?',
+    'Reconstruct its meaning from memory. Then compare it with the source and correct any errors.',
+    [1, 3, 5, 10],
+  ],
+  [
+    'The spacing effect',
+    'Spreading practice over time often improves delayed recall compared with one concentrated session.',
+    'Two walks through a new neighborhood on separate days require you to find your way twice. When the second walk follows immediately, the first route might still be in mind. The best gap depends on how long you hope to remember. Too long a gap can leave you with little to retrieve.',
+    'How would you distribute three practice attempts for a test next month?',
+    'Space them over several days or weeks, revisiting difficult items sooner.',
+    [0, 6, 12],
+  ],
+  [
+    'Retrieval cues',
+    'A useful cue narrows the search for a memory without supplying the answer.',
+    'Imagine a drawer full of keys. A tag reading “key” does little work. “The small brass one for the garden gate” does more. A distinct question can serve the same function, especially if it brings back the setting in which the idea made sense. Later, vary the question to see whether you can use the idea elsewhere.',
+    'Why is a distinctive cue more helpful than a very general one?',
+    'It activates fewer competing possibilities and points toward the intended memory.',
+    [0, 10, 13],
+  ],
+  [
+    'Fluency and familiarity',
+    'The ease of recognizing a sentence can mislead you about your ability to explain it.',
+    'A musician following a score may feel secure until the score disappears. Likewise, a paragraph can feel obvious while it is on the page. Before moving on, predict how much you could explain tomorrow. Tomorrow, test that prediction without looking. A gap between prediction and performance is useful information.',
+    'How can you check whether familiarity has misled you?',
+    'Hide the material and try to explain it after a delay. Check against the original.',
+    [0, 11],
+  ],
+  [
+    'Interleaved practice',
+    'Mixing similar problem types can help you learn how to choose between methods.',
+    'A page headed “area of a triangle” has already made a decision for you. A mixture of shapes asks you to identify the relevant features and select a rule. Learn enough about each method to get started before mixing them. Benefits vary with the task and the kinds of distinctions involved.',
+    'What decision does a mixed problem set ask you to make?',
+    'Which method applies, based on the features of this particular problem.',
+    [1, 9, 13],
+  ],
+  [
+    'Feedback loops',
+    'In a feedback loop, the result of an action influences what happens next.',
+    'Stand beside a pond at the end of winter. As ice melts, darker water absorbs more sunlight. Extra warmth can melt more ice. Draw the arrows from ice loss to absorption to warming and back to ice loss. The last arrow makes the story a loop. A reinforcing loop amplifies change in either direction.',
+    'What makes the melting ice example a reinforcing loop?',
+    'Less ice exposes darker water. Greater absorption warms the water and promotes further melting.',
+    [6, 7, 8],
+  ],
+  [
+    'Delays in a system',
+    'A delayed response can lead to overcorrection.',
+    'Water a dry plant and check the surface immediately. If the water has yet to spread, the soil may still look dry. Repeatedly adding more water before the first dose has moved through the pot can flood the roots. Draw the delay on the arrow between your intervention and what you can observe.',
+    'Why can a delayed response cause overshoot?',
+    'You keep intervening before you see the full effect of the earlier interventions.',
+    [5, 7],
+  ],
+  [
+    'Dynamic equilibrium',
+    'A stock can remain constant while material continues to flow through it.',
+    'Watch a tide pool fed by a trickle from the rocks. As much water leaks out as enters, leaving the level steady. A snapshot tells you how much is there, but says little about turnover. To distinguish a sealed pool from a flowing one you would need an observation of movement.',
+    'What must be true if a stock stays constant while flows continue?',
+    'The total inflow equals the total outflow over the interval.',
+    [5, 8],
+  ],
+  [
+    'Resilience and diversity',
+    'Different responses to disturbance can help sustain a shared ecological function.',
+    'Two pollinator species visit the same orchard. One works on cold mornings and the other on hot afternoons. A heat wave may reduce the activity of one while the other continues visiting flowers. Count species, but also ask which stresses affect each of them and whether they perform the same job.',
+    'How could two pollinators make an orchard more resilient to heat?',
+    'If one tolerates heat better, it can continue pollinating as the other becomes less active.',
+    [7, 9],
+  ],
+  [
+    'Choosing a boundary',
+    'What counts as an external influence depends on where you draw the boundary of a system.',
+    'For a study of water in one pond, rainfall may simply appear as an input. For a regional model of the water cycle, evaporation and precipitation can both be internal processes. State the question before drawing a boundary. Expand the diagram when an important cause seems to come from nowhere.',
+    'How might rainfall change roles between a pond model and a regional model?',
+    'It may be an external input for the pond and part of an internal cycle for the region.',
+    [5, 14],
+  ],
+  [
+    'Working memory',
+    'Only a limited amount of unfamiliar information can be kept actively available at once.',
+    'Try to plan a route while holding a long order number in mind. Write down the number and the route becomes easier to consider. The paper holds one piece of the problem steady. Choose which details to put on the page and which relationships you want to rehearse mentally.',
+    'Why might writing down intermediate results help with a complex task?',
+    'It reduces the amount you must keep active at the same time.',
+    [11, 12, 13],
+  ],
+  [
+    'The cost of switching',
+    'Switching tasks can slow the next response even when you know a switch is coming.',
+    'Read the numbers from one to ten, then the letters from A to J. Now alternate one, A, two, B and so on. Each switch requires the relevant rule to be ready again. If a message interrupts a difficult proof, marking the next step before leaving can give you a place to resume.',
+    'What is one way to make it easier to resume interrupted work?',
+    'Leave a short cue describing the next step before switching away.',
+    [10, 14],
+  ],
+  [
+    'Selective attention',
+    'Selecting one stream of information leaves less opportunity to process others.',
+    'Listen for the bass line in a busy piece of music, then follow only the drums. The sound entering your ears may stay the same while your experience changes. Before opening a difficult chapter, write one question to guide your attention, then return for a second pass with a different question.',
+    '',
+    '',
+    [10, 14],
+  ],
+  [
+    'Chunking',
+    'Several elements can become one meaningful unit when you know how they fit together.',
+    'An experienced chess player can see a familiar formation where a beginner sees separate pieces. The advantage relies on structured knowledge. Scatter the pieces randomly and many useful patterns disappear. A good chunk gives you a way to reconstruct its parts, much like a familiar street name brings back a row of shops.',
+    '',
+    '',
+    [2, 10],
+  ],
+  [
+    'A question before reading',
+    'A question gives a reading session a reason to end.',
+    'Suppose you want to understand why a plant has wilted. You might read until you can name two explanations and one observation that would distinguish them. Close the page and try that task. If you cannot do it, the missing observation gives you a more precise question for the next pass.',
+    '',
+    '',
+    [0, 12, 9],
+  ],
+]
+const titles = ['The Art of Memory', 'Living Systems', 'The Focused Mind']
+const tags = ['Memory', 'Systems', 'Attention']
+const esc = (s: string) => s.replaceAll('&', '&amp;').replaceAll('<', '&lt;')
+function epub(book: Book, i: number) {
+  const files: Record<string, Uint8Array> = { mimetype: strToU8('application/epub+zip') }
+  files['META-INF/container.xml'] = strToU8(
+    '<container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container"><rootfiles><rootfile full-path="book.opf" media-type="application/oebps-package+xml"/></rootfiles></container>',
+  )
+  const list = lessons.slice(5 * i, 5 * i + 5)
+  const html = (title: string, body: string) =>
+    strToU8(
+      `<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops" lang="en"><head><title>${esc(title)}</title></head><body>${body}</body></html>`,
+    )
+  list.forEach(([heading, claim, example, q], j) => {
+    files[j + '.xhtml'] = html(
+      heading,
+      `<h1>${esc(heading)}</h1><p>${esc(claim)}</p><p>${esc(example)}</p><h2>Try it from memory</h2><p>${esc(q || 'What is a different example that would show the same principle?')}</p><p>Close the chapter and explain it in your own words. Reopen the text to check your account and save one connection to an earlier idea.</p>`,
+    )
+  })
+  files['nav.xhtml'] = html(
+    'Contents',
+    '<nav epub:type="toc"><ol>' +
+      list.map(([h], j) => `<li><a href="${j}.xhtml">${esc(h)}</a></li>`).join('') +
+      '</ol></nav>',
+  )
+  files['book.opf'] = strToU8(
+    `<package version="3.0" xmlns="http://www.idpf.org/2007/opf" unique-identifier="id"><metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:identifier id="id">lumen-${i}</dc:identifier><dc:title>${book.title}</dc:title><dc:creator>${book.author}</dc:creator><dc:language>en</dc:language><meta property="dcterms:modified">2026-01-01T00:00:00Z</meta></metadata><manifest><item id="toc" href="nav.xhtml" properties="nav" media-type="application/xhtml+xml"/>${list.map((_, j) => `<item id="c${j}" href="${j}.xhtml" media-type="application/xhtml+xml"/>`).join('')}</manifest><spine>${list.map((_, j) => `<itemref idref="c${j}"/>`).join('')}</spine></package>`,
+  )
+  return new Blob([new Uint8Array(zipSync(files, { level: 0 }))], { type: 'application/epub+zip' })
 }
-export const blank=():Library=>({books:[],notes:[],cards:[],highlights:[],logs:[],positions:{}})
-export function seed(){
- const t=Date.now()
- const books:Book[]=titles.map((title,i)=>({id:'guide-'+i,title,author:'Lumen Editions',format:'epub',pages:5,page:[4,2,3][i],fraction:0,updated:t-i*3600000,cover:'/cover-'+i+'.webp'}))
- const notes:Note[]=lessons.map(([title,quote,,q,answer,links],i)=>{
- const group=Math.floor(i/5)
- return {id:'idea-'+i,title,body:quote+'\n\n'+(q?'**Check**\n\n'+q+'\n\n'+answer:lessons[i][2]),tags:[tags[group]],links:links.map(j=>'idea-'+j),created:t-86400000*(i+2),updated:t-60000*[9,160,3200,5678,8888,48,800,4000,5000,8500,118,3000,4000,6000,7000][i],source:{bookId:books[group].id,page:i%5+1,quote}}
- })
- const cards=notes.slice(0,12).map((n,i)=>createCard({id:'sample-'+i,deck:n.tags[0],front:lessons[i][3],back:lessons[i][4],noteId:n.id,source:n.source},t-1000))
- return {data:{...blank(),books,notes,cards},files:Object.fromEntries(books.map((b,i)=>[b.id,epub(b,i)]))}
+export const blank = (): Library => ({
+  books: [],
+  notes: [],
+  cards: [],
+  highlights: [],
+  logs: [],
+  positions: {},
+})
+export function seed() {
+  const t = Date.now()
+  const books: Book[] = titles.map((title, i) => ({
+    id: 'guide-' + i,
+    title,
+    author: 'Lumen Editions',
+    format: 'epub',
+    pages: 5,
+    page: [4, 2, 3][i],
+    fraction: 0,
+    updated: t - i * 3600000,
+    cover: '/cover-' + i + '.webp',
+  }))
+  const notes: Note[] = lessons.map(([title, quote, , q, answer, links], i) => {
+    const group = Math.floor(i / 5)
+    return {
+      id: 'idea-' + i,
+      title,
+      body: quote + '\n\n' + (q ? '**Check**\n\n' + q + '\n\n' + answer : lessons[i][2]),
+      tags: [tags[group]],
+      links: links.map((j) => 'idea-' + j),
+      created: t - 86400000 * (i + 2),
+      updated:
+        t -
+        60000 * [9, 160, 3200, 5678, 8888, 48, 800, 4000, 5000, 8500, 118, 3000, 4000, 6000, 7000][i],
+      source: { bookId: books[group].id, page: (i % 5) + 1, quote },
+    }
+  })
+  const cards = notes
+    .slice(0, 12)
+    .map((n, i) =>
+      createCard(
+        {
+          id: 'sample-' + i,
+          deck: n.tags[0],
+          front: lessons[i][3],
+          back: lessons[i][4],
+          noteId: n.id,
+          source: n.source,
+        },
+        t - 1000,
+      ),
+    )
+  return {
+    data: { ...blank(), books, notes, cards },
+    files: Object.fromEntries(books.map((b, i) => [b.id, epub(b, i)])),
+  }
 }

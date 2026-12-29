@@ -1,0 +1,352 @@
+import {
+  useSyncExternalStore,
+  useState,
+  useEffect,
+  useRef,
+  lazy,
+  Suspense,
+  Component,
+  type ReactNode,
+} from 'react'
+import { createRoot } from 'react-dom/client'
+import './base.css'
+import { openLibrary, type Store } from './store'
+import { Context, replace, type Page, type Overlay, type Workspace } from './context'
+import type { Source } from './types'
+import type { ReviewOptions, Flashcard } from './recall/types'
+import { dueCards } from './recall/scheduler'
+import Shell from './Shell'
+import Desk, { LibraryView } from './Desk'
+import { editable } from './utils'
+import Dialogs from './Dialogs'
+const Reader = lazy(() => import('./reader/Reader'))
+const Flashcards = lazy(() => import('./recall/Flashcards'))
+const Review = lazy(() => import('./recall/Review'))
+const Notes = lazy(() => import('./Notes'))
+const Atlas = lazy(() => import('./Map'))
+const Flow = lazy(() => import('./Flow'))
+
+const pages: Page[] = ['desk', 'notes', 'reader', 'library', 'atlas', 'flow', 'cards', 'review']
+function getRoute() {
+  const [name, ref] = location.hash.slice(1).split('/')
+  const page = pages.find((p) => p === name) ?? 'desk'
+  let id = ''
+  try {
+    id = decodeURIComponent(ref ?? '')
+  } catch {
+    /* invalid fragment, go to index */
+  }
+  return {
+    page,
+    id,
+    target: history.state?.target as Source | undefined,
+    options: (history.state?.options ?? {}) as ReviewOptions,
+    key: history.state?.key ?? 0,
+  }
+}
+class Boundary extends Component<{ children: ReactNode }, { error: boolean }> {
+  state = { error: false }
+  static getDerivedStateFromError() {
+    return { error: true }
+  }
+  render() {
+    return this.state.error ? (
+      <div className="empty-state">
+        <h2>This view could not load</h2>
+        <p>Try reloading Lumen. Your saved work is stored in this browser.</p>
+        <button className="btn" onClick={() => location.reload()}>
+          Reload
+        </button>
+      </div>
+    ) : (
+      this.props.children
+    )
+  }
+}
+function App({ store }: { store: Store }) {
+  const { data, status } = useSyncExternalStore(store.subscribe, store.snapshot)
+  const { write } = store
+  const [route, setRoute] = useState(getRoute)
+  const { page, id, target, options } = route
+  const [overlay, show] = useState<Overlay | null>(null)
+  const [notice, setNotice] = useState('')
+  const [now, setTime] = useState(Date.now)
+  const toastTimer = useRef<number>(0)
+  const prefix = useRef(0)
+  const active = !overlay
+  const due = dueCards(data.cards, Math.max(now, Date.now()))
+  function toast(msg: string) {
+    setNotice(msg)
+    clearTimeout(toastTimer.current)
+    toastTimer.current = window.setTimeout(() => setNotice(''), 3200)
+  }
+  function navigate(p: Page, ref = '', extra?: { target?: Source; options?: ReviewOptions }) {
+    show(null)
+    const hash = '#' + p + (ref ? '/' + encodeURIComponent(ref) : '')
+    if (hash !== location.hash || extra) {
+      history.pushState({ ...extra, key: Date.now(), internal: true }, '', hash)
+      setRoute(getRoute())
+    }
+    if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
+    document.querySelector('main')?.scrollTo(0, 0)
+  }
+  const go: Workspace['go'] = (p, ref) => navigate(p, ref)
+  const openNote = (id: string) => go('notes', id)
+  function openSource(source: Source) {
+    if (data.books.some((b) => b.id === source.bookId))
+      navigate('reader', source.bookId, { target: source })
+    else toast('The original book was removed.')
+  }
+  const edit: Workspace['edit'] = (draft = {}) => show({ kind: 'note', draft })
+  const card: Workspace['card'] = (draft = {}) => show({ kind: 'card', draft })
+  const review: Workspace['review'] = (options = {}) => navigate('review', '', { options })
+  function back(fallback: Page) {
+    if (history.state?.internal) history.back()
+    else go(fallback)
+  }
+  const ctx: Workspace = {
+    store,
+    data,
+    write,
+    page,
+    id,
+    due,
+    go,
+    openNote,
+    openSource,
+    edit,
+    card,
+    review,
+    show,
+    toast,
+    back,
+    active,
+    now,
+  }
+  useEffect(() => {
+    const pop = () => {
+      setRoute(getRoute())
+      show(null)
+    }
+    const tick = setInterval(() => setTime(Date.now()), 15000)
+    window.addEventListener('popstate', pop)
+    return () => {
+      clearInterval(tick)
+      window.removeEventListener('popstate', pop)
+    }
+  }, [])
+  useEffect(() => {
+    if (status === 'saved') return
+    const block = (e: BeforeUnloadEvent) => e.preventDefault()
+    window.addEventListener('beforeunload', block)
+    return () => window.removeEventListener('beforeunload', block)
+  }, [status])
+  useEffect(() => {
+    document.title =
+      (page === 'cards' ? 'Flashcards' : page[0].toUpperCase() + page.slice(1)) + ' · Lumen'
+    prefix.current = 0
+  }, [page])
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => {
+      if (!active || e.defaultPrevented || e.isComposing || e.altKey || editable(e.target)) return
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault()
+        show({ kind: 'search' })
+        return
+      }
+      if (editable(e.target) || e.metaKey || e.ctrlKey) return
+      if (e.key === '?') {
+        e.preventDefault()
+        show({ kind: 'help' })
+        return
+      }
+      if (prefix.current > Date.now()) {
+        prefix.current = 0
+        const nav: Record<string, Page> = {
+          d: 'desk',
+          l: 'library',
+          n: 'notes',
+          m: 'atlas',
+          f: 'flow',
+          c: 'cards',
+        }
+        if (nav[e.key]) {
+          e.stopImmediatePropagation()
+          e.preventDefault()
+          go(nav[e.key])
+          return
+        }
+      }
+      if (e.key === 'g') {
+        prefix.current = Date.now() + 1300
+        return
+      }
+      if (page === 'reader' || page === 'review') return
+      if (e.key === 'n') {
+        e.preventDefault()
+        edit()
+        return
+      }
+      if (e.key === 'a' && page !== 'cards') {
+        e.preventDefault()
+        card()
+        return
+      }
+      if (e.key === '/' && !['notes', 'library', 'cards', 'atlas'].includes(page)) {
+        e.preventDefault()
+        show({ kind: 'search' })
+        return
+      }
+      if (e.key === 'r' && page !== 'flow') {
+        due.length ? review() : go('cards')
+        return
+      }
+      if (e.key === ' ' && page === 'desk' && !(e.target instanceof HTMLButtonElement)) {
+        e.preventDefault()
+        if (!e.repeat) due.length ? review() : go('cards')
+      }
+    }
+    window.addEventListener('keydown', key, true)
+    return () => window.removeEventListener('keydown', key, true)
+  })
+  const actions = {
+    ...data,
+    onImport: (cards: Flashcard[]) => {
+      write((d) => ({ ...d, cards: [...cards, ...d.cards] }))
+      toast(cards.length + ' cards imported')
+    },
+    active,
+    openNote,
+    openSource,
+    onEdit: card,
+    onChange: (c: Flashcard) => write((d) => ({ ...d, cards: replace(d.cards, c) })),
+  }
+  const book = data.books.find((b) => b.id === id)
+  function content() {
+    switch (page) {
+      case 'desk':
+        return <Desk />
+      case 'atlas':
+        return <Atlas />
+      case 'flow':
+        return <Flow />
+      case 'library':
+        return <LibraryView />
+      case 'notes':
+        return <Notes />
+      case 'cards':
+        return (
+          <Flashcards
+            {...actions}
+            onReview={review}
+            onDelete={(c: Flashcard) =>
+              show({
+                kind: 'confirm',
+                title: 'Delete card?',
+                description: c.front,
+                label: 'Delete card',
+                action: () => write((d) => ({ ...d, cards: d.cards.filter((x) => x.id !== c.id) })),
+              })
+            }
+          />
+        )
+      case 'review':
+        return (
+          <Review
+            key={route.key}
+            {...actions}
+            options={options}
+            onClose={() => back('cards')}
+            onGrade={(c, log) =>
+              write((d) => ({ ...d, cards: replace(d.cards, c), logs: [...d.logs, log] }))
+            }
+            onUndo={(c, logId) =>
+              write((d) => ({
+                ...d,
+                cards: replace(d.cards, c),
+                logs: d.logs.filter((l) => l.id !== logId),
+              }))
+            }
+          />
+        )
+      case 'reader':
+        return book ? (
+          <Reader
+            book={book}
+            notes={data.notes}
+            active={active}
+            getBlob={store.getBlob}
+            target={target}
+            highlights={data.highlights}
+            onBookmarks={(bookmarks) =>
+              write((d) => ({
+                ...d,
+                books: d.books.map((b) => (b.id === id ? { ...b, bookmarks } : b)),
+              }))
+            }
+            onPosition={(page, fraction) => {
+              if (target && page !== target.page && history.state?.target?.bookId === id)
+                history.replaceState({ ...history.state, target: undefined }, '')
+              write((d) => {
+                const b = d.books.find((b) => b.id === id)
+                if (!b || (b.page === page && b.fraction === fraction)) return d
+                return { ...d, books: replace(d.books, { ...b, page, fraction, updated: Date.now() }) }
+              })
+            }}
+            onHighlight={(h) => write((d) => ({ ...d, highlights: replace(d.highlights, h) }))}
+            onDeleteHighlight={(key) =>
+              write((d) => ({ ...d, highlights: d.highlights.filter((h) => h.id !== key) }))
+            }
+            onNote={(source) => edit({ source })}
+            onCard={(source) => card({ source, deck: book.title })}
+            openNote={openNote}
+            onClose={() => back('library')}
+          />
+        ) : (
+          <div className="empty-state">
+            This book isn’t in your library.
+            <button className="btn" onClick={() => go('library')}>
+              Library
+            </button>
+          </div>
+        )
+    }
+  }
+  return (
+    <Context.Provider value={ctx}>
+      <Shell>
+        <Boundary key={page === 'notes' ? page : page + id}>
+          <Suspense fallback={<div className="empty-state">Opening…</div>}>{content()}</Suspense>
+        </Boundary>
+      </Shell>
+      {overlay && <Dialogs key={overlay.kind} overlay={overlay} />}
+      {notice && (
+        <div className="toast" role="status">
+          {notice}
+        </div>
+      )}
+    </Context.Provider>
+  )
+}
+
+const root = createRoot(document.getElementById('root')!)
+openLibrary()
+  .then((store) =>
+    root.render(
+      <Boundary>
+        <App store={store} />
+      </Boundary>,
+    ),
+  )
+  .catch((error) => {
+    console.error(error)
+    root.render(
+      <div className="empty-state">
+        <h1>Couldn’t open your library</h1>
+        <p>Lumen needs IndexedDB storage. Allow site data in your browser and try again.</p>
+        <button className="btn" onClick={() => location.reload()}>
+          Try again
+        </button>
+      </div>,
+    )
+  })

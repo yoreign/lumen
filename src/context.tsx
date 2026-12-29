@@ -1,0 +1,64 @@
+import { createContext, useContext } from 'react'
+import type { Library, Note, Source, Write } from './types'
+import type { Flashcard, ReviewOptions } from './recall/types'
+import type { Store } from './store'
+export type Page = 'desk' | 'atlas' | 'flow' | 'notes' | 'library' | 'reader' | 'cards' | 'review'
+export type Overlay =
+  | { kind: 'note'; draft: Partial<Note> }
+  | { kind: 'card'; draft: Partial<Flashcard> }
+  | { kind: 'search' | 'settings' | 'help' | 'create' | 'import' | 'science' | 'timer' }
+  | { kind: 'confirm'; title: string; description: string; label: string; action: () => void }
+export interface Workspace {
+  data: Library
+  write: Write
+  store: Store
+  due: Flashcard[]
+  active: boolean
+  page: Page
+  id: string
+  now: number
+  go: (page: Page, id?: string) => void
+  openNote: (id: string) => void
+  openSource: (source: Source) => void
+  edit: (draft?: Partial<Note>) => void
+  card: (draft?: Partial<Flashcard>) => void
+  review: (options?: ReviewOptions) => void
+  show: (overlay: Overlay | null) => void
+  toast: (message: string) => void
+  back: (fallback: Page) => void
+}
+export const Context = createContext<Workspace>(null!)
+export const useWorkspace = () => useContext(Context)
+export function byDate<T extends { updated: number }>(a: T, b: T) {
+  return b.updated - a.updated
+}
+export function replace<T extends { id: string }>(items: T[], item: T) {
+  return items.some((x) => x.id === item.id)
+    ? items.map((x) => (x.id === item.id ? item : x))
+    : [item, ...items]
+}
+const tones = ['#db754a', '#47927b', '#7f79b6', '#c39a34', '#5a88bd', '#bf6881']
+export function color(tag?: string) {
+  if (!tag) return '#83898b'
+  const i = ['Memory', 'Systems', 'Attention'].indexOf(tag)
+  return tones[i < 0 ? [...tag].reduce((a, b) => a + b.charCodeAt(0), 0) % tones.length : i]
+}
+export function tagsOf(notes: Note[]) {
+  const counts = new Map<string, number>()
+  for (const n of notes) for (const t of n.tags) counts.set(t, (counts.get(t) ?? 0) + 1)
+  return [...counts.keys()].sort((a, b) => counts.get(b)! - counts.get(a)!)
+}
+export function relative(t: number, now = Date.now()) {
+  const minutes = Math.floor((now - t) / 60000)
+  if (minutes < 1) return 'Just now'
+  if (minutes < 60) return minutes + 'm ago'
+  if (minutes < 1440) return Math.floor(minutes / 60) + 'h ago'
+  if (minutes < 10080) return Math.floor(minutes / 1440) + 'd ago'
+  return new Date(t).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
+}
+export const noteCard = (n: Note) => ({
+  deck: n.tags[0],
+  noteId: n.id,
+  source: n.source,
+  back: n.source?.quote || n.body,
+})

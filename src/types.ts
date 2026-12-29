@@ -1,21 +1,73 @@
-export interface Source {bookId:string; page:number; quote:string; start?:number; end?:number; highlightId?:string}
-export interface Highlight extends Source {id:string; color:string}
-export interface Book {
- id:string; title:string; author:string; format:'pdf'|'epub'; pages:number; page:number; fraction:number; updated:number; cover?:string
+export interface Source {
+  bookId: string
+  page: number
+  quote: string
+  start?: number
+  end?: number
+  highlightId?: string
 }
-export interface Note {id:string;title:string;body:string;tags:string[];links:string[];source?:Source;updated:number;created:number;pinned?:boolean}
+export interface Highlight extends Source {
+  id: string
+  color: string
+}
+export interface Book {
+  id: string
+  title: string
+  author: string
+  format: 'pdf' | 'epub'
+  pages: number
+  page: number
+  fraction: number
+  updated: number
+  cover?: string
+  bookmarks?: { page: number; fraction: number; label: string }[]
+}
+export interface Note {
+  id: string
+  title: string
+  body: string
+  tags: string[]
+  links: string[]
+  source?: Source
+  updated: number
+  created: number
+  pinned?: boolean
+}
 export interface ReaderProps {
- book:Book; getBlob:(id:string)=>Promise<Blob>; highlights:Highlight[]; notes:Note[];
- onPosition:(page:number,fraction:number)=>void; onHighlight:(h:Highlight)=>void; onDeleteHighlight:(id:string)=>void;
- onNote:(source:Source)=>void; onCard:(source:Source)=>void; openNote:(id:string)=>void; onClose:()=>void;
- target?:Source; active:boolean
+  book: Book
+  getBlob: (id: string) => Promise<Blob>
+  highlights: Highlight[]
+  notes: Note[]
+  onBookmarks: (bookmarks: NonNullable<Book['bookmarks']>) => void
+  onPosition: (page: number, fraction: number) => void
+  onHighlight: (h: Highlight) => void
+  onDeleteHighlight: (id: string) => void
+  onNote: (source: Source) => void
+  onCard: (source: Source) => void
+  openNote: (id: string) => void
+  onClose: () => void
+  target?: Source
+  active: boolean
 }
 
-import type {Flashcard, ReviewLog} from './recall/types'
-export type Point = {x:number;y:number}
+import type { Flashcard, ReviewLog } from './recall/types'
+export type Point = { x: number; y: number }
 export interface Library {
- books:Book[]; notes:Note[]; cards:Flashcard[]; highlights:Highlight[]; logs:ReviewLog[];
- positions:Record<string,Point>; flow?:{noteId:string;step:number;draft:string;started:number;link?:string;resultId?:string}
+  books: Book[]
+  notes: Note[]
+  cards: Flashcard[]
+  highlights: Highlight[]
+  logs: ReviewLog[]
+  positions: Record<string, Point>
+  flow?: {
+    noteId: string
+    step: number
+    draft: string
+    started: number
+    link?: string
+    rationale?: string
+    resultId?: string
+  }
 }
-export type Write = (update:(data:Library)=>Library,files?:Record<string,Blob>)=>void
-export type Mode = 'Desk'|'Atlas'|'Flow'
+export type Write = (update: (data: Library) => Library, files?: Record<string, Blob>) => void
+export type Mode = 'Desk' | 'Atlas' | 'Flow'

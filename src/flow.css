@@ -1,0 +1,336 @@
+.flow {
+  display: grid;
+  grid-template-columns: minmax(255px, 36%) minmax(0, 1fr);
+  height: 100%;
+  background: #101c2d;
+  color: #fcf4dc;
+  --night-muted: #b5c0d0;
+  --night-line: #ffffff26;
+  --night-paper: #1d2d43;
+  --gold: #ffdb96;
+  --ring: #f8ca7d;
+  color-scheme: dark;
+}
+.moon-scene {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  background:
+    linear-gradient(0deg, #071322e6, transparent 42%, transparent 86%, #07132266),
+    url(/moon.webp) center center/cover;
+  padding: 40px clamp(22px, 3vw, 54px) 56px;
+}
+.moon-scene > .row {
+  font: 600 22px var(--display);
+  letter-spacing: -0.035em;
+}
+.moon-caption span {
+  font-size: 11px;
+  letter-spacing: 0.17em;
+  font-weight: 600;
+  text-transform: uppercase;
+  color: #f4d9a7;
+}
+.moon-caption p {
+  font: 440 clamp(34px, 3.8vw, 67px)/1.05 var(--serif);
+  letter-spacing: -0.05em;
+  margin-top: 13px;
+}
+.flow-main {
+  overflow: auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  background: radial-gradient(ellipse at 20% 0, #182b435e, transparent 80%);
+  padding: clamp(30px, 5vw, 85px) clamp(28px, 5vw, 86px);
+}
+.flow-sheet {
+  width: 100%;
+  margin: auto;
+  max-width: 580px;
+}
+.flow-head {
+  color: var(--night-muted);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.flow-head > .row {
+  font-weight: 550;
+  color: #f9e7c3;
+}
+.flow-emblem {
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  width: 32px;
+  height: 32px;
+  background: #ffdb9616;
+  color: var(--gold);
+}
+.flow-exit:hover,
+.flow-link:hover,
+.flow-pick button:hover,
+.flow .wiki-link:hover {
+  color: #fff;
+}
+.step-track {
+  display: flex;
+  margin: 32px 0 47px;
+  gap: 8px;
+}
+.step-track > div {
+  flex: 1;
+  color: var(--night-muted);
+  font-weight: 500;
+  font-size: 12px;
+}
+.step-track i {
+  display: block;
+  height: 3px;
+  border-radius: 5px;
+  background: var(--night-line);
+  margin-bottom: 10px;
+}
+.step-track .done,
+.step-track .here {
+  color: var(--gold);
+}
+.step-track .here i,
+.step-track .done i {
+  background: var(--gold);
+}
+.step-track svg {
+  vertical-align: middle;
+}
+.flow-content {
+  overflow-wrap: anywhere;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+.flow-content h1 {
+  font: 440 clamp(33px, 3vw, 49px)/1.12 var(--serif);
+  letter-spacing: -0.045em;
+}
+.flow-content > p {
+  color: var(--night-muted);
+  font-size: 16px;
+  line-height: 1.68;
+}
+.flow-content .flow-error {
+  color: #ffbc9a;
+  font-size: 14px;
+}
+.flow-pick,
+.flow-result {
+  background: var(--night-paper);
+  border: 1px solid var(--night-line);
+  border-radius: 16px;
+  padding: 20px 22px;
+  margin-top: 12px;
+}
+.flow-pick > .between,
+.flow-source,
+.flow-reading > span,
+.flow-content label {
+  font-weight: 500;
+  font-size: 12px;
+  color: var(--night-muted);
+}
+.flow-pick > .between button,
+.flow-link,
+.flow .wiki-link,
+.flow a {
+  color: var(--gold);
+}
+.flow-choice {
+  margin-top: 13px;
+  font-size: 18px;
+  letter-spacing: -0.025em;
+  width: 100%;
+  justify-content: flex-start;
+  font-weight: 550;
+  gap: 12px;
+}
+.flow-choice svg:last-child {
+  margin-left: auto;
+  color: var(--night-muted);
+}
+.flow-list {
+  margin-top: 12px;
+  padding-top: 10px;
+  max-height: 185px;
+  overflow: auto;
+  border-top: 1px solid var(--night-line);
+}
+.flow-list button {
+  padding: 8px 10px;
+  justify-content: space-between;
+  display: flex;
+  width: 100%;
+  border-radius: 7px;
+  color: var(--night-muted);
+}
+.flow-list button:hover {
+  background: #ffffff0d;
+}
+.flow-source {
+  display: flex;
+  gap: 18px;
+  margin-top: 15px;
+  flex-wrap: wrap;
+}
+.flow-source > .row {
+  gap: 6px;
+}
+.flow-foot {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 36px;
+  justify-content: space-between;
+}
+.flow-next {
+  background: #ffe1a9;
+  color: #192334;
+  border-radius: 11px;
+  min-height: 48px;
+  padding: 0 22px;
+  font-weight: 630;
+  gap: 14px;
+}
+.flow-next:hover {
+  background: #ffebc7;
+}
+.flow-next kbd {
+  background: transparent;
+  color: #534739;
+  border-color: #7a632566;
+  margin-left: 6px;
+}
+.flow-link {
+  font-size: 13px;
+  align-self: flex-start;
+  padding: 7px 0;
+}
+.flow-content .flow-prompt {
+  font-size: 14px;
+}
+.flow-reading {
+  border-left: 2px solid #ffd79080;
+  padding-left: 19px;
+  font-size: 15px;
+  color: #e3e7ed;
+}
+.flow-reading > span {
+  display: block;
+  margin-bottom: 8px;
+}
+.flow-reading .prose > :is(pre, blockquote),
+.flow-reading .prose code {
+  background: #ffffff12;
+}
+.flow-content :is(textarea, select) {
+  background: var(--night-paper);
+  border: 1px solid var(--night-line);
+  border-radius: 12px;
+  padding: 17px;
+  font:
+    400 16px/1.65 'Inter Variable',
+    sans-serif;
+  width: 100%;
+  color: #f9f7f1;
+}
+.flow-content label {
+  gap: 10px;
+}
+.flow-content textarea::placeholder {
+  color: #a4afc4;
+}
+.flow-result {
+  font-size: 16px;
+  gap: 13px;
+}
+.flow-result:hover {
+  border-color: var(--gold);
+}
+.flow-content > .row {
+  gap: 22px;
+}
+@media (max-width: 1100px) {
+  .flow-main {
+    padding: 34px;
+  }
+  .step-track {
+    margin: 26px 0 32px;
+  }
+  .moon-scene {
+    padding: 30px 23px 40px;
+  }
+}
+@media (max-width: 720px) {
+  .flow {
+    display: flex;
+    flex-direction: column;
+    overflow: auto;
+  }
+  .flow-main {
+    padding: 25px 21px 35px;
+    overflow: visible;
+    flex: 1;
+  }
+  .moon-scene {
+    min-height: 145px;
+    background-size:
+      100% 100%,
+      100% auto;
+    background-position:
+      center,
+      center 34%;
+    padding: 17px 22px;
+  }
+  .moon-scene > .row {
+    font-size: 16px;
+  }
+  .moon-caption p {
+    font-size: 26px;
+    margin-top: 0;
+  }
+  .moon-caption span {
+    font-size: 9px;
+  }
+  .step-track {
+    margin: 20px 0 27px;
+  }
+  .step-track > div {
+    font-size: 10px;
+  }
+  .flow-content {
+    gap: 14px;
+  }
+  .flow-content > p {
+    font-size: 14px;
+  }
+  .flow-content h1 {
+    font-size: 30px;
+  }
+  .flow-pick {
+    padding: 17px;
+  }
+  .flow-choice {
+    font-size: 16px;
+  }
+  .flow-next kbd {
+    display: none;
+  }
+  .flow-next {
+    min-height: 45px;
+    padding: 0 17px;
+  }
+  .flow-source {
+    gap: 10px;
+  }
+  .flow-foot {
+    margin-top: 25px;
+  }
+}

@@ -1,0 +1,238 @@
+.notebook {
+  height: 100%;
+  display: grid;
+  grid-template-columns: clamp(258px, 24vw, 335px) minmax(0, 1fr);
+}
+.notes-index {
+  display: flex;
+  min-height: 0;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 16px;
+  padding: 26px 17px 0;
+  border-right: 1px solid var(--line);
+}
+.notes-index h1 {
+  font-size: 25px;
+}
+.notes-index > .between {
+  width: 100%;
+}
+.notes-index > .field-search {
+  width: 100%;
+}
+.notes-list {
+  overflow: auto;
+  flex: 1;
+  width: 100%;
+  padding: 3px 3px 15px;
+}
+.notes-list > button {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  width: 100%;
+  padding: 14px;
+  gap: 5px;
+  border-radius: 11px;
+  font-size: 13px;
+}
+.notes-list > button:hover {
+  background: var(--soft);
+}
+.notes-list > button[aria-current] {
+  background: #f5ede4;
+}
+.notes-list > button > span:not(:first-child) {
+  font-size: 12px;
+  color: var(--muted);
+}
+.notes-list .row {
+  gap: 7px;
+}
+.notes-list strong {
+  font-weight: 600;
+  font-size: 14px;
+}
+.note-detail {
+  background: var(--paper);
+  padding: 24px clamp(24px, 5vw, 88px) 70px;
+  overflow: auto;
+  overflow-wrap: anywhere;
+  gap: 21px;
+  display: block;
+}
+.note-detail > * {
+  max-width: 780px;
+  margin: 0 auto 25px;
+}
+.note-detail .note-headline {
+  margin-top: 38px;
+}
+.note-detail h1 {
+  font: 520 38px/1.18 var(--serif);
+  letter-spacing: -0.045em;
+}
+.note-headline .row {
+  margin-top: 14px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.note-detail .prose {
+  font-size: 16px;
+}
+.note-detail .source-quote {
+  font: 400 16px/1.65 var(--serif);
+}
+.source-quote .inline-action {
+  font:
+    500 12px/1.4 'Inter Variable',
+    sans-serif;
+  max-width: 100%;
+  color: #845029;
+  margin-top: 11px;
+}
+.source-quote .inline-action:hover,
+.related-line:hover {
+  color: var(--accent);
+}
+.source-quote p {
+  white-space: pre-line;
+}
+.wiki-link {
+  color: #a64421;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  display: inline;
+}
+.connection-area {
+  border-top: 1px solid var(--line);
+  margin-top: 36px;
+  padding-top: 28px;
+  gap: 7px;
+  font-size: 13px;
+}
+.connection-area > h3,
+.connection-area > .between:has(h3):not(:first-child) {
+  margin-top: 20px;
+  margin-bottom: 5px;
+}
+.related-line {
+  justify-content: flex-start;
+  font-size: 14px;
+  min-height: 31px;
+  gap: 9px;
+  overflow-wrap: anywhere;
+}
+.related-line svg {
+  color: var(--muted);
+}
+.note-form .note-title-input {
+  font-size: 19px;
+}
+.note-form label,
+.composer label {
+  font-weight: 550;
+  font-size: 13px;
+  gap: 6px;
+}
+.note-form input {
+  font-weight: 400;
+}
+.note-form .source-quote {
+  margin: 0;
+  max-height: 116px;
+  overflow: auto;
+}
+.composer {
+  position: relative;
+}
+.composer textarea {
+  width: 100%;
+  min-height: 148px;
+  line-height: 1.65;
+  display: block;
+  margin-top: 6px;
+}
+.composer .prose {
+  padding: 14px;
+  background: var(--soft);
+  border-radius: 8px;
+  min-height: 160px;
+  margin-top: 6px;
+}
+.wikichoices,
+.link-picker {
+  padding: 7px;
+  display: flex;
+  flex-direction: column;
+  max-height: 200px;
+  overflow: auto;
+  align-items: stretch;
+}
+.wikichoices {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 2;
+  transform: translateY(60%);
+  box-shadow: 0 4px 24px #28120718;
+}
+.wikichoices button,
+.link-picker button {
+  justify-content: flex-start;
+  text-align: left;
+  min-height: 36px;
+  padding: 6px 10px;
+  border-radius: 6px;
+  overflow-wrap: anywhere;
+}
+.wikichoices button.selected,
+.wikichoices button:hover,
+.link-picker button:hover {
+  background: var(--soft);
+}
+.note-return {
+  display: none;
+}
+@media (max-width: 1130px) {
+  .note-detail {
+    padding: 22px 24px 50px;
+  }
+  .note-detail > .between {
+    gap: 6px;
+  }
+  .note-detail > .between .row {
+    gap: 3px;
+  }
+}
+@media (max-width: 775px), (min-width: 901px) and (max-width: 978px) {
+  .notebook {
+    display: block;
+  }
+  .notebook:not(.note-open) > :last-child,
+  .notebook.note-open .notes-index {
+    display: none;
+  }
+  .notes-index,
+  .note-detail {
+    height: 100%;
+    border: none;
+  }
+  .note-return {
+    display: inline-flex;
+  }
+  .note-detail {
+    padding: 18px;
+  }
+  .note-detail h1 {
+    font-size: 32px;
+  }
+  .note-detail > .between .icon-btn {
+    width: 30px;
+  }
+  .note-detail .note-headline {
+    margin-top: 20px;
+  }
+}

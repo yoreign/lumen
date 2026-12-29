@@ -1,0 +1,578 @@
+import { useState, useEffect, useRef, useLayoutEffect, type ReactNode } from 'react'
+import {
+  ArrowRight,
+  BookOpen,
+  Check,
+  Download,
+  FileText,
+  Layers,
+  LibraryBig,
+  HardDrive,
+  Search,
+  Upload,
+  X,
+  RotateCcw,
+  Waypoints,
+  Moon,
+  Keyboard,
+  Lightbulb,
+  Plus,
+  Highlighter,
+  NotebookPen,
+  Trash2,
+} from 'lucide-react'
+import { useWorkspace, replace, byDate, type Overlay } from './context'
+import CardForm from './recall/CardForm'
+import { NoteForm, Body } from './Notes'
+import { inspectBook } from './reader/import'
+import { download } from './utils'
+import { seed, blank } from './seed'
+import science from '../docs/science.md?raw'
+import './dialogs.css'
+
+type Action = { label: string; detail?: string; icon: typeof BookOpen; run: () => void; key?: string }
+function Palette({ create = false }: { create?: boolean }) {
+  const { go, data, show, edit, card, openNote, openSource, due, review } = useWorkspace()
+  const [q, setQ] = useState('')
+  const [index, setIndex] = useState(0)
+  const term = q.toLowerCase().trim()
+  const actions: Action[] = [
+    { label: 'New note', detail: 'Capture an idea', icon: NotebookPen, run: () => edit(), key: 'N' },
+    { label: 'Add card', detail: 'Make a flashcard', icon: Layers, run: () => card(), key: 'A' },
+    {
+      label: 'Import book',
+      detail: 'PDF or EPUB',
+      icon: Upload,
+      run: () => show({ kind: 'import' }),
+      key: 'I',
+    },
+  ]
+  const results: Action[] = [
+    ...data.notes
+      .slice()
+      .sort(byDate)
+      .map((n) => ({
+        label: n.title,
+        detail: 'Note · ' + n.tags.join(', '),
+        body: n.body + ' ' + (n.source?.quote ?? ''),
+        icon: FileText,
+        run: () => openNote(n.id),
+      })),
+    ...data.books.map((b) => ({
+      label: b.title,
+      detail: b.author + ' · ' + b.format.toUpperCase(),
+      icon: BookOpen,
+      run: () => go('reader', b.id),
+    })),
+    ...data.cards.map((c) => ({
+      label: c.front,
+      detail: 'Card · ' + c.deck,
+      body: c.back,
+      icon: Layers,
+      run: () => card(c),
+    })),
+    ...data.highlights.map((h) => ({
+      label: h.quote,
+      detail: 'Highlight · ' + data.books.find((b) => b.id === h.bookId)?.title,
+      icon: Highlighter,
+      run: () => openSource(h),
+    })),
+  ].filter((x) =>
+    (x.label + ' ' + x.detail + ' ' + ('body' in x ? x.body : '')).toLowerCase().includes(term),
+  )
+  const commands: Action[] = [
+    ...actions,
+    { label: 'Start review', icon: Layers, run: () => (due.length ? review() : go('cards')) },
+    { label: 'Library', icon: LibraryBig, run: () => go('library') },
+    { label: 'Mind map', icon: Waypoints, detail: 'Atlas', run: () => go('atlas') },
+    { label: 'Study session', icon: Moon, detail: 'Flow', run: () => go('flow') },
+    { label: 'Keyboard shortcuts', icon: Keyboard, run: () => show({ kind: 'help' }) },
+    { label: 'Learning science', icon: Lightbulb, run: () => show({ kind: 'science' }) },
+    { label: 'Settings and backup', icon: HardDrive, run: () => show({ kind: 'settings' }) },
+  ]
+  const list = create
+    ? actions
+    : term
+      ? [
+          ...results,
+          ...commands.filter((c) => (c.label + ' ' + (c.detail ?? '')).toLowerCase().includes(term)),
+        ].slice(0, 100)
+      : [...commands, ...results.slice(0, 5)]
+  useEffect(() => {
+    document.querySelector('.palette-row.selected')?.scrollIntoView({ block: 'nearest' })
+  }, [index])
+  function keys(e: React.KeyboardEvent) {
+    if (create) {
+      const action = actions.find((a) => a.key === e.key.toUpperCase())
+      if (action) {
+        e.preventDefault()
+        action.run()
+        return
+      }
+    }
+    if (!list.length) return
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault()
+      const next = (index + (e.key === 'ArrowDown' ? 1 : -1) + list.length) % list.length
+      setIndex(next)
+      if (e.target instanceof HTMLButtonElement)
+        e.currentTarget.querySelectorAll<HTMLButtonElement>('.palette-row')[next]?.focus()
+    } else if (e.key === 'Enter' && !(e.target instanceof HTMLButtonElement)) {
+      e.preventDefault()
+      list[index]?.run()
+    }
+  }
+  return (
+    <div className="palette" onKeyDown={keys} tabIndex={-1}>
+      {create ? (
+        <h2>Create</h2>
+      ) : (
+        <label className="row">
+          <Search size={20} />
+          <input
+            autoFocus
+            placeholder="Search notes, books, cards and actions…"
+            aria-label="Search workspace"
+            value={q}
+            onChange={(e) => {
+              setQ(e.target.value)
+              setIndex(0)
+            }}
+          />
+        </label>
+      )}
+      <div className="palette-list">
+        {list.map(({ label, detail, icon: Icon, run, key }, i) => (
+          <button
+            key={i}
+            className={'palette-row ' + (index === i ? 'selected' : '')}
+            onClick={run}
+            onFocus={() => setIndex(i)}
+          >
+            <Icon size={19} />
+            <span className="truncate">{label}</span>
+            {detail && <small className="truncate">{detail}</small>}
+            {key && <kbd>{key}</kbd>}
+          </button>
+        ))}
+        {!list.length && (
+          <div className="empty-state">
+            <p>No matches found.</p>
+            <button className="btn" onClick={() => edit({ title: q })}>
+              <Plus size={16} />
+              Create a note
+            </button>
+          </div>
+        )}
+      </div>
+    </div>
+  )
+}
+
+function ImportBook() {
+  const { write, go, toast } = useWorkspace()
+  const [status, setStatus] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [drag, setDrag] = useState(false)
+  const input = useRef<HTMLInputElement>(null)
+  const live = useRef(true)
+  useEffect(
+    () => () => {
+      live.current = false
+    },
+    [],
+  )
+  async function load(file?: File) {
+    if (busy || !file) return
+    setBusy(true)
+    setStatus('Opening ' + file.name + '…')
+    try {
+      const b = await inspectBook(file)
+      if (!live.current) return
+      write((d) => ({ ...d, books: [b, ...d.books] }), { [b.id]: file })
+      go('reader', b.id)
+      toast('Added to library')
+    } catch (err) {
+      setStatus(err instanceof Error ? err.message : 'Unable to read this file.')
+    } finally {
+      setBusy(false)
+      if (input.current) input.current.value = ''
+    }
+  }
+  return (
+    <div className="stack">
+      <h2>Import book</h2>
+      <p className="muted">Read a local PDF or DRM-free EPUB. Your files stay in this browser.</p>
+      <input
+        type="file"
+        ref={input}
+        hidden
+        aria-label="Import book file"
+        accept=".pdf,.epub"
+        onChange={(e) => load(e.target.files?.[0])}
+      />
+      <button
+        className={'drop-target ' + (drag ? 'over' : '')}
+        disabled={busy}
+        onClick={() => input.current?.click()}
+        onDragOver={(e) => {
+          e.preventDefault()
+          setDrag(true)
+        }}
+        onDragLeave={() => setDrag(false)}
+        onDrop={(e) => {
+          e.preventDefault()
+          setDrag(false)
+          load(e.dataTransfer.files[0])
+        }}
+      >
+        <Upload size={29} />
+        <strong>Choose a file or drop it here</strong>
+        <span>PDF or EPUB · up to 256 MB</span>
+      </button>
+      {status && (
+        <p role="status" className={busy ? 'muted' : 'danger-text'}>
+          {status}
+        </p>
+      )}
+    </div>
+  )
+}
+
+function Settings() {
+  const { data, go, show, write, store, toast } = useWorkspace()
+  const [status, setStatus] = useState('')
+  const [busy, setBusy] = useState(false)
+  const input = useRef<HTMLInputElement>(null)
+  const live = useRef(true)
+  useEffect(
+    () => () => {
+      live.current = false
+    },
+    [],
+  )
+  async function backup() {
+    setBusy(true)
+    setStatus('')
+    try {
+      const { exportBackup } = await import('./backup')
+      download(
+        await exportBackup(data, store.getBlob),
+        'Lumen-' + new Date().toISOString().slice(0, 10) + '.lumen',
+      )
+      setStatus('Backup prepared. Keep the downloaded file somewhere safe.')
+    } catch (e) {
+      setStatus(e instanceof Error ? e.message : 'Backup failed.')
+    } finally {
+      setBusy(false)
+    }
+  }
+  async function restore(file?: File) {
+    if (!file) return
+    setBusy(true)
+    setStatus('')
+    try {
+      const { parseBackup } = await import('./backup')
+      const next = await parseBackup(file)
+      if (!live.current) return
+      show({
+        kind: 'confirm',
+        title: 'Restore backup?',
+        description:
+          'Replace the library in this browser with ' +
+          next.data.books.length +
+          ' books, ' +
+          next.data.notes.length +
+          ' notes and ' +
+          next.data.cards.length +
+          ' cards from this backup? Export your current library first if you want to keep it.',
+        label: 'Restore backup',
+        action: () => {
+          write(() => next.data, next.files)
+          go('desk')
+          toast('Backup loaded')
+        },
+      })
+    } catch (err) {
+      setStatus(err instanceof Error ? err.message : 'Restore failed.')
+    } finally {
+      if (input.current) input.current.value = ''
+      setBusy(false)
+    }
+  }
+  const samples =
+    data.books.some((b) => b.id.startsWith('guide-')) ||
+    data.notes.some((n) => n.id.startsWith('idea-')) ||
+    data.cards.some((c) => c.id.startsWith('sample-'))
+  function sampleChange() {
+    show({
+      kind: 'confirm',
+      title: samples ? 'Remove example library?' : 'Add example library?',
+      description: samples
+        ? 'This removes the starter books, highlights inside them, starter notes, cards and their history, including your edits to those examples. Your own notes, books and cards stay.'
+        : 'Add three illustrated guides, 15 notes and 12 cards to your library.',
+      label: samples ? 'Remove examples' : 'Add examples',
+      action: () => {
+        if (samples)
+          write((d) => {
+            const remove = (id: string) => id.startsWith('idea-')
+            return {
+              ...d,
+              books: d.books.filter((b) => !b.id.startsWith('guide-')),
+              highlights: d.highlights.filter((h) => !h.bookId.startsWith('guide-')),
+              notes: d.notes
+                .filter((n) => !remove(n.id))
+                .map((n) => ({ ...n, links: n.links.filter((k) => !remove(k)) })),
+              cards: d.cards
+                .filter((c) => !c.id.startsWith('sample-'))
+                .map((c) => ({ ...c, noteId: c.noteId && remove(c.noteId) ? undefined : c.noteId })),
+              logs: d.logs.filter((l) => !l.cardId.startsWith('sample-')),
+              positions: Object.fromEntries(Object.entries(d.positions).filter(([id]) => !remove(id))),
+              flow: d.flow && remove(d.flow.noteId) ? undefined : d.flow,
+            }
+          })
+        else {
+          const { data: x, files } = seed()
+          const names = new Set(data.notes.map((n) => n.title.toLowerCase()))
+          for (const n of x.notes) while (names.has(n.title.toLowerCase())) n.title += ' (example)'
+          write(
+            (d) => ({
+              ...d,
+              books: [...d.books, ...x.books],
+              notes: [...d.notes, ...x.notes],
+              cards: [...d.cards, ...x.cards],
+            }),
+            files,
+          )
+        }
+        go('desk')
+      },
+    })
+  }
+  return (
+    <div className="settings stack">
+      <h2>Settings</h2>
+      <div className="stack">
+        <h3 className="row">
+          <HardDrive size={18} />
+          Local library
+        </h3>
+        <p>
+          {data.books.length} books · {data.notes.length} notes · {data.cards.length} cards ·{' '}
+          {data.logs.length} reviews
+        </p>
+        <p className="muted">
+          Saved in this browser on this site. Clearing site data or changing devices can leave your
+          library behind. Export regularly to keep a copy of your books and study history.
+        </p>
+        <div className="row wrap">
+          <button disabled={busy} className="btn primary" onClick={backup}>
+            <Download size={16} />
+            Export backup
+          </button>
+          <button
+            className="btn"
+            disabled={busy || store.snapshot().status !== 'saved'}
+            onClick={() => input.current?.click()}
+          >
+            <RotateCcw size={16} />
+            Restore backup
+          </button>
+          <input
+            type="file"
+            hidden
+            ref={input}
+            aria-label="Backup file"
+            accept=".lumen"
+            onChange={(e) => restore(e.target.files?.[0])}
+          />
+        </div>
+        {status && <p role="status">{status}</p>}
+      </div>
+      <div className="stack">
+        <h3>Example library</h3>
+        <p className="muted">
+          The three short Lumen Editions field guides include linked notes and starter flashcards to test
+          the workspaces.
+        </p>
+        <button className="btn" onClick={sampleChange}>
+          {samples ? <Trash2 size={16} /> : <Plus size={16} />}
+          {samples ? 'Remove examples' : 'Add examples'}
+        </button>
+      </div>
+      <button className="inline-action" onClick={() => show({ kind: 'science' })}>
+        <Lightbulb size={17} />
+        Learning science and references <ArrowRight size={15} />
+      </button>
+      <button className="inline-action" onClick={() => show({ kind: 'help' })}>
+        <Keyboard size={17} />
+        Keyboard shortcuts <ArrowRight size={15} />
+      </button>
+    </div>
+  )
+}
+
+function Help() {
+  const groups = [
+    [
+      'Workspace',
+      ['Search everything', '⌘ / Ctrl + K'],
+      ['Switch to Desk, Atlas or Flow', 'G D', 'G M', 'G F'],
+      ['Open library, notes or cards', 'G L', 'G N', 'G C'],
+      ['New note or card', 'N', 'A'],
+      ['Start review on Desk', 'Space'],
+      ['Shortcuts', '?'],
+    ],
+    [
+      'Reading',
+      ['Scroll or turn', 'J / K', 'Space'],
+      ['Change page', '← / →'],
+      ['Find text', 'F'],
+      ['Hide highlights for recall', 'R'],
+      ['Highlight, note or card from selection', 'H', 'N', 'C'],
+      ['Return', 'Esc'],
+    ],
+    [
+      'Notes & library',
+      ['Move selection', 'J / K'],
+      ['Search here', '/'],
+      ['Edit note or make card', 'E', 'C'],
+      ['Link notes', '[['],
+      ['Save note', '⌘ / Ctrl + Enter'],
+      ['Import in library', 'I'],
+    ],
+    [
+      'Atlas & Flow',
+      ['Find a note in Atlas', '/'],
+      ['Move between ideas', 'J / K'],
+      ['Zoom or fit map', '+ / −', '0'],
+      ['Connect selected note', 'L'],
+      ['Advance Flow', 'Space', 'Ctrl / ⌘ + Enter'],
+    ],
+    [
+      'Review',
+      ['Reveal or rate Good', 'Space'],
+      ['Again, Hard, Good, Easy', '1', '2', '3', '4'],
+      ['Type answer or edit card', 'T', 'E'],
+      ['Bury or flag', 'B', 'F'],
+      ['Undo', 'Z'],
+      ['End session', 'Esc'],
+    ],
+  ] as [string, ...string[][]][]
+  const { show } = useWorkspace()
+  return (
+    <div className="stack">
+      <h2>Keyboard shortcuts</h2>
+      <p className="muted">
+        Press G followed by a destination key. Letter shortcuts pause while you type.
+      </p>
+      {groups.map(([name, ...items]) => (
+        <section key={name} className="key-help">
+          <h3>{name}</h3>
+          {items.map(([desc, ...keys]) => (
+            <div key={desc} className="between">
+              <span>{desc}</span>
+              <span className="row">
+                {keys.map((k) => (
+                  <kbd key={k}>{k}</kbd>
+                ))}
+              </span>
+            </div>
+          ))}
+        </section>
+      ))}
+      <button className="inline-action" onClick={() => show({ kind: 'science' })}>
+        How Lumen supports learning <ArrowRight size={14} />
+      </button>
+    </div>
+  )
+}
+
+export default function Dialogs({ overlay: o }: { overlay: Overlay }) {
+  const { data, show, write, toast } = useWorkspace()
+  const close = () => show(null)
+  const ref = useRef<HTMLDialogElement>(null)
+  useLayoutEffect(() => {
+    const el = ref.current!
+    el.showModal()
+    const target =
+      el.querySelector<HTMLInputElement>('[data-initial-focus]') ??
+      el.querySelector<HTMLInputElement>('input:not([type=file]),textarea')
+    if (o.kind === 'create') el.querySelector<HTMLButtonElement>('.palette-row')?.focus()
+    else if (target) target.focus()
+    return () => el.close()
+  }, [])
+  function body(): ReactNode {
+    switch (o.kind) {
+      case 'note':
+        return <NoteForm draft={o.draft} />
+      case 'card':
+        return (
+          <CardForm
+            draft={o.draft}
+            {...data}
+            onSave={(c) => {
+              write((d) => ({ ...d, cards: replace(d.cards, c) }))
+              close()
+              toast('Card saved')
+            }}
+            onClose={close}
+          />
+        )
+      case 'search':
+        return <Palette />
+      case 'create':
+        return <Palette create />
+      case 'settings':
+        return <Settings />
+      case 'help':
+        return <Help />
+      case 'science':
+        return <Body text={science} />
+      case 'import':
+        return <ImportBook />
+      case 'confirm':
+        return (
+          <div className="stack">
+            <h2>{o.title}</h2>
+            <p>{o.description}</p>
+            <div className="modal-actions">
+              <button className="btn" onClick={close}>
+                Cancel
+              </button>
+              <button
+                className="btn danger"
+                onClick={() => {
+                  close()
+                  o.action()
+                }}
+              >
+                {o.label}
+              </button>
+            </div>
+          </div>
+        )
+    }
+  }
+  return (
+    <dialog
+      ref={ref}
+      aria-label={o.kind}
+      className={'modal modal-' + o.kind}
+      onCancel={(e) => {
+        e.preventDefault()
+        close()
+      }}
+      onClick={(e) => {
+        if (e.target === ref.current && !['note', 'card'].includes(o.kind)) close()
+      }}
+    >
+      <div className="modal-inner">
+        <button className="icon-btn dismiss" title="Close" aria-label="Close" onClick={close}>
+          <X size={19} />
+        </button>
+        {body()}
+      </div>
+    </dialog>
+  )
+}
