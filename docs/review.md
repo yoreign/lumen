@@ -7,6 +7,8 @@ The critical path starts with reading and ends with retrieving an idea. Check ea
 | Risk | Release check |
 | --- | --- |
 | Losing work | Save a note and a source. Reopen them after switching workspaces and reloading. Check failed imports, rapid edits, and recovery from backup. |
+| Offline use | Enable offline access, disconnect the browser, reload from its service worker, read an EPUB, import a PDF, and review a card. Check the grade and book after a second reload. |
+| Interrupted editing | Dismiss a note and a card with Escape. After refresh, resume each from New. Check that both Save and Cancel clear the corresponding draft. |
 | Broken connections | Create a note link, follow its backlink, and find it on the map. Check references after renaming and removing an item. |
 | Incorrect review history | Create a card from an idea, reveal and grade by keyboard, reload and check queue changes. Inspect repeated key events and undo. |
 | Reader failures | Open real PDF and EPUB fixtures. Check page changes, selection, annotation and source return. Inspect handling of malformed or unsupported input. |
@@ -28,6 +30,16 @@ Tests run serially by default. For a targeted rerun, use a command such as `npx 
 - A backlink could reappear as a suggested connection. Both manual Atlas connections and inline wiki links exercise this edge.
 - The map preview had a visible label that differed from its accessible name. The automated checks cover the eight principal study screens.
 
+## Reproducing targeted checks
+
+| Command | Workflows |
+| --- | --- |
+| `npx playwright test atlas.pw flow.pw` | Map layout, touch navigation, shortest paths, reflection and active-session backup |
+| `npx playwright test navigation.pw notes.pw` | Keyboard routes, palette behavior, page widths, accessibility, links and renames |
+| `npx playwright test recovery.pw storage.pw` | Drafts, offline reload, exports, conflicting tabs and local database upgrade |
+| `npx playwright test recall.pw review.pw` | Deck operations, answer input, repeat prevention, grading, scheduling and undo |
+| `npx playwright test reader.pw` | EPUB and PDF fixtures, selected passages, reading positions and derived notes and cards |
+
 ## Verification scope
 
-Browser checks use a fresh Chromium context and synthetic materials. The responsive checks use emulated widths. Automated accessibility tests cover serious and critical issues detected by axe’s WCAG 2.0 and 2.1 A/AA rules on the scanned pages. Physical touch devices, assistive technology and cross-browser compatibility still need manual evaluation.
+Browser checks use a fresh Chromium context and synthetic materials. The responsive checks use emulated widths and Chromium touch events. The offline check relies on service workers at a secure origin or browser-trusted loopback address. It changes connectivity for a single test context. Automated accessibility tests cover serious and critical issues detected by axe’s WCAG 2.0 and 2.1 A/AA rules on the scanned pages. Physical touch devices, assistive technology and cross-browser compatibility still need manual evaluation.
