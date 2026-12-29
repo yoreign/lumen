@@ -65,6 +65,7 @@ function getRoute() {
     page,
     id,
     target: history.state?.target as Source | undefined,
+    checkingSource: !!history.state?.checkingSource,
     options: (history.state?.options ?? {}) as ReviewOptions,
     key: history.state?.key ?? 0,
   }
@@ -153,7 +154,11 @@ function App({ store }: { store: Store }) {
         toast('An item changed elsewhere. Your earlier edit is a separate draft under New.')
     })
   }, [store, followTabs])
-  function navigate(p: Page, ref = '', extra?: { target?: Source; options?: ReviewOptions }) {
+  function navigate(
+    p: Page,
+    ref = '',
+    extra?: { target?: Source; options?: ReviewOptions; checkingSource?: boolean },
+  ) {
     show(null)
     const hash = '#' + p + (ref ? '/' + encodeURIComponent(ref) : '')
     if (hash !== location.hash || extra) {
@@ -205,9 +210,12 @@ function App({ store }: { store: Store }) {
   }
   const openNote = (id: string) => go('notes', id)
   function openSource(source: Source) {
-    if (data.books.some((b) => b.id === source.bookId))
-      navigate('reader', source.bookId, { target: source })
-    else toast('The original book was removed.')
+    if (!data.books.some((b) => b.id === source.bookId)) return toast('The original book was removed.')
+    const checkingSource =
+      overlay?.kind !== 'search' &&
+      overlay?.kind !== 'bookNotebook' &&
+      ['notes', 'atlas', 'cards', 'review', 'flow', 'studio', 'discover'].includes(page)
+    navigate('reader', source.bookId, { target: source, checkingSource })
   }
   const edit: Workspace['edit'] = (draft = {}) => show({ kind: 'note', draft })
   const card: Workspace['card'] = (draft = {}) => show({ kind: 'card', draft })
@@ -421,6 +429,7 @@ function App({ store }: { store: Store }) {
             active={active}
             getBlob={store.getBlob}
             target={target}
+            checkingSource={route.checkingSource}
             highlights={data.highlights}
             onBookmarks={(bookmarks) =>
               write((d) => ({
@@ -431,7 +440,10 @@ function App({ store }: { store: Store }) {
             onPosition={(page, fraction) => {
               // The saved position takes over after a citation jump, even within a chapter.
               if (target && history.state?.key === route.key && history.state?.target?.bookId === id)
-                history.replaceState({ ...history.state, target: undefined }, '')
+                history.replaceState(
+                  { ...history.state, target: undefined, checkingSource: undefined },
+                  '',
+                )
               write((d) => {
                 const b = d.books.find((b) => b.id === id)
                 if (!b || (b.page === page && b.fraction === fraction)) return d

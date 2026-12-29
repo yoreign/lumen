@@ -57,6 +57,7 @@ export interface ReaderProps {
   openNote: (id: string) => void
   onClose: () => void
   target?: Source & { fraction?: number }
+  checkingSource?: boolean
   active: boolean
 }
 
