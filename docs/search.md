@@ -26,6 +26,12 @@ The plural forms work too. Type `\note: week 1` to look for the literal words �
 
 Exact action names and aliases lead, followed by titles, related details and longer text. Results at the same rank alternate between types. **Page Down** and **Page Up** move 40 places at a time. You can use the buttons in the footer to move between pages. If you replace the query while Lumen is searching, the old query is canceled.
 
-## Look inside a book
+## Look inside books on a shelf
 
-**Search inside books** scans the extracted text of local PDF and EPUB files for the entered phrase, independent of the current filter. It accepts up to 256 characters and returns up to 100 matching pages with one excerpt per page. You can stop the scan and choose a result already found. Use **Back to workspace** to resume the regular lookup. Scanned pages without a text layer need [recognition](ocr.md) for a selected excerpt. A scan doesn’t add a text layer to the whole book.
+Type a phrase of up to 256 characters. **Search inside books** or **Ctrl/⌘ + Enter** scans the text of local PDFs and EPUBs. Each time you open Search, it starts with **All books**. The count beside the button shows how many books the scan will cover.
+
+If you’ve [created a shelf](shelves.md), choose it beside **Search inside books**. With the keyboard, press **Ctrl/⌘ + Shift + Enter** to focus the shelf picker, use the arrows to choose and press **Ctrl/⌘ + Enter** to scan. **No shelf** includes books you haven’t filed yet. Your Library filters and regular workspace results stay independent of this choice.
+
+Changing shelves while viewing book results starts a fresh scan for the same phrase. Press **Ctrl/⌘ + Enter** in the picker to return focus to the search box. Use **Stop** to keep the results found so far. Editing the phrase or choosing **Back to workspace** ends the scan and keeps your shelf choice until you close Search.
+
+Lumen shows one excerpt per matching PDF page or EPUB section and stops at 100 matches. At the limit, try a smaller shelf or a more specific phrase to reach later books. **Enter** opens the passage for reading. **Shift + Enter** offers actions such as creating a cited note. Scanned pages without a text layer need [recognition](ocr.md) for a selected excerpt.

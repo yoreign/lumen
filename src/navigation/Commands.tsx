@@ -1,9 +1,11 @@
-import { useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
+import { useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type RefObject } from 'react'
 import { ArrowLeft, BookOpen, ChevronLeft, ChevronRight, Ellipsis, Plus, Search } from 'lucide-react'
 import KeyGuide from './KeyGuide'
 import { drafts, transientOnly } from '../drafts'
 import { modifierKey } from '../utils'
 import { useBookSearch, type Scan } from '../bookSearch'
+import { listShelves, shelved, shelfNames } from '../library/shelves'
+import type { Book } from '../types'
 import { latest, pendingAnswer } from '../recentNotes'
 import { useWorkspace } from '../context'
 import Modal from '../Modal'
@@ -46,7 +48,17 @@ function Palette({ create }: { create: boolean }) {
   const input = useRef<HTMLInputElement>(null)
   const container = useRef<HTMLDivElement>(null)
   const backToSearch = useRef(false)
-  const { scan, start, stop, clear } = useBookSearch(data.books, store.getBlob)
+  const picker = useRef<HTMLSelectElement>(null)
+  const [shelf, setShelf] = useState<string | null>('')
+  // Keep the original scan order, including books on more than one shelf.
+  const books = useMemo(
+    () =>
+      shelf === ''
+        ? data.books
+        : data.books.filter((b) => (shelf === null ? !shelfNames(b.shelves).length : shelved(b, shelf))),
+    [data.books, shelf],
+  )
+  const { scan, start, stop, clear } = useBookSearch(books, store.getBlob)
   const { scope, term } = parseQuery(q)
   const canScan = !!(term && term.length <= 256 && data.books.length)
   const status = store.snapshot().status
@@ -80,6 +92,13 @@ function Palette({ create }: { create: boolean }) {
   )
   type Waiting = { request: typeof request; steps: number[]; more?: boolean }
   const pending = useRef<Waiting | undefined>(undefined)
+  // Only a shelf change during a scan should restart it. start aborts the old
+  // scan and publishes empty results for the new books before the next paint.
+  useLayoutEffect(() => {
+    if (!scan) return
+    move(0)
+    start(term)
+  }, [shelf])
   function queue() {
     if (!pending.current || pending.current.request !== request) pending.current = { request, steps: [] }
     return pending.current
@@ -165,7 +184,9 @@ function Palette({ create }: { create: boolean }) {
   }, [position, menu, create, q, loading, !!scan, total > 0])
 
   function keys(e: KeyboardEvent<HTMLDivElement>) {
-    if (e.nativeEvent.isComposing || e.target instanceof HTMLSelectElement) return
+    if (e.nativeEvent.isComposing) return
+    const choosingShelf = e.target === picker.current
+    if (e.target instanceof HTMLSelectElement && !choosingShelf) return
     if (menu && (e.key === 'Escape' || e.key === 'Backspace' || e.key === 'ArrowLeft')) {
       e.preventDefault()
       if (!e.repeat) closeMenu()
@@ -174,11 +195,14 @@ function Palette({ create }: { create: boolean }) {
     if (e.metaKey || e.ctrlKey) {
       if (!menu && !create && canScan && e.key === 'Enter') {
         e.preventDefault()
-        if (!e.repeat) toggleScan()
+        if (e.repeat) return
+        if (choosingShelf && (scan || e.shiftKey)) input.current?.focus()
+        else if (e.shiftKey) picker.current?.focus()
+        else toggleScan()
       }
       return
     }
-    if (e.altKey) return
+    if (e.altKey || choosingShelf) return
     if (create || menu) {
       const quick = visible.find((a) => a.key === e.key.toUpperCase())
       if (quick) {
@@ -264,12 +288,17 @@ function Palette({ create }: { create: boolean }) {
             </label>
             <span id="search-help" className="sr-only">
               Type a phrase or use a prefix like note, then a colon. Up and down arrows select. Enter
-              opens. Shift Enter shows more actions when available.
+              opens. Shift Enter shows more actions when available. {modifierKey} Enter searches inside
+              books. {modifierKey} Shift Enter selects a shelf when available.
             </span>
             {!scan && <ScopePicker scope={scope} narrow={narrow} />}
             {canScan && (
               <InsideBooks
                 scan={scan}
+                books={data.books}
+                shelf={shelf}
+                picker={picker}
+                choose={setShelf}
                 toggleScan={toggleScan}
                 stop={() => {
                   stop()
@@ -456,32 +485,80 @@ function ScopePicker({ scope, narrow }: { scope: Scope; narrow: (s: Scope) => vo
 
 function InsideBooks({
   scan,
+  books,
+  shelf,
+  picker,
+  choose,
   toggleScan,
   stop,
 }: {
   scan: Scan | undefined
+  books: Book[]
+  shelf: string | null
+  picker: RefObject<HTMLSelectElement | null>
+  choose: (shelf: string | null) => void
   toggleScan: () => void
   stop: () => void
 }) {
+  const options = useMemo(() => {
+    const { names, unfiled } = listShelves(books)
+    return [
+      { key: '', name: 'All books', count: books.length },
+      ...names,
+      ...(names.length && unfiled ? [{ key: null, name: 'No shelf', count: unfiled }] : []),
+    ]
+  }, [books])
+  const index = options.findIndex((s) => s.key === shelf)
+  const count = options[index]?.count ?? 0
   return (
     <>
       <div className="search-books">
-        <button className="inline-action" onClick={toggleScan}>
+        <button
+          className="inline-action"
+          onClick={toggleScan}
+          aria-describedby={scan ? undefined : 'scan-count'}
+          title={scan ? 'Return to workspace results' : 'Show up to 100 matching pages or sections'}
+        >
           <BookOpen size={16} />
           {scan ? 'Back to workspace' : 'Search inside books'}
           <kbd aria-hidden="true">{modifierKey} ↵</kbd>
         </button>
-        {scan ? (
-          <>
-            <small role="status">{scan.progress}</small>
+        {options.length > 1 && (
+          <label className="scan-shelf">
+            Shelf
+            <select
+              ref={picker}
+              aria-label="Shelf for book search"
+              aria-describedby="scan-count"
+              aria-keyshortcuts="Control+Shift+Enter Meta+Shift+Enter"
+              title={'Choose a shelf (' + modifierKey + ' Shift Enter)'}
+              value={index}
+              onChange={(e) => choose(options[Number(e.target.value)].key)}
+            >
+              {options.map(({ key, name }, i) => (
+                <option key={key ?? ' '} value={i}>
+                  {key === 'all books' || key === 'no shelf' ? 'Shelf “' + name + '”' : name}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+        <small className="scan-count" id="scan-count" aria-live="polite" aria-atomic="true">
+          {count} {count === 1 ? 'book' : 'books'}
+        </small>
+        {scan && (
+          <div className="scan-progress between">
+            <small role="status">
+              {scan.state === 'limit'
+                ? 'Limit reached · first ' + scan.hits.length + ' matching pages'
+                : scan.progress}
+            </small>
             {scan.state === 'searching' && (
               <button className="btn small-btn" onClick={stop}>
                 Stop
               </button>
             )}
-          </>
-        ) : (
-          <small>PDF & EPUB</small>
+          </div>
         )}
       </div>
       {scan && scan.failed > 0 && (
