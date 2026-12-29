@@ -17,7 +17,14 @@ export type Page =
   | 'tour'
   | 'compare'
   | 'discover'
-export type CollectionUpdate = 'backup' | 'examples' | 'books'
+export const collectionActions = {
+  backup: { busy: 'Restoring your library', failed: 'Backup was not restored' },
+  examples: { busy: 'Updating examples', failed: 'Examples could not be updated' },
+  books: { busy: 'Saving your books', failed: 'Books could not be added' },
+  notes: { busy: 'Saving your notes', failed: 'Notes could not be imported' },
+  cards: { busy: 'Saving your cards', failed: 'Cards could not be imported' },
+}
+export type CollectionUpdate = keyof typeof collectionActions
 export type Overlay =
   | StudioAction
   | { kind: 'plan' }
@@ -50,6 +57,7 @@ export interface Workspace {
   store: Store
   restoreBackup: (next: { data: Library; files: Record<string, Blob> }) => void
   updateExamples: () => void
+  importNotes: (notes: Note[]) => void
   importBooks: (books: Book[], files: Record<string, Blob>, open: boolean) => void
   plan: ReturnType<typeof dailyPlan>
   active: boolean

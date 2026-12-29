@@ -249,6 +249,7 @@ export default function Shell({ children }: { children: ReactNode }) {
           </div>
         </header>
         <TourRibbon />
+        {status === 'saving' && <PendingSave />}
         {status === 'conflict' || status === 'failed' ? (
           <div role="alert" className="storage-error row">
             <TriangleAlert size={17} />
@@ -276,4 +277,19 @@ export default function Shell({ children }: { children: ReactNode }) {
       </div>
     </div>
   )
+}
+
+// Keep transient writes out of the way. Surface a real wait before the
+// learner closes this tab, even when editing on a compact screen.
+function PendingSave() {
+  const [visible, set] = useState(false)
+  useEffect(() => {
+    const timer = setTimeout(() => set(true), 350)
+    return () => clearTimeout(timer)
+  }, [])
+  return visible ? (
+    <span role="status" className="pending-save">
+      Saving… Keep this tab open.
+    </span>
+  ) : null
 }

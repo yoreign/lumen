@@ -54,7 +54,7 @@ import {
   NotebookPen,
   Trash2,
 } from 'lucide-react'
-import { useWorkspace, replace, byDate, type Overlay } from './context'
+import { useWorkspace, replace, byDate, collectionActions, type Overlay } from './context'
 import { BookDetails, ShelfForm } from './library/Organizers'
 import { MarkdownTransfer } from './MarkdownTransfer'
 import { rankedMatches } from './search'
@@ -916,9 +916,7 @@ export default function Dialogs({ overlay }: { overlay: Overlay }) {
         if (o.operation !== 'backup')
           return (
             <div className="stack">
-              <h2>
-                {o.operation === 'books' ? 'Books could not be added' : 'Examples could not be updated'}
-              </h2>
+              <h2>{collectionActions[o.operation].failed}</h2>
               <p role="alert">
                 {o.changed
                   ? 'The library changed or another save is in progress. Check the latest changes and try again.'

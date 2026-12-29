@@ -322,3 +322,18 @@
     padding-inline: 5px;
   }
 }
+.pending-save {
+  position: fixed;
+  z-index: 20;
+  top: calc(var(--bar) + 8px);
+  right: 16px;
+  max-width: calc(100vw - 32px);
+  color: var(--ink);
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  box-shadow: 0 5px 14px #26160718;
+  padding: 7px 12px;
+  pointer-events: none;
+  font-size: 12px;
+}

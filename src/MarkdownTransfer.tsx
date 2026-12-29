@@ -6,7 +6,7 @@ import { Paged } from './Paged'
 import { download } from './utils'
 
 export function MarkdownTransfer() {
-  const { data, write, go, toast, show } = useWorkspace()
+  const { data, importNotes, show } = useWorkspace()
   const input = useRef<HTMLInputElement>(null)
   const [result, setResult] = useState<Awaited<ReturnType<typeof readMarkdown>>>()
   const [error, setError] = useState('')
@@ -33,9 +33,7 @@ export function MarkdownTransfer() {
   }
   function save() {
     if (!result?.notes.length) return
-    write((d) => ({ ...d, notes: [...d.notes, ...result.notes] }))
-    go('notes', result.notes[0].id)
-    toast(result.notes.length === 1 ? '1 note imported' : result.notes.length + ' notes imported')
+    importNotes(result.notes)
   }
   return (
     <div className="stack">

@@ -400,7 +400,7 @@ export default function Flow() {
                       {result
                         ? result.links.length
                           ? 'Your idea is connected.'
-                          : 'Your reflection is saved.'
+                          : 'Reflection complete.'
                         : 'Session complete'}
                     </h1>
                     {result ? (

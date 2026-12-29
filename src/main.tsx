@@ -20,6 +20,7 @@ import {
   Context,
   replace,
   noteCard,
+  collectionActions,
   type CollectionUpdate,
   type Page,
   type Overlay,
@@ -36,7 +37,7 @@ import Shell from './Shell'
 import { TourProvider, useTour, practiceFor } from './tour/run'
 import Desk from './Desk'
 import { editable } from './utils'
-import { detachChangedEdits, detachDrafts } from './drafts'
+import { afterSave, detachChangedEdits, detachDrafts } from './drafts'
 const LibraryView = lazy(() => import('./library/LibraryView'))
 const Dialogs = lazy(() => import('./Dialogs'))
 const Reader = lazy(() => import('./reader/Reader'))
@@ -273,6 +274,12 @@ function App({ store }: { store: Store }) {
       show({ kind: 'restoreFailure', operation: kind, changed: outcome === 'changed' })
       return
     }
+    if (kind === 'notes' || kind === 'cards') {
+      const added = next.data[kind].length - data[kind].length
+      if (kind === 'notes') navigate('notes', open)
+      toast(added + ' ' + (added === 1 ? kind.slice(0, -1) : kind) + ' imported')
+      return
+    }
     if (kind === 'books') {
       const added = next.data.books.length - data.books.length
       if (open) navigate('reader', open)
@@ -293,6 +300,14 @@ function App({ store }: { store: Store }) {
     guidePractice: guideNote ? { title: guideNote.title, count: practiceIds.length } : undefined,
     restoreBackup: (next) => updateCollection('backup', next),
     updateExamples: () => updateCollection('examples', toggleExamples(data)),
+    importNotes: (notes) => {
+      if (notes.length)
+        void updateCollection(
+          'notes',
+          { data: { ...data, notes: [...data.notes, ...notes] }, files: {} },
+          notes[0].id,
+        )
+    },
     importBooks: (books, files, open) => {
       if (!books.length) return
       const additions = open ? [{ ...books[0], opened: Date.now() }, ...books.slice(1)] : books
@@ -334,7 +349,7 @@ function App({ store }: { store: Store }) {
       window.removeEventListener('popstate', pop)
     }
   }, [])
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (status === 'saved') return
     const block = (e: BeforeUnloadEvent) => e.preventDefault()
     window.addEventListener('beforeunload', block)
@@ -436,13 +451,7 @@ function App({ store }: { store: Store }) {
   if (status === 'restoring')
     return (
       <main className="restore-progress" role="status" aria-live="polite">
-        <h1>
-          {operation.current === 'backup'
-            ? 'Restoring your library'
-            : operation.current === 'books'
-              ? 'Saving your books'
-              : 'Updating examples'}
-        </h1>
+        <h1>{collectionActions[operation.current].busy}</h1>
         <progress aria-label="Saving books and study records" />
         <p>Keep this tab open until saving finishes.</p>
       </main>
@@ -451,8 +460,11 @@ function App({ store }: { store: Store }) {
     ...data,
     getBlob: store.getBlob,
     onImport: (cards: Flashcard[]) => {
-      write((d) => ({ ...d, cards: [...d.cards, ...cards] }))
-      toast(cards.length + (cards.length === 1 ? ' card imported' : ' cards imported'))
+      if (cards.length)
+        void updateCollection('cards', {
+          data: { ...data, cards: [...data.cards, ...cards] },
+          files: {},
+        })
     },
     active,
     openNote,
@@ -545,7 +557,12 @@ function App({ store }: { store: Store }) {
                 return { ...d, books: replace(d.books, { ...b, page, fraction, updated: Date.now() }) }
               })
             }}
-            onHighlight={(h) => write((d) => ({ ...d, highlights: replace(d.highlights, h) }))}
+            onHighlight={(h, saved) => {
+              write((d) => ({ ...d, highlights: replace(d.highlights, h) }))
+              afterSave(store, () => {
+                if (store.snapshot().data.highlights.includes(h)) saved()
+              })
+            }}
             onDeleteHighlight={(key) =>
               write((d) => ({ ...d, highlights: d.highlights.filter((h) => h.id !== key) }))
             }

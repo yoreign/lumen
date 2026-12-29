@@ -1,3 +1,4 @@
+import { afterSave } from '../drafts'
 import { useMemo, useRef, useState } from 'react'
 import { BookOpenCheck, Check, Library, Pin, Plus, Search, X } from 'lucide-react'
 import { useWorkspace } from '../context'
@@ -88,7 +89,7 @@ function ShelfInput({ names, onChange }: { names: string[]; onChange: (items: st
 }
 
 export function BookDetails({ id }: { id: string }) {
-  const { data, write, show, toast } = useWorkspace()
+  const { data, write, show, toast, store } = useWorkspace()
   const book = data.books.find((b) => b.id === id)
   const [names, setNames] = useState(() => shelfNames(book?.shelves))
   const [finished, finish] = useState(!!book?.finished)
@@ -114,7 +115,7 @@ export function BookDetails({ id }: { id: string }) {
           ),
         }))
         show(null)
-        toast('Book details saved')
+        afterSave(store, () => toast('Book details saved'))
       }}
     >
       <h2>Book details</h2>
@@ -177,7 +178,7 @@ function toggle(ids: Set<string>, items: Book[], add: boolean) {
 }
 const size = 60
 export function ShelfForm({ previous, onSave }: { previous: string; onSave: (key: string) => void }) {
-  const { data, write, show, toast } = useWorkspace()
+  const { data, write, show, toast, store } = useWorkspace()
   const [name, setName] = useState(previous)
   const [term, search] = useState('')
   const [page, jump] = useState(0)
@@ -193,7 +194,9 @@ export function ShelfForm({ previous, onSave }: { previous: string; onSave: (key
     write((d) => ({ ...d, books: saveShelf(d.books, previous, value, selected) }))
     show(null)
     onSave(shelfKey(value))
-    toast(!value ? 'Shelf removed. All books kept.' : previous ? 'Shelf saved' : 'Shelf created')
+    afterSave(store, () =>
+      toast(!value ? 'Shelf removed. All books kept.' : previous ? 'Shelf saved' : 'Shelf created'),
+    )
   }
   return (
     <form

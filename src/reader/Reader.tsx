@@ -283,8 +283,7 @@ function OpenBook(props: ReaderProps) {
       (mark) => mark.start === source.start && mark.end === source.end && mark.quote === source.quote,
     )
     if (!duplicate && !source.highlightId) {
-      onHighlight({ ...source, id: uid(), color })
-      setNotice('Highlight saved to notebook')
+      onHighlight({ ...source, id: uid(), color }, () => setNotice('Highlight saved to notebook'))
     } else setNotice('Already highlighted')
     clearClip()
   }
@@ -337,7 +336,7 @@ function OpenBook(props: ReaderProps) {
     } else {
       const name = describePlace(viewport.current, label + ' ' + page)
       props.onBookmarks([...bookmarks, { page, fraction, label: name }].sort(byPosition))
-      setNotice('Bookmark saved · Shift+B to view')
+      setNotice('Bookmark added · Shift+B to view')
     }
   }
 

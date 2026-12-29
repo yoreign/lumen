@@ -51,7 +51,7 @@ export interface ReaderProps {
   notes: Note[]
   onBookmarks: (bookmarks: NonNullable<Book['bookmarks']>) => void
   onPosition: (page: number, fraction: number) => void
-  onHighlight: (h: Highlight) => void
+  onHighlight: (h: Highlight, saved: () => void) => void
   onDeleteHighlight: (id: string) => void
   onNote: (source: Source) => void
   onStudy: (source: Source) => void

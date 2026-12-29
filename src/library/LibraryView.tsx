@@ -1,3 +1,4 @@
+import { afterSave } from '../drafts'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import {
   ArrowDownWideNarrow,
@@ -135,7 +136,7 @@ export default function LibraryView() {
       ...d,
       books: d.books.map((b) => (b.id === book.id ? { ...b, pinned: !b.pinned } : b)),
     }))
-    toast(book.pinned ? 'Book unpinned' : 'Pinned to Desk')
+    afterSave(store, () => toast(book.pinned ? 'Book unpinned' : 'Pinned to Desk'))
   }
 
   useEffect(() => {
