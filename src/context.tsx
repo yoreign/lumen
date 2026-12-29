@@ -31,7 +31,8 @@ export type Overlay =
   | { kind: 'forecast'; noteId?: string }
   | { kind: 'timer' }
   | { kind: 'protectFigures' }
-  | { kind: 'restoreFailure'; changed: boolean; operation: CollectionUpdate }
+  | { kind: 'storage' }
+  | { kind: 'restoreFailure'; changed: boolean; operation: CollectionUpdate; reason?: string }
   | { kind: 'bookDetails'; id: string }
   | { kind: 'shelf'; name: string; onSave: (key: string) => void }
   | { kind: 'bookNotebook'; id: string }

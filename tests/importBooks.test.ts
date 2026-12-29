@@ -1,12 +1,6 @@
+import { sameFile } from '../src/storage/files'
 import { beforeEach, describe, expect, test, vi } from 'vitest'
-import {
-  additions,
-  inspectFiles,
-  isBook,
-  maxFiles,
-  maxSelection,
-  sameFile,
-} from '../src/library/importBooks'
+import { additions, inspectFiles, isBook, maxFiles, maxSelection } from '../src/library/importBooks'
 import { inspectBook } from '../src/reader/import'
 import type { Book } from '../src/types'
 

@@ -1,0 +1,69 @@
+.storage-panel > .inline-action {
+  margin-right: 42px;
+  align-self: flex-start;
+}
+.storage-panel .storage-title {
+  gap: 7px;
+}
+.storage-title h2 {
+  font: 540 30px/1.18 var(--serif);
+}
+.storage-panel section {
+  gap: 10px;
+  font-size: 13px;
+}
+.storage-panel [role='alert'] {
+  font-size: 13px;
+  color: light-dark(#a2391e, #ffa78f);
+}
+.storage-stats {
+  border-top: 1px solid var(--line);
+  padding-top: 19px;
+}
+.storage-stats button {
+  align-self: flex-start;
+}
+.inspected-file {
+  background: light-dark(#edf5ef, #1d3735);
+  border: 1px solid light-dark(#cedfd6, #32534d);
+  border-radius: 13px;
+  padding: 17px;
+}
+.inspected-file h3 {
+  color: light-dark(#1b684c, #a7e8d5);
+}
+.inspected-file h3 svg {
+  flex-shrink: 0;
+}
+.inspected-file table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+.inspected-file th,
+.inspected-file td {
+  text-align: right;
+  padding: 5px 0;
+  border-bottom: 1px solid light-dark(#d1e0d4, #3b534d);
+}
+.inspected-file th:first-child {
+  text-align: left;
+}
+.inspected-file tbody th {
+  font-weight: 500;
+}
+.inspected-file small,
+.storage-panel small {
+  font-size: 12px;
+}
+@media (max-width: 440px) {
+  .modal-storage .modal-inner {
+    padding: 20px 16px;
+  }
+  .inspected-file {
+    padding: 12px;
+  }
+  .inspected-file table {
+    font-size: 12px;
+  }
+}

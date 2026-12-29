@@ -14,9 +14,10 @@ import { chooseAppearance, getAppearance, watchAppearance } from './appearance'
 import { Connection } from './Connection'
 import Modal from './Modal'
 import { Offline } from './Offline'
-import { useSyncExternalStore, useState, useEffect, useRef, type ReactNode } from 'react'
+import { lazy, useSyncExternalStore, useState, useEffect, useRef, type ReactNode } from 'react'
 import {
   ArrowRight,
+  ShieldCheck,
   BookOpen,
   Download,
   FileText,
@@ -41,6 +42,7 @@ import { hasExamples } from './seed'
 import science from '../docs/science.md?raw'
 import guide from '../docs/try-lumen.md?raw'
 
+const StoragePanel = lazy(() => import('./storage/StoragePanel'))
 function AppearanceSetting() {
   const current = useSyncExternalStore(watchAppearance, getAppearance)
   return (
@@ -270,6 +272,9 @@ function Settings() {
             </button>
           </div>
         )}
+        <button className="inline-action" onClick={() => show({ kind: 'storage' })}>
+          <ShieldCheck size={16} /> Verify backup and check storage <ArrowRight size={14} />
+        </button>
         <button className="inline-action" onClick={() => show({ kind: 'markdown' })}>
           <FileText size={16} />
           Import or export Markdown <ArrowRight size={14} />
@@ -302,6 +307,7 @@ function Settings() {
         <Keyboard size={17} />
         Keyboard shortcuts <ArrowRight size={15} />
       </button>
+      <small className="muted">Lumen {import.meta.env.LUMEN_VERSION} · Local library</small>
     </div>
   )
 }
@@ -365,6 +371,8 @@ export default function Dialogs({ overlay: o }: { overlay: Overlay }) {
         return <Connection left={o.left} right={o.right} />
       case 'markdown':
         return <MarkdownTransfer />
+      case 'storage':
+        return <StoragePanel />
       case 'protectFigures':
         return (
           <div className="stack">
@@ -390,9 +398,10 @@ export default function Dialogs({ overlay: o }: { overlay: Overlay }) {
             <div className="stack">
               <h2>{collectionActions[o.operation].failed}</h2>
               <p role="alert">
-                {o.changed
-                  ? 'The library changed or another save is in progress. Check the latest changes and try again.'
-                  : 'The browser could not save the changes. Your previous library is intact. Check available storage and try again.'}
+                {o.reason ??
+                  (o.changed
+                    ? 'The library changed or another save is in progress. Check the latest changes and try again.'
+                    : 'The browser could not save the changes. Your previous library is intact. Check available storage and try again.')}
               </p>
               <div className="modal-actions">
                 <button data-initial-focus className="btn primary" onClick={close}>

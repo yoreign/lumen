@@ -189,3 +189,9 @@ Use the [design and evidence review](docs/forecast-review.md) for a modest optio
 Take the [portability review](docs/portability-review.md) into the next release. Keep older archives readable. Make incompatible writers fail closed when records require new fields. Test upgrades on real local stores, including an older tab, a held draft with an edited image and a computer without a network connection. Put private export scope beside the actual button. Investigate whether splitting large archives safely can remove a cumulative size limit without sacrificing support for current files.
 
 The reader has now passed 320px and 360px touch trials in three engines. The one-day check has passed its model and backup tests. Next, try it with blocked writes and simulated elapsed time. Use one frozen source and test snapshot per complete browser pass, and keep the earlier preview available while storage migration is in test.
+
+## Verification and highlight follow-up
+
+Test offline upgrades on the earlier compiled editions with real browser caches. Verify a downloaded file before any restore and compare it against the current revision. Cover aggregate metadata with a 138 MiB transfer. The browser library and the downloaded file remain separate.
+
+For readers with many marked books, trial a [shelf-scoped Highlights view](docs/reading-inbox-review.md). Derive whether a passage has a live citation from its exact source. Preserve uncertain matches, review the original without losing reading progress and open the same note and card editors the rest of Lumen uses. Use J/K for navigation and advance on a committed citation. Keep this trial inside Library.

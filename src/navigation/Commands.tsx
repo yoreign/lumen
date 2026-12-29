@@ -237,6 +237,12 @@ function Palette({ create = false }: { create?: boolean }) {
       detail: 'Edits and deleted notes',
       run: () => show({ kind: 'history' }),
     },
+    {
+      label: 'Verify backup',
+      detail: 'Storage and file check',
+      icon: HardDrive,
+      run: () => show({ kind: 'storage' }),
+    },
     { label: 'Settings and backup', icon: HardDrive, run: () => show({ kind: 'settings' }) },
   ]
   const list: Action[] = scan

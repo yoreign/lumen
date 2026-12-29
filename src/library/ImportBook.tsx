@@ -1,3 +1,4 @@
+import { fileSize } from '../storage/files'
 import { useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { BookOpen, CircleAlert, Copy, FileText, FolderOpen, Upload } from 'lucide-react'
 import lakeUrl from '../../output/pdf/lake-feedback.pdf?url'
@@ -6,7 +7,6 @@ import { modifierKey } from '../utils'
 import { cleanShelf, listShelves, shelfKey } from './shelves'
 import {
   additions,
-  fileSize,
   inspectFiles,
   isBook,
   isCopy,

@@ -21,8 +21,10 @@ Bookmark [Desk](http://127.0.0.1:4173/#desk) for daily study. Keep the terminal 
 Your books, notes and review progress live in your **browser profile** under `http://127.0.0.1:4173`. Use the same regular browser window and profile. A different hostname, port, browser profile or hosted preview has its own storage. Copying the Lumen folder alone leaves your library behind.
 
 1. Save your edits and choose **Settings → Export backup** regularly, especially before switching devices, updating Lumen or clearing site data.
-2. Check that your dated `.lumen` file downloaded. Keep several copies somewhere private, outside Lumen's folder. A partial recovery file can omit books or diagrams.
+2. Check your downloaded `.lumen` file with [Verify backup](backup.md). Keep several copies somewhere private, outside Lumen's folder. A partial recovery file can omit books or diagrams.
 3. To move a library, open Lumen at the destination and export anything you want to keep there first. **Restore backup replaces the destination library.** Choose **Settings → Restore backup**, check the counts, confirm and wait for **Backup loaded** before refreshing or closing.
+
+Before upgrading, [read the update steps](database-upgrade.md), finish edits and close old Lumen tabs. Keep the same address and browser profile.
 
 ## If startup stalls
 
@@ -42,3 +44,5 @@ Your books, notes and review progress live in your **browser profile** under `ht
 In **Lumen-source**, use Node.js 22.18+ and run `npm ci` to install dependencies, then `npm run release` to build and verify both archives under `release/`. The source launchers live under `launch/`. A Git checkout packages tracked files. An extracted source archive uses `scripts/source-files.json` without requiring Git. Review that list when adding source files.
 
 On Linux or macOS, `node --test tests/portable.mjs` checks small archives, both foreground servers, port conflicts and restarts. It uses Git, unzip, Python and loopback ports 4216 and 4217.
+
+To rehearse a real offline update, install the Chromium test browser and run `node tests/update.mjs path/to/older/dist dist` in Lumen-source. Supply different builds. The test uses a fresh browser profile on a temporary local port. It compares all records and attachment bytes before and after updating offline.

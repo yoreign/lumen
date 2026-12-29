@@ -275,11 +275,27 @@
 - [x] Exercise version one and two database upgrades, stale tabs, closed connections and refusal of future data
 - [x] Protect held diagram mask and cue edits through restore, quota failure and a reused attachment ID
 - [x] Name private data and omitted drafts by the export control
-- [ ] Address accumulated metadata beyond the single manifest limit
-- [ ] Verify a local update from both previously delivered editions including offline caches
+- [x] Address accumulated metadata beyond the single manifest limit
+- [x] Verify a local update from both previously delivered editions including offline caches
 
 ### Cross-browser follow-up
 - [x] Test a passage picker and a first-span S shortcut in all three browser engines
 - [x] Recheck Studio on Firefox using matching tests and build
 - [x] Diagnose rapid G C immediately after importing 110 notes on WebKit
 - [ ] Full regression pass and new portable, source, tour and personal preview releases
+
+### Recovery and verification
+- [x] Rehearse an offline upgrade from the prior preview and local ZIP, including a final older-tab edit
+- [x] Reproduce the metadata limit with six 23 MiB Markdown batches and round trip a larger archive
+- [x] Keep ordinary archive bytes compatible through format 5
+- [x] Add an optional file check and byte comparison, guarded by the live revision
+- [x] Review errors, a changed tab, a 320px screen, a denied persistence request and real import limits
+- [ ] Rebuild and rehearse offline updates with the complete storage changes
+
+### Highlights in Library
+- [x] Trace the path from passage to live citation across workspaces
+- [ ] Centralize source conversion and preserve reading offsets and fractions
+- [ ] Distinguish repeated text, stale references and ambiguous spans
+- [ ] Filter across books and review uncited passages by keyboard or touch
+- [ ] Return from a source with position and filters intact
+- [ ] Verify a complete PDF and EPUB trial, including canceled drafts, rejected writes and restore

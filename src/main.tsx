@@ -293,6 +293,29 @@ function App({ store }: { store: Store }) {
         return
       }
     }
+    let warning = ''
+    // A sequence of individually valid imports can exceed the limit for
+    // backing up the whole library. Check the resulting records before
+    // writing any of them. Restored archives were already validated.
+    if (kind === 'notes' || kind === 'books' || kind === 'cards') {
+      const estimate = await import('./backup')
+        .then(({ estimateBackup }) => estimateBackup(next.data))
+        .catch(() => undefined)
+      if (!estimate || estimate.error) {
+        setOperation(undefined)
+        const reason =
+          estimate?.error ||
+          'Could not check backup capacity. Confirm that Lumen is available and try again.'
+        show({
+          kind: 'restoreFailure',
+          operation: kind,
+          changed: false,
+          reason: reason + ' Your library is unchanged.',
+        })
+        return
+      }
+      if (estimate.pressure >= 0.75) warning = ' · Near a backup limit. Check storage in Settings.'
+    }
     const outcome = await store.restore(data, next.data, next.files)
     setOperation(undefined)
     if (outcome !== 'saved') {
@@ -302,14 +325,14 @@ function App({ store }: { store: Store }) {
     if (kind === 'notes' || kind === 'cards') {
       const added = next.data[kind].length - data[kind].length
       if (kind === 'notes') navigate('notes', open)
-      toast(added + ' ' + (added === 1 ? kind.slice(0, -1) : kind) + ' imported')
+      toast(added + ' ' + (added === 1 ? kind.slice(0, -1) : kind) + ' imported' + warning)
       return
     }
     if (kind === 'books') {
       const added = next.data.books.length - data.books.length
       if (open) navigate('reader', open)
       else navigate('library')
-      toast(added === 1 ? 'Added to library' : added + ' books added to library')
+      toast((added === 1 ? 'Added to library' : added + ' books added to library') + warning)
       return
     }
     if (kind === 'backup') {

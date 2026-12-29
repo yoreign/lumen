@@ -113,5 +113,5 @@ it('marks all fields an earlier Lumen release could silently drop, while still r
     expect((await parseBackup(file)).data).toEqual(item)
     expect((await parseBackup(await fixtureArchive(item, files, 3))).data).toEqual(item)
   }
-  await expect(parseBackup(new Blob(['LUMEN-6\n']))).rejects.toThrow(/newer/)
+  await expect(parseBackup(new Blob(['LUMEN-7\n']))).rejects.toThrow(/newer/)
 })

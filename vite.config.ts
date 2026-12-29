@@ -34,4 +34,11 @@ function offlineAssets(): Plugin {
     },
   }
 }
-export default defineConfig({ plugins: [react(), offlineAssets()] })
+export default defineConfig({
+  define: {
+    'import.meta.env.LUMEN_VERSION': JSON.stringify(
+      JSON.parse(readFileSync('package.json', 'utf8')).version,
+    ),
+  },
+  plugins: [react(), offlineAssets()],
+})
