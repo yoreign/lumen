@@ -1,5 +1,5 @@
 import { zipSync, strToU8 } from 'fflate'
-import type { Library, Note } from './types'
+import type { Library, LinkDescription, Note } from './types'
 import { normalize, wiki } from './links'
 import { uid } from './utils'
 
@@ -13,6 +13,48 @@ function safeName(title: string) {
       .trim() || 'Note'
   return /^(con|nul|prn|aux|lpt[1-9]|com[1-9])($|\.)/i.test(short) ? '_' + short : short
 }
+
+// Quotations and captions are plain text. Backslash-escaped brackets are
+// TeX delimiters in Lumen, so use Markdown character references instead.
+function literal(text: string) {
+  return text.replace(/\r\n?/g, '\n').replace(/[\[\]\\`_*~&<>$|]/g, (c) => '&#' + c.charCodeAt(0) + ';')
+}
+
+// Use the same file stems for the visible lists and their editable metadata.
+// No internal note or library identifiers travel in a Markdown file.
+type Connections = { manual: string[]; descriptions: LinkDescription[] }
+
+function lists({ manual, descriptions }: Connections) {
+  const parts: string[] = []
+  if (manual.length)
+    parts.push('## Linked notes\n\n' + manual.map((file) => '- [[' + file + ']]').join('\n'))
+  if (descriptions.length) {
+    const rows = descriptions.map(
+      ({ label, to, reason }) =>
+        '- ' +
+        literal(label) +
+        ' [[' +
+        to +
+        ']]' +
+        (reason ? ' — ' + literal(reason).replaceAll('\n', '\n  ') : ''),
+    )
+    parts.push('## Why these notes connect\n\n' + rows.join('\n'))
+  }
+  return parts.join('\n\n')
+}
+
+// Some readers also scan YAML for links. Escape brackets in JSON strings
+// while leaving array delimiters intact.
+function field(data: unknown) {
+  let quoted = false
+  return JSON.stringify(data).replace(/\\.|"|[\[\]<>\u2028\u2029]/g, (token) => {
+    if (token === '"') quoted = !quoted
+    else if (quoted && token.length === 1)
+      return '\\u' + token.charCodeAt(0).toString(16).padStart(4, '0')
+    return token
+  })
+}
+
 /** A plain Markdown vault. File names are safe on Windows and macOS, even
  * when two different titles reduce to the same base name. */
 export function notesArchive(data: Library) {
@@ -31,44 +73,114 @@ export function notesArchive(data: Library) {
   const files: Record<string, Uint8Array> = {}
   for (const n of data.notes) {
     const book = data.books.find((b) => b.id === n.source?.bookId)
-    const parts = [
-      '---\ntitle: ' +
-        JSON.stringify(n.title) +
-        '\ntags: ' +
-        JSON.stringify(n.tags) +
-        '\ncreated: ' +
-        new Date(n.created).toISOString() +
-        '\nupdated: ' +
-        new Date(n.updated).toISOString() +
-        '\n---',
+    const connections: Connections = {
+      manual: n.links.flatMap((id) => paths.get(id) ?? []),
+      descriptions: (n.descriptions ?? []).flatMap(({ to, label, reason }) => {
+        const file = paths.get(to)
+        return file ? [{ to: file, label, reason }] : []
+      }),
+    }
+    const footer = lists(connections)
+    const lines = [
+      '---',
+      'title: ' + field(n.title),
+      'tags: ' + field(n.tags),
+      'created: ' + new Date(n.created).toISOString(),
+      'updated: ' + new Date(n.updated).toISOString(),
     ]
-    parts.push('# ' + n.title)
+    if (footer) lines.push('lumen-links-v1: ' + field(connections))
+    lines.push('---')
+    const parts = [lines.join('\n'), '# ' + literal(n.title)]
     if (n.source) {
       const ref =
-        (book?.title ?? 'Original source') +
+        literal(book?.title ?? 'Original source').replaceAll('\n', ' ') +
         ' · ' +
         (book?.format === 'pdf' ? 'p. ' : '§ ') +
         n.source.page
-      parts.push('> ' + n.source.quote.replaceAll('\n', '\n> ') + '\n>\n> — ' + ref)
+      parts.push('> ' + literal(n.source.quote).replaceAll('\n', '\n> ') + '\n>\n> — ' + ref)
     }
     parts.push(
       n.body.replace(wiki, (match, name: string) =>
         titles.has(normalize(name)) ? '[[' + titles.get(normalize(name)) + ']]' : match,
       ),
     )
-    const links = n.links
-      .map((id) => paths.get(id))
-      .filter(Boolean)
-      .map((file) => '- [[' + file + ']]')
-    if (links.length) parts.push('## Linked notes\n\n' + links.join('\n'))
-    files['Notes/' + paths.get(n.id) + '.md'] = strToU8(parts.join('\n\n') + '\n')
+    if (footer) parts.push(footer)
+    files['Notes/' + paths.get(n.id) + '.md'] = strToU8(parts.filter(Boolean).join('\n\n') + '\n')
   }
   return new Blob([new Uint8Array(zipSync(files, { level: 3 }))], { type: 'application/zip' })
 }
+
+function validConnections(value: Connections) {
+  const stem = (s: string) => typeof s === 'string' && s.trim() && !/[\[\]\n\r]/.test(s)
+  return (
+    Array.isArray(value?.manual) &&
+    value.manual.every(stem) &&
+    Array.isArray(value.descriptions) &&
+    value.descriptions.every(
+      ({ to, label, reason }) =>
+        stem(to) &&
+        typeof label === 'string' &&
+        label.trim() &&
+        label.length <= 60 &&
+        (reason === undefined || (typeof reason === 'string' && reason.length <= 4000)),
+    )
+  )
+}
+
+// Consume only Lumen's own front matter. Unfamiliar metadata stays in the note.
+function header(body: string) {
+  const meta = body.match(
+    /^---\ntitle: (.+)\ntags: (.+)\ncreated: (.+)\nupdated: (.+)\n(?:lumen-links-v1: (.+)\n)?---\n/,
+  )
+  if (!meta) return
+  try {
+    const tags: unknown = JSON.parse(meta[2])
+    if (
+      typeof JSON.parse(meta[1]) !== 'string' ||
+      !Array.isArray(tags) ||
+      !tags.every((t) => typeof t === 'string') ||
+      new Date(meta[3]).toISOString() !== meta[3] ||
+      new Date(meta[4]).toISOString() !== meta[4]
+    )
+      return
+    const connections: Connections | undefined = meta[5] ? JSON.parse(meta[5]) : undefined
+    if (meta[5] && (!connections || !validConnections(connections))) return
+    return { body: body.slice(meta[0].length).trim(), tags: tags.filter((t) => t.trim()), connections }
+  } catch {
+    return
+  }
+}
+
+function reconnect(note: Note, info: Connections, names: Map<string, string>) {
+  const footer = lists(info)
+  // Never remove or parse a hand-edited list or an author’s own section.
+  if (!footer || !note.body.endsWith('\n\n' + footer)) return
+  const body = note.body.slice(0, -footer.length).trimEnd()
+  const inline = new Set([...body.matchAll(wiki)].map((m) => normalize(m[1])))
+  const missing: Connections = { manual: [], descriptions: [] }
+  const links = new Set<string>()
+  for (const file of info.manual) {
+    const id = names.get(normalize(file))
+    if (id && id !== note.id) links.add(id)
+    else missing.manual.push(file)
+  }
+  note.links = [...links]
+  const labels = new Map<string, LinkDescription>()
+  for (const d of info.descriptions) {
+    const key = normalize(d.to)
+    const id = names.get(key)
+    if (id && id !== note.id && (links.has(id) || inline.has(key)))
+      labels.set(id, { to: id, label: d.label, reason: d.reason })
+    else missing.descriptions.push(d)
+  }
+  if (labels.size) note.descriptions = [...labels.values()]
+  note.body = [body, lists(missing)].filter(Boolean).join('\n\n')
+}
+
 export async function readMarkdown(files: File[], existing: Note[], progress?: (read: number) => void) {
   if (files.length > 2000 || files.reduce((n, file) => n + file.size, 0) > 24 * 1024 * 1024)
     throw Error('Choose up to 2,000 notes at once, under 24 MiB in total.')
-  const taken = new Set(existing.map((n) => normalize(n.title)))
+  const names = new Map(existing.map((n) => [normalize(n.title), n.id]))
   const notes: Note[] = []
   const queued: { file: File; title: string }[] = []
   let skipped = 0
@@ -80,11 +192,11 @@ export async function readMarkdown(files: File[], existing: Note[], progress?: (
       .replace(/\.(md|markdown)$/i, '')
       .replace(/[\[\]\n]/g, ' ')
       .trim()
-    if (!title || taken.has(normalize(title))) {
+    if (!title || names.has(normalize(title))) {
       skipped++
       continue
     }
-    taken.add(normalize(title))
+    names.set(normalize(title), uid())
     queued.push({ file, title })
   }
   async function read({ file, title }: { file: File; title: string }): Promise<Note> {
@@ -97,23 +209,22 @@ export async function readMarkdown(files: File[], existing: Note[], progress?: (
     } catch {
       throw Error('Save “' + file.name + '” as UTF-8 first.')
     }
-    let tags: string[] = []
-    // Understand Lumen's own front matter. Keep foreign metadata as text.
-    const meta = body.match(/^---\ntitle: (.+)\ntags: (.+)\ncreated: [^\n]*\nupdated: [^\n]*\n---\n/)
-    if (meta) {
-      try {
-        const values: unknown = JSON.parse(meta[2])
-        if (Array.isArray(values) && values.every((t) => typeof t === 'string')) {
-          tags = values.filter((t) => t.trim())
-          body = body.slice(meta[0].length).trim()
-        }
-      } catch {
-        /* keep arbitrary front matter intact */
-      }
-    }
-    if (body.startsWith('# ' + title + '\n')) body = body.slice(title.length + 3).trim()
+    const meta = header(body)
     const updated = file.lastModified || Date.now()
-    return { id: uid(), title, tags, links: [], body, created: updated, updated }
+    const note: Note = {
+      id: names.get(normalize(title))!,
+      title,
+      tags: meta?.tags ?? [],
+      links: [],
+      body: meta?.body ?? body,
+      created: updated,
+      updated,
+    }
+    if (meta?.connections) reconnect(note, meta.connections, names)
+    const heading = '# ' + (meta ? literal(title) : title)
+    if ((meta && note.body === heading) || note.body.startsWith(heading + '\n'))
+      note.body = note.body.slice(heading.length).trim()
+    return note
   }
   // Validate and reserve titles in selection order before parallel reads.
   // A failed batch leaves the real library untouched.
