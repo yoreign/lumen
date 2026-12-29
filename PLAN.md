@@ -40,3 +40,12 @@ With the reading-to-retrieval path tested on an empty library, evaluate how Atla
 ## Appearance
 
 Keep the first visit warm and light. Offer an optional night theme and a system preference, with a dedicated evening landscape on Desk. Respect the reader’s explicit choices. Check the interaction between overlays, themes, accessible names and mobile controls at both extremes.
+
+## Visual study and large collections
+
+The accessibility scan now covers the eight main surfaces in day and night modes. Continue with two everyday challenges. Some essential material is visual, and a personal library can grow far beyond the examples. Enable a learner to crop a chart, mask key labels, answer from memory and check the full image. Keep a page citation, store images as separate files, and test export and restore. Independently review performance for large imports, link traversal and empty-library onboarding.
+
+- Reader engineer owns selecting a page region and handing it to a card.
+- Recall engineer owns image entry, mask editing, accessible comparison and rehearsal.
+- Integration lead owns image validation, storage, recovery and backup compatibility.
+- Independent reviewer runs isolated large-library and small-library trials and reports reproducible issues.

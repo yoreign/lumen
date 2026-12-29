@@ -203,6 +203,7 @@ function App({ store }: { store: Store }) {
   }, [page])
   useLayoutEffect(() => {
     const key = (e: KeyboardEvent) => {
+      if (e.target instanceof Element && e.target.closest('dialog')) return
       if (!active || e.defaultPrevented || e.isComposing || e.altKey || editable(e.target)) return
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault()
@@ -266,6 +267,7 @@ function App({ store }: { store: Store }) {
   })
   const actions = {
     ...data,
+    getBlob: store.getBlob,
     onImport: (cards: Flashcard[]) => {
       write((d) => ({ ...d, cards: [...d.cards, ...cards] }))
       toast(cards.length + (cards.length === 1 ? ' card imported' : ' cards imported'))
@@ -354,6 +356,11 @@ function App({ store }: { store: Store }) {
             }
             onNote={(source) => edit({ source })}
             onStudy={(source) => enterFlow(undefined, source)}
+            onFigure={async (source, image) => {
+              const { prepareFigure } = await import('./figures')
+              const asset = await prepareFigure(image)
+              card({ source, deck: book.title, ...asset })
+            }}
             onCard={(source) => card({ source, deck: book.title })}
             openNote={openNote}
             onClose={() => back('library')}

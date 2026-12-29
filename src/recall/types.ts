@@ -15,7 +15,19 @@ export interface Schedule {
   lastReviewAt: number
 }
 
+/** A rectangle in fractions of the image dimensions, independent of viewport or zoom. */
+export type Mask = { x: number; y: number; w: number; h: number }
+export type Figure = {
+  id: string
+  width: number
+  height: number
+  masks: Mask[]
+  description?: string
+}
+/** Unsaved images live in the tab. Only figure metadata belongs in the card block. */
+export type CardDraft = Partial<Flashcard> & { imageData?: string }
 export interface Flashcard {
+  figure?: Figure
   id: string
   front: string
   back: string
@@ -56,6 +68,7 @@ export interface ReviewOptions {
 }
 
 interface Library {
+  getBlob: (id: string) => Promise<Blob>
   cards: Flashcard[]
   books: Book[]
   notes: Note[]
@@ -63,7 +76,7 @@ interface Library {
 
 interface BrowserActions extends Library {
   active: boolean
-  onEdit: (draft: Partial<Flashcard>) => void
+  onEdit: (draft: CardDraft) => void
   onChange: (card: Flashcard) => void
   openNote: (id: string) => void
   openSource: (source: Source) => void
@@ -84,8 +97,8 @@ export interface ReviewProps extends BrowserActions {
 }
 
 export interface CardFormProps extends Library {
-  draft: Partial<Flashcard>
-  onDraft?: (card: Partial<Flashcard>) => void
-  onSave: (card: Flashcard) => void
+  draft: CardDraft
+  onDraft?: (card: CardDraft) => void
+  onSave: (card: Flashcard, imageData?: string) => void
   onClose: () => void
 }

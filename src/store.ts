@@ -86,9 +86,19 @@ function changedBlocks(
     }
   }
 }
+// Books and card images share the file store. Updating ordinary metadata
+// never rewrites image bytes. Removing the last reference reclaims the file.
+function fileIds(data: Library) {
+  const ids = new Set(data.books.map((b) => b.id))
+  for (const card of data.cards) if (card.figure) ids.add(card.figure.id)
+  return ids
+}
 async function getBlob(conn: Awaited<ReturnType<typeof db>>, id: string) {
   const blob = await conn.get('books', id)
-  if (!blob) throw Error('Book file unavailable. Restore a backup to read it.')
+  if (!blob)
+    throw Error(
+      (id.startsWith('fig-') ? 'Diagram' : 'Book') + ' file unavailable. Restore a backup to read it.',
+    )
   return blob instanceof Blob ? blob : new Blob([blob.bytes], { type: blob.type })
 }
 
@@ -208,10 +218,14 @@ export async function openLibrary(onBlocked?: () => void) {
           if (committed.flow !== target.flow) add(working.put({ flow: target.flow }, 'flow'))
           if (committed.positions !== target.positions)
             add(working.put({ positions: target.positions }, 'positions'))
-          if (committed.books !== target.books || Object.keys(files).length) {
+          if (
+            committed.books !== target.books ||
+            committed.cards !== target.cards ||
+            Object.keys(files).length
+          ) {
             const blobs = batch.objectStore('books')
-            const ids = new Set(target.books.map((b) => b.id))
-            for (const b of committed.books) if (!ids.has(b.id)) add(blobs.delete(b.id))
+            const ids = fileIds(target)
+            for (const id of fileIds(committed)) if (!ids.has(id)) add(blobs.delete(id))
             for (const [id, file] of Object.entries(encoded)) if (ids.has(id)) add(blobs.put(file, id))
           }
         })

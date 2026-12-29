@@ -50,6 +50,7 @@ import {
 } from 'lucide-react'
 import { useWorkspace, replace, byDate, type Overlay } from './context'
 import { MarkdownTransfer } from './MarkdownTransfer'
+import { decodeFigure } from './figures'
 import CardForm from './recall/CardForm'
 import { NoteForm, Body } from './Notes'
 import { inspectBook } from './reader/import'
@@ -598,18 +599,15 @@ function Settings() {
         {recover && (
           <div className="stack">
             <p>
-              Recover notes, highlights, cards and schedules without book files. Original source jumps
-              require the books.
+              Recover notes, highlights, cards, schedules and any readable files. Missing books and
+              diagrams will be left out.
             </p>
             <button
               className="btn"
               onClick={async () => {
                 try {
-                  const { exportBackup } = await import('./backup')
-                  download(
-                    await exportBackup({ ...data, books: [] }, store.getBlob),
-                    'Lumen-recovery.lumen',
-                  )
+                  const { recoveryBackup } = await import('./backup')
+                  download(await recoveryBackup(data, store.getBlob), 'Lumen-recovery.lumen')
                 } catch {
                   download(
                     new Blob([JSON.stringify(data)], { type: 'application/json' }),
@@ -681,6 +679,7 @@ function Help() {
       ['Hide highlights for recall', 'R'],
       ['Select a passage and move', 'S', '↑ / ↓'],
       ['Write in the margin', 'M'],
+      ['Capture a diagram', 'I'],
       ['Study selection in Flow', 'Shift + F'],
       ['Extend the selection', 'Shift + ↑ / ↓'],
       ['Highlight, note or card from selection', 'H', 'N', 'C'],
@@ -779,7 +778,7 @@ export default function Dialogs({ overlay }: { overlay: Overlay }) {
     [key],
   )
   const holdCard = useCallback(
-    (draft: Partial<import('./recall/types').Flashcard>) =>
+    (draft: import('./recall/types').CardDraft) =>
       hold(
         { key, kind: 'card', draft },
         draft.id ? data.cards.find((c) => c.id === draft.id) : undefined,
@@ -810,8 +809,11 @@ export default function Dialogs({ overlay }: { overlay: Overlay }) {
             draft={o.draft}
             {...data}
             onDraft={holdCard}
-            onSave={(c) => {
-              write((d) => ({ ...d, cards: replace(d.cards, c) }))
+            getBlob={store.getBlob}
+            onSave={(c, imageData) => {
+              const files =
+                c.figure && imageData ? { [c.figure.id]: decodeFigure(imageData) } : undefined
+              write((d) => ({ ...d, cards: replace(d.cards, c) }), files)
               finish(true)
             }}
             onClose={() => finish()}

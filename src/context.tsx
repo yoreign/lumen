@@ -1,13 +1,13 @@
 import { createContext, useContext } from 'react'
 import type { Library, Note, Source, Write } from './types'
-import type { Flashcard, ReviewOptions } from './recall/types'
+import type { Flashcard, ReviewOptions, CardDraft } from './recall/types'
 import type { Store } from './store'
 export type Page = 'desk' | 'atlas' | 'flow' | 'notes' | 'library' | 'reader' | 'cards' | 'review'
 export type Overlay =
   | { kind: 'recallMap'; id: string }
   | { kind: 'connection'; left: string; right?: string }
   | { kind: 'note'; resume?: string; draft: Partial<Note> }
-  | { kind: 'card'; resume?: string; draft: Partial<Flashcard> }
+  | { kind: 'card'; resume?: string; draft: CardDraft }
   | { kind: 'search' | 'settings' | 'help' | 'create' | 'import' | 'science' | 'guide' | 'markdown' }
   | { kind: 'confirm'; title: string; description: string; label: string; action: () => void }
 export interface Workspace {
@@ -23,7 +23,7 @@ export interface Workspace {
   openNote: (id: string) => void
   openSource: (source: Source) => void
   edit: (draft?: Partial<Note>) => void
-  card: (draft?: Partial<Flashcard>) => void
+  card: (draft?: CardDraft) => void
   review: (options?: ReviewOptions) => void
   show: (overlay: Overlay | null) => void
   toast: (message: string) => void

@@ -2,11 +2,10 @@ import { uid } from './utils'
 import type { Overlay } from './context'
 import type { Store } from './store'
 import type { Note, Library } from './types'
-import type { Flashcard } from './recall/types'
+import type { Flashcard, CardDraft } from './recall/types'
 
 type Draft = { key: string; original?: string } & (
-  | { kind: 'note'; draft: Partial<Note>; baseLinks?: string[] }
-  | { kind: 'card'; draft: Partial<Flashcard> }
+  { kind: 'note'; draft: Partial<Note>; baseLinks?: string[] } | { kind: 'card'; draft: CardDraft }
 )
 const name = 'lumen-tab-drafts-v1'
 // Isolate half-written edits from the library and from other tabs. Closing the
@@ -35,7 +34,7 @@ function editorFields(item: Note | Flashcard) {
   return JSON.stringify(
     'body' in item
       ? [item.title, item.body, item.tags, item.source]
-      : [item.front, item.back, item.deck, item.noteId, item.source],
+      : [item.front, item.back, item.deck, item.noteId, item.source, item.figure],
   )
 }
 export function hold(item: Draft, original?: Note | Flashcard) {
@@ -65,7 +64,7 @@ export function reopenDraft(request: Overlay, data: Library): Overlay {
   if (!held) return request
   const valid = new Set(data.notes.map((n) => n.id))
   if (held.kind === 'card') {
-    const { front, back, deck, source, noteId, id } = held.draft
+    const { front, back, deck, source, noteId, id, figure, imageData } = held.draft
     const existing = id ? data.cards.find((c) => c.id === id) : undefined
     return {
       kind: 'card',
@@ -74,6 +73,8 @@ export function reopenDraft(request: Overlay, data: Library): Overlay {
         ...existing,
         front,
         back,
+        figure,
+        imageData,
         deck,
         source,
         noteId: noteId && valid.has(noteId) ? noteId : undefined,
@@ -100,8 +101,10 @@ function asNew(item: Draft): Draft {
     const { title, body, tags } = item.draft
     return { key: uid(), kind: 'note', draft: { title, body, tags } }
   }
-  const { front, back, deck } = item.draft
-  return { key: uid(), kind: 'card', draft: { front, back, deck } }
+  const { front, back, deck, figure, imageData } = item.draft
+  // Only an image present in the draft can follow the text to a new library.
+  const image = imageData && figure ? { figure: { ...figure, id: uid() }, imageData } : {}
+  return { key: uid(), kind: 'card', draft: { front, back, deck, ...image } }
 }
 // Preserve writing as independent drafts when a new library takes over.
 export function detachDrafts() {

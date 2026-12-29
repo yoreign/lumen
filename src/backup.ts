@@ -1,5 +1,7 @@
 import { z } from 'zod'
 import type { Library } from './types'
+import type { Figure } from './recall/types'
+import { imageInfo, maxImageBytes, maxSide } from './figures'
 const id = z
   .string()
   .regex(/^[a-zA-Z0-9_-]{1,100}$/)
@@ -54,8 +56,25 @@ const schedule = z.object({
   state: z.union([z.literal(0), z.literal(1), z.literal(2), z.literal(3)]),
   lastReviewAt: time,
 })
+const fraction = z.number().min(0).max(1)
+const mask = z
+  .object({
+    x: fraction,
+    y: fraction,
+    w: fraction.positive(),
+    h: fraction.positive(),
+  })
+  .refine(({ x, y, w, h }) => x + w <= 1.000001 && y + h <= 1.000001)
+const figure = z.object({
+  id: id.refine((s) => s.startsWith('fig-')),
+  width: page.max(maxSide),
+  height: page.max(maxSide),
+  masks: z.array(mask).max(40),
+  description: z.string().max(500).optional(),
+})
 const card = z.object({
   id,
+  figure: figure.optional(),
   front: z.string(),
   back: z.string(),
   deck: z.string(),
@@ -78,7 +97,7 @@ const log = z.object({
   elapsed: z.number().nonnegative(),
 })
 const manifest = z.object({
-  version: z.union([z.literal(1), z.literal(2)]),
+  version: z.union([z.literal(1), z.literal(2), z.literal(3)]),
   sizes: z.array(num.positive().max(256 * 1024 * 1024)),
   data: z.object({
     books: z.array(book),
@@ -106,7 +125,7 @@ const manifest = z.object({
   }),
 })
 const maxHeader = 128 * 1024 * 1024
-const format = { 1: 'LUMEN-1\n', 2: 'LUMEN-2\n' }
+const format = { 1: 'LUMEN-1\n', 2: 'LUMEN-2\n', 3: 'LUMEN-3\n' }
 const chunkSize = 2 ** 21
 // The CRC-32 trailer detects accidental corruption during transfer or storage.
 // It covers the manifest and every file. Treat backups as private, trusted input.
@@ -129,6 +148,28 @@ function uint32(value: number) {
   bytes.setUint32(0, value)
   return bytes
 }
+// File order is part of the format. Books come first, then each distinct
+// card image in its first appearance order. Older archives contain only books.
+function imageList(data: Library) {
+  const images = new Map<string, Figure>()
+  const books = new Set(data.books.map((b) => b.id))
+  for (const { figure } of data.cards) {
+    if (!figure) continue
+    const old = images.get(figure.id)
+    if (books.has(figure.id) || (old && (old.width !== figure.width || old.height !== figure.height)))
+      throw Error('Conflicting image references in library.')
+    images.set(figure.id, figure)
+  }
+  return [...images.values()]
+}
+async function checkFigure(blob: Blob, figure: Figure) {
+  const error = Error('Invalid card image. Your library is unchanged.')
+  if (blob.size > maxImageBytes) throw error
+  const info = await imageInfo(blob)
+  if (info.width !== figure.width || info.height !== figure.height || info.type === 'image/webp')
+    throw error
+  return blob.slice(0, blob.size, info.type)
+}
 /** A length-prefixed JSON manifest followed by the original files. Keep only
  * one pending read on the live database and a small checksum window. */
 export async function exportBackup(
@@ -136,25 +177,28 @@ export async function exportBackup(
   getBlob: (id: string) => Promise<Blob>,
   progress?: Progress,
 ) {
+  const images = imageList(data)
+  const version = images.length ? 3 : 2
   const blobs: Blob[] = []
   for (const book of data.books) blobs.push(await getBlob(book.id))
+  for (const figure of images) blobs.push(await checkFigure(await getBlob(figure.id), figure))
   const header = new TextEncoder().encode(
-    JSON.stringify({ version: 2, sizes: blobs.map((b) => b.size), data }),
+    JSON.stringify({ version, sizes: blobs.map((b) => b.size), data }),
   )
   if (header.length > maxHeader) throw Error('Library metadata exceeds 128 MiB.')
-  const body = new Blob([format[2], uint32(header.length), header, ...blobs])
+  const body = new Blob([format[version], uint32(header.length), header, ...blobs])
   return new Blob([body, uint32(await checksum(body, progress))], { type: 'application/octet-stream' })
 }
 
 export async function parseBackup(file: Blob, progress?: Progress) {
   const error = Error('Invalid or incomplete Lumen backup. Your library is unchanged.')
   const magic = await file.slice(0, 8).text()
-  const version = magic === format[2] ? 2 : magic === format[1] ? 1 : undefined
+  const version = ([1, 2, 3] as const).find((v) => magic === format[v])
   if (!version || file.size < 16) throw error
-  const blob = version === 2 ? file.slice(0, -4) : file
+  const blob = version >= 2 ? file.slice(0, -4) : file
   const n = new DataView(await blob.slice(8, 12).arrayBuffer()).getUint32(0)
   if (n > maxHeader || 12 + n > blob.size) throw error
-  if (version === 2) {
+  if (version >= 2) {
     const trailer = new DataView(await file.slice(-4).arrayBuffer()).getUint32(0)
     if ((await checksum(blob, progress)) !== trailer) throw error
   }
@@ -166,7 +210,12 @@ export async function parseBackup(file: Blob, progress?: Progress) {
   }
   if (parsed.version !== version) throw error
   const { data, sizes } = parsed
-  if (sizes.length !== data.books.length || sizes.reduce((s, n) => s + n, 12 + n) !== blob.size)
+  const images = imageList(data)
+  if (
+    (images.length && version < 3) ||
+    sizes.length !== data.books.length + images.length ||
+    sizes.reduce((s, n) => s + n, 12 + n) !== blob.size
+  )
     throw error
   for (const arr of [data.notes, data.books, data.logs, data.cards, data.highlights]) {
     if (new Set(arr.map((x) => x.id)).size !== arr.length) throw error
@@ -186,5 +235,38 @@ export async function parseBackup(file: Blob, progress?: Progress) {
     files[b.id] = file
     start += file.size
   }
+  for (const [index, figure] of images.entries()) {
+    const size = sizes[data.books.length + index]
+    files[figure.id] = await checkFigure(blob.slice(start, start + size), figure)
+    start += size
+  }
   return { data, files }
+}
+
+// Preserve every readable file in a recovery copy, even if another tab
+// removed the rest. Keep questions, log entries and citation text intact.
+export async function recoveryBackup(data: Library, getBlob: (id: string) => Promise<Blob>) {
+  const available = new Map<string, Blob>()
+  for (const book of data.books) {
+    try {
+      available.set(book.id, await getBlob(book.id))
+    } catch {
+      /* Keep its citation text. */
+    }
+  }
+  for (const figure of imageList(data)) {
+    try {
+      available.set(figure.id, await checkFigure(await getBlob(figure.id), figure))
+    } catch {
+      /* Preserve the prompt and answer. */
+    }
+  }
+  const copy = {
+    ...data,
+    books: data.books.filter((b) => available.has(b.id)),
+    cards: data.cards.map((c) =>
+      c.figure && !available.has(c.figure.id) ? { ...c, figure: undefined } : c,
+    ),
+  }
+  return exportBackup(copy, async (id) => available.get(id)!)
 }

@@ -44,6 +44,7 @@ export interface ReaderProps {
   onDeleteHighlight: (id: string) => void
   onNote: (source: Source) => void
   onStudy: (source: Source) => void
+  onFigure: (source: Source, image: Blob) => Promise<void>
   onCard: (source: Source) => void
   openNote: (id: string) => void
   onClose: () => void

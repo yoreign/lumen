@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "description": "Three local-first workspaces for reading, linked notes and spaced retrieval.",
   "scripts": {
-    "test": "vitest run",
+    "test": "vitest run --dir tests",
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
