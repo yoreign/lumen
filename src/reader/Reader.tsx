@@ -120,14 +120,14 @@ function OpenBook(props: ReaderProps) {
     record(next, fraction, true)
   }
 
-  // A source can be opened while already reading the same book.
-  const sourceKey = JSON.stringify(initial)
-  const lastSource = useRef(sourceKey)
+  // Each history entry supplies a stable target. Revisiting identical text or
+  // the same bookmark after scrolling still needs a fresh jump.
+  const lastSource = useRef(initial)
   useEffect(() => {
-    if (sourceKey === lastSource.current) return
-    lastSource.current = sourceKey
+    if (initial === lastSource.current) return
+    lastSource.current = initial
     if (initial) visit(initial.page, initial, undefined, initial.fraction)
-  }, [sourceKey])
+  }, [initial])
 
   useEffect(() => {
     if (!loaded || loaded.page !== page || !active || panel === 'search') return
