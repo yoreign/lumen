@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useEffectEvent, useState } from 'react'
 import { BookOpen, FileText } from 'lucide-react'
 import type { Flashcard, Grade, ReviewProps } from './types'
 import { editable } from '../utils'
@@ -26,6 +26,7 @@ export function useClock() {
 }
 
 export function useMotions(active: boolean, handle: (key: string) => void | boolean) {
+  const invoke = useEffectEvent(handle)
   useEffect(() => {
     if (!active) return
     function keydown(event: KeyboardEvent) {
@@ -43,11 +44,11 @@ export function useMotions(active: boolean, handle: (key: string) => void | bool
         event.target.closest('button, a, summary')
       )
         return
-      if (handle(key)) event.preventDefault()
+      if (invoke(key)) event.preventDefault()
     }
     window.addEventListener('keydown', keydown)
     return () => window.removeEventListener('keydown', keydown)
-  })
+  }, [active])
 }
 
 type ReferenceProps = Pick<ReviewProps, 'books' | 'notes' | 'openSource' | 'openNote'> & {
@@ -58,7 +59,7 @@ export function References({ card, books, notes, openNote, openSource }: Referen
   const source = card.source
   const book = books.find((item) => item.id === source?.bookId)
   const note = notes.find((item) => item.id === card.noteId)
-  if (!book && !note) return null
+  if (!source && !note) return null
   return (
     <div className="lc-references">
       {note && (
@@ -66,6 +67,12 @@ export function References({ card, books, notes, openNote, openSource }: Referen
           <FileText size={15} />
           <span>{note.title || 'Untitled note'}</span>
         </button>
+      )}
+      {source && !book && (
+        <details>
+          <summary>Saved passage · book removed</summary>
+          <blockquote>{source.quote}</blockquote>
+        </details>
       )}
       {source && book && (
         <button type="button" title={source.quote} onClick={() => openSource(source)}>

@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
 import { ArrowDownUp, BookOpen, Brackets, Undo2, X } from 'lucide-react'
 import { createCard } from './scheduler'
 import type { CardFormProps } from './types'
@@ -6,7 +6,15 @@ import './form.css'
 
 type Selection = { side: 'front' | 'back'; start: number; end: number }
 
-export default function CardForm({ draft, cards, books, notes, onClose, onSave }: CardFormProps) {
+export default function CardForm({
+  draft,
+  cards,
+  books,
+  notes,
+  onClose,
+  onSave,
+  onDraft,
+}: CardFormProps) {
   const frontInput = useRef<HTMLTextAreaElement>(null)
   const backInput = useRef<HTMLTextAreaElement>(null)
   const [front, setFront] = useState(draft.front ?? '')
@@ -17,14 +25,31 @@ export default function CardForm({ draft, cards, books, notes, onClose, onSave }
   const [selection, setSelection] = useState<Selection | null>(null)
   const [previous, setPrevious] = useState<{ front: string; back: string } | null>(null)
   const [error, setError] = useState('')
-  const decks = [...new Set(cards.map((card) => card.deck))].sort()
+  const decks = useMemo(() => [...new Set(cards.map((card) => card.deck))].sort(), [cards])
+  const previousEdit = useRef({ front, back, deck, noteId, source })
+  const rememberDraft = useEffectEvent(() => {
+    onDraft?.({ ...draft, front, back, deck, noteId: noteId || undefined, source })
+  })
+  useEffect(() => {
+    const prev = previousEdit.current
+    if (
+      prev.front === front &&
+      prev.back === back &&
+      prev.deck === deck &&
+      prev.noteId === noteId &&
+      prev.source === source
+    )
+      return
+    previousEdit.current = { front, back, deck, noteId, source }
+    rememberDraft()
+  }, [front, back, deck, noteId, source])
   const book = books.find((item) => item.id === source?.bookId)
-  const duplicate = cards.some(
-    (card) =>
-      card.id !== draft.id &&
-      card.deck === deck.trim() &&
-      card.front.toLowerCase() === front.trim().toLowerCase(),
-  )
+  const prompt = front.trim().toLowerCase()
+  const duplicate =
+    prompt &&
+    cards.some(
+      (card) => card.id !== draft.id && card.deck === deck.trim() && card.front.toLowerCase() === prompt,
+    )
 
   function save() {
     if (!front.trim() || !back.trim()) {
@@ -35,7 +60,8 @@ export default function CardForm({ draft, cards, books, notes, onClose, onSave }
     }
     onSave(
       createCard({
-        ...draft,
+        // A recovered edit must not rewind grades or flags recorded in the meantime.
+        ...(cards.find((card) => card.id === draft.id) ?? draft),
         front,
         back,
         deck,

@@ -65,6 +65,7 @@ interface BrowserActions extends Library {
 export interface FlashcardsProps extends BrowserActions {
   logs: ReviewLog[]
   onReview: (options: ReviewOptions) => void
+  onImport?: (cards: Flashcard[]) => void
   onDelete: (card: Flashcard) => void
 }
 
@@ -77,6 +78,7 @@ export interface ReviewProps extends BrowserActions {
 
 export interface CardFormProps extends Library {
   draft: Partial<Flashcard>
+  onDraft?: (card: Partial<Flashcard>) => void
   onSave: (card: Flashcard) => void
   onClose: () => void
 }

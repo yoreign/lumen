@@ -1,0 +1,58 @@
+# Studying with flashcards
+
+## From source to question
+
+Select text in a book and press **C** to make a card. The selected passage fills the back and the source travels with the card. You can also press **A** on the Flashcards page or make a card from a note. The deck field accepts an existing name or a new one.
+
+Write a question with a clear answer. To make a fill-in-the-blank card, select part of a sentence on the front or back, then choose **Hide selection**. Check the result and use **Undo blank** if needed. This produces a regular front and back that you can edit freely. **Ctrl/⌘ + Enter** saves the card. Edit a card later to change its text, deck or linked note while keeping its schedule. **Esc** keeps an unfinished draft in this tab. Choose **New → Resume card** to continue. **Cancel** discards the draft.
+
+## Review and practice
+
+Start a scheduled review from Desk with **Space**. On Flashcards choose **Review now** for the current selection, or **Review** on an individual deck. Press **T** to type your answer from memory, **Enter** to reveal and **Shift + Enter** for a new line. Typing mode stays on between cards. Press **Esc** while typing to switch back to mental recall.
+
+| Key | Action |
+| --- | --- |
+| Space or Enter | Reveal the answer. After revealing, grade it Good. |
+| 1 | Again. You missed a key detail or needed help. |
+| 2 | Hard. You answered correctly with substantial effort. |
+| 3 | Good. You answered correctly with normal effort. |
+| 4 | Easy. You answered correctly right away. |
+| F | Toggle a flag for later attention. |
+| E | Edit the card. |
+| B | Bury until the next local midnight. In practice, skip this card. |
+| Z | Undo the most recent grade, burial or skip in the current pass. |
+| Esc | End the session. Completed scheduled reviews stay saved. |
+
+A session covers the cards due when you start. The summary offers another review if more cards have become due. Choose **Practice** to rehearse without changing the schedule. **Practice misses** gives you an extra pass over the prompts you graded Again. The [learning science guide](science.md) describes the scheduler and evidence behind these choices.
+
+Use **J** and **K** to move through decks or cards, **Enter** to open one and **/** to search locally. Open a row to edit it or follow a linked note or passage. A suspended card stays out of review and practice. Find it under **Cards → Suspended**, then choose **Resume**. Insights counts scheduled attempts and shows the next due date for each active card. The forecast changes as you review.
+
+## Move cards between Lumen and Anki
+
+**For a complete copy of Lumen, use Settings → Export backup.** The text transfer below includes only prompts, answers and deck names. It leaves out note links, source passages, scheduling data, grades, flags, tags and media.
+
+### Import plain text
+
+1. In Anki, export **Notes in Plain Text** with a tab separator. Use two-field notes such as Basic. Turn off HTML and media references. Include the deck column to keep deck names.
+2. In Lumen, open **Flashcards** and select the two arrows beside **Add card**. Choose **Choose text file** and select your UTF-8 `.txt` or `.tsv` file.
+3. Check the preview. If any rows lack a deck, choose a name for them. Confirm the card count and choose **Import**. Each added card starts as new and is due immediately.
+
+For a custom file, write the front and back on one line with a tab between them. To include individual deck names, start with a header containing `Front`, `Back` and `Deck`, separated by tabs. The following sample uses literal tabs.
+
+```text
+Front	Back	Deck
+Which planet is largest?	Jupiter	Astronomy
+What is a light-year?	The distance light travels in a year.	Astronomy
+```
+
+- Enclose fields that contain a tab, line break or leading `#` in double quotes. Double any quote inside a quoted field. Blank lines and lines starting with `#` outside quotes are skipped or read as [Anki file headers](https://docs.ankiweb.net/importing/text-files.html#file-headers).
+- Import uses the first two text fields or named Front and Back columns. Anki headers can also specify a deck column or a default deck. Anki GUID, note type and tags columns are excluded when declared. Other fields are ignored.
+- A duplicate has exactly the same deck, front and back after trimming surrounding whitespace. Comparison is case-sensitive. Repeated rows within a file and cards already in your library are skipped. A different answer creates a separate card.
+- Every data row needs both a front and a back. Fix reported errors and choose the file again. Import adds cards only after confirmation.
+- Split large decks into files of at most 16 MiB and 50,000 cards each. Use at most 512 columns and deck names up to 512 characters long. Packaged decks, media, formatting, generated reverse cards and cloze templates require conversion to simple front/back text first.
+
+### Export plain text
+
+1. On **Flashcards**, choose **Decks** for the whole library or use **Cards** to filter by deck, status or search. Export includes every matching row across pages.
+2. Open **Import or export cards** and check the count on **Export**. Save `Lumen-cards.txt`. Use a text editor to inspect the file. Spreadsheet apps may interpret formulas in card text.
+3. In Anki, import the file with the Basic note type. Check the tab separator, plain-text setting, Front, Back and Deck columns, and duplicate policy before confirming.

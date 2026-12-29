@@ -1,10 +1,11 @@
 import { useMemo, useRef, useState } from 'react'
-import { ArrowLeft, ArrowRight, Layers, Plus, Search, X } from 'lucide-react'
+import { ArrowLeft, ArrowRight, ArrowRightLeft, Layers, Plus, Search, X } from 'lucide-react'
 import { dueCards, isDue, nextDue, reviewQueue } from './scheduler'
 import { useClock, useMotions } from './shared'
 import CardRow from './CardRow'
 import DeckTile from './DeckTile'
 import Insights from './Insights'
+import Transfer from './Transfer'
 import type { Flashcard, FlashcardsProps } from './types'
 import './browser.css'
 
@@ -48,13 +49,16 @@ function matches(card: Flashcard, filter: Filter, now: number, misses: Set<strin
 }
 
 export default function Flashcards(props: FlashcardsProps) {
-  const { cards, logs, active, onReview, onEdit } = props
+  const { cards, logs, active, onReview, onEdit, onImport } = props
   const now = useClock()
   const [tab, setTab] = useState<Tab>('Decks')
   const [search, setSearch] = useState('')
   const [filter, setFilter] = useState<Filter>('All cards')
   const [deck, setDeck] = useState('')
   const [page, setPage] = useState(0)
+  const [visibleDecks, setVisibleDecks] = useState(12)
+  const [transfer, setTransfer] = useState(false)
+  const toggleTransfer = useRef<HTMLButtonElement>(null)
   const [expanded, setExpanded] = useState('')
   const container = useRef<HTMLDivElement>(null)
   const searchBox = useRef<HTMLInputElement>(null)
@@ -113,7 +117,12 @@ export default function Flashcards(props: FlashcardsProps) {
 
   function startSession(practice = !due.length) {
     if (!available.length) return
-    onReview({ practice, ids: tab === 'Cards' ? results.map((card) => card.id) : undefined })
+    const filtered = tab === 'Cards' && (query || filter !== 'All cards')
+    onReview({
+      practice,
+      deck: deckFilter || undefined,
+      ids: filtered ? results.map((card) => card.id) : undefined,
+    })
   }
 
   function focusEntry(step: number) {
@@ -124,8 +133,14 @@ export default function Flashcards(props: FlashcardsProps) {
     entries[index].focus()
   }
 
+  function closeTransfer() {
+    setTransfer(false)
+    toggleTransfer.current?.focus()
+  }
+
   useMotions(active, (key) => {
-    if (key === 'a') onEdit({ deck: deckFilter || undefined })
+    if (key === 'escape' && transfer) closeTransfer()
+    else if (key === 'a') onEdit({ deck: deckFilter || undefined })
     else if (key === '/') {
       if (tab !== 'Cards') navigate('Cards')
       searchBox.current?.focus()
@@ -143,6 +158,19 @@ export default function Flashcards(props: FlashcardsProps) {
       <header className="between page-head">
         <h1>Flashcards</h1>
         <div className="row">
+          {onImport && (
+            <button
+              className="icon-btn lc-import-toggle"
+              ref={toggleTransfer}
+              aria-label="Import or export cards"
+              title="Import or export cards"
+              aria-expanded={transfer}
+              aria-controls={transfer ? 'lc-transfer' : undefined}
+              onClick={() => setTransfer(!transfer)}
+            >
+              <ArrowRightLeft size={18} />
+            </button>
+          )}
           <button
             className="btn"
             title="Add card (A)"
@@ -158,6 +186,19 @@ export default function Flashcards(props: FlashcardsProps) {
           )}
         </div>
       </header>
+      {transfer && onImport && (
+        <Transfer
+          cards={cards}
+          selection={results}
+          defaultDeck={deckFilter}
+          onImport={(added) => {
+            onImport(added)
+            navigate('Decks')
+            closeTransfer()
+          }}
+          onClose={closeTransfer}
+        />
+      )}
       {!cards.length ? (
         <div className="panel empty-state">
           <Layers size={33} />
@@ -230,7 +271,7 @@ export default function Flashcards(props: FlashcardsProps) {
               {tab === 'Decks' ? (
                 <>
                   <div className="lc-decks">
-                    {[...groups].map(([name, items]) => (
+                    {[...groups].slice(0, visibleDecks).map(([name, items]) => (
                       <DeckTile
                         key={name}
                         name={name}
@@ -241,6 +282,14 @@ export default function Flashcards(props: FlashcardsProps) {
                       />
                     ))}
                   </div>
+                  {groups.size > visibleDecks && (
+                    <button
+                      className="btn lc-more-decks"
+                      onClick={() => setVisibleDecks(visibleDecks + 12)}
+                    >
+                      More decks ({groups.size - visibleDecks} left)
+                    </button>
+                  )}
                   <div className="between lc-list-heading">
                     <h2>{due.length ? 'Due now' : 'Coming up'}</h2>
                     <button

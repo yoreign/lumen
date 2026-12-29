@@ -48,10 +48,13 @@ export default function Review(props: ReviewProps) {
   const [attempt, setAttempt] = useState(() => freshAttempt())
   const now = useClock()
   const byId = useMemo(() => new Map(cards.map((card) => [card.id, card])), [cards])
-  const completed = new Set(pass.history.map((entry) => entry.before.id))
-  const remaining = pass.ids.filter((id) => !completed.has(id) && byId.has(id))
+  const completed = pass.history.length
+  const remaining = useMemo(() => {
+    const done = new Set(pass.history.map((entry) => entry.before.id))
+    return pass.ids.filter((id) => !done.has(id) && byId.has(id))
+  }, [pass, byId])
   const card = byId.get(remaining[0])
-  const total = completed.size + remaining.length
+  const total = completed + remaining.length
   const last = pass.history.at(-1)
   const previous = last && byId.get(last.before.id)
   const canUndo = previous && (!last.log || last.log.at === previous.schedule?.lastReviewAt)
@@ -158,9 +161,9 @@ export default function Review(props: ReviewProps) {
     const grades = pass.history.flatMap((entry) => (entry.grade ? [entry.grade] : []))
     const misses = pass.history.filter((entry) => entry.grade === 1).map((entry) => entry.before.id)
     const skipped = pass.history.length - grades.length
+    const ids = options.ids && new Set(options.ids)
     const upcoming = cards.filter(
-      (item) =>
-        (!options.deck || item.deck === options.deck) && (!options.ids || options.ids.includes(item.id)),
+      (item) => (!options.deck || item.deck === options.deck) && (!ids || ids.has(item.id)),
     )
     const due = upcoming.reduce((min, item) => Math.min(min, nextDue(item)), Infinity)
     const ready = !pass.practice && due <= now
@@ -234,12 +237,12 @@ export default function Review(props: ReviewProps) {
           role="progressbar"
           aria-valuemin={0}
           aria-valuemax={total}
-          aria-valuenow={completed.size}
+          aria-valuenow={completed}
         >
-          <span style={{ width: (completed.size / total) * 100 + '%' }} />
+          <span style={{ width: (completed / total) * 100 + '%' }} />
         </div>
         <span className="lc-progress-label" aria-live="polite">
-          {completed.size + 1} / {total}
+          {completed + 1} / {total}
         </span>
         <button className="lc-undo" title="Undo (Z)" onClick={undo} disabled={!canUndo}>
           <Undo2 size={17} />

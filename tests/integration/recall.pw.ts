@@ -1,3 +1,5 @@
+import { readFile } from 'node:fs/promises'
+import { parseDeck } from '../../src/recall/plainText'
 import { expect, test } from './harness'
 
 test('make a linked fill-in-the-blank card and undo the transformation', async ({ page }) => {
@@ -110,4 +112,58 @@ test('grade buttons stay fully visible at compact portrait and landscape sizes',
       })
     }
   }
+})
+
+test('preview and import literal text, export only the matching deck, and skip a duplicate reimport', async ({
+  page,
+}) => {
+  await page.goto('/#cards')
+  const toggle = page.getByRole('button', { name: 'Import or export cards' })
+  await toggle.click()
+  const transfer = page.getByRole('region', { name: 'Card transfer' })
+  const upload = transfer.getByLabel('Card file')
+  const txt =
+    'Zenith\tThe point directly overhead.\nNadir\t<b>Below</b>\nZenith\tThe point directly overhead.'
+  await upload.setInputFiles({ name: 'Stars.tsv', mimeType: 'text/plain', buffer: Buffer.from(txt) })
+  await expect(transfer.getByRole('status')).toHaveText('2 cards ready. 1 duplicate skipped.')
+  await expect(transfer.getByText('<b>Below</b>', { exact: true })).toBeVisible()
+  await expect(transfer.locator('b')).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Review now 12' })).toBeVisible()
+  await transfer.getByLabel('Deck for unassigned cards').fill('Astronomy')
+  await transfer.getByRole('button', { name: 'Import 2 cards' }).click()
+  await page.getByRole('button', { name: /2 cards Astronomy/ }).click()
+  await toggle.click()
+  const ready = page.waitForEvent('download')
+  await transfer.getByRole('button', { name: 'Export 2 cards' }).click()
+  const download = await ready
+  const bytes = await readFile(await download.path())
+  expect(parseDeck(bytes.toString('utf8')).cards).toEqual([
+    { front: 'Zenith', back: 'The point directly overhead.', deck: 'Astronomy' },
+    { front: 'Nadir', back: '<b>Below</b>', deck: 'Astronomy' },
+  ])
+  await upload.setInputFiles({
+    name: download.suggestedFilename(),
+    mimeType: 'text/plain',
+    buffer: bytes,
+  })
+  await expect(transfer.getByRole('status')).toHaveText('0 cards ready. 2 duplicates skipped.')
+  await expect(transfer.getByRole('button', { name: 'Import 0 cards' })).toBeDisabled()
+})
+
+test('a malformed text import leaves the original library unchanged', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 })
+  await page.goto('/#cards')
+  const toggle = page.getByRole('button', { name: 'Import or export cards' })
+  await expect(toggle).toBeInViewport({ ratio: 1 })
+  await toggle.click()
+  const transfer = page.getByRole('region', { name: 'Card transfer' })
+  await transfer.getByLabel('Card file').setInputFiles({
+    name: 'broken.txt',
+    mimeType: 'text/plain',
+    buffer: Buffer.from('Capital?\tLima\nMissing a back'),
+  })
+  await expect(transfer.getByRole('alert')).toHaveText(/Line 2.*unchanged/)
+  await expect(transfer.getByRole('button', { name: /Import [0-9]/ })).toHaveCount(0)
+  await page.reload()
+  await expect(page.getByRole('button', { name: 'Review now 12' })).toBeInViewport({ ratio: 1 })
 })

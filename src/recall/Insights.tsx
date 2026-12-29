@@ -1,5 +1,6 @@
 import { useMemo } from 'react'
 import { ArrowRight, History, CalendarDays } from 'lucide-react'
+import { useWorkspace } from '../context'
 import { RatingCounts } from './shared'
 import { nextDue } from './scheduler'
 import type { Flashcard, ReviewLog } from './types'
@@ -48,6 +49,7 @@ interface InsightsProps {
 }
 
 export default function Insights({ cards, logs, now, showMisses }: InsightsProps) {
+  const { show } = useWorkspace()
   const start = new Date(now).setHours(0, 0, 0, 0)
   const { past, future, recent } = useMemo(() => {
     const past = bars(start, -6)
@@ -113,6 +115,9 @@ export default function Insights({ cards, logs, now, showMisses }: InsightsProps
           Choose <b>Again</b> if you missed a key detail. Reserve <b>Hard</b> for a correct answer that
           took effort. Try rewriting prompts you keep missing.
         </p>
+        <button className="inline-action" onClick={() => show({ kind: 'science' })}>
+          Learning science and references <ArrowRight size={15} />
+        </button>
       </section>
     </div>
   )

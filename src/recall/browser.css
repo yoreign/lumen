@@ -441,3 +441,12 @@
     font-size: 12px;
   }
 }
+
+.lc-more-decks {
+  margin-top: 18px;
+}
+
+@media (max-width: 350px) {
+  .lc-browser .page-head .btn svg { display: none; }
+  .lc-browser .page-head .row { gap: 6px; }
+}
