@@ -78,9 +78,13 @@ export default function Flashcards(props: FlashcardsProps) {
   }, [cards])
   const deckFilter = groups.has(deck) ? deck : ''
   const query = search.trim().toLowerCase()
+  const byRecency = useMemo(
+    () => (tab === 'Cards' ? [...cards].sort((a, b) => b.created - a.created) : cards),
+    [cards, tab],
+  )
   const results =
     tab === 'Cards'
-      ? cards.filter(
+      ? byRecency.filter(
           (card) =>
             (!deckFilter || card.deck === deckFilter) &&
             matches(card, filter, now, history) &&

@@ -110,7 +110,7 @@ export default function Flow() {
         links: [current.id, ...(other ? [other.id] : [])],
         source,
       }
-      write((d) => ({ ...d, notes: [n, ...d.notes], flow: { ...session!, step: 4, resultId: n.id } }))
+      write((d) => ({ ...d, notes: [...d.notes, n], flow: { ...session!, step: 4, resultId: n.id } }))
       return
     }
     if (step === 4) {
@@ -329,7 +329,7 @@ export default function Flow() {
                       Connect with
                       <select
                         value={other?.id ?? ''}
-                        onChange={(e) => patch({ link: e.target.value || undefined, rationale: '' })}
+                        onChange={(e) => patch({ link: e.target.value || undefined })}
                       >
                         <option value="">No second note</option>
                         {links.map((n) => (

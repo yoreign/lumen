@@ -1,6 +1,17 @@
 import { Connection } from './Connection'
-import { drafts, hold, discard, isDraftHeld, transientOnly } from './drafts'
-import { uid } from './utils'
+import {
+  drafts,
+  hold,
+  discard,
+  isDraftHeld,
+  transientOnly,
+  reopenDraft,
+  detachDrafts,
+  finishDraft,
+  afterSave,
+} from './drafts'
+import { uid, modifierKey } from './utils'
+import { useBookSearch, type PassageHit } from './bookSearch'
 import { Offline } from './Offline'
 import {
   useMemo,
@@ -42,12 +53,28 @@ import { seed } from './seed'
 import science from '../docs/science.md?raw'
 import './dialogs.css'
 
-type Action = { label: string; detail?: string; icon: typeof BookOpen; run: () => void; key?: string }
+type Action = {
+  hit?: PassageHit
+  label: string
+  detail?: string
+  icon: typeof BookOpen
+  run: () => void
+  key?: string
+}
 function Palette({ create = false }: { create?: boolean }) {
-  const { go, data, show, edit, card, openNote, openSource, due, review } = useWorkspace()
+  const { go, data, show, edit, card, openNote, openSource, due, review, store } = useWorkspace()
   const [q, setQ] = useState('')
   const [index, setIndex] = useState(0)
   const term = q.toLowerCase().trim()
+  const input = useRef<HTMLInputElement>(null)
+  const { scan, start, stop, clear } = useBookSearch(data.books, store.getBlob)
+  const canScan = !!(term && term.length <= 256 && data.books.length)
+  function toggleScan() {
+    setIndex(0)
+    input.current?.focus()
+    if (scan) clear()
+    else if (canScan) start(q.trim())
+  }
   const actions: Action[] = [
     { label: 'New note', detail: 'Capture an idea', icon: NotebookPen, run: () => edit(), key: 'N' },
     { label: 'Add card', detail: 'Make a flashcard', icon: Layers, run: () => card(), key: 'A' },
@@ -60,35 +87,18 @@ function Palette({ create = false }: { create?: boolean }) {
     },
   ]
   for (const item of drafts()) {
-    if (item.kind === 'note') {
-      const note = item.draft
-      if (note.id && !data.notes.some((n) => n.id === note.id)) continue
-      actions.push({
-        label: 'Resume note',
-        detail: note.title || note.body || 'Untitled',
-        icon: NotebookPen,
-        run: () => show({ kind: 'note', resume: item.key, draft: note }),
-      })
-    } else {
-      const { front, back, deck, source, noteId, id } = item.draft
-      const existing = data.cards.find((c) => c.id === id)
-      if (id && !existing) continue
-      actions.push({
-        label: 'Resume card',
-        detail: front || back || 'Untitled',
-        icon: Layers,
-        run: () =>
-          show({
-            kind: 'card',
-            resume: item.key,
-            draft: { ...existing, front, back, deck, source, noteId },
-          }),
-      })
-    }
+    const note = item.kind === 'note'
+    const detail = note ? item.draft.title || item.draft.body : item.draft.front || item.draft.back
+    actions.push({
+      label: note ? 'Resume note' : 'Resume card',
+      detail: detail || 'Untitled',
+      icon: note ? NotebookPen : Layers,
+      run: () => show({ ...item, resume: item.key }),
+    })
   }
   const results = useMemo(() => {
     const matches: Action[] = []
-    if (create) return matches
+    if (create || scan) return matches
     const limit = term ? 100 : 5
     const includes = (value: string) => !term || value.toLowerCase().includes(term)
     for (const n of data.notes.slice().sort(byDate)) {
@@ -128,7 +138,7 @@ function Palette({ create = false }: { create?: boolean }) {
       if (matches.length === limit) break
     }
     return matches
-  }, [data, term, create])
+  }, [data, term, create, !!scan])
   const commands: Action[] = [
     ...actions,
     { label: 'Start review', icon: Layers, run: () => (due.length ? review() : go('cards')) },
@@ -150,18 +160,31 @@ function Palette({ create = false }: { create?: boolean }) {
     { label: 'Markdown import and export', icon: FileText, run: () => show({ kind: 'markdown' }) },
     { label: 'Settings and backup', icon: HardDrive, run: () => show({ kind: 'settings' }) },
   ]
-  const list = create
-    ? actions
-    : term
-      ? [
-          ...results,
-          ...commands.filter((c) => (c.label + ' ' + (c.detail ?? '')).toLowerCase().includes(term)),
-        ].slice(0, 100)
-      : [...commands, ...results.slice(0, 5)]
+  const list: Action[] = scan
+    ? scan.hits.map((hit) => ({
+        hit,
+        label: hit.title,
+        icon: BookOpen,
+        run: () => openSource(hit.source),
+      }))
+    : create
+      ? actions
+      : term
+        ? [
+            ...results,
+            ...commands.filter((c) => (c.label + ' ' + (c.detail ?? '')).toLowerCase().includes(term)),
+          ].slice(0, 100)
+        : [...commands, ...results.slice(0, 5)]
   useEffect(() => {
     document.querySelector('.palette-row.selected')?.scrollIntoView({ block: 'nearest' })
-  }, [index])
+  }, [index, term, !!scan])
   function keys(e: React.KeyboardEvent) {
+    if (e.nativeEvent.isComposing) return
+    if (!create && canScan && e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+      e.preventDefault()
+      toggleScan()
+      return
+    }
     if (create) {
       const action = actions.find((a) => a.key === e.key.toUpperCase())
       if (action) {
@@ -191,18 +214,52 @@ function Palette({ create = false }: { create?: boolean }) {
           <Search size={20} />
           <input
             autoFocus
+            ref={input}
             placeholder="Search notes, books, cards and actions…"
             aria-label="Search workspace"
             value={q}
             onChange={(e) => {
+              if (scan) clear()
               setQ(e.target.value)
               setIndex(0)
             }}
           />
         </label>
       )}
+      {!create && canScan && (
+        <div className="search-books">
+          <button className="inline-action" onClick={toggleScan}>
+            <BookOpen size={16} />
+            {scan ? 'Back to workspace' : 'Search inside books'}
+            <kbd aria-hidden="true">{modifierKey} ↵</kbd>
+          </button>
+          {scan ? (
+            <>
+              <small role="status">{scan.progress}</small>
+              {scan.state === 'searching' && (
+                <button
+                  className="btn small-btn"
+                  onClick={() => {
+                    stop()
+                    input.current?.focus()
+                  }}
+                >
+                  Stop
+                </button>
+              )}
+            </>
+          ) : (
+            <small>PDF & EPUB</small>
+          )}
+        </div>
+      )}
+      {scan && scan.failed > 0 && (
+        <p className="scan-warning">
+          {scan.failed} {scan.failed === 1 ? 'book' : 'books'} could not be fully read.
+        </p>
+      )}
       <div className="palette-list">
-        {list.map(({ label, detail, icon: Icon, run, key }, i) => (
+        {list.map(({ label, detail, icon: Icon, run, key, hit }, i) => (
           <button
             key={i}
             className={'palette-row ' + (index === i ? 'selected' : '')}
@@ -210,12 +267,34 @@ function Palette({ create = false }: { create?: boolean }) {
             onFocus={() => setIndex(i)}
           >
             <Icon size={19} />
-            <span className="truncate">{label}</span>
+            {hit ? (
+              <span className="book-excerpt">
+                <span>
+                  <strong>{label}</strong> · {hit.location}
+                </span>
+                <span>
+                  {hit.before}
+                  <mark>{hit.source.quote}</mark>
+                  {hit.after}
+                </span>
+              </span>
+            ) : (
+              <span className="truncate">{label}</span>
+            )}
             {detail && <small className="truncate">{detail}</small>}
             {key && <kbd>{key}</kbd>}
           </button>
         ))}
-        {!list.length && (
+        {!list.length && scan && (
+          <div className="empty-state">
+            {scan.state === 'searching'
+              ? 'Looking through your books…'
+              : scan.state === 'stopped'
+                ? 'Search stopped.'
+                : 'No matching passages. Try a shorter phrase. Scans without a text layer aren’t searchable.'}
+          </div>
+        )}
+        {!list.length && !scan && (
           <div className="empty-state">
             <p>No matches found.</p>
             <button className="btn" onClick={() => edit({ title: q })}>
@@ -314,11 +393,14 @@ function Settings() {
   const [recover, setRecover] = useState(false)
   async function backup() {
     setBusy(true)
-    setStatus('')
+    setStatus('Gathering your books…')
+    setRecover(false)
     try {
       const { exportBackup } = await import('./backup')
       download(
-        await exportBackup(data, store.getBlob),
+        await exportBackup(data, store.getBlob, (fraction) =>
+          setStatus('Preparing backup · ' + Math.floor(100 * fraction) + '%'),
+        ),
         'Lumen-' + new Date().toISOString().slice(0, 10) + '.lumen',
       )
       setStatus('Backup prepared. Keep the downloaded file somewhere safe.')
@@ -335,7 +417,9 @@ function Settings() {
     setStatus('')
     try {
       const { parseBackup } = await import('./backup')
-      const next = await parseBackup(file)
+      const next = await parseBackup(file, (fraction) =>
+        setStatus('Checking backup · ' + Math.floor(100 * fraction) + '%'),
+      )
       if (!live.current) return
       show({
         kind: 'confirm',
@@ -347,12 +431,16 @@ function Settings() {
           next.data.notes.length +
           ' notes and ' +
           next.data.cards.length +
-          ' cards from this backup? Export your current library first if you want to keep it.',
+          ' cards from this backup? Export your current library first if you want to keep it. Unfinished note and card edits will remain as separate drafts in this tab.' +
+          (!store.nativeBookFiles && file.size > 128 * 1024 ** 2
+            ? ' This browser needs extra memory to restore a large collection. For best results, use a regular browser window with enough free storage.'
+            : ''),
         label: 'Restore backup',
         action: () => {
+          detachDrafts()
           write(() => next.data, next.files)
           go('desk')
-          toast('Backup loaded')
+          afterSave(store, () => toast('Backup loaded'))
         },
       })
     } catch (err) {
@@ -371,7 +459,10 @@ function Settings() {
       kind: 'confirm',
       title: samples ? 'Remove example library?' : 'Add example library?',
       description: samples
-        ? 'This removes the starter books, highlights inside them, starter notes, cards and their history, including your edits to those examples. Your own notes, books and cards stay.'
+        ? 'This removes the starter books, highlights inside them, starter notes, cards and their history, including your edits to those examples. Your own notes, books and cards stay.' +
+          (data.flow?.noteId.startsWith('idea-') && data.flow.step < 4
+            ? ' This also ends the open Flow session and removes its response.'
+            : '')
         : 'Add three illustrated guides, 15 notes and 12 cards to your library.',
       label: samples ? 'Remove examples' : 'Add examples',
       action: () => {
@@ -512,6 +603,7 @@ function Help() {
     [
       'Workspace',
       ['Search everything', '⌘ / Ctrl + K'],
+      ['Search inside books from search', '⌘ / Ctrl + Enter'],
       ['Switch to Desk, Atlas or Flow', 'G D', 'G M', 'G F'],
       ['Open library, notes or cards', 'G L', 'G N', 'G C'],
       ['New note or card', 'N', 'A'],
@@ -529,6 +621,8 @@ function Help() {
       ['Toggle focus mode', 'Z'],
       ['Bookmark or show bookmarks', 'B', 'Shift + B'],
       ['Hide highlights for recall', 'R'],
+      ['Select a passage and move', 'S', '↑ / ↓'],
+      ['Extend the selection', 'Shift + ↑ / ↓'],
       ['Highlight, note or card from selection', 'H', 'N', 'C'],
       ['Return', 'Esc'],
     ],
@@ -589,15 +683,17 @@ function Help() {
   )
 }
 
-export default function Dialogs({ overlay: o }: { overlay: Overlay }) {
-  const { data, show, write, toast } = useWorkspace()
+export default function Dialogs({ overlay }: { overlay: Overlay }) {
+  const { data, show, write, toast, store } = useWorkspace()
+  const [o] = useState(() => reopenDraft(overlay, data))
   const close = () => show(null)
   const ref = useRef<HTMLDialogElement>(null)
   const [key] = useState(
     () => ('resume' in o && o.resume) || ('draft' in o ? o.kind + '-' + (o.draft.id ?? uid()) : ''),
   )
-  const finish = () => {
-    discard(key)
+  const finish = (saved = false) => {
+    if (saved) finishDraft(store, key, () => toast(o.kind === 'note' ? 'Note saved' : 'Card saved'))
+    else discard(key)
     close()
   }
   const dismiss = () => {
@@ -610,7 +706,8 @@ export default function Dialogs({ overlay: o }: { overlay: Overlay }) {
     close()
   }
   const holdNote = useCallback(
-    (draft: Partial<import('./types').Note>) => hold({ key, kind: 'note', draft }),
+    (draft: Partial<import('./types').Note>) =>
+      hold({ key, kind: 'note', draft, baseLinks: data.notes.find((n) => n.id === draft.id)?.links }),
     [key],
   )
   const holdCard = useCallback(
@@ -641,10 +738,9 @@ export default function Dialogs({ overlay: o }: { overlay: Overlay }) {
             onDraft={holdCard}
             onSave={(c) => {
               write((d) => ({ ...d, cards: replace(d.cards, c) }))
-              finish()
-              toast('Card saved')
+              finish(true)
             }}
-            onClose={finish}
+            onClose={() => finish()}
           />
         )
       case 'search':
@@ -701,6 +797,9 @@ export default function Dialogs({ overlay: o }: { overlay: Overlay }) {
         <button className="icon-btn dismiss" title="Close" aria-label="Close" onClick={dismiss}>
           <X size={19} />
         </button>
+        {'resume' in o && o.resume && o.draft.id && (
+          <p className="resume-message">Resumed your unfinished edit. Cancel discards it.</p>
+        )}
         {body()}
       </div>
     </dialog>

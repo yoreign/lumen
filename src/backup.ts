@@ -78,7 +78,7 @@ const log = z.object({
   elapsed: z.number().nonnegative(),
 })
 const manifest = z.object({
-  version: z.literal(1),
+  version: z.union([z.literal(1), z.literal(2)]),
   sizes: z.array(num.positive().max(256 * 1024 * 1024)),
   data: z.object({
     books: z.array(book),
@@ -100,32 +100,66 @@ const manifest = z.object({
       .optional(),
   }),
 })
-const magic = 'LUMEN-1\n'
 const maxHeader = 128 * 1024 * 1024
-/** A length-prefixed JSON manifest followed by the original files.
- * Blob slicing avoids loading a large book collection into JS memory. */
-export async function exportBackup(data: Library, getBlob: (id: string) => Promise<Blob>) {
-  const blobs = await Promise.all(data.books.map((b) => getBlob(b.id)))
+const format = { 1: 'LUMEN-1\n', 2: 'LUMEN-2\n' }
+const chunkSize = 2 ** 21
+// The CRC-32 trailer detects accidental corruption during transfer or storage.
+// It covers the manifest and every file. Treat backups as private, trusted input.
+const table = Uint32Array.from({ length: 256 }, (_, i) => {
+  for (let bit = 0; bit < 8; bit++) i = i & 1 ? 0xedb88320 ^ (i >>> 1) : i >>> 1
+  return i
+})
+type Progress = (fraction: number) => void
+async function checksum(blob: Blob, progress?: Progress) {
+  let crc = -1
+  for (let start = 0; start < blob.size; start += chunkSize) {
+    const chunk = new Uint8Array(await blob.slice(start, start + chunkSize).arrayBuffer())
+    for (const byte of chunk) crc = table[(crc ^ byte) & 255] ^ (crc >>> 8)
+    progress?.((start + chunk.length) / blob.size)
+  }
+  return (crc ^ -1) >>> 0
+}
+function uint32(value: number) {
+  const bytes = new DataView(new ArrayBuffer(4))
+  bytes.setUint32(0, value)
+  return bytes
+}
+/** A length-prefixed JSON manifest followed by the original files. Keep only
+ * one pending read on the live database and a small checksum window. */
+export async function exportBackup(
+  data: Library,
+  getBlob: (id: string) => Promise<Blob>,
+  progress?: Progress,
+) {
+  const blobs: Blob[] = []
+  for (const book of data.books) blobs.push(await getBlob(book.id))
   const header = new TextEncoder().encode(
-    JSON.stringify({ version: 1, sizes: blobs.map((b) => b.size), data }),
+    JSON.stringify({ version: 2, sizes: blobs.map((b) => b.size), data }),
   )
   if (header.length > maxHeader) throw Error('Library metadata exceeds 128 MiB.')
-  const size = new DataView(new ArrayBuffer(4))
-  size.setUint32(0, header.length)
-  return new Blob([magic, size, header, ...blobs], { type: 'application/octet-stream' })
+  const body = new Blob([format[2], uint32(header.length), header, ...blobs])
+  return new Blob([body, uint32(await checksum(body, progress))], { type: 'application/octet-stream' })
 }
 
-export async function parseBackup(blob: Blob) {
+export async function parseBackup(file: Blob, progress?: Progress) {
   const error = Error('Invalid or incomplete Lumen backup. Your library is unchanged.')
-  if ((await blob.slice(0, magic.length).text()) !== magic || blob.size < 12) throw error
+  const magic = await file.slice(0, 8).text()
+  const version = magic === format[2] ? 2 : magic === format[1] ? 1 : undefined
+  if (!version || file.size < 16) throw error
+  const blob = version === 2 ? file.slice(0, -4) : file
   const n = new DataView(await blob.slice(8, 12).arrayBuffer()).getUint32(0)
   if (n > maxHeader || 12 + n > blob.size) throw error
+  if (version === 2) {
+    const trailer = new DataView(await file.slice(-4).arrayBuffer()).getUint32(0)
+    if ((await checksum(blob, progress)) !== trailer) throw error
+  }
   let parsed
   try {
     parsed = manifest.parse(JSON.parse(await blob.slice(12, 12 + n).text()))
   } catch {
     throw error
   }
+  if (parsed.version !== version) throw error
   const { data, sizes } = parsed
   if (sizes.length !== data.books.length || sizes.reduce((s, n) => s + n, 12 + n) !== blob.size)
     throw error

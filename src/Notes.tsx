@@ -111,9 +111,9 @@ export function NoteForm({
 }: {
   draft: Partial<Note>
   onDraft: (draft: Partial<Note>) => void
-  onFinish: () => void
+  onFinish: (saved?: boolean) => void
 }) {
-  const { data, write, toast, page, openNote } = useWorkspace()
+  const { data, write, page, openNote } = useWorkspace()
   const [title, setTitle] = useState(draft.title ?? '')
   const [body, setBody] = useState(draft.body ?? '')
   const [tags, setTags] = useState(draft.tags?.join(', ') ?? '')
@@ -181,9 +181,8 @@ export function NoteForm({
       updated: Date.now(),
     }
     write((d) => ({ ...d, notes: rename(d.notes, old, note) }))
-    onFinish()
+    onFinish(true)
     if (page === 'notes') openNote(note.id)
-    toast('Note saved')
   }
   return (
     <form
@@ -329,7 +328,7 @@ export function NoteForm({
         </p>
       )}
       <div className="modal-actions">
-        <button className="btn" type="button" onClick={onFinish}>
+        <button className="btn" type="button" onClick={() => onFinish()}>
           Cancel
         </button>
         <button className="btn primary">
@@ -355,7 +354,12 @@ export function NoteDetail({ n }: { n: Note }) {
       kind: 'confirm',
       title: 'Delete this note?',
       description:
-        '“' + n.title + '” and its map links will be removed. Your cards and books will stay.',
+        '“' +
+        n.title +
+        '” and its map links will be removed. Your cards and books will stay.' +
+        (data.flow?.noteId === n.id && data.flow.step < 4
+          ? ' This also ends the open Flow session and removes its response.'
+          : ''),
       label: 'Delete note',
       action: () => {
         write((d) => removeNote(d, n.id))

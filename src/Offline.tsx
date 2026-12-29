@@ -3,12 +3,14 @@ import { CloudOff, Check } from 'lucide-react'
 
 export function Offline() {
   const [status, setStatus] = useState<'inactive' | 'installing' | 'ready' | 'failed'>('inactive')
+  const [waiting, setWaiting] = useState(false)
   const [persistent, setPersistent] = useState(false)
   useEffect(() => {
     if (!import.meta.env.PROD || !('serviceWorker' in navigator)) return
     navigator.serviceWorker
       .getRegistration('/')
       .then((reg) => {
+        if (reg?.waiting) setWaiting(true)
         if (reg?.active?.scriptURL.endsWith('/sw.js')) setStatus('ready')
       })
       .catch(() => {})
@@ -65,6 +67,7 @@ export function Offline() {
           )}
         </>
       )}
+      {waiting && <p>Close every Lumen tab and reopen the app to finish updating your offline copy.</p>}
       {persistent && (
         <small className="muted">Persistent storage is enabled. Keep external backups too.</small>
       )}

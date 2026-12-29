@@ -10,7 +10,10 @@ test('a full backup restores notes, scheduling history and the original books', 
   await page.keyboard.press('4')
   await expect(page.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '1')
   await page.keyboard.press('Escape')
-  await page.getByRole('navigation', { name: 'Workspace' }).getByRole('button', { name: 'Notes' }).click()
+  await page
+    .getByRole('navigation', { name: 'Workspace' })
+    .getByRole('button', { name: 'Notes' })
+    .click()
   const title = 'Notebook 𓆉 — Δ'
   await createNote(page, title, 'Spacing and [[Retrieval cues]]')
   const settings = page.getByRole('button', { name: 'Settings', exact: true })
@@ -51,7 +54,9 @@ test('a full backup restores notes, scheduling history and the original books', 
   const upcomingBook = page.waitForEvent('download')
   await page.getByRole('button', { name: 'Download ' + first.title }).click()
   const book = await upcomingBook
-  expect(await readFile(await book.path())).toEqual(Buffer.from(await saved.files[first.id].arrayBuffer()))
+  expect(await readFile(await book.path())).toEqual(
+    Buffer.from(await saved.files[first.id].arrayBuffer()),
+  )
 })
 
 test('two tabs warn on conflict and can recover the unsaved copy without overwriting', async ({
@@ -124,7 +129,9 @@ test('a stale tab can still recover notes after another tab removes book files',
   await expect(page.getByText('Keep this observation', { exact: true }).first()).toBeVisible()
 })
 
-test('Markdown import skips duplicates and exported files preserve wiki destinations', async ({ page }) => {
+test('Markdown import skips duplicates and exported files preserve wiki destinations', async ({
+  page,
+}) => {
   const { unzipSync, strFromU8 } = await import('fflate')
   await goToDesk(page)
   const modal = page.getByRole('dialog')
@@ -163,69 +170,81 @@ test('Markdown import skips duplicates and exported files preserve wiki destinat
 
 test('a version-one IndexedDB library upgrades without losing a source or cards at block boundaries', async ({
   page,
+  browserName,
 }) => {
   const { pdfFixture } = await import('../reader/fixtures')
   const sample = pdfFixture()
   // Load a static asset to establish the origin before the application opens IndexedDB.
   await page.goto('/sun.svg')
-  await page.evaluate(async (bytes) => {
-    const db = await new Promise<IDBDatabase>((resolve, reject) => {
-      const opening = indexedDB.open('lumen-library', 1)
-      opening.onupgradeneeded = () => {
-        opening.result.createObjectStore('library')
-        opening.result.createObjectStore('books')
-      }
-      opening.onsuccess = () => resolve(opening.result)
-      opening.onerror = () => reject(opening.error)
-    })
-    const tx = db.transaction(['library', 'books'], 'readwrite')
-    const source = { bookId: 'old-book', page: 2, quote: 'Another chance to remember.' }
-    const data = {
-      books: [
-        {
-          id: 'old-book',
-          title: 'Existing volume',
-          author: 'Example',
-          format: 'pdf',
-          pages: 3,
-          page: 1,
-          fraction: 0,
-          updated: 1000,
-        },
-      ],
-      notes: [
-        {
-          id: 'old-note',
-          title: 'Before the upgrade',
-          body: 'An earlier idea.',
-          tags: [],
-          links: [],
-          source,
+  await page.evaluate(
+    async ({ bytes, bufferOnly }) => {
+      const db = await new Promise<IDBDatabase>((resolve, reject) => {
+        const opening = indexedDB.open('lumen-library', 1)
+        opening.onupgradeneeded = () => {
+          opening.result.createObjectStore('library')
+          opening.result.createObjectStore('books')
+        }
+        opening.onsuccess = () => resolve(opening.result)
+        opening.onerror = () => reject(opening.error)
+      })
+      const tx = db.transaction(['library', 'books'], 'readwrite')
+      const source = { bookId: 'old-book', page: 2, quote: 'Another chance to remember.' }
+      const data = {
+        books: [
+          {
+            id: 'old-book',
+            title: 'Existing volume',
+            author: 'Example',
+            format: 'pdf',
+            pages: 3,
+            page: 1,
+            fraction: 0,
+            updated: 1000,
+          },
+        ],
+        notes: [
+          {
+            id: 'old-note',
+            title: 'Before the upgrade',
+            body: 'An earlier idea.',
+            tags: [],
+            links: [],
+            source,
+            created: 1000,
+            updated: 1000,
+          },
+        ],
+        cards: Array.from({ length: 257 }, (_, i) => ({
+          id: 'old-card-' + i,
+          front: 'Prompt ' + i,
+          back: 'Answer ' + i,
+          deck: 'Old collection',
           created: 1000,
           updated: 1000,
-        },
-      ],
-      cards: Array.from({ length: 257 }, (_, i) => ({
-        id: 'old-card-' + i,
-        front: 'Prompt ' + i,
-        back: 'Answer ' + i,
-        deck: 'Old collection',
-        created: 1000,
-        updated: 1000,
-        due: 1000,
-      })),
-      positions: {},
-      highlights: [],
-      logs: [],
-    }
-    tx.objectStore('library').put({ data, revision: 9 }, 'main')
-    tx.objectStore('books').put(new Blob([new Uint8Array(bytes)], { type: 'application/pdf' }), 'old-book')
-    await new Promise<void>((resolve, reject) => {
-      tx.oncomplete = () => resolve()
-      tx.onabort = () => reject(tx.error)
-    })
-    db.close()
-  }, Array.from(sample.buffer))
+          due: 1000,
+        })),
+        positions: {},
+        highlights: [],
+        logs: [],
+      }
+      tx.objectStore('library').put({ data, revision: 9 }, 'main')
+      // Playwright's ephemeral WebKit store rejects Blob values. Exercise the
+      // v1 manifest migration with equivalent bytes in that engine. Chromium and
+      // Firefox also check the original v1 file representation.
+      const pdf = new Uint8Array(bytes)
+      const type = 'application/pdf'
+      tx.objectStore('books').put(
+        bufferOnly ? { bytes: pdf.buffer, type } : new Blob([pdf], { type }),
+        'old-book',
+      )
+      await new Promise<void>((resolve, reject) => {
+        tx.oncomplete = () => resolve()
+        tx.onabort = () => reject(tx.error)
+      })
+      db.close()
+    },
+    { bytes: Array.from(sample.buffer), bufferOnly: browserName === 'webkit' },
+  )
   await page.goto('/#notes/old-note')
   await expect(page.getByRole('heading', { name: 'Before the upgrade' })).toBeVisible()
   await page.getByRole('button', { name: /Existing volume/ }).click()
@@ -237,7 +256,9 @@ test('a version-one IndexedDB library upgrades without losing a source or cards 
   await page.reload()
   await page.getByRole('button', { name: 'Settings', exact: true }).click()
   const { data } = await downloadBackup(page)
-  expect(data.cards.map((card) => card.id)).toEqual(Array.from({ length: 257 }, (_, i) => 'old-card-' + i))
+  expect(data.cards.map((card) => card.id)).toEqual(
+    Array.from({ length: 257 }, (_, i) => 'old-card-' + i),
+  )
   expect(data.books[0]?.page).toBe(2)
 })
 

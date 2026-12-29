@@ -227,3 +227,61 @@
 .comparison > .row {
   color: #964016;
 }
+
+.resume-message {
+  margin: 0 30px 16px 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.search-books {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 11px 20px;
+  border-bottom: 1px solid var(--line);
+}
+.search-books small,
+.scan-warning {
+  font-size: 12px;
+  color: var(--muted);
+}
+.scan-warning {
+  padding: 12px 20px 0;
+}
+.search-books kbd {
+  line-height: 1.5;
+}
+.book-excerpt {
+  display: grid;
+  text-align: left;
+  gap: 5px;
+  min-width: 0;
+  padding: 13px 0;
+}
+.book-excerpt > span:first-child {
+  font-size: 12px;
+  color: var(--muted);
+}
+.book-excerpt strong {
+  color: var(--ink);
+  font-weight: 650;
+}
+.book-excerpt > span:last-child {
+  font: 400 15px/1.5 var(--serif);
+}
+.book-excerpt mark {
+  background: #fce198;
+  color: #33230d;
+  border-radius: 3px;
+}
+@media (max-width: 520px) {
+  .search-books kbd {
+    display: none;
+  }
+  .search-books {
+    padding: 10px 15px;
+  }
+}

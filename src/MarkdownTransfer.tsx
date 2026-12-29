@@ -26,7 +26,7 @@ export function MarkdownTransfer() {
   }
   function save() {
     if (!result?.notes.length) return
-    write((d) => ({ ...d, notes: [...result.notes, ...d.notes] }))
+    write((d) => ({ ...d, notes: [...d.notes, ...result.notes] }))
     go('notes', result.notes[0].id)
     toast(result.notes.length + ' notes imported')
   }

@@ -1,8 +1,12 @@
-import type { Note } from './types'
+import { uid } from './utils'
+import type { Overlay } from './context'
+import type { Store } from './store'
+import type { Note, Library } from './types'
 import type { Flashcard } from './recall/types'
 
 type Draft = { key: string } & (
-  { kind: 'note'; draft: Partial<Note> } | { kind: 'card'; draft: Partial<Flashcard> }
+  | { kind: 'note'; draft: Partial<Note>; baseLinks?: string[] }
+  | { kind: 'card'; draft: Partial<Flashcard> }
 )
 const name = 'lumen-tab-drafts-v1'
 // Isolate half-written edits from the library and from other tabs. Closing the
@@ -38,4 +42,80 @@ export function isDraftHeld(key: string) {
 }
 export function transientOnly() {
   return !!fallback
+}
+
+// Resolve both the Edit button and New → Resume through one path. Only the
+// fields in the editor come from a draft. An intervening pin, grade or flag
+// belongs to the current library, and a deleted record resumes as a new one.
+export function reopenDraft(request: Overlay, data: Library): Overlay {
+  if (request.kind !== 'note' && request.kind !== 'card') return request
+  const held = drafts().find(
+    (d) =>
+      d.kind === request.kind &&
+      (request.resume ? d.key === request.resume : request.draft.id && d.draft.id === request.draft.id),
+  )
+  if (!held) return request
+  const valid = new Set(data.notes.map((n) => n.id))
+  if (held.kind === 'card') {
+    const { front, back, deck, source, noteId, id } = held.draft
+    const existing = id ? data.cards.find((c) => c.id === id) : undefined
+    return {
+      kind: 'card',
+      resume: held.key,
+      draft: {
+        ...existing,
+        front,
+        back,
+        deck,
+        source,
+        noteId: noteId && valid.has(noteId) ? noteId : undefined,
+      },
+    }
+  }
+  const { title, body, tags, links = [], source, id } = held.draft
+  const existing = id ? data.notes.find((n) => n.id === id) : undefined
+  // Treat connections as edits relative to the opening state. Preserve new
+  // Atlas links without reviving links removed while the editor was closed.
+  const base = new Set(held.baseLinks)
+  const combined = new Set(existing?.links ?? [])
+  for (const link of base) if (!links.includes(link)) combined.delete(link)
+  for (const link of links) if (!existing || !base.has(link)) combined.add(link)
+  return {
+    kind: 'note',
+    resume: held.key,
+    draft: { ...existing, title, body, tags, source, links: [...combined].filter((k) => valid.has(k)) },
+  }
+}
+
+// Preserve writing as independent drafts when a new library takes over.
+// In particular, don't apply an old edit to another copy of the same record.
+export function detachDrafts() {
+  store(
+    drafts().map((item): Draft => {
+      if (item.kind === 'note') {
+        const { title, body, tags } = item.draft
+        return { key: uid(), kind: 'note', draft: { title, body, tags } }
+      }
+      const { front, back, deck } = item.draft
+      return { key: uid(), kind: 'card', draft: { front, back, deck } }
+    }),
+  )
+}
+
+export function afterSave(library: Store, callback: () => void) {
+  const done = () => {
+    const { status } = library.snapshot()
+    if (status === 'saving') return
+    unsubscribe()
+    if (status === 'saved') callback()
+  }
+  const unsubscribe = library.subscribe(done)
+  done()
+}
+export function finishDraft(library: Store, key: string, notify: () => void) {
+  const before = JSON.stringify(drafts().find((d) => d.key === key))
+  afterSave(library, () => {
+    if (before && before === JSON.stringify(drafts().find((d) => d.key === key))) discard(key)
+    notify()
+  })
 }

@@ -20,7 +20,7 @@ export function graph(notes: Note[]) {
   return [...edges.values()]
 }
 export function rename(notes: Note[], prev: Note | undefined, next: Note) {
-  if (!prev) return [next, ...notes]
+  if (!prev) return [...notes, next]
   return notes.map((n) => {
     if (n.id === next.id) return next
     if (prev.title === next.title) return n

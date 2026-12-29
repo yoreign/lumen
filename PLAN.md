@@ -25,3 +25,10 @@ Browser trials found issues with typed shortcut keys leaking into new drafts, se
 Independent reliability review identified paths where draft recovery and replacement data can collide. Check interrupted note and card edits against changes to links, pinning and schedules. Treat the ability to recover a learner’s work as a release condition. Test book bytes and study records together.
 
 Extend search beyond titles and saved highlights so someone who remembers a phrase can return to its page across the library. Start an explicit local scan, provide progress and cancellation, limit retained results, and keep it keyboard-accessible. Evaluate the full study loop again in each mode.
+
+## Study loop refinement
+
+- Reader engineer develops a writing area beside the page so a learner can write while referring to the source. Preserve quick note and card capture.
+- Recall engineer adds bounded study batches, aimed at large imports and shorter visits. All-due review and untracked practice remain available.
+- Integration lead checks pace, navigation and visual continuity. Explore making the spatial and guided modes useful from the first user book onward, including guided recall directly from book passages, and make long-term recovery clear.
+- Independent reliability review has reproduced and verified fixes for partial IndexedDB commits and silent file corruption. Include synthetic failures, a 500-book sequential backup test and a 50,000-card stress pass in verification.

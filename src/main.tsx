@@ -234,7 +234,7 @@ function App({ store }: { store: Store }) {
   const actions = {
     ...data,
     onImport: (cards: Flashcard[]) => {
-      write((d) => ({ ...d, cards: [...cards, ...d.cards] }))
+      write((d) => ({ ...d, cards: [...d.cards, ...cards] }))
       toast(cards.length + (cards.length === 1 ? ' card imported' : ' cards imported'))
     },
     active,

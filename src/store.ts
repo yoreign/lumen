@@ -29,10 +29,35 @@ const db = (blocked?: () => void) =>
     },
   })
 
+type Queue = (request: Promise<unknown>) => void
+// A synchronous error (such as an unsupported structured clone) does not
+// abort requests already queued in IndexedDB. Abort before yielding, then
+// consume all request rejections so a failed restore cannot replace part of
+// the previous library.
+async function writeBatch(
+  transaction: { readonly done: Promise<void>; abort(): void },
+  enqueue: (add: Queue) => void,
+) {
+  const writes: Promise<unknown>[] = [transaction.done]
+  try {
+    enqueue((request) => writes.push(request))
+  } catch (error) {
+    try {
+      transaction.abort()
+    } catch {
+      /* The browser already aborted. */
+    }
+    await Promise.allSettled(writes)
+    throw error
+  }
+  await Promise.all(writes)
+}
+
 // Immutable arrays let a grade update a single card block and the tail of
 // history, regardless of total collection size. No object cloning for untouched
 // blocks. Separate tiny Flow writes from the much larger library content.
 function changedBlocks(
+  add: Queue,
   table: IDBPObjectStore<
     Database,
     Array<'books' | 'library' | 'parts' | 'revision' | 'working'>,
@@ -42,14 +67,13 @@ function changedBlocks(
   previous: Library,
   next: Library,
 ) {
-  const ops: Promise<unknown>[] = []
   for (const key of groups) {
     const old = previous[key],
       items = next[key]
     if (old === items) continue
     for (let i = 0; i < Math.max(items.length, old.length); i += BLOCK) {
       if (i >= items.length) {
-        ops.push(table.delete([key, i]))
+        add(table.delete([key, i]))
         continue
       }
       const end = Math.min(items.length, i + BLOCK)
@@ -58,20 +82,14 @@ function changedBlocks(
         while (j < end && items[j] === old[j]) j++
         if (j === end) continue
       }
-      ops.push(table.put(items.slice(i, end), [key, i]))
+      add(table.put(items.slice(i, end), [key, i]))
     }
   }
-  return ops
 }
-export async function getBlob(id: string) {
-  const conn = await db()
-  try {
-    const blob = await conn.get('books', id)
-    if (!blob) throw Error('Book file unavailable. Restore a backup to read it.')
-    return blob instanceof Blob ? blob : new Blob([blob.bytes], { type: blob.type })
-  } finally {
-    conn.close()
-  }
+async function getBlob(conn: Awaited<ReturnType<typeof db>>, id: string) {
+  const blob = await conn.get('books', id)
+  if (!blob) throw Error('Book file unavailable. Restore a backup to read it.')
+  return blob instanceof Blob ? blob : new Blob([blob.bytes], { type: blob.type })
 }
 
 // Some WebKit storage modes accept structured objects but reject Blob values.
@@ -80,14 +98,15 @@ export async function getBlob(id: string) {
 async function supportsFiles(conn: Awaited<ReturnType<typeof db>>) {
   try {
     const probe = conn.transaction('books', 'readwrite')
-    await Promise.all([
-      probe.done,
-      probe.store.put(new Blob(['test']), '$probe'),
-      probe.store.delete('$probe'),
-    ])
+    await writeBatch(probe, (add) => {
+      add(probe.store.put(new Blob(['test']), '$probe'))
+      add(probe.store.delete('$probe'))
+    })
     return true
-  } catch {
-    return false
+  } catch (error) {
+    // A full disk says nothing about Blob support. Leave existing files
+    // readable and let a real write report the quota failure if necessary.
+    return error instanceof DOMException && error.name === 'QuotaExceededError'
   }
 }
 async function encodeFiles(files: Record<string, Blob>, native: boolean) {
@@ -126,16 +145,15 @@ export async function openLibrary(onBlocked?: () => void) {
     if (!old && !starter) throw Error('Missing library revision')
     revision = (old?.revision ?? 0) + 1
     data = old?.data ?? starter!.data
-    const writes = [
-      meta.put(revision, 'main'),
-      working.put({ flow: data.flow }, 'flow'),
-      working.put({ positions: data.positions }, 'positions'),
-      ...changedBlocks(parts, blank(), data),
-      tx.objectStore('library').delete('main'),
-    ]
-    for (const [id, file] of Object.entries(old ? {} : initialFiles))
-      writes.push(tx.objectStore('books').put(file, id))
-    await Promise.all([...writes, tx.done])
+    await writeBatch(tx, (add) => {
+      add(meta.put(revision, 'main'))
+      add(working.put({ flow: data.flow }, 'flow'))
+      add(working.put({ positions: data.positions }, 'positions'))
+      changedBlocks(add, parts, blank(), data)
+      add(tx.objectStore('library').delete('main'))
+      for (const [id, file] of Object.entries(old ? {} : initialFiles))
+        add(tx.objectStore('books').put(file, id))
+    })
   }
   await tx.done
   let committed = data
@@ -163,23 +181,20 @@ export async function openLibrary(onBlocked?: () => void) {
           notify('conflict')
           return
         }
-        const ops: Promise<unknown>[] = [
-          batch.done,
-          table.put(revision + 1, 'main'),
-          ...changedBlocks(batch.objectStore('parts'), committed, target),
-        ]
-        const working = batch.objectStore('working')
-        if (committed.flow !== target.flow) ops.push(working.put({ flow: target.flow }, 'flow'))
-        if (committed.positions !== target.positions)
-          ops.push(working.put({ positions: target.positions }, 'positions'))
-        if (committed.books !== target.books || Object.keys(files).length) {
-          const blobs = batch.objectStore('books')
-          const ids = new Set(target.books.map((b) => b.id))
-          for (const b of committed.books) if (!ids.has(b.id)) ops.push(blobs.delete(b.id))
-          for (const [id, file] of Object.entries(encoded))
-            if (ids.has(id)) ops.push(blobs.put(file, id))
-        }
-        await Promise.all(ops)
+        await writeBatch(batch, (add) => {
+          add(table.put(revision + 1, 'main'))
+          changedBlocks(add, batch.objectStore('parts'), committed, target)
+          const working = batch.objectStore('working')
+          if (committed.flow !== target.flow) add(working.put({ flow: target.flow }, 'flow'))
+          if (committed.positions !== target.positions)
+            add(working.put({ positions: target.positions }, 'positions'))
+          if (committed.books !== target.books || Object.keys(files).length) {
+            const blobs = batch.objectStore('books')
+            const ids = new Set(target.books.map((b) => b.id))
+            for (const b of committed.books) if (!ids.has(b.id)) add(blobs.delete(b.id))
+            for (const [id, file] of Object.entries(encoded)) if (ids.has(id)) add(blobs.put(file, id))
+          }
+        })
         revision++
         committed = target
         for (const [key, val] of Object.entries(files)) if (pending[key] === val) delete pending[key]
@@ -206,13 +221,14 @@ export async function openLibrary(onBlocked?: () => void) {
   }
   return {
     write,
+    nativeBookFiles: native,
     retry: () => {
       if (status !== 'conflict') {
         notify('saving')
         void flush()
       }
     },
-    getBlob: async (id: string) => pending[id] ?? getBlob(id),
+    getBlob: async (id: string) => pending[id] ?? getBlob(conn, id),
     subscribe: (listener: () => void) => {
       listeners.add(listener)
       return () => {

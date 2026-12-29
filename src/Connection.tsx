@@ -4,12 +4,12 @@ import { color, useWorkspace } from './context'
 import { normalize, graph } from './links'
 import { shortestPath } from './layout'
 import { Body } from './Notes'
-import { hold, discard } from './drafts'
+import { hold, discard, finishDraft } from './drafts'
 import { uid } from './utils'
 import type { Note } from './types'
 
 export function Connection({ left, right }: { left: string; right?: string }) {
-  const { data, write, openNote, show, toast } = useWorkspace()
+  const { data, write, openNote, show, toast, store } = useWorkspace()
   const a = data.notes.find((n) => n.id === left)!
   const others = data.notes.filter((n) => n.id !== left)
   const [id, setId] = useState(right)
@@ -64,9 +64,10 @@ export function Connection({ left, right }: { left: string; right?: string }) {
     while (taken.has(normalize(note.title))) note.title = title + ' (' + ++i + ')'
     write((d) => ({
       ...d,
-      notes: [note, ...d.notes],
+      notes: [...d.notes, note],
       cards: make
         ? [
+            ...d.cards,
             {
               id: uid(),
               front: prompt,
@@ -77,13 +78,11 @@ export function Connection({ left, right }: { left: string; right?: string }) {
               updated: t,
               due: t,
             },
-            ...d.cards,
           ]
         : d.cards,
     }))
-    discard(key)
+    finishDraft(store, key, () => toast(make ? 'Linked note and card saved' : 'Linked note saved'))
     openNote(note.id)
-    toast(make ? 'Linked note and card saved' : 'Linked note saved')
   }
   return (
     <div

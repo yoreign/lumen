@@ -32,9 +32,19 @@
 - [ ] Deliver start guide, artwork, source, tests and compiled edition
 
 ### Daily-use pass
-- [ ] Recover interrupted edits through regular Edit actions, including a pin or grade made after interruption
-- [ ] Protect against stale drafts after replacing a library
-- [ ] Review backup integrity and portability at scale
-- [ ] Find a phrase across PDF and EPUB text from the command palette
+- [x] Recover interrupted edits through regular Edit actions, including a pin or grade made after interruption
+- [x] Protect against stale drafts after replacing a library
+- [x] Review backup integrity and portability at scale
+- [x] Find a phrase across PDF and EPUB text from the command palette
 - [ ] Verify passage navigation, cancellation and empty results
 - [ ] Retest the full loop using a library without examples
+
+### Study loop refinement
+- [x] Roll back synchronous storage failures and preserve drafts until commit
+- [x] Detect damaged book bytes and verify compatibility with earlier backups
+- [x] Avoid rewriting earlier blocks when adding a card or note
+- [x] Make PDF and EPUB passage selection keyboard-accessible
+- [ ] Support margin writing while reading
+- [ ] Offer bounded scheduled sessions on large queues
+- [ ] Evaluate and improve the guided session with a personal library
+- [ ] Verify prototype layouts with small and large collections

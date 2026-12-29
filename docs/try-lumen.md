@@ -12,7 +12,9 @@ On **Flashcards**, open **Insights** to see what changed. Practice from a note o
 
 On Desk open **Living Systems**. Press **Z** to focus. Select a sentence, press **H**, then **R** to cover the highlighted words. Reconstruct them and press **Space** to check. **B** saves the current position. Press **Shift+B** to see your bookmarks.
 
-Select a sentence and press **N**. Give the note a unique title such as “Why a late signal leads to overshoot”. Write an explanation in your own words. Type **[[Feed** and choose **Feedback loops** to make a wiki link. Add the topic “Systems” and save with **Ctrl/⌘ + Enter**. The citation stays with the note. Press **Z** to leave focus mode.
+For a keyboard-only selection press **S**, move with **↑/↓** and extend with **Shift+↑/↓**. This uses the book’s text layer, so try pointer selection if a PDF groups words in the wrong order. Select a sentence and press **N**. Give the note a unique title such as “Why a late signal leads to overshoot”. Write an explanation in your own words. Type **[[Feed** and choose **Feedback loops** to make a wiki link. Add the topic “Systems” and save with **Ctrl/⌘ + Enter**. The citation stays with the note. Press **Z** to leave focus mode.
+
+To find a phrase without knowing the book, press **Ctrl/⌘ + K**, type “darker water” and press **Ctrl/⌘ + Enter**. Lumen reads one local book at a time. Use **↑/↓** and **Enter** to open the first matching excerpt on a page. Use **F** in the book for all occurrences. **Stop** keeps partial results and changing your query ends the scan.
 
 Press **Ctrl/⌘ + K** and find the note by title. Open its source citation to check the exact passage. **Make card** opens a linked draft with an editable answer. Replace the quotation with a concise explanation if that makes the question easier to grade.
 
@@ -40,4 +42,4 @@ Press **Space** to advance outside inputs or **Ctrl/⌘ + Enter** while typing. 
 
 ## Keyboard reference
 
-Press **?** outside an input for the in-app guide. **G** followed by **D**, **L**, **N**, **M**, **C** or **F** navigates to Desk, Library, Notes, Atlas, Flashcards or Flow. **J/K** moves down/up in lists and reading. **/** searches the current view where supported. **Esc** in a note or card editor keeps your draft in that tab. **New → Resume** recovers it after refresh. Closing the tab can discard these temporary drafts. **Cancel** explicitly discards one.
+Press **?** outside an input for the in-app guide. **G** followed by **D**, **L**, **N**, **M**, **C** or **F** navigates to Desk, Library, Notes, Atlas, Flashcards or Flow. **J/K** moves down/up in lists and reading. **/** searches the current view where supported. **Esc** in a note or card editor keeps your draft in that tab. **New → Resume** recovers it after refresh. Closing the tab can discard these temporary drafts. **Cancel** explicitly discards one. Reopening Edit resumes an unfinished edit. Grades, flags and pins you changed while the draft was closed are preserved.

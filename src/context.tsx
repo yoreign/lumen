@@ -36,7 +36,7 @@ export function byDate<T extends { updated: number }>(a: T, b: T) {
 export function replace<T extends { id: string }>(items: T[], item: T) {
   return items.some((x) => x.id === item.id)
     ? items.map((x) => (x.id === item.id ? item : x))
-    : [item, ...items]
+    : [...items, item]
 }
 const tones = ['#db754a', '#47927b', '#7f79b6', '#c39a34', '#5a88bd', '#bf6881']
 export function color(tag?: string) {
