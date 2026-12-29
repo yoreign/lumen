@@ -880,25 +880,28 @@
           label: 'Daily study',
           color: '#a34220',
           wash: '#f6e3d3',
-          lead: 'Start with a book or the cards due today. Keep a question connected to the page that inspired it.',
+          lead: 'Follow one passage from a book to a question you can answer from memory. This practice keeps your review schedule intact.',
           steps: [
             [
               'Desk',
-              'Choose a starting point',
-              'Look for the sunrise on Desk. Check the review count, then open The Art of Memory below it.',
-              'Desk with the daily review queue, three books, recent notes and the interactive map.',
+              'Choose a book',
+              'Look at the review count, then open The Art of Memory under Continue reading. Start at section 4, Fluency and familiarity.',
+              'Desk with the daily review queue, three books, recent notes and a map.',
+              'Tap The Art of Memory under Continue reading. Start at section 4, Fluency and familiarity.',
             ],
             [
-              'Reader',
-              'Read and capture',
-              'Select a sentence and press [N]. Explain it in your own words and save with [Ctrl / ⌘] + [Enter]. The book stays attached.',
-              'The Art of Memory open at the saved section with reader and annotation tools.',
+              'Passage',
+              'Put it in your words',
+              'Press [S], then [↓] twice for the musician. Press [N]. Explain how the score can hide a gap in recall. Save with [Ctrl / ⌘] + [Enter].',
+              'The musician example selected in section 4 of The Art of Memory, ready to cite in a note.',
+              'Tap Select text, then the sentence about the musician. Tap Note. Explain how the score can hide a gap in recall and tap Save note.',
             ],
             [
-              'Grade',
-              'Recall before grading',
-              'Close the reader and press [R]. Try to answer, then press [Space]. Grade from [1] Again to [4] Easy. Grades change the schedule.',
-              'A revealed flashcard with a source reference, four possible grades and proposed next intervals.',
+              'Practice',
+              'Test the same idea',
+              'Press [G] [O] to open the saved note. Press [C], add a question and save. [G] [O] starts practice. Answer first, then press [Space] to check.',
+              'A practice card asks how to test a memorized passage. The answer links back to the new note and The Art of Memory, section 4.',
+              'Tap Open saved note, then Make card. Add a question and tap Save card. Choose Practice. Answer before tapping Show answer.',
             ],
           ],
         },
@@ -912,20 +915,23 @@
             [
               'Atlas',
               'Explore a neighborhood',
-              'Open Retrieval practice. Move between ideas with the arrow keys, or use [J] and [K] to step through linked notes.',
+              'Open Retrieval practice. Move with the arrow keys. Hold [Shift] while you move to follow only direct links.',
               'Atlas graph with a selected note, its direct neighbors and the details pane.',
+              'Tap Retrieval practice. Trace the orange lines to its neighbors. Drag the background to pan or pinch to zoom.',
             ],
             [
               'Mind-map',
               'Make a branch',
-              'Choose Mind map layout. Press [B] to add a related idea. Describe the link with [Y] so you can revisit the reason for it.',
+              'Choose Mind map. Press [B] to add a related idea. Describe the link with [Y] so you can revisit the reason for it.',
               'A branching map organizes related ideas around Retrieval practice.',
+              'Choose Mind map beside Network. Tap the center idea, then Branch. Give the new note a title, add one related claim and save.',
             ],
             [
               'Map-recall-night',
               'Rebuild the links',
               'Press [Q] to hide neighboring ideas. Write one title per line. Compare with [Ctrl / ⌘] + [Enter], then explain a missed link.',
               'A night-mode exercise for recalling the names of adjacent ideas without looking.',
+              'Tap the brain icon to hide neighboring ideas. Write one title per line. Tap Reveal map and check the links you remembered.',
             ],
           ],
         },
@@ -938,21 +944,24 @@
           steps: [
             [
               'Flow',
-              'Pick a prompt',
+              'Choose an idea',
               'Choose a note and press [Space] to start. Read it once and think about how you would explain it to a friend.',
               'Flow’s moonlit introduction with Retrieval practice selected for a study session.',
+              'Choose Retrieval practice. Tap Start session and read the note once. Think of an example you could use to explain it.',
             ],
             [
               'Flow-recall',
               'Close the source',
               'Press [Space] again. Write a short explanation from memory and add an example. Keep going even if the first draft feels incomplete.',
               'The source is hidden while the learner writes an explanation.',
+              'Tap Hide note. Write a short explanation from memory and add an example. Include the part you are unsure about.',
             ],
             [
               'Flow-check',
               'Find the missing step',
               'Press [Ctrl / ⌘] + [Enter] to check the original. Revise one detail, then connect the reflection to a second idea and save.',
               'The original note reappears alongside the learner’s explanation for comparison.',
+              'Tap Check my recall. Revise your answer against the source, then choose Connect ideas. Pick another note and save your reflection.',
             ],
           ],
         },
@@ -968,18 +977,21 @@
               'Inspect the evidence',
               'Open the example board. Use [J] and [K] to explore the claims. Press [Enter] for a source, or [/] to collect another.',
               'A board on lasting memory with evidence for, complications and open questions.',
+              'Open the board about lasting memory. Tap a claim to inspect it. Use Add material to collect a note or highlight.',
             ],
             [
               'Studio-recall',
               'Answer without looking',
               'Press [Space] to hide the evidence and your earlier draft. Write what you remember and one point you are uncertain about.',
               'Studio with the sources hidden and an independent first attempt in the writing area.',
+              'Tap Hide sources. Write what you remember and one point you are unsure about. Your earlier draft stays out of view.',
             ],
             [
               'Studio-write',
               'Write a synthesis',
               'Reveal the board with [Ctrl / ⌘] + [Enter]. Check the evidence. Revise your answer and use Save synthesis to make a linked note and optional card.',
               'The board and writing pane are visible again with a revised synthesis.',
+              'Tap Check against sources. Read a complication, then tap Resume draft. Revise your answer and choose Save synthesis to make a linked note.',
             ],
           ],
         },
@@ -1014,7 +1026,9 @@
           button.querySelector('strong').textContent = mode.steps[j][1]
           const detail = button.querySelector('small')
           detail.replaceChildren()
-          mode.steps[j][2].split(/\[([^\]]+)\]/).forEach((word, k) => {
+          const item = mode.steps[j]
+          const instruction = phone ? item[4] : item[2]
+          instruction.split(/\[([^\]]+)\]/).forEach((word, k) => {
             if (k % 2 === 0) detail.append(word)
             else {
               const key = document.createElement('kbd')

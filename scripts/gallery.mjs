@@ -17,8 +17,8 @@ function font(family) {
 const text = file('scripts/gallery.html')
 const names = [
   'Desk',
-  'Reader',
-  'Grade',
+  'Passage',
+  'Practice',
   'Atlas',
   'Mind-map',
   'Map-recall-night',

@@ -70,6 +70,22 @@ try {
         assert.ok(content <= width + 1, `Overflow at ${width}px on image ${i + 1}`)
         assert.deepEqual([w, h], phone ? [390, 844] : [1440, 960])
         assert.ok(description)
+        const detail = page.locator('#tasks [aria-pressed="true"] small')
+        if (phone) {
+          assert.equal(await detail.locator('kbd').count(), 0)
+          if (i === 1) assert.match(await detail.innerText(), /Tap Select text/)
+          if (i === 2) assert.match(await detail.innerText(), /Practice/)
+          if (i === 11) assert.match(await detail.innerText(), /Check against sources/)
+        } else if (i === 2) {
+          assert.deepEqual(await detail.locator('kbd').allTextContents(), [
+            'G',
+            'O',
+            'C',
+            'G',
+            'O',
+            'Space',
+          ])
+        }
         shots.add(description)
         await page.keyboard.press('j')
       }
