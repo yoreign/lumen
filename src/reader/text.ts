@@ -2,7 +2,8 @@ import type { Highlight as SavedHighlight, Source } from '../types'
 
 export const colors = ['yellow', 'mint', 'rose'] as const
 export type MarkColor = (typeof colors)[number]
-export type Passage = Pick<Source, 'quote' | 'start' | 'end'>
+export type Passage = Pick<Source, 'quote' | 'start' | 'end' | 'fraction' | 'highlightId'> &
+  Partial<Pick<SavedHighlight, 'id'>>
 
 const insertedBreaks = new WeakSet<Text>()
 export function appendBlockBreak(parent: Node) {
@@ -86,6 +87,30 @@ export function verifiedSpan(
   }
 }
 
+// A search result can be approximate. A citation must identify one occurrence.
+// Only early, positionless quotes can fall back to a unique verbatim match.
+// A PDF transcription can duplicate native text elsewhere on a mixed page,
+// even when the learner transcribed the whole page and no fraction was saved.
+export function citationResolver(
+  text: string,
+  verified: (passage: Passage) => ReturnType<typeof verifiedSpan>,
+  pdf: boolean,
+) {
+  const legacy = new Map<string, ReturnType<typeof verifiedSpan>>()
+  return (passage: Passage) => {
+    if (passage.start != null || passage.end != null) return verified(passage)
+    if (passage.fraction != null || (pdf && !passage.highlightId && !passage.id)) return
+    const quote = passage.quote.trim()
+    if (!quote) return
+    if (!legacy.has(quote)) {
+      const start = text.indexOf(quote)
+      const unique = start >= 0 && text.indexOf(quote, start + 1) === -1
+      legacy.set(quote, unique ? { start, end: start + quote.length } : undefined)
+    }
+    return legacy.get(quote)
+  }
+}
+
 export function textIndex(root: HTMLElement) {
   const walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT)
   const nodes: { node: Text; start: number; end: number }[] = []
@@ -97,8 +122,7 @@ export function textIndex(root: HTMLElement) {
     nodes.push({ node, start: text.length, end: text.length + node.length })
     text += node.data
   }
-  // Earlier EPUB citations count only the book's own characters. Recover their
-  // precise occurrence before falling back to the first matching quote.
+  // Earlier EPUB citations count only the book's own characters.
   function fromOldOffset(offset: number, end = false) {
     for (const at of breaks) {
       if (at > offset || (end && at === offset)) break
@@ -128,8 +152,9 @@ export function textIndex(root: HTMLElement) {
   }
   const verified = (passage: Passage) =>
     verifiedSpan(text, passage, breaks.length ? fromOldOffset : undefined)
+  const resolve = citationResolver(text, verified, root.classList.contains('textLayer'))
   function locate(passage: Passage) {
-    const found = verified(passage) ?? findText(text, passage.quote.slice(0, 512), 1)[0]
+    const found = resolve(passage)
     return found && rangeAt(found.start, found.end)
   }
   function hitTest(marks: SavedHighlight[], x: number, y: number) {

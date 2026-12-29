@@ -26,6 +26,8 @@ A dotted underline marks a passage you cited in a saved note. Tap or click the w
 
 Press **Shift+N** to list all notes on this page or section, even with underlines turned off. Use **↑/↓** or **J/K** to move, **Enter** to open and **Esc** to return to reading. **Notebook → Linked notes** lists notes for the whole book. Both lists include page notes, scan transcriptions and passages that Lumen cannot match reliably. They also work in browsers without text marking support.
 
+When you follow a citation, Lumen checks the saved words at their original position. Older EPUB quotations and saved highlights without positions can still match if the entire quotation appears exactly once. If the location is uncertain, Lumen opens the page or section without marking a guess. A scan transcription keeps its page or crop position even when the same words appear elsewhere in the PDF.
+
 ## Check a citation without losing your place
 
 Open a source from a note, flashcard, review, Flow or Studio. **Citation preview** shows the place kept for **Continue reading**. Scroll within that PDF page or EPUB section, zoom in, highlight a line or add a bookmark. Use the top-left arrow or **Esc** to return. During review you can check a source and come back to the same revealed answer before grading.

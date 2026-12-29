@@ -1,18 +1,10 @@
 import { useLayoutEffect, useMemo } from 'react'
 import type { Book, Note } from '../types'
-import type { TextIndex } from './text'
+import { citationResolver, type TextIndex } from './text'
 import type { PdfDestination } from './pdfLinks'
 
-type Span = { start: number; end: number }
 type Anchor = { range: Range; notes: Note[] }
 export type NoteChoices = { notes: Note[]; point?: { x: number; y: number }; link?: PdfDestination }
-
-// Quoted notes from early libraries may have no character offsets. Only
-// accept the whole verbatim quote, once. Never guess from a prefix.
-function uniqueQuote(text: string, quote: string): Span | undefined {
-  const start = text.indexOf(quote)
-  if (start >= 0 && text.indexOf(quote, start + 1) === -1) return { start, end: start + quote.length }
-}
 
 export function noteAnchors(
   index: Pick<TextIndex, 'text' | 'verified' | 'rangeAt'>,
@@ -20,23 +12,11 @@ export function noteAnchors(
   format: Book['format'],
 ) {
   const anchors = new Map<string, Anchor>()
-  const legacy = new Map<string, Span | undefined>()
+  const resolve = citationResolver(index.text, index.verified, format === 'pdf')
   for (const note of notes) {
     const source = note.source
     if (!source?.quote.trim()) continue
-    let span = index.verified(source)
-    // PDF transcriptions, even of a whole page, have no native offsets.
-    if (
-      !span &&
-      format === 'epub' &&
-      source.start == null &&
-      source.end == null &&
-      source.fraction == null
-    ) {
-      const quote = source.quote.trim()
-      if (!legacy.has(quote)) legacy.set(quote, uniqueQuote(index.text, quote))
-      span = legacy.get(quote)
-    }
+    const span = resolve(source)
     if (!span) continue
     const key = span.start + '-' + span.end
     const existing = anchors.get(key)
