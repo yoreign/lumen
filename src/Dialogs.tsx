@@ -61,6 +61,7 @@ import { rankedMatches } from './search'
 import { decodeFigure } from './figures'
 import CardForm from './recall/CardForm'
 import { NoteForm, Body } from './Notes'
+import { PassagePicker } from './zettel/Extract'
 import { download } from './utils'
 import { hasExamples } from './seed'
 import science from '../docs/science.md?raw'
@@ -707,6 +708,7 @@ function Help() {
       ['Move selection', 'J / K'],
       ['Search here', '/'],
       ['Edit note or make card', 'E', 'C'],
+      ['Extract a passage into a linked idea', 'X'],
       ['Link notes', '[['],
       ['Save note', '⌘ / Ctrl + Enter'],
       ['Import in library', 'I'],
@@ -876,8 +878,12 @@ export default function Dialogs({ overlay }: { overlay: Overlay }) {
             <DescribeLink from={o.from} to={o.to} directed={o.directed} />
           </EditGuard>
         )
+      case 'extract':
+        return <PassagePicker id={o.id} />
       case 'note':
-        return <NoteForm draft={o.draft} onDraft={holdNote} onFinish={finish} />
+        return (
+          <NoteForm draft={o.draft} extraction={o.extraction} onDraft={holdNote} onFinish={finish} />
+        )
       case 'bookDetails':
         return <BookDetails id={o.id} />
       case 'shelf':

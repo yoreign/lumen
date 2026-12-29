@@ -65,6 +65,8 @@ When you move from the preview to the portable app, finish any half-written edit
 - Choose **Library → Import book → Try the field guide**. Page 2 has a feedback diagram. Press **I** to capture a region, **F** for the full page, then **Enter**. Mask the third step and test what happens when less sunlight is reflected.
 - In the Library press **B** on a selected book to find its saved material and rehearse associated questions.
 - Recover a recently edited or deleted idea with **Settings → Note history**. The history keeps the latest 50 changes within a size budget.
+- In Notes, press **X** to [extract a linked idea](linked-ideas.md) from a longer note. Keep a book citation and optionally replace the original passage with a link.
+- In **Flashcards → Insights**, compare [self-grades after a delay](insights.md) with faster repeats and open questions you missed.
 
 ## Start your own library
 

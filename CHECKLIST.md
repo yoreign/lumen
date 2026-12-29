@@ -200,14 +200,23 @@
 - [x] Check compact screens, a large library and dark mode
 
 ### Connected learning
-- [ ] Turn a selection in a long note into a linked idea while preserving source context
-- [ ] Exercise link, cancel and recovery paths
-- [ ] Investigate what the learner can tell about later recall after one or more study days
+- [x] Turn a selection in a long note into a linked idea while preserving source context
+- [x] Exercise link, cancel and recovery paths
+- [x] Investigate what the learner can tell about later recall after one or more study days
 
 
 ### Durable collection changes
 - [x] Reproduce an immediate reload showing example cards after their removal under load
 - [x] Commit example changes and imported books before showing the new library
 - [x] Recheck the original empty-library test, the three intentional restore failures and four shelf scenarios
-- [ ] Check a blocked example update and a failed multi-file import with an independent reviewer
-- [ ] Review remaining feedback during ordinary saves and forced refreshes
+- [x] Check a blocked example update and a failed multi-file import with an independent reviewer
+- [x] Review remaining feedback during ordinary saves and forced refreshes
+
+
+### Combined edition
+- [x] Run a focused desktop and compact test covering four extraction flows, history, search, links, capture and larger notebooks
+- [x] Test delayed recall against known counts in a 100,000-grade shuffled history
+- [x] Keep the first pending draft recoverable while editing the same note again
+- [ ] Retest a rejected first save, a cancelled second edit and recovery after reload
+- [ ] Run the complete 199-scenario baseline and record cross-engine results
+- [ ] Make the next verified version available privately and as a portable download

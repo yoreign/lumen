@@ -1,0 +1,153 @@
+.note-detail .between:has(.extract-action) > .row:last-child {
+  gap: 6px;
+}
+.extract-picker {
+  gap: 12px;
+}
+.extract-picker p {
+  line-height: 1.55;
+}
+.extract-picker > .field-search {
+  width: 100%;
+}
+.passage-options {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 5px;
+  max-height: 48dvh;
+  overflow: auto;
+  padding: 6px;
+  margin: 0 -6px;
+}
+.passage-options button {
+  border-radius: 11px;
+  display: flex;
+  justify-content: space-between;
+  padding: 13px 16px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  font: 430 16px/1.4 var(--serif);
+  text-align: left;
+  flex-shrink: 0;
+  min-width: 0;
+  margin: 1px;
+}
+.passage-options button:focus-visible,
+.passage-options button:hover {
+  background: color-mix(in srgb, var(--peach) 45%, var(--paper));
+}
+.passage-options button:focus-visible {
+  outline-offset: -2px;
+  outline-width: 2px;
+}
+.passage-options button svg {
+  color: var(--muted);
+}
+.passage-options button small {
+  display: block;
+  font: 580 11px/1.4 var(--display);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  margin-bottom: 6px;
+  color: light-dark(#a14518, #ffad78);
+}
+.passage-options .grow > span {
+  white-space: pre-line;
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-line-clamp: 4;
+  -webkit-box-orient: vertical;
+}
+.extract-hint {
+  font-size: 13px;
+}
+.extraction-summary {
+  border-radius: 12px;
+  padding: 13px 16px;
+  gap: 7px;
+  background: var(--soft);
+  font-size: 13px;
+}
+.extraction-summary > .row {
+  font-weight: 450;
+  gap: 8px;
+}
+.extraction-summary > .row svg {
+  color: var(--accent);
+}
+.extraction-summary summary {
+  cursor: pointer;
+  font-weight: 550;
+}
+.extraction-summary label {
+  align-items: start;
+  display: flex;
+  cursor: pointer;
+  font-size: 13px;
+  line-height: 1.48;
+  font-weight: 490;
+}
+.extraction-summary input {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin: 2px 2px 0 0;
+}
+.extraction-summary details p,
+.replacement-preview p {
+  margin: 8px 0;
+  max-height: 150px;
+  overflow: auto;
+  white-space: pre-wrap;
+  border-radius: 7px;
+  background: var(--paper);
+  padding: 8px 12px;
+  line-height: 1.6;
+}
+.extraction-summary small {
+  color: light-dark(#5f625b, #cbd8da);
+  font-size: 12px;
+}
+.replacement-preview {
+  margin-top: 4px;
+}
+.replacement-preview mark {
+  background: light-dark(#fff0cc, #644f24);
+  color: var(--ink);
+}
+.extracting .modal-actions {
+  position: sticky;
+  bottom: -1px;
+  padding: 8px 0;
+  background: var(--paper);
+  box-shadow: 0 -14px 7px -7px var(--paper);
+}
+.extracting textarea {
+  min-height: 118px;
+}
+@media (max-width: 545px) {
+  .extracting .modal-actions kbd {
+    display: none;
+  }
+  .passage-options button {
+    font-size: 15px;
+    padding: 11px 12px;
+  }
+  .extraction-summary {
+    padding-inline: 11px;
+  }
+  .extract-hint kbd {
+    padding-inline: 3px;
+  }
+}
+@media (max-width: 380px) {
+  .note-detail .between:has(.extract-action) > .row:last-child .btn {
+    padding-inline: 9px;
+    font-size: 12px;
+    gap: 5px;
+  }
+  .note-detail .extract-action svg {
+    display: none;
+  }
+}

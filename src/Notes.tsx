@@ -40,6 +40,8 @@ import type { Note, Source } from './types'
 import { canPractice } from './recall/scheduler'
 import { Tag } from './Desk'
 import './notes.css'
+import { ExtractAction, ExtractionSummary, hasOpenEdit } from './zettel/Extract'
+import { saveIdea, type Extraction } from './zettel/passages'
 
 export function Body({ text, preview = false }: { text: string; preview?: boolean }) {
   const { data, openNote, edit } = useWorkspace()
@@ -119,14 +121,19 @@ export function Citation({ source: s }: { source: Source }) {
 
 export function NoteForm({
   draft,
+  extraction,
   onDraft,
   onFinish,
 }: {
   draft: Partial<Note>
+  extraction?: Extraction
   onDraft: (draft: Partial<Note>) => void
   onFinish: (savedId?: string) => void
 }) {
   const { data, write, page, openNote } = useWorkspace()
+  const [move, setMove] = useState(false)
+  const [keepSource, setKeepSource] = useState(true)
+  const source = keepSource ? draft.source : undefined
   const [title, setTitle] = useState(draft.title ?? '')
   const [body, setBody] = useState(draft.body ?? '')
   const [tags, setTags] = useState(draft.tags?.join(', ') ?? '')
@@ -144,8 +151,8 @@ export function NoteForm({
       initial.current = false
       return
     }
-    onDraft({ ...draft, title, body, tags: tags.split(',').map((t) => t.trim()), links })
-  }, [title, body, tags, links])
+    onDraft({ ...draft, title, body, source, tags: tags.split(',').map((t) => t.trim()), links })
+  }, [title, body, tags, links, source])
   const old = data.notes.find((n) => n.id === draft.id)
   const options = useMemo(
     () => data.notes.filter((n) => n.id !== draft.id).sort(byDate),
@@ -179,8 +186,19 @@ export function NoteForm({
       return setError('Use a title without square brackets so you can link to it.')
     if (options.some((n) => normalize(n.title) === normalize(label)))
       return setError('A note already uses this title. Give this idea a unique name.')
+    if (extraction) {
+      if (move && !title.trim()) return setError('Give the link a title before replacing the passage.')
+      if (!body.trim()) return setError('Write the idea in the note before saving.')
+      if (!data.notes.includes(extraction.parent))
+        return setError('The original note has changed. Reopen it before extracting this passage.')
+      if (move && (!extraction.passage.span || hasOpenEdit(extraction.parent.id)))
+        return setError(
+          'The original cannot be changed right now. Uncheck replacement to save a separate idea.',
+        )
+    }
     const note: Note = {
       ...draft,
+      source,
       id: draft.id ?? uid(),
       title: label,
       body: body.trim(),
@@ -196,13 +214,13 @@ export function NoteForm({
       created: draft.created ?? Date.now(),
       updated: Date.now(),
     }
-    write((d) => saveNote(d, old, note))
+    write((d) => (extraction ? saveIdea(d, extraction, note, move) : saveNote(d, old, note)))
     onFinish(note.id)
     if (page === 'notes') openNote(note.id)
   }
   return (
     <form
-      className="note-form stack"
+      className={extraction ? 'note-form stack extracting' : 'note-form stack'}
       onSubmit={(e) => {
         e.preventDefault()
         save()
@@ -214,7 +232,7 @@ export function NoteForm({
         }
       }}
     >
-      <h2>{draft.id ? 'Edit note' : 'New note'}</h2>
+      <h2>{extraction ? 'Extract an idea' : draft.id ? 'Edit note' : 'New note'}</h2>
       <input
         className="note-title-input"
         autoFocus
@@ -223,7 +241,17 @@ export function NoteForm({
         aria-label="Note title"
         onChange={(e) => setTitle(e.target.value)}
       />
-      {draft.source && (
+      {extraction && (
+        <ExtractionSummary
+          origin={extraction}
+          title={title}
+          move={move}
+          setMove={setMove}
+          keepSource={keepSource}
+          setKeepSource={setKeepSource}
+        />
+      )}
+      {draft.source && !extraction && (
         <div className="source-quote">
           {draft.source.quote ||
             (data.books.find((b) => b.id === draft.source?.bookId)?.title ?? 'Source') +
@@ -288,17 +316,19 @@ export function NoteForm({
         <input value={tags} placeholder="Memory, Psychology" onChange={(e) => setTags(e.target.value)} />
       </label>
       <div className="row wrap">
-        {linkedNotes.map((n) => (
-          <button
-            type="button"
-            key={n.id}
-            className="btn small-btn"
-            onClick={() => setLinks(links.filter((k) => k !== n.id))}
-          >
-            <span className="truncate">{n.title}</span>
-            <X size={14} />
-          </button>
-        ))}
+        {linkedNotes
+          .filter((n) => n.id !== extraction?.parent.id)
+          .map((n) => (
+            <button
+              type="button"
+              key={n.id}
+              className="btn small-btn"
+              onClick={() => setLinks(links.filter((k) => k !== n.id))}
+            >
+              <span className="truncate">{n.title}</span>
+              <X size={14} />
+            </button>
+          ))}
         <button className="inline-action" type="button" onClick={() => setList(!list)}>
           <Link2 size={16} />
           Link note
@@ -470,6 +500,7 @@ export function NoteDetail({ n, toList }: { n: Note; toList: () => void }) {
             <PenLine size={15} />
             Edit
           </button>
+          <ExtractAction note={n} />
           <button className="btn small-btn primary" onClick={() => card(noteCard(n))}>
             <Layers size={15} />
             Make card

@@ -38,7 +38,13 @@ export type Overlay =
   | { kind: 'history'; id?: string }
   | { kind: 'recallMap'; id: string }
   | { kind: 'connection'; left: string; right?: string }
-  | { kind: 'note'; resume?: string; draft: Partial<Note> }
+  | { kind: 'extract'; id: string }
+  | {
+      kind: 'note'
+      resume?: string
+      draft: Partial<Note>
+      extraction?: import('./zettel/passages').Extraction
+    }
   | { kind: 'card'; resume?: string; draft: CardDraft }
   | { kind: 'search' | 'settings' | 'help' | 'create' | 'import' | 'science' | 'guide' | 'markdown' }
   | {

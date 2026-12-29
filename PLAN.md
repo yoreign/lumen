@@ -137,3 +137,11 @@ Follow a passage beyond its book. Make it easier to take one insight out of a lo
 ## Transaction review for changes that affect a whole collection
 
 A busy Chromium run exposed the same refresh race when removing starter books. A single bulk action now keeps the old view until IndexedDB has saved the new one. Import, example changes and restores share the transaction guard. The first eight checks on the fix passed, including a 127-book library and a two-book study session with exactly one scheduled grade. Run independent tests for interruption, a partial write and a competing tab. Keep normal writing responsive while clearly signaling pending saves.
+
+## Separate ideas and later recall
+
+Notes now use X to extract a selection or pick a Markdown block by keyboard. Copies carry the book reference and link back. A deliberate replacement preserves the earlier text in note history. The learner can keep writing in a second note while checking the original. Escape retains only the writing as a draft and drops the replace option.
+
+The retention specialist added a comparison of scheduled grades 24 hours or more after the last recorded grade with faster repeats. Display the denominators, exclude first attempts and practice, and let a learner return to the source of a delayed miss. The cross-engine checks and shuffled 100,000-grade fixture are in the Insights tests and guide.
+
+An independent reviewer reproduced two success messages before a write was safe and a stale draft during two quick edits. Route bulk cards and Markdown imports through the same committed update as books. Keep active typing responsive and display a saving notice for long transactions. Store a submitted copy until the change completes without treating it as unfinished work in the same tab. Check the failure and cancellation paths with intentionally blocked writes and a full browser baseline.
