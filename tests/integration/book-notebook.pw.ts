@@ -156,7 +156,11 @@ test('the PDF notebook exports cited text and returns to both a bookmark and a h
   await page.getByLabel('Back', { exact: true }).fill('A perfect reflector.')
   await page.keyboard.press('Control+Enter')
   await expect(page.getByText('Card saved', { exact: true })).toBeVisible()
-  await area.evaluate((el) => (el.scrollTop = (el.scrollHeight - el.clientHeight) * 0.55))
+  const savedFraction = await area.evaluate((el) => {
+    const travel = el.scrollHeight - el.clientHeight
+    el.scrollTop = travel * 0.55
+    return el.scrollTop / travel
+  })
   await page.keyboard.press('b')
   await expect(button(page, 'Remove bookmark')).toBeVisible()
   await button(page, 'Next page').click()
@@ -185,11 +189,22 @@ test('the PDF notebook exports cited text and returns to both a bookmark and a h
   expect(log).toContain('&lt;img')
   expect(log).not.toContain('![label]')
   expect(log).not.toContain('perfect reflector')
-  const fraction = () => area.evaluate((el) => el.scrollTop / (el.scrollHeight - el.clientHeight))
+  // Notebook narrows the PDF. The new scroll position can land between CSS pixels.
+  async function expectBookmark() {
+    await expect(button(page, 'Capture diagram')).toBeEnabled()
+    await expect
+      .poll(() =>
+        area.evaluate((el, fraction) => {
+          const travel = el.scrollHeight - el.clientHeight
+          return travel > 0 ? Math.abs(el.scrollTop - fraction * travel) : Infinity
+        }, savedFraction),
+      )
+      .toBeLessThan(1)
+    await expect(button(page, 'Remove bookmark')).toBeVisible()
+  }
   await panel(page).getByRole('listitem').getByRole('button').click()
   await expect(phrase).toBeVisible()
-  await expect.poll(fraction).toBeCloseTo(0.55, 1)
-  await expect(button(page, 'Remove bookmark')).toBeVisible()
+  await expectBookmark()
 
   // Opening the same bookmark after scrolling away is a new navigation.
   await area.evaluate((el) => (el.scrollTop = 0))
@@ -197,7 +212,13 @@ test('the PDF notebook exports cited text and returns to both a bookmark and a h
   await open(page, guide)
   await button(page, 'Bookmarks 1').click()
   await panel(page).getByRole('listitem').getByRole('button').click()
-  await expect.poll(fraction).toBeCloseTo(0.55, 1)
+  await expectBookmark()
+  // The physical position at keypress must remove the original, never add a duplicate.
+  await page.keyboard.press('b')
+  await expect(button(page, 'Add bookmark')).toBeVisible()
+  await open(page, guide)
+  await expect(button(page, 'Bookmarks 0')).toBeVisible()
+  await page.keyboard.press('Escape')
   await page.goto('/#library')
   await open(page, guide)
   await panel(page).getByRole('button', { name: definition }).click()

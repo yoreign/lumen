@@ -6,8 +6,25 @@ export type Bookmark = NonNullable<Book['bookmarks']>[number]
 
 export const byPosition = (a: Bookmark, b: Bookmark) => a.page - b.page || a.fraction - b.fraction
 
-export function bookmarkAt(bookmarks: Bookmark[], page: number, fraction: number) {
-  return bookmarks.find((item) => item.page === page && Math.abs(item.fraction - fraction) < 0.002)
+export function bookmarkAt(bookmarks: Bookmark[], page: number, fraction: number, travel?: number) {
+  let nearest: Bookmark | undefined
+  let distance = Infinity
+  let count = 0
+  for (const item of bookmarks) {
+    if (item.page !== page) continue
+    count++
+    const gap = Math.abs(item.fraction - fraction)
+    if (gap === 0) return item
+    if (gap + Number.EPSILON < distance) {
+      nearest = item
+      distance = gap
+    } else if (Math.abs(gap - distance) <= Number.EPSILON) nearest = undefined
+  }
+  // A browser can truncate the restored scroll offset after reflow. Allow
+  // less than one CSS pixel, keeping adjacent whole pixels distinguishable.
+  if (distance < 0.002 || (travel && distance + Number.EPSILON < 1 / travel)) return nearest
+  // When the whole page fits, a lone bookmark still has an unambiguous target.
+  if (travel === 0 && count === 1) return nearest
 }
 
 /** A visible snippet makes two positions in the same chapter distinguishable. */

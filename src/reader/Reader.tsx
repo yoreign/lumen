@@ -391,16 +391,19 @@ function OpenBook(props: ReaderProps) {
   }
 
   const bookmarks = book.bookmarks || []
-  const fits = viewport.current && viewport.current.scrollHeight <= viewport.current.clientHeight
-  const current =
-    bookmarkAt(bookmarks, page, currentFraction) ||
-    (fits ? bookmarks.find((item) => item.page === page) : undefined)
-  function toggleBookmark() {
-    if (!loaded) return
+  function scrollRange() {
     const box = viewport.current
-    const fraction =
-      box && box.scrollHeight <= box.clientHeight && current ? current.fraction : scrollFraction(box)
-    const place = bookmarkAt(bookmarks, page, fraction)
+    return box ? Math.max(0, box.scrollHeight - box.clientHeight) : undefined
+  }
+  const current = bookmarkAt(bookmarks, page, currentFraction, scrollRange())
+  function toggleBookmark() {
+    if (loaded?.page !== page) return
+    const box = viewport.current
+    const travel = scrollRange()
+    // Scroll events are debounced. Read the physical position at the keypress,
+    // keeping the logical position for a page that fits without scrolling.
+    const fraction = travel ? scrollFraction(box) : currentFraction
+    const place = bookmarkAt(bookmarks, page, fraction, travel)
     if (place) {
       props.onBookmarks(bookmarks.filter((item) => item !== place))
       setNotice('Bookmark removed')
