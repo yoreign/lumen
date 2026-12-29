@@ -400,16 +400,24 @@
 ### Personal projects and corrections
 - [x] Independently review link and citation behavior across revisions and compare three ways to help readers find relevant work
 - [x] Find a match from the source and the corrected explanation among 154 notes, with no automatic linking
-- [ ] Confirm rejection, changes of mind, compact width and fallback when no strong match exists
-- [ ] Search just one shelf across the library, including matches after the global result limit
-- [ ] Compare an existing card with its linked note and accept or undo changes independently
-- [ ] Detect a missing citation on a published board, retain the original note and rebuild without creating a duplicate review
+- [x] Confirm rejection, changes of mind, compact width and fallback when no strong match exists
+- [x] Search just one shelf across the library, including matches after the global result limit
+- [x] Compare an existing card with its linked note and accept or undo changes independently
+- [x] Detect a missing citation on a published board, retain the original note and rebuild without creating a duplicate review
 - [ ] Protect Flow from joining an old answer to a changed custom question
 
 ### Single-file trial
-- [ ] Build an offline trial without a server, separate from the durable browser library
-- [ ] Check that reload starts fresh and existing local library work never appears
-- [ ] Show that the trial is temporary through all four modes and make a portable backup easy
+- [x] Build an offline trial without a server, separate from the durable browser library
+- [x] Check that reload starts fresh and existing local library work never appears
+- [x] Show that the trial is temporary through all four modes and make a portable backup easy
 - [ ] Render the illustrated guides, load a PDF and EPUB, select text, save a note, link and review
-- [ ] Prove the trial never needs an external network request
-- [ ] Verify cross-engine behavior and import a trial backup into a clean portable copy
+- [x] Exercise offline trial reading, writing, review and backup with all external requests blocked
+- [x] Verify cross-engine behavior and import a trial backup into a clean portable copy
+- [ ] Verify a draft alone triggers the reload warning and canceling it clears that warning
+- [ ] Check native selectors and the temporary notice at phone widths on the final build
+- [ ] Recheck a package import, a new illustrated EPUB and text recognition from a scanned PDF
+
+### Integration and release
+- [ ] Repeat the end-to-end checks on the same frozen 1.3 build across three engines
+- [ ] Rebuild the standalone trial and both archives, test migration and restore, and verify the offline tour
+- [ ] Compare ways to return to specific places across several long books

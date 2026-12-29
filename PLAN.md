@@ -281,3 +281,9 @@ A morning trial should take one file and open locally. Build an additional, offl
 Follow one realistic case. A paper about thermal control can explain an older roasting mistake, even when the old note title contains none of the words in the paper. In Flow, offer related material after the revision and only on request. Show inspectable language, require a reason and keep the option to save without another link. Let readers search just one shelf when an entire library would exceed the result cap.
 
 When material changes, help the learner compare a linked card with its current note. Accept each correction separately and leave the learning schedule intact. Check published Studio material against the source notes still linked, and keep the old version when repairing a missing citation. Review what happens when a Flow prompt changes mid-session.
+
+## Handoff between the trial and the daily library
+
+Two offline browser engines opened the single file and exported a real library into a fresh portable copy. After reopening and exporting, every byte matched. Native storage markers were unchanged. The managed Chromium policy here blocks local HTML, so exercise its installed edition over loopback. Review found that a draft alone can be lost before the first saved change. Check for unfinished drafts at the point of leaving the page and explain that they last only until reload. Document what browsers can and cannot guarantee.
+
+Three narrow fixes for native menus are in review. Confirm the guide, Library filters and Short review controls at phone widths. Finish the passage selection and worker checks, then compare the same portable build across engines. Use a separate clean installation to check that the published source reproduces the application and that prior offline libraries can upgrade.
