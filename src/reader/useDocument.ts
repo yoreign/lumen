@@ -101,6 +101,7 @@ export function usePosition({
   viewport,
   fraction,
   onPosition,
+  checkingSource,
   hidden,
 }: {
   loaded: LoadedPage | undefined
@@ -111,36 +112,45 @@ export function usePosition({
   viewport: RefObject<HTMLElement | null>
   fraction: number
   onPosition: ReaderProps['onPosition']
+  checkingSource: boolean
 }) {
-  const track = useRef({ page: location.page, fraction })
+  const visibleFraction = useRef(fraction)
   const scrollLimit = useRef(0)
   const previous = useRef<Location | undefined>(undefined)
-  const timer = useRef<number | undefined>(undefined)
-  const write = useRef(onPosition)
-  write.current = onPosition
+  const pending = useRef<{ timer: number; save: () => void } | undefined>(undefined)
+  // A citation check has its own scroll position for the progress indicator,
+  // bookmarks and reflow. It must never queue a write, even on pagehide.
+  const [preview, setPreview] = useState(checkingSource ? fraction : undefined)
 
-  function record(page: number, fraction: number, immediate = false) {
-    clearTimeout(timer.current)
-    track.current = { page, fraction }
-    if (immediate) {
-      timer.current = undefined
-      write.current(page, fraction)
+  function flush() {
+    const entry = pending.current
+    if (!entry) return
+    clearTimeout(entry.timer)
+    pending.current = undefined
+    entry.save()
+  }
+
+  function record(page: number, fraction: number, mode: 'scroll' | 'read' | 'check' = 'scroll') {
+    visibleFraction.current = fraction
+    if (mode === 'check' || (mode === 'scroll' && preview !== undefined)) {
+      // Complete any real reading from the preceding history entry first.
+      flush()
+      setPreview(fraction)
       return
     }
-    timer.current = window.setTimeout(() => {
-      timer.current = undefined
-      write.current(page, fraction)
-    }, 240)
+    clearTimeout(pending.current?.timer)
+    if (mode === 'read') {
+      pending.current = undefined
+      setPreview(undefined)
+      onPosition(page, fraction)
+      return
+    }
+    // Capture this history entry's writer and coordinates. Replacing the
+    // location before a queued save fires must not consume a new citation.
+    pending.current = { timer: window.setTimeout(flush, 240), save: () => onPosition(page, fraction) }
   }
 
   useEffect(() => {
-    function flush() {
-      if (timer.current != null) {
-        clearTimeout(timer.current)
-        timer.current = undefined
-        write.current(track.current.page, track.current.fraction)
-      }
-    }
     window.addEventListener('pagehide', flush)
     return () => {
       window.removeEventListener('pagehide', flush)
@@ -154,7 +164,7 @@ export function usePosition({
     const remaining = box.scrollHeight - box.clientHeight
     if (remaining > 0 && remaining === scrollLimit.current) {
       const fraction = scrollFraction(box)
-      if (Math.abs(fraction - track.current.fraction) > 0.0001) record(loaded.page, fraction)
+      if (Math.abs(fraction - visibleFraction.current) > 0.0001) record(loaded.page, fraction)
     }
   }
 
@@ -179,16 +189,17 @@ export function usePosition({
       if (rect.left > box.getBoundingClientRect().right)
         box.scrollLeft = rect.left - box.getBoundingClientRect().left - 40
     } else {
-      box.scrollTop = track.current.fraction * scrollLimit.current
+      box.scrollTop = visibleFraction.current * scrollLimit.current
     }
-    if (fresh && (rect || (initial && focus))) record(loaded.page, scrollFraction(box))
+    if (fresh && (rect || (initial && focus)))
+      record(loaded.page, scrollLimit.current > 0 ? scrollFraction(box) : visibleFraction.current)
     // Typography, images, the notebook and focus mode can change the length of
     // a section without replacing its DOM. Do not persist a temporary clamp.
     const observer = new ResizeObserver(() => {
       const limit = box.scrollHeight - box.clientHeight
       if (limit !== scrollLimit.current) {
         scrollLimit.current = limit
-        box.scrollTop = track.current.fraction * limit
+        box.scrollTop = visibleFraction.current * limit
       }
     })
     observer.observe(box)
@@ -201,5 +212,5 @@ export function usePosition({
       return paintRanges(loaded.index, marks, query, hidden, location.focus)
   }, [loaded, marks, query, location, hidden])
 
-  return { scroll, record }
+  return { scroll, record, preview }
 }

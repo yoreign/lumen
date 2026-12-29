@@ -13,6 +13,7 @@ import {
   Maximize2,
   Minimize2,
   NotebookPen,
+  Quote,
   ScanText,
   Search,
   TextSelect,
@@ -30,6 +31,9 @@ import Capture, { type CaptureTarget } from './Capture'
 import { available, graphics } from './crop'
 import './reader.css'
 
+const previewHelp =
+  'Esc returns without changing your reading place. Turning a page or jumping to another location updates it.'
+
 export default function Reader(props: ReaderProps) {
   return <OpenBook key={props.book.id} {...props} />
 }
@@ -40,6 +44,7 @@ function OpenBook(props: ReaderProps) {
   const pdf = book.format === 'pdf'
   const label = pdf ? 'Page' : 'Section'
   const initial = target?.bookId === book.id ? target : undefined
+  const checkingSource = !!(initial && props.checkingSource)
   const [location, locate] = useState<Location>({ page: initial?.page || book.page, focus: initial })
   const { page } = location
   const [focused, setFocused] = useState(false)
@@ -80,7 +85,7 @@ function OpenBook(props: ReaderProps) {
     () => notes.filter((note) => note.source?.bookId === book.id),
     [book.id, notes],
   )
-  const { scroll, record } = usePosition({
+  const { scroll, record, preview } = usePosition({
     loaded,
     location,
     marks: pageMarks,
@@ -88,8 +93,11 @@ function OpenBook(props: ReaderProps) {
     viewport,
     fraction: initial ? (initial.fraction ?? 0) : book.fraction,
     onPosition,
+    checkingSource,
     hidden,
   })
+  const checking = preview !== undefined
+  const currentFraction = preview ?? (page === book.page ? book.fraction : 0)
 
   useEffect(() => {
     if (!notice) return
@@ -118,14 +126,29 @@ function OpenBook(props: ReaderProps) {
     return { bookId: book.id, page, quote: '', ...(fraction ? { fraction } : {}) }
   }
 
-  function visit(next: number, focus?: Source, anchor?: string, fraction = focus?.fraction ?? 0) {
+  function visit(
+    next: number,
+    focus?: Source,
+    anchor?: string,
+    fraction = focus?.fraction ?? 0,
+    mode: 'read' | 'check' = 'read',
+  ) {
     if (next < 1 || next > pages) return
     clearClip()
     if (narrow) setPanel(undefined)
     if (hidden.size) setHidden(new Set())
     setPreferences(false)
     locate({ page: next, focus, anchor })
-    record(next, fraction, true)
+    record(next, fraction, mode)
+  }
+
+  function readHere() {
+    if (!checking || !loaded || loaded.page !== page || (panel && narrow)) return
+    const box = viewport.current
+    const fraction = box && box.scrollHeight > box.clientHeight ? scrollFraction(box) : preview
+    record(page, fraction, 'read')
+    viewport.current?.focus({ preventScroll: true })
+    setNotice('Reading place updated')
   }
 
   // Each history entry supplies a stable target. Revisiting identical text or
@@ -134,7 +157,9 @@ function OpenBook(props: ReaderProps) {
   useEffect(() => {
     if (initial === lastSource.current) return
     lastSource.current = initial
-    if (initial) visit(initial.page, initial)
+    if (initial)
+      visit(initial.page, initial, undefined, initial.fraction, checkingSource ? 'check' : 'read')
+    else if (checking) visit(book.page, undefined, undefined, book.fraction)
   }, [initial])
 
   useEffect(() => {
@@ -256,7 +281,7 @@ function OpenBook(props: ReaderProps) {
   const bookmarks = book.bookmarks || []
   const fits = viewport.current && viewport.current.scrollHeight <= viewport.current.clientHeight
   const current =
-    bookmarkAt(bookmarks, page, page === book.page ? book.fraction : 0) ||
+    bookmarkAt(bookmarks, page, currentFraction) ||
     (fits ? bookmarks.find((item) => item.page === page) : undefined)
   function toggleBookmark() {
     if (!loaded) return
@@ -358,6 +383,7 @@ function OpenBook(props: ReaderProps) {
       else if (key === 'm') press(() => create('margin'))
       else if (key === 'p' && (clip || liveSelection())) press(() => create('pin'))
       else if (key === 'f' && e.shiftKey && (clip || liveSelection())) press(() => create('study'))
+      else if (key === 'r' && e.shiftKey && checking) press(readHere)
       else if ((key === 'r' && canMask) || (key === ' ' && hidden.size)) press(recall)
       else if (key === 'f' || key === '/') press(() => toggle('search'))
       else if (key === 'a') press(() => setPreferences((prev) => !prev))
@@ -385,7 +411,7 @@ function OpenBook(props: ReaderProps) {
       <div className="reader-toolbar">
         <button
           aria-label="Close reader"
-          title="Close reader (Esc)"
+          title={checking ? 'Return to previous view (Esc)' : 'Close reader (Esc)'}
           className="icon-btn"
           onClick={onClose}
         >
@@ -477,12 +503,42 @@ function OpenBook(props: ReaderProps) {
       </div>
       <div className="reader-main">
         <div className="reader-canvas" inert={!!panel && narrow}>
+          {checking && (
+            <div
+              className="reader-check"
+              role="region"
+              aria-label="Citation preview"
+              title={previewHelp}
+            >
+              <Quote size={16} />
+              <div className="reader-check-place" id="reader-check-place">
+                <strong>Citation preview</strong>
+                <span>
+                  Saved at {label.toLowerCase()} {book.page} ·{' '}
+                  {Math.round((100 * (book.page - 1 + book.fraction)) / book.pages)}%
+                </span>
+                <span className="reader-announce">{previewHelp}</span>
+              </div>
+              <span className="reader-check-hint">
+                Esc to return · Page turns and jumps update your place
+              </span>
+              <button
+                aria-keyshortcuts="Shift+R"
+                title={'Set this as your reading place (Shift+R). ' + previewHelp}
+                disabled={loaded?.page !== page}
+                onClick={readHere}
+              >
+                Read from here <kbd aria-hidden>Shift + R</kbd>
+              </button>
+            </div>
+          )}
           <div
             className="reader-scroll"
             ref={viewport}
             tabIndex={0}
             aria-label="Reading area"
-            aria-keyshortcuts="S M Shift+F I"
+            aria-keyshortcuts={checking ? 'S M Shift+F I Shift+R' : 'S M Shift+F I'}
+            aria-describedby={checking ? 'reader-check-place' : undefined}
             aria-description="S selects a passage or opens the crop on a scanned page. Use up and down to move. Hold Shift to extend. H highlights, N adds a note, M writes in the margin, C makes a card, P sends it to Studio and Shift+F studies a selection in Flow. I captures a diagram. In PDF capture, T reads printed English."
             role="region"
             onScroll={() => {
@@ -551,11 +607,7 @@ function OpenBook(props: ReaderProps) {
             <div className="reader-progress" aria-hidden="true">
               <i
                 style={{
-                  width:
-                    Math.min(
-                      100,
-                      Math.max(0, ((page - 1 + (page === book.page ? book.fraction : 0)) / pages) * 100),
-                    ) + '%',
+                  width: Math.min(100, Math.max(0, ((page - 1 + currentFraction) / pages) * 100)) + '%',
                 }}
               />
             </div>
@@ -599,7 +651,7 @@ function OpenBook(props: ReaderProps) {
             <button
               className="icon-btn"
               aria-label={'Previous ' + label.toLowerCase()}
-              title="Previous (←)"
+              title={checking ? 'Previous (←) · Updates your reading place' : 'Previous (←)'}
               disabled={page <= 1}
               onClick={() => visit(page - 1)}
             >
@@ -609,7 +661,7 @@ function OpenBook(props: ReaderProps) {
             <button
               className="icon-btn"
               aria-label={'Next ' + label.toLowerCase()}
-              title="Next (→)"
+              title={checking ? 'Next (→) · Updates your reading place' : 'Next (→)'}
               disabled={page >= pages}
               onClick={() => visit(page + 1)}
             >
@@ -642,7 +694,7 @@ function OpenBook(props: ReaderProps) {
                   onClick={() => {
                     const box = viewport.current
                     if (box) box.scrollTop = box.scrollHeight
-                    record(pages, 1, true)
+                    record(pages, 1, 'read')
                     setNotice('Book marked as read')
                   }}
                 >
