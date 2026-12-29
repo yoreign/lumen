@@ -1,0 +1,274 @@
+import { useState } from 'react'
+import { ArrowRight, BookOpen, Lightbulb, Search, X } from 'lucide-react'
+import { useWorkspace, type Page } from '../context'
+import { modifierKey } from '../utils'
+
+type Section = { name: string; keys: [string, string, ...string[]][] }
+const save = modifierKey + ' + Enter'
+const navigation: Section = {
+  name: 'Navigation',
+  keys: [
+    ['Go to a workspace or action', 'G'],
+    ['Search everything', modifierKey + ' + K'],
+    ['Search inside books from search', save],
+    ['Desk', 'G D'],
+    ['Atlas', 'G M'],
+    ['Flow', 'G F'],
+    ['Studio', 'G S'],
+    ['Library', 'G L'],
+    ['Notes', 'G N'],
+    ['Flashcards', 'G C'],
+    ['Discover connections', 'G U'],
+    ['Study guide', 'G T'],
+    ['Personal comparison', 'G P'],
+    ['Open focus timer', 'G B'],
+    ['Open last note or practice last card', 'G O'],
+    ['Keyboard shortcuts', '?'],
+  ],
+}
+const shortcuts: Record<Page, Section> = {
+  desk: {
+    name: 'Desk',
+    keys: [
+      ['Start the daily review', 'Space', 'R'],
+      ['Set the daily plan', 'D'],
+      ['Search the workspace', '/'],
+    ],
+  },
+  reader: {
+    name: 'Reading',
+    keys: [
+      ['Scroll forward or back', 'J / K', 'Space'],
+      ['Turn page or section', '← / →'],
+      ['Find text', 'F', '/'],
+      ['Display settings', 'A'],
+      ['Toggle focus mode', 'Z'],
+      ['Bookmark or show bookmarks', 'B', 'Shift + B'],
+      ['Jump to bookmark', '1–9'],
+      ['Back or forward after a jump', ',', '.'],
+      ['Select a passage and move', 'S', '↑ / ↓'],
+      ['Extend the selection', 'Shift + ↑ / ↓'],
+      ['Highlight selected text', 'H'],
+      ['New note or card', 'N', 'C'],
+      ['Write in the margin', 'M'],
+      ['Linked notes on this page', 'Shift + N'],
+      ['Study selection in Flow', 'Shift + F'],
+      ['Send selection to Studio', 'P'],
+      ['Hide highlights, then reveal', 'R', 'Space'],
+      ['Capture a diagram', 'I'],
+      ['Read PDF text in the crop', 'I then T'],
+      ['Resume reading at a citation', 'Shift + R'],
+      ['Return', 'Esc'],
+    ],
+  },
+  library: {
+    name: 'Library',
+    keys: [
+      ['Move between books', 'J / K'],
+      ['Search the library', '/'],
+      ['Read selected book', 'Enter'],
+      ['Open book notebook', 'B'],
+      ['Import books', 'I'],
+      ['Edit selected book', 'E'],
+      ['Pin to Desk', 'P'],
+      ['New shelf or edit current shelf', 'S', 'Shift + S'],
+      ['Review or practice filtered books', 'R', 'Shift + R'],
+    ],
+  },
+  notes: {
+    name: 'Notes',
+    keys: [
+      ['Move between notes', 'J / K'],
+      ['Search notes', '/'],
+      ['Edit note', 'E'],
+      ['Make a card from this note', 'C'],
+      ['Extract a linked idea', 'X'],
+      ['Discover connections', 'U'],
+      ['Send note to Studio', 'P'],
+      ['Link to a note while writing', '[['],
+    ],
+  },
+  atlas: {
+    name: 'Atlas',
+    keys: [
+      ['Find a note', '/'],
+      ['Move between ideas', 'J / K', 'Arrows'],
+      ['Follow connected ideas', 'Shift + Arrows'],
+      ['Open selected note', 'Enter'],
+      ['Zoom or fit map', '+ / −', '0'],
+      ['Create a linked branch', 'B'],
+      ['Connect selected note', 'L'],
+      ['Describe a link', 'Y'],
+      ['Explain a connection', 'X'],
+      ['Discover connections', 'U'],
+      ['Send note to Studio', 'P'],
+      ['Recall the map', 'Q'],
+      ['Make a map card', 'I'],
+      ['Make a note card', 'C'],
+    ],
+  },
+  flow: {
+    name: 'Flow',
+    keys: [
+      ['Choose a starting note', 'J / K'],
+      ['Start or hide the source', 'Space'],
+      ['Advance while writing', save],
+      ['Previous step outside an editor', '←'],
+    ],
+  },
+  studio: {
+    name: 'Studio',
+    keys: [
+      ['Collect material', '/'],
+      ['Move between items', 'J / K'],
+      ['Change column or order', 'Shift + ← / →', 'Shift + ↑ / ↓'],
+      ['Hide or reveal sources', 'Space'],
+      ['Write your synthesis', 'W'],
+      ['Reveal or save from the editor', save],
+    ],
+  },
+  cards: {
+    name: 'Flashcards',
+    keys: [
+      ['Add a card', 'A'],
+      ['Search cards', '/'],
+      ['Move through results', 'J / K'],
+      ['Edit selected card', 'Enter'],
+      ['Short review', 'S'],
+      ['Review matching due cards', 'R', 'Space'],
+    ],
+  },
+  review: {
+    name: 'Review',
+    keys: [
+      ['Reveal or rate Good', 'Space', 'Enter'],
+      ['Again, Hard, Good, Easy', '1', '2', '3', '4'],
+      ['Type answer', 'T'],
+      ['Edit card', 'E'],
+      ['Enlarge or fit a card image', 'I'],
+      ['Bury or flag', 'B', 'F'],
+      ['Undo last grade', 'Z'],
+      ['End session', 'Esc'],
+    ],
+  },
+  discover: {
+    name: 'Discover',
+    keys: [
+      ['Compare previous or next', 'K / J'],
+      ['Search current list', '/'],
+      ['Reverse link direction', 'D'],
+      ['Link notes or undo', 'L', 'Z'],
+      ['Describe new link', 'Y'],
+      ['Explain in a note', 'X'],
+    ],
+  },
+  compare: {
+    name: 'Personal comparison',
+    keys: [
+      ['Continue', save],
+      ['Leave writing or return to overview', 'Esc'],
+    ],
+  },
+  tour: {
+    name: 'Study guide',
+    keys: [
+      ['Try Desk, Atlas, Flow or Studio', '1', '2', '3', '4'],
+      ['Return to the study guide', 'G T'],
+    ],
+  },
+}
+const writing: Section = {
+  name: 'Note and card editors',
+  keys: [
+    ['New note outside reader or review', 'N'],
+    ['New card outside reader or review', 'A'],
+    ['Insert an equation', 'Alt + ='],
+    ['Save note or card', save],
+    ['Keep draft in this tab', 'Esc'],
+  ],
+}
+
+export default function KeyGuide() {
+  const { page, show } = useWorkspace()
+  const [query, setQuery] = useState('')
+  const [all, setAll] = useState(false)
+  const current = shortcuts[page]
+  const term = query.trim().toLowerCase()
+  const sections = [
+    current,
+    navigation,
+    writing,
+    ...Object.values(shortcuts).filter((s) => s !== current),
+  ]
+  const matches = sections
+    .map(({ name, keys }) => ({
+      name,
+      keys: keys.filter(([label, ...bindings]) => {
+        if (!term) return true
+        if (term.length === 1) return bindings.some((k) => k.toLowerCase().split(/\s+/).includes(term))
+        return [name, label, ...bindings].join(' ').toLowerCase().includes(term)
+      }),
+    }))
+    .filter((s) => s.keys.length)
+  const visible = term || all ? matches : matches.slice(0, 1)
+  return (
+    <div className="stack keyboard-help">
+      <h2>Keyboard shortcuts</h2>
+      <p className="muted">
+        Press <kbd>G</kbd> to see destinations, then tap a letter. Shortcuts pause while you type.
+      </p>
+      <label className="shortcut-search">
+        <Search size={16} />
+        <input
+          aria-label="Find a shortcut"
+          placeholder="Search all shortcuts…"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+        />
+        {query && (
+          <button className="icon-btn" aria-label="Clear shortcut search" onClick={() => setQuery('')}>
+            <X size={14} />
+          </button>
+        )}
+      </label>
+      {!term && (
+        <div className="shortcut-tabs row" role="group" aria-label="Show shortcuts">
+          <button aria-pressed={!all} onClick={() => setAll(false)}>
+            {current.name}
+          </button>
+          <button aria-pressed={all} onClick={() => setAll(true)}>
+            All shortcuts
+          </button>
+        </div>
+      )}
+      {!!term && (
+        <small role="status" className="muted">
+          {visible.length
+            ? visible.reduce((n, s) => n + s.keys.length, 0) + ' matching actions'
+            : 'No match. Try “card”, “zoom” or a single key.'}
+        </small>
+      )}
+      {visible.map(({ name, keys }) => (
+        <section key={name} className="key-help">
+          {(term || all) && <h3>{name}</h3>}
+          {keys.map(([desc, ...binding]) => (
+            <div key={desc} className="between">
+              <span>{desc}</span>
+              <span className="row">
+                {binding.map((k) => (
+                  <kbd key={k}>{k}</kbd>
+                ))}
+              </span>
+            </div>
+          ))}
+        </section>
+      ))}
+      <button className="inline-action" onClick={() => show({ kind: 'guide' })}>
+        <BookOpen size={17} /> Ten-minute guide <ArrowRight size={15} />
+      </button>
+      <button className="inline-action" onClick={() => show({ kind: 'science' })}>
+        <Lightbulb size={17} /> How Lumen supports learning <ArrowRight size={15} />
+      </button>
+    </div>
+  )
+}

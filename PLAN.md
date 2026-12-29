@@ -149,3 +149,15 @@ An independent reviewer reproduced two success messages before a write was safe 
 ## Trying the prototypes
 
 Deliver both a private live trial and a portable edition. Provide a separate self-contained walkthrough so the four exercises can be compared before installing or saving anything. Capture the real interfaces with example data. Include keyboard navigation, phone layouts and direct links into a running local copy. Test that every illustration works without a network connection. An independent learner advocate will evaluate first-use clarity, phone layouts and the cost of switching between activities.
+
+## Learn the controls while studying
+
+Keep the fastest paths one or two keystrokes long. Show a small destination picker when a learner pauses after **G**. Give it a way to close without invoking a second action or exposing a flashcard answer. Make **?** useful from a specific view, with a search field and the shortcuts relevant to that view first. Let a learner choose which workspace opens when they use the app’s plain address. A saved link must still open its destination.
+
+Inside long books, keep a short history of deliberate jumps. Test following a reference and returning to the exact reading position, including from a citation on a flashcard. Check keyboard, touch, narrow layouts and the escape route back to review.
+
+## First-use corrections
+
+The [independent sample walkthrough](docs/usability.md) produced six specific changes. Reproduce them in the frozen edition before updating the product. Make the initial search keystrokes reliable when the editor files have not arrived. Keep the learner’s original question with their answer in both Studio and Flow. Give unchanged Studio publications a saved state and the research question a place beside a narrow recall editor. Turn the reader’s arrow instructions into usable touch controls. In Flow, suggest a relevant note from this part of the book and make resuming reading quick. In Atlas, distinguish a missed idea from a card available for practice.
+
+An optional confidence prediction is worth exploring after these six issues. It should be tied to an actual later retrieval attempt with clear denominators and an ungraded option. It must never reveal a previous answer or prediction before the learner tries to recall.

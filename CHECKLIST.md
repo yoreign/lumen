@@ -225,4 +225,23 @@
 - [x] Capture the actual prototypes and exercises with the example library, at desktop and phone sizes
 - [x] Make the screenshots navigable by keyboard in one offline file
 - [x] Check 24 images across seven widths with networking disabled
-- [ ] Repeat the guide checks from the packaged source and add final captures
+- [x] Repeat the guide checks from the packaged source and portable app
+
+### Everyday navigation
+- [x] Make G discoverable and keep fast two-key navigation
+- [x] Prevent a partial command from grading a review card, abandoning an editor or taking over while typing
+- [x] Make keyboard help searchable and start in the current workspace
+- [x] Let the learner pick their opening workspace and keep all direct links intact
+- [ ] Follow internal book references without losing the current paragraph
+- [ ] Verify deliberate jumps, return from a citation, malformed links, keyboard and small screens
+
+### Independent learner walkthrough
+- [x] Record first-use observations separately in docs/usability.md
+- [x] Reproduce a missed first J with an immediate DOM event and rerun on the fix
+- [x] Keep all characters in the first Ctrl+K query with the editor files withheld
+- [ ] Prevent duplicate Studio cards and make the current question visible above the phone editor
+- [ ] Let a phone user reach a paragraph after the current heading without keyboard keys
+- [ ] Keep the original Flow question during revision and in a follow-up question
+- [ ] Suggest a note from the same section and continue reading after Flow
+- [ ] Distinguish missing ideas from available cards and let the user act on an uncovered branch
+- [ ] Recheck all six corrections together with fresh eyes

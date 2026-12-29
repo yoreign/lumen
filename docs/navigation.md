@@ -1,0 +1,24 @@
+# Move around Lumen
+
+Press **G** once and take your time. The destination menu stays open until you choose a place or close it. If you know the next letter, press both keys in sequence without waiting. Press **Esc** to stay where you are. **?** lists the shortcuts for your current workspace. Search the list for a command, a key or a workspace name.
+
+| Keys | Destination | Keys | Destination                                                              |
+| ---- | ----------- | ---- | ------------------------------------------------------------------------ |
+| G D  | Desk        | G L  | Library                                                                  |
+| G M  | Atlas       | G N  | Notes                                                                    |
+| G F  | Flow        | G C  | Flashcards                                                               |
+| G S  | Studio      | G U  | Discover connections                                                     |
+| G T  | Study guide | G P  | Personal comparison                                                      |
+| G B  | Focus timer | G O  | Open the latest new note or practice the latest new card from the editor |
+
+**Ctrl/⌘ + K** opens workspace search. Type part of a title, passage, question or action. Press **↓** or **↑** and **Enter** to open a result. For text inside the original books, press **Ctrl/⌘ + Enter**. Scanned pages without text layers need [recognition](ocr.md) for specific excerpts.
+
+The single-letter commands pause while you’re writing. Use **Tab** and **Shift + Tab** to move through controls. In a [book](reading.md), try **J/K** to move, **S** to select a passage, then **N** for a note or **C** for a card. During a [review](cards.md), try to recall an answer, press **Space** to check, then **1–4** to grade it. A second **Space** means Good.
+
+## Pick a starting point
+
+Use **Settings → Open Lumen to** to choose a preferred workspace. It applies to the plain app address, including an installed app that starts there. A bookmark with a specific destination such as `/#studio` always opens that destination.
+
+**Last workspace** remembers the last view in this browser. A book returns to its saved reading position. A note, board or Atlas item opened with its own address keeps that selection. Recently checked citations leave the original study context in place. A review returns to the Flashcards list. No grade is recorded by opening the app.
+
+The starting preference lives in browser settings, separate from your library backup. Last workspace adds the view name and a selection identifier where relevant. Changing to a fixed start removes that record. The default is Desk.

@@ -411,3 +411,93 @@
   margin-top: 4px;
   white-space: pre-wrap;
 }
+.opening {
+  width: 100%;
+  flex-wrap: wrap;
+}
+.opening label {
+  font-weight: 650;
+  font-size: 15px;
+}
+.opening select {
+  max-width: 100%;
+  padding: 8px;
+}
+.keyboard-help.stack {
+  gap: 14px;
+}
+.keyboard-help > p {
+  font-size: 13px;
+  margin: 0;
+}
+.keyboard-help > .inline-action {
+  align-self: flex-start;
+}
+.keyboard-help .shortcut-search {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+.keyboard-help .shortcut-search svg {
+  color: var(--muted);
+}
+.keyboard-help .shortcut-search > svg {
+  position: absolute;
+  left: 12px;
+}
+.keyboard-help .shortcut-search > button {
+  position: absolute;
+  right: 6px;
+}
+.keyboard-help .shortcut-search input[aria-label] {
+  width: 100%;
+  padding: 12px 34px 12px 37px;
+}
+.shortcut-tabs {
+  flex-wrap: wrap;
+  background: var(--soft);
+  padding: 4px;
+  border-radius: 10px;
+  gap: 3px;
+}
+.shortcut-tabs button {
+  flex: 1;
+  min-width: max-content;
+  padding: 7px 11px;
+  border-radius: 7px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.shortcut-tabs button[aria-pressed='true'] {
+  background: var(--paper);
+  box-shadow: var(--shadow);
+  color: var(--ink);
+}
+.shortcut-tabs button:hover {
+  color: var(--ink);
+}
+.key-help .row {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+.key-help .between {
+  gap: 13px;
+  padding-block: 5px;
+}
+.key-help .between > :first-child {
+  min-width: 6em;
+}
+.key-help kbd {
+  min-width: 23px;
+  text-align: center;
+}
+@media (max-width: 390px) {
+  .shortcut-tabs button {
+    min-width: auto;
+    padding: 6px;
+  }
+  .key-help .between > :first-child {
+    min-width: 5em;
+  }
+}

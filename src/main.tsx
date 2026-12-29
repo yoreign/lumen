@@ -34,6 +34,9 @@ import { toggleExamples } from './seed'
 import type { ReviewOptions, Flashcard } from './recall/types'
 import { dailyPlan } from './recall/daily'
 import Shell from './Shell'
+import Jump from './navigation/Jump'
+import Commands from './navigation/Commands'
+import { opening, remember, type Landing } from './navigation/start'
 import { TourProvider, useTour, practiceFor } from './tour/run'
 import Desk from './Desk'
 import { editable } from './utils'
@@ -65,12 +68,12 @@ const pages: Page[] = [
   'compare',
   'discover',
 ]
-function getRoute() {
+function getRoute(start?: Landing) {
   const [name, ref] = location.hash.slice(1).split('/')
-  const page = pages.find((p) => p === name) ?? 'desk'
+  const page = name ? (pages.find((p) => p === name) ?? 'desk') : (start?.page ?? 'desk')
   let id = ''
   try {
-    id = decodeURIComponent(ref ?? '')
+    id = name ? decodeURIComponent(ref ?? '') : (start?.id ?? '')
   } catch {
     /* invalid fragment, go to index */
   }
@@ -106,8 +109,14 @@ function App({ store }: { store: Store }) {
   const { data, status } = useSyncExternalStore(store.subscribe, store.snapshot)
   const { write } = store
   const { run, update: updateTour } = useTour()
-  const [route, setRoute] = useState(getRoute)
+  // Keep the same landing page when using Back to return to the plain URL.
+  const [start] = useState(() => opening(data))
+  const [route, setRoute] = useState(() => getRoute(start))
   const { page, id, target, options } = route
+  useEffect(() => {
+    if (!route.checkingSource) remember(page, id)
+  }, [page, id, route.checkingSource])
+  const [jump, setJump] = useState(false)
   const [overlay, setOverlay] = useState<Overlay | null>(null)
   // A same-tab rename can also rewrite the text of another note. Check
   // before presenting resume actions or matching an edit by record ID.
@@ -122,6 +131,7 @@ function App({ store }: { store: Store }) {
         if (detachChangedEdits(store.snapshot().data))
           toast('An item changed. Your earlier edit is a separate draft under New.')
       }
+      setJump(false)
       setOverlay(next)
     },
     [store],
@@ -130,8 +140,7 @@ function App({ store }: { store: Store }) {
   const recent = useRef<SavedItem | undefined>(undefined)
   const hideNotice = useCallback(() => setNotice(undefined), [])
   const [now, setTime] = useState(Date.now)
-  const prefix = useRef(0)
-  const active = !overlay && status !== 'restoring'
+  const active = !jump && !overlay && status !== 'restoring'
   const plan = useMemo(
     () => dailyPlan(data.cards, data.logs, data.dailyNew, Math.max(now, Date.now())),
     [data.cards, data.logs, data.dailyNew, now],
@@ -336,7 +345,7 @@ function App({ store }: { store: Store }) {
   }
   useEffect(() => {
     const pop = () => {
-      setRoute(getRoute())
+      setRoute(getRoute(start))
       show(null)
     }
     const refresh = () => setTime(Date.now())
@@ -358,7 +367,6 @@ function App({ store }: { store: Store }) {
   useLayoutEffect(() => {
     document.title =
       (page === 'cards' ? 'Flashcards' : page[0].toUpperCase() + page.slice(1)) + ' · Lumen'
-    prefix.current = 0
     setNotice((last) => (last?.item ? undefined : last))
   }, [page])
   useLayoutEffect(() => {
@@ -376,41 +384,10 @@ function App({ store }: { store: Store }) {
         show({ kind: 'help' })
         return
       }
-      if (prefix.current > Date.now()) {
-        prefix.current = 0
-        if (e.key === 'b') {
-          e.stopImmediatePropagation()
-          e.preventDefault()
-          if (!e.repeat) show({ kind: 'timer' })
-          return
-        }
-        if (e.key === 'o') {
-          e.stopImmediatePropagation()
-          e.preventDefault()
-          openRecent()
-          return
-        }
-        const nav: Record<string, Page> = {
-          d: 'desk',
-          t: 'tour',
-          p: 'compare',
-          u: 'discover',
-          l: 'library',
-          n: 'notes',
-          m: 'atlas',
-          f: 'flow',
-          s: 'studio',
-          c: 'cards',
-        }
-        if (nav[e.key]) {
-          e.stopImmediatePropagation()
-          e.preventDefault()
-          go(nav[e.key])
-          return
-        }
-      }
       if (e.key === 'g') {
-        prefix.current = Date.now() + 1300
+        e.preventDefault()
+        e.stopImmediatePropagation()
+        if (!e.repeat) setJump(true)
         return
       }
       if (page === 'reader' || page === 'review') return
@@ -596,11 +573,15 @@ function App({ store }: { store: Store }) {
             <Suspense fallback={<div className="empty-state">Opening…</div>}>{content()}</Suspense>
           </Boundary>
         </Shell>
-        {overlay && (
-          <Suspense fallback={null}>
-            <Dialogs key={overlay.kind} overlay={overlay} />
-          </Suspense>
-        )}
+        {jump && <Jump recent={openRecent} />}
+        {overlay &&
+          (overlay.kind === 'create' || overlay.kind === 'search' || overlay.kind === 'help' ? (
+            <Commands key={overlay.kind} kind={overlay.kind} />
+          ) : (
+            <Suspense fallback={null}>
+              <Dialogs key={overlay.kind} overlay={overlay} />
+            </Suspense>
+          ))}
         {notice && <Notice notice={notice} open={openRecent} dismiss={hideNotice} />}
       </TimerProvider>
     </Context.Provider>
