@@ -1,42 +1,123 @@
-import { execFileSync } from 'node:child_process'
-import { mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
-import { join, relative } from 'node:path'
-import { zipSync, unzipSync } from 'fflate'
 import { strict as assert } from 'node:assert'
+import { execFileSync } from 'node:child_process'
+import { createHash } from 'node:crypto'
+import { existsSync, lstatSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { zipSync, unzipSync } from 'fflate'
 
-// Only tracked source and static build files are exported. The workspace cache,
-// browser profiles, traces and local dependencies stay outside both archives.
-const tracked = execFileSync('git', ['ls-files', '-z'], { encoding: 'utf8' }).split('\0').filter(Boolean)
-const built = readdirSync('dist', { recursive: true, withFileTypes: true })
-  .filter((entry) => entry.isFile())
-  .map((entry) => relative('.', join(entry.parentPath, entry.name)).replaceAll('\\', '/'))
-const documents = tracked.filter((n) =>
-  /^(README\.md|PLAN\.md|CHECKLIST\.md|THIRD-PARTY\.txt|docs\/|output\/pdf\/lake-feedback\.pdf$)/.test(
-    n,
-  ),
-)
-mkdirSync('release', { recursive: true })
-function pack(name, paths) {
-  const root = name + '/'
-  const files = Object.fromEntries(
-    paths.map((path) => [root + path, new Uint8Array(readFileSync(path))]),
+// An extracted source archive carries its original file list, so rebuilding
+// it never involves globbing a working directory, browser profiles or caches.
+const list = 'scripts/source-files.json'
+const launch = ['launch/Start Lumen.cmd', 'launch/Start Lumen.command', 'launch/START HERE.txt']
+const shared = new Set([
+  'CHECKLIST.md',
+  'PLAN.md',
+  'README.md',
+  'THIRD-PARTY.txt',
+  'output/pdf/lake-feedback.pdf',
+  'serve.mjs',
+  'launch/serve.py',
+])
+const roots = new Set([
+  '.gitignore',
+  '.prettierrc.json',
+  'index.html',
+  'package-lock.json',
+  'package.json',
+  'playwright.config.ts',
+  'playwright.engines.ts',
+  'tsconfig.json',
+  'vite.config.ts',
+  ...shared,
+  ...launch,
+])
+const content =
+  /^(docs\/.+\.md|public\/[\w.-]+\.(png|webp|svg|webmanifest)|src\/.+\.(tsx?|css)|scripts\/.+\.(m?js|py|txt|html)|tests\/.+\.(tsx?|mjs|md|apkg|py))$/
+
+function read(path) {
+  let prefix = ''
+  for (const part of path.split('/')) {
+    assert(/^[\w-][\w. -]*$/.test(part) || (!prefix && roots.has(part)), 'Invalid file name: ' + path)
+    prefix += (prefix ? '/' : '') + part
+    assert(!lstatSync(prefix).isSymbolicLink(), 'Linked paths are not release files: ' + path)
+  }
+  assert(lstatSync(path).isFile(), 'Expected a regular file: ' + path)
+  return new Uint8Array(readFileSync(path))
+}
+
+const tracked = existsSync('.git')
+  ? execFileSync('git', ['ls-files', '-z'], { encoding: 'utf8' })
+      .split('\0')
+      .filter((p) => p && p !== list)
+  : JSON.parse(new TextDecoder().decode(read(list)))
+assert(Array.isArray(tracked) && new Set(tracked).size === tracked.length)
+const source = new Map()
+for (const path of tracked.sort()) {
+  assert(roots.has(path) || content.test(path), 'Review this unexpected source path: ' + path)
+  let data = read(path)
+  if (launch.includes(path)) {
+    // Support both Windows and POSIX checkouts regardless of core.autocrlf.
+    const newline = path.endsWith('.cmd') ? '\r\n' : '\n'
+    data = new TextEncoder().encode(new TextDecoder().decode(data).replace(/\r?\n/g, newline))
+  }
+  source.set(path, data)
+}
+for (const path of [
+  'package-lock.json',
+  'src/main.tsx',
+  'serve.mjs',
+  'launch/serve.py',
+  'docs/portable.md',
+  ...launch,
+])
+  assert(source.has(path), 'Missing source file: ' + path)
+source.set(list, new TextEncoder().encode(JSON.stringify(tracked, null, 2) + '\n'))
+
+const portable = new Map()
+for (const [path, bytes] of source) {
+  if (launch.includes(path)) portable.set(path.slice('launch/'.length), bytes)
+  else if (shared.has(path) || path.startsWith('docs/')) portable.set(path, bytes)
+}
+
+// Vite already records the exact asset paths and hashes in the offline worker.
+// Use those bytes and skip unrelated files left in the output directory.
+const worker = read('dist/sw.js')
+const encoded = new TextDecoder().decode(worker).match(/^const expected = (\{.*\})$/m)
+assert(encoded, 'Build Lumen first to generate the offline file list.')
+portable.set('dist/sw.js', worker)
+for (const [path, digest] of Object.entries(JSON.parse(encoded[1]))) {
+  assert(path.startsWith('/'))
+  assert(
+    path === '/index.html' ||
+      source.has('public' + path) ||
+      /^\/assets\/[\w.-]+\.(m?js|css|pdf|woff2?|ttf|wasm|png|svg|webp)$/.test(path) ||
+      /^\/ocr\/(eng\.bin|tesseract-core-lstm\.(js|wasm))$/.test(path) ||
+      (path.startsWith('/pdfjs/') && existsSync('node_modules/pdfjs-dist/' + path.slice(7))),
+    'Review this unexpected build asset: ' + path,
   )
-  const bytes = zipSync(files, { level: 6 })
+  const bytes = read('dist' + path)
+  assert.equal(
+    createHash('sha256').update(bytes).digest('base64'),
+    digest,
+    'Rebuild this changed asset: ' + path,
+  )
+  portable.set('dist' + path, bytes)
+}
+assert(portable.has('dist/index.html') && portable.has('dist/icon-512.png'))
+
+mkdirSync('release', { recursive: true })
+function pack(name, files) {
+  const entries = {}
+  for (const [path, bytes] of files) {
+    const mode = path.endsWith('.command') ? 0o100755 : 0o100644
+    entries[name + '/' + path] = [bytes, { os: 3, attrs: mode << 16 }]
+  }
   const outfile = 'release/' + name + '.zip'
+  const bytes = zipSync(entries, { level: 6 })
   writeFileSync(outfile, bytes)
   const verify = unzipSync(readFileSync(outfile))
-  assert.equal(Object.keys(verify).length, paths.length)
-  for (const [name, data] of Object.entries(files)) assert.deepEqual(verify[name], data)
-  console.log(
-    outfile,
-    paths.length + ' files, ' + (bytes.length / 1048576).toFixed(1) + ' MiB, verified',
-  )
+  assert.equal(Object.keys(verify).length, files.size)
+  for (const [path, data] of files) assert.deepEqual(verify[name + '/' + path], data)
+  console.log(outfile, files.size + ' files, ' + (bytes.length / 1048576).toFixed(1) + ' MiB, verified')
 }
-assert(
-  built.includes('dist/index.html') &&
-    built.includes('dist/sw.js') &&
-    built.includes('dist/icon-512.png'),
-)
-assert(tracked.includes('package-lock.json') && tracked.includes('src/main.tsx'))
-pack('Lumen-local', ['serve.mjs', ...documents, ...built])
-pack('Lumen-source', tracked)
+pack('Lumen-local', portable)
+pack('Lumen-source', source)

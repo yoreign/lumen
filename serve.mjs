@@ -1,7 +1,7 @@
 // Zero-dependency server for the compiled local edition. Only regular files in
 // dist are routable. Books and notes stay on the client.
 import { createServer } from 'node:http'
-import { readdirSync, readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { dirname, join, relative, extname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { gzipSync } from 'node:zlib'
@@ -13,6 +13,10 @@ const option = (name, initial) => {
 const host = option('--host', '127.0.0.1')
 const port = Number(option('--port', '4173'))
 const folder = join(dirname(fileURLToPath(import.meta.url)), option('--dir', 'dist'))
+if (!existsSync(join(folder, 'index.html'))) {
+  console.error('Extract all of Lumen-local.zip. In source, run npm run build first.')
+  process.exit(1)
+}
 const contentTypes = {
   '.pdf': 'application/pdf',
   '.html': 'text/html; charset=utf-8',
@@ -83,9 +87,17 @@ const server = createServer((request, response) => {
 server.on('error', (e) => {
   console.error(
     e.code === 'EADDRINUSE'
-      ? 'Port ' + port + ' is in use. Close the other server or choose a different --port.'
+      ? 'Port ' + port + ' is in use. Close the other server and retry at the same address.'
       : e.message,
   )
   process.exitCode = 1
 })
-server.listen(port, host, () => console.log('Lumen is ready at http://' + host + ':' + port + '/'))
+server.listen(port, host, () => {
+  const url = 'http://' + host + ':' + server.address().port + '/'
+  console.log('Lumen is ready at ' + url)
+  if (host === '127.0.0.1') {
+    console.log('Open the study guide at ' + url + '#tour')
+    console.log('Keep this window open. Press Ctrl+C to stop.')
+    console.log('Use the same address and browser profile each time.')
+  }
+})

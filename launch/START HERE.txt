@@ -1,0 +1,28 @@
+LUMEN    /    PORTABLE EDITION
+
+1. Extract the full Lumen-local folder. Keep its files together.
+
+2. Start the app using an installed Node.js 22.18+ or Python 3.8+.
+
+   Windows      Double-click Start Lumen.cmd
+   macOS        Double-click Start Lumen.command
+   Linux        Run sh "Start Lumen.command" in this folder
+
+   If your computer restricts scripts, see docs/portable.md for the
+   direct commands. The launcher installs nothing.
+
+3. When the terminal says Lumen is ready, open this address.
+
+   http://127.0.0.1:4173/#tour
+
+   Keep the terminal open while studying. Press Ctrl+C there to stop.
+   For everyday study, bookmark http://127.0.0.1:4173/#desk
+
+Your books, notes and grades live in the browser profile at this
+address. Return with the same browser and profile each time. Changing
+the port, hostname, profile or computer opens separate storage.
+
+Keep a private .lumen file using Settings > Export backup. Do this before
+changing computers, moving from a hosted preview or clearing browser data.
+Restoring a backup replaces the destination library. Wait for Backup
+loaded before refreshing or closing the tab. Keep several backup copies.
