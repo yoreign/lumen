@@ -190,6 +190,25 @@ export const blank = (): Library => ({
   logs: [],
   positions: {},
 })
+export function hasExamples(data: Library) {
+  return (
+    data.books.some((b) => b.id.startsWith('guide-')) ||
+    data.notes.some((n) => n.id.startsWith('idea-')) ||
+    data.cards.some((c) => c.id.startsWith('sample-')) ||
+    data.boards?.some((b) => b.id === 'sample-board')
+  )
+}
+
+export function starterOnly(data: Library) {
+  return (
+    data.books.length > 0 &&
+    data.books.every((b) => b.id.startsWith('guide-')) &&
+    data.notes.every((n) => n.id.startsWith('idea-')) &&
+    data.cards.every((c) => c.id.startsWith('sample-')) &&
+    !data.boards?.some((b) => b.id !== 'sample-board')
+  )
+}
+
 export function seed() {
   const t = Date.now()
   const books: Book[] = titles.map((title, i) => ({

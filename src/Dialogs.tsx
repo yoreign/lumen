@@ -62,7 +62,7 @@ import CardForm from './recall/CardForm'
 import { NoteForm, Body } from './Notes'
 import { inspectBook } from './reader/import'
 import { download } from './utils'
-import { seed } from './seed'
+import { seed, hasExamples } from './seed'
 import science from '../docs/science.md?raw'
 import guide from '../docs/try-lumen.md?raw'
 import './dialogs.css'
@@ -633,10 +633,7 @@ function Settings() {
       setBusy(false)
     }
   }
-  const samples =
-    data.books.some((b) => b.id.startsWith('guide-')) ||
-    data.notes.some((n) => n.id.startsWith('idea-')) ||
-    data.cards.some((c) => c.id.startsWith('sample-'))
+  const samples = hasExamples(data)
   function sampleChange() {
     show({
       kind: 'confirm',
@@ -767,8 +764,8 @@ function Settings() {
       <div className="stack">
         <h3>Example library</h3>
         <p className="muted">
-          The three short Lumen Editions field guides include linked notes and starter flashcards to test
-          the workspaces.
+          The three Lumen Editions guides include linked notes, cards and a Studio board. Initial reading
+          positions and note dates are examples. Review history starts empty.
         </p>
         <button className="btn" onClick={sampleChange}>
           {samples ? <Trash2 size={16} /> : <Plus size={16} />}
@@ -824,6 +821,7 @@ function Help() {
       ['Read from a citation', 'Shift + R'],
       ['Select a passage and move', 'S', '↑ / ↓'],
       ['Write in the margin', 'M'],
+      ['Linked notes on this page', 'Shift + N'],
       ['Capture a diagram', 'I'],
       ['Read PDF text in the crop', 'I then T'],
       ['Study selection in Flow', 'Shift + F'],

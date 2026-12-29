@@ -297,6 +297,10 @@ test('a version-one IndexedDB library upgrades without losing a source or cards 
   await expect(
     page.getByRole('region', { name: 'Reading area' }).getByText('Another chance to remember.'),
   ).toBeVisible()
+  // This was a citation check. Adopt page 2 explicitly and verify the
+  // migrated position is writable before exercising the card blocks.
+  await page.getByRole('button', { name: 'Read from here', exact: true }).click()
+  await expect(page.getByRole('button', { name: 'Read from here', exact: true })).toHaveCount(0)
   await page.getByRole('navigation', { name: 'Workspace' }).getByRole('button', { name: 'Home' }).click()
   await expect(page.getByRole('heading', { name: '20 cards to review' })).toBeVisible()
   await expect(page.getByRole('button', { name: '237 in reserve' })).toBeVisible()

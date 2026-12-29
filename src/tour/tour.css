@@ -294,3 +294,13 @@
     display: none;
   }
 }
+
+.tour-examples {
+  margin-top: 6px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.tour-examples .inline-action {
+  color: var(--warm);
+  font-size: inherit;
+}

@@ -1,6 +1,7 @@
 import {
   ArrowRight,
   CalendarDays,
+  Compass,
   ChevronDown,
   ChevronRight,
   FileText,
@@ -14,6 +15,7 @@ import {
   Search,
   PenLine,
 } from 'lucide-react'
+import { starterOnly } from './seed'
 import { laterToday, shortTime, minutes } from './planning'
 import { useMemo, useState, useEffect } from 'react'
 import type { Book, Note } from './types'
@@ -105,7 +107,19 @@ export default function Desk({ start }: { start: () => void }) {
   return (
     <div className="page desk">
       <div className="between today-line">
-        <h1>Today</h1>
+        <div className="desk-heading row">
+          <h1>Today</h1>
+          {!guidePractice && starterOnly(data) && (
+            <button
+              className="example-guide"
+              onClick={() => go('tour')}
+              title="Explore the four study modes (G T)"
+            >
+              <Compass size={16} />
+              Example library <span>·</span> <strong>Take a tour</strong> <ArrowRight size={14} />
+            </button>
+          )}
+        </div>
         <span className="row">
           <CalendarDays size={16} />
           {date.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}

@@ -1,3 +1,4 @@
+import { hasExamples } from '../seed'
 import { pendingChecks } from '../lab/records'
 import { useEffect } from 'react'
 import {
@@ -96,6 +97,14 @@ export default function StudyGuide() {
         <div>
           <h1>Study guide</h1>
           <p>Try one idea in four modes, in any order.</p>
+          {hasExamples(data) && (
+            <div className="tour-examples">
+              Initial reading progress and note dates are examples.{' '}
+              <button className="inline-action" onClick={() => show({ kind: 'settings' })}>
+                Manage examples <ArrowRight size={14} />
+              </button>
+            </div>
+          )}
         </div>
         <button className="btn" onClick={() => show({ kind: 'guide' })}>
           <Route size={16} /> Ten-minute guide
