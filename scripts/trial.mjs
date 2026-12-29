@@ -92,6 +92,7 @@ for (const dir of ['cmaps', 'standard_fonts', 'iccs', 'wasm']) {
 }
 for (const file of ['tesseract-core-lstm.js', 'tesseract-core-lstm.wasm'])
   add('ocr/' + file, readFileSync('node_modules/tesseract.js-core/' + file))
+add('potion-en-v1.bin',readFileSync('public/potion-en-v1.bin'))
 add('ocr/eng.bin', readFileSync('node_modules/@tesseract.js-data/eng/4.0.0_best_int/eng.traineddata.gz'))
 const notes = [
   readFileSync('THIRD-PARTY.txt', 'utf8'),

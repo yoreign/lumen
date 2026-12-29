@@ -1,5 +1,15 @@
 # Lumen • build plan
 
+## Requested pause • 29 December 2026, 21:52 UTC
+
+The last integrated application checkpoint is `0a777e8`. Development and local test sessions stopped at the user’s request. Current downloads predate this integration. No new release has been published.
+
+The PDF-to-publication rehearsal including fresh-profile restore passed on Chromium, Firefox and WebKit. The later 23-case assistance and discovery batch passed on Chromium and Firefox. WebKit was deliberately stopped after 16 passes, with one scenario interrupted and six unstarted. The new branch, placement and cross-map link journeys also passed on Chromium. The most recent example-file protection changes have focused tests, not a full release gate.
+
+The offline similarity experiment is saved separately from the active UI in this checkpoint. The 2,227,610-byte English Potion table, notices, packing script and initial encoder are present. There is no live semantic retrieval path yet. The first few toy examples showed a spurious match as well as good matches. Resume with independent evaluation before deciding whether to keep that feature. Browser language suggestions use an optional browser API tested with a simulated provider.
+
+The remaining learner work is to give the combined journey a visible starting point, return from a citation to the checked pair when evidence is unchanged, and fix Ctrl/Command+Enter outside the text field and W on completion. Then finish review, cross-browser, offline and restore checks and build new downloads. The checklist below the current priorities also contains historical work on earlier versions.
+
 ## Current work • One study library, 29 December evening
 
 The user has tried the four workspaces and wants an integrated system. This takes priority over the earlier prototype comparison. A learner should be able to select a sentence, separate a fact from an idea, revisit the source, follow a trail of connected claims, and publish a piece of writing without re-entering material. Keep the earlier standalone paths to reading, thinking and review available.

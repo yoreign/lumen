@@ -2,7 +2,8 @@ import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 const get = (file) => JSON.parse(readFileSync(file, 'utf8'))
 const entries = get('package-lock.json').packages
 const notices = [
-  'Lumen • third-party software and fonts\n\nThe following notices cover installed production dependencies. Some packages include additional notices in public/pdfjs or dist/pdfjs.',
+  'Lumen • third-party software, models and fonts\n\nThe following notices cover the included model and installed production dependencies. Some packages include additional notices in public/pdfjs or dist/pdfjs.',
+  readFileSync('scripts/potion-notice.txt','utf8').trim(),
 ]
 for (const [folder, entry] of Object.entries(entries)) {
   if (!folder || entry.dev || entry.optional || !existsSync(folder + '/package.json')) continue

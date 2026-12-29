@@ -1,6 +1,6 @@
 # Implementation checklist
 
-## Current priority • One study library
+## Current priority • One study library (paused at the user’s request, 29 December 2026)
 
 - [x] Resume the paused checkpoint and run the four book-recall scenarios on three engines
 - [x] Compare the author’s public material with the existing workflow and independent learner critique
@@ -25,8 +25,10 @@
 - [ ] Evaluate and package a small English text embedding model for offline links even without a browser language model
 - [ ] Show what evidence the suggestions used and distinguish semantic similarity from a factual claim
 - [ ] Protect blind Studio attempts and paused or interrupted comparisons across all entry points
-- [ ] Prevent example cleanup from removing user work, including archives with similar IDs
+- [x] Prevent example cleanup from removing user work, including archives with similar IDs
 - [x] Exercise one continuous reading, making, thinking, writing and recovery session
+- [ ] Preserve an unchanged pair’s comparison on a citation round-trip and restore the advertised shortcuts
+- [ ] Resume the interrupted WebKit batch and check new branch and link paths in Firefox and WebKit
 - [ ] Update navigation, study guide and starter material around one continuous journey
 - [ ] Test a novice and expert path, interruption, accessibility, dark mode and narrow phones
 - [ ] Resolve review findings, run the complete cross-engine gate, verify offline migration and fresh downloads

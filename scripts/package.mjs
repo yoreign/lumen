@@ -25,6 +25,7 @@ const roots = new Set([
   '.prettierrc.json',
   'index.html',
   'package-lock.json',
+  'public/potion-en-v1.bin',
   'package.json',
   'playwright.config.ts',
   'playwright.engines.ts',
