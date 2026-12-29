@@ -27,6 +27,7 @@ import {
 import { RatingCounts, ratings, References, useClock, useMotions } from './shared'
 import { advanceQueue, introducedToday, newSlots, planDue } from './daily'
 import { compareText, type TextRun } from './compareText'
+import { earlierAnswer } from './linkedText'
 import FigureView from './FigureView'
 import { MathText } from '../math/MathText'
 import type { Flashcard, Grade, ReviewLog, ReviewOptions, ReviewProps } from './types'
@@ -154,6 +155,16 @@ export default function Review(props: ReviewProps) {
   const stage = useRef<HTMLDivElement>(null)
   const busy = useRef(false)
   const reveal = attempt.revealed !== undefined
+  const compareNote = useMemo(
+    () => reveal && card && earlierAnswer(card, props.notes, props.noteHistory),
+    [reveal, card, props.notes, props.noteHistory],
+  )
+  const edit = () => {
+    if (card) {
+      if (compareNote) props.onCompare(card)
+      else onEdit(card)
+    }
+  }
   const comparison = useMemo(() => {
     if (reveal && attempt.typing && card) return compareText(attempt.answer, card.back)
   }, [reveal, attempt.typing, attempt.answer, card?.back])
@@ -290,7 +301,7 @@ export default function Review(props: ReviewProps) {
       else show()
     } else if (key === 'b') finishCard()
     else if (key === 'f') flag()
-    else if (key === 'e') onEdit(card)
+    else if (key === 'e') edit()
     else if (key === 'i' && card.figure)
       stage.current?.querySelector<HTMLButtonElement>('[data-lc-zoom]')?.click()
     else if (key === 't' && !reveal) toggleTyping()
@@ -452,12 +463,7 @@ export default function Review(props: ReviewProps) {
               >
                 <Flag size={17} fill={card.flagged ? 'currentColor' : 'none'} />
               </button>
-              <button
-                className="icon-btn"
-                title="Edit card (E)"
-                aria-label="Edit card"
-                onClick={() => onEdit(card)}
-              >
+              <button className="icon-btn" title="Edit card (E)" aria-label="Edit card" onClick={edit}>
                 <Pencil size={17} />
               </button>
               <button
@@ -538,6 +544,14 @@ export default function Review(props: ReviewProps) {
                       'Same text'
                     ))}
                 </span>
+              )}
+              {compareNote && (
+                <div className="lc-earlier">
+                  <span>This card matches an earlier version of the linked note.</span>
+                  <button onClick={edit} aria-keyshortcuts="E">
+                    Compare note <kbd aria-hidden="true">E</kbd>
+                  </button>
+                </div>
               )}
               <References {...props} card={card} />
             </div>

@@ -12,6 +12,8 @@ Use **Linked note** to attach an existing note. In libraries with more than 100 
 
 After correcting a note, edit its saved text card and open **Compare with linked note**. **Use question** replaces only the front. **Use answer** takes the note’s text, or its quoted passage if the note has no text. Keep an intentional paraphrase by leaving that side alone. Each copied side has its own **Undo** while you compare. **Save card** keeps your changes and preserves the card’s deck, direct citation, flags and review history. **Cancel** discards the edit.
 
+If a revealed card matches both sides of one earlier note version and the answer has since changed, **Compare note** or **E** opens the comparison. Use **B** to set the card aside for the day without grading it, or keep the wording when it still serves your purpose. If you already have an unfinished edit, Lumen reopens your draft first. Changing the answer starts a fresh attempt at the same card. The warning depends on [recent note history](history.md). A paraphrase, a question you wrote separately, or a change older than the available history can go undetected.
+
 The comparison uses the selected note as it is now. Changing **Linked note** closes the comparison and leaves both fields as written. Cards with images, recognized blanks or delimited equations keep their usual manual editor.
 
 Write a question with a clear answer. To make a fill-in-the-blank card, select part of a sentence on the front or back, then choose **Hide selection**. Check the result and use **Undo blank** if needed. This produces a regular front and back that you can edit freely. **Ctrl/⌘ + Enter** saves the card. Edit a card later to change its text, deck or linked note while keeping its schedule. **Esc** keeps an unfinished draft in this tab. Choose **New → Resume card** to continue. **Cancel** discards the draft.
@@ -42,27 +44,29 @@ For spelling or exact terms, press **T** again after revealing a short typed ans
 
 Both answers must be one line of plain text, limited to 80 visible characters and 256 UTF-16 code units per line. Case, accents and spaces count. A letter with a separate combining accent matches the same accented letter entered as one character. Delimited equations, longer answers and browsers without Unicode grapheme support keep the usual display.
 
-| Key | Action |
-| --- | --- |
-| Space or Enter | Reveal the answer. After revealing, grade it Good. |
-| 1 | Again. You missed a key detail or needed help. |
-| 2 | Hard. You answered correctly with substantial effort. |
-| 3 | Good. You answered correctly with normal effort. |
-| 4 | Easy. You answered correctly right away. |
-| F | Toggle a flag for later attention. |
-| I | Enlarge an image or fit it back into the card. |
-| E | Edit the card. |
-| B | Bury until the next local midnight. In practice, skip this card. |
-| Z | Undo the most recent grade, burial or skip in the current pass. |
-| Esc | End the session. Completed scheduled reviews stay saved. |
+| Key            | Action                                                           |
+| -------------- | ---------------------------------------------------------------- |
+| Space or Enter | Reveal the answer. After revealing, grade it Good.               |
+| 1              | Again. You missed a key detail or needed help.                   |
+| 2              | Hard. You answered correctly with substantial effort.            |
+| 3              | Good. You answered correctly with normal effort.                 |
+| 4              | Easy. You answered correctly right away.                         |
+| F              | Toggle a flag for later attention.                               |
+| I              | Enlarge an image or fit it back into the card.                   |
+| E              | Edit the card.                                                   |
+| B              | Bury until the next local midnight. In practice, skip this card. |
+| Z              | Undo the most recent grade, burial or skip in the current pass.  |
+| Esc            | End the session. Completed scheduled reviews stay saved.         |
 
 A regular session begins with due cards in your selection. After each prompt, any learning steps that have become due can move ahead of the remaining cards. For example, if you grade a new card **Again**, it can return after one minute while you’re studying the same deck. The current question stays in place as you think. When there is nothing ready, the summary appears immediately and offers another review when more cards become due.
 
-Choose **Practice** to rehearse without changing the schedule. When no cards in the selection are due within the daily plan, the main button and **R** start practice. **Practice misses** gives you an extra pass over the prompts you graded Again. The [learning science guide](science.md) describes the scheduler and evidence behind these choices.
+Choose **Practice** to rehearse without changing the schedule. When no cards in the selection are due within the daily plan, the main button and **R** start practice. **Practice misses** gives you one more try at each card you rated Again during the pass, even if you recalled it later. Buried and suspended cards stay out. If you buried your only miss, press **Z** on the summary to undo that burial. The [learning science guide](science.md) describes the scheduler and evidence behind these choices.
 
 After revealing a card, follow its linked note or book. Use **Back** in the same tab to return to your answer and undo history. Changing cards, synchronizing a new copy of the library or starting a new day can reset the pass to keep old answers away from changed questions. Reloading starts a fresh pass in the same mode, including practice. Completed scheduled grades are saved. **Done** and **Esc** take you back to the list and filters you started from.
 
-Use **J** and **K** to move through decks or cards, **Enter** to open one and **/** to search locally. Search covers prompts, answers, deck names, linked note titles, source quotations, image cues and image descriptions. Open a row to edit it or follow a linked note or passage. A suspended card stays out of review and practice. Find it under **Cards → Suspended**, then choose **Resume**. Insights counts scheduled attempts and shows the next due date for each active card. The forecast changes as you review. **Repeated misses** finds cards graded Again at least twice during the last seven local calendar days. This filter is a prompt to inspect the wording. It never changes your schedule or suspends cards automatically.
+Use **J** and **K** to move through decks or cards. **Enter** opens a deck or expands and collapses a card. Press **E** on a card or one of its actions to edit it. When you close the editor, focus returns to the question. If the edit removes it from the results, focus moves to a nearby card or to Search when no matches remain.
+
+Press **/** to search prompts, answers, deck names, linked note titles, source quotations, image cues and image descriptions. Expand a row to follow a linked note or passage. A suspended card stays out of review and practice. Find it under **Cards → Suspended**, then choose **Resume**. Insights counts scheduled attempts and shows the next due date for each active card. The forecast changes as you review. **Repeated misses** finds cards graded Again at least twice during the last seven local calendar days. This filter is a prompt to inspect the wording. It never changes your schedule or suspends cards automatically.
 
 ## Set a daily pace
 

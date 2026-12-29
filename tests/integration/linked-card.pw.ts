@@ -297,3 +297,60 @@ test('a narrow night editor previews and copies the full literal note without si
   await expect(back(page)).toHaveValue(long)
   await expect(back(page)).toBeInViewport()
 })
+
+test('a matching earlier answer is disclosed only after reveal and can be compared before grading', async ({
+  page,
+}) => {
+  test.setTimeout(90000)
+  await setup(page, ({ data }) => {
+    data.noteHistory = [
+      {
+        id: 'earlier',
+        kind: 'edit',
+        at: Date.now(),
+        note: { ...data.notes[0], question: oldQuestion, body: oldAnswer },
+      },
+    ]
+  })
+  const before = await backup(page)
+  await select(page)
+  await button(page, 'Review now 1').click()
+  const cue = page.getByText('This card matches an earlier version of the linked note.')
+  const compareNow = button(page, 'Compare note')
+  await expect(page.getByRole('heading', { name: oldQuestion })).toBeVisible()
+  await expect(cue).toHaveCount(0)
+  await expect(compareNow).toHaveCount(0)
+  await page.keyboard.press('t')
+  await input(page, 'Your answer').fill(answer)
+  await input(page, 'Your answer').press('Enter')
+  await expect(cue).toBeVisible()
+  await expect(page.locator('.lc-answer-copy p')).toHaveText(oldAnswer)
+  await page.keyboard.press('t')
+  await expect(page.getByText(/Text differs/).first()).toBeVisible()
+  await expect(compareNow).toBeVisible()
+  await page.keyboard.press('e')
+  await expect(compare(page)).toBeFocused()
+  await expect(compare(page)).toHaveAttribute('aria-expanded', 'true')
+  await expect(current(page)).toContainText(question)
+  await expect(back(page)).toHaveValue(oldAnswer)
+  await button(page, 'Cancel').click()
+  await expect(cue).toBeVisible()
+  await expect(page.locator('.lc-response p')).toHaveText(answer)
+  expect(await backup(page)).toEqual(before)
+  await page.setViewportSize({ width: 320, height: 620 })
+  await compareNow.click()
+  await expect(current(page)).toContainText(answer)
+  await button(page, 'Use answer').click()
+  await back(page).press('Control+Enter')
+  await expect(page.getByText('Card saved', { exact: true })).toBeVisible()
+  await expect(cue).toHaveCount(0)
+  await expect(input(page, 'Your answer')).toHaveValue('')
+  await input(page, 'Your answer').press('Enter')
+  await expect(cue).toHaveCount(0)
+  await expect(page.locator('.lc-answer-copy p')).toHaveText(answer)
+  await page.setViewportSize({ width: 1280, height: 820 })
+  const after = await backup(page)
+  expect(after.logs).toEqual(before.logs)
+  expect(after.card).toEqual({ ...before.card, back: answer, updated: after.card.updated })
+  expect(after.note).toEqual(before.note)
+})

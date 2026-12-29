@@ -5,7 +5,8 @@ import { uid } from '../utils'
 import { NoteSelect } from '../NoteSelect'
 import FigureEditor from './FigureEditor'
 import EquationField from './EquationField'
-import LinkedNoteComparison, { plainCardText } from './LinkedNoteComparison'
+import LinkedNoteComparison from './LinkedNoteComparison'
+import { plainCardText } from './linkedText'
 import { createCard } from './scheduler'
 import type { CardFormProps } from './types'
 import './form.css'
@@ -22,6 +23,7 @@ export default function CardForm({
   onDraft,
   getBlob,
   missingImage,
+  compareLinked,
 }: CardFormProps & { missingImage?: boolean }) {
   const { imageData: incoming, ...initial } = draft
   const frontInput = useRef<HTMLTextAreaElement>(null)
@@ -39,6 +41,7 @@ export default function CardForm({
   const [back, setBack] = useState(draft.back ?? draft.source?.quote ?? '')
   const [deck, setDeck] = useState(draft.deck ?? 'General')
   const [noteId, setNoteId] = useState(draft.noteId ?? '')
+  const [openComparison, setOpenComparison] = useState(compareLinked)
   const [source, setSource] = useState(draft.source)
   const [selection, setSelection] = useState<Selection | null>(null)
   const [previous, setPrevious] = useState<{ front: string; back: string } | null>(null)
@@ -281,7 +284,10 @@ export default function CardForm({
               <NoteSelect
                 items={notes}
                 value={linkedNote}
-                choose={setNoteId}
+                choose={(id) => {
+                  setOpenComparison(false)
+                  setNoteId(id)
+                }}
                 label="Linked note"
                 optional
                 emptyLabel="None"
@@ -292,6 +298,7 @@ export default function CardForm({
           {compareNote && (
             <LinkedNoteComparison
               key={linkedNote.id}
+              initiallyOpen={openComparison}
               note={linkedNote}
               front={front}
               back={back}
@@ -307,8 +314,8 @@ export default function CardForm({
             <textarea
               ref={frontInput}
               aria-label="Front"
-              autoFocus
-              data-initial-focus
+              autoFocus={!openComparison || !compareNote}
+              data-initial-focus={!openComparison || !compareNote || undefined}
               rows={3}
               value={front}
               onChange={(e) => updateSides(e.currentTarget.value, back)}

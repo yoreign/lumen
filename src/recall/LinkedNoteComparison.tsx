@@ -1,31 +1,15 @@
 import { useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { ChevronDown, Undo2 } from 'lucide-react'
-import { noteCard } from '../context'
-import { formulas } from '../math/syntax'
+import { linkedNoteText } from './linkedText'
 import type { Note } from '../types'
 
 type Side = 'front' | 'back'
 type Props = {
+  initiallyOpen?: boolean
   note: Note
   front: string
   back: string
   onUse: (side: Side, text: string) => void
-}
-
-// A fill-in-the-blank prompt and its hidden term belong together.
-export function plainCardText(text: string) {
-  return !/\[(?:…|\.{3})\]|\{\{c\d+::/i.test(text) && !formulas(text).length
-}
-
-// Only text is eligible for copying. The card owns its deck and citation.
-export function linkedNoteText(note: Note) {
-  const { front, back } = noteCard(note)
-  const part = (label: string, text?: string) =>
-    text?.trim() ? { label, text, plain: plainCardText(text) } : undefined
-  return {
-    front: part('Question', front),
-    back: part(note.body.trim() ? 'Answer' : 'Answer from source quote', back),
-  }
 }
 
 function NoteText({ label, text }: { label: string; text: string }) {
@@ -53,9 +37,15 @@ function NoteText({ label, text }: { label: string; text: string }) {
   )
 }
 
-export default function LinkedNoteComparison({ note, front, back, onUse }: Props) {
+export default function LinkedNoteComparison({
+  note,
+  front,
+  back,
+  onUse,
+  initiallyOpen = false,
+}: Props) {
   const id = useId()
-  const [open, setOpen] = useState(false)
+  const [open, setOpen] = useState(initiallyOpen)
   const [before, setBefore] = useState<Partial<Record<Side, string>>>({})
   const current = useMemo(() => (open ? linkedNoteText(note) : undefined), [note, open])
 
@@ -98,6 +88,7 @@ export default function LinkedNoteComparison({ note, front, back, onUse }: Props
       <button
         type="button"
         className="lc-linked-toggle"
+        data-initial-focus={initiallyOpen || undefined}
         aria-expanded={open}
         aria-controls={open ? id : undefined}
         onClick={() => setOpen(!open)}

@@ -572,6 +572,7 @@ function App({ store, recovered }: { store: Store; recovered: Recovered[] }) {
             key={route.key}
             {...actions}
             options={options}
+            onCompare={(draft) => show({ kind: 'card', draft, compareLinked: true })}
             onClose={() => back('cards')}
             onGrade={(c, log) =>
               write((d) => ({ ...d, cards: replace(d.cards, c), logs: [...d.logs, log] }))

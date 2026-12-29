@@ -1,4 +1,4 @@
-import type { Book, Note, Source } from '../types'
+import type { Book, Note, NoteVersion, Source } from '../types'
 
 export type Grade = 1 | 2 | 3 | 4
 
@@ -96,6 +96,8 @@ export interface FlashcardsProps extends BrowserActions {
 }
 
 export interface ReviewProps extends BrowserActions {
+  noteHistory?: NoteVersion[]
+  onCompare: (card: Flashcard) => void
   logs: ReviewLog[]
   options: ReviewOptions
   onClose: () => void
@@ -104,6 +106,7 @@ export interface ReviewProps extends BrowserActions {
 }
 
 export interface CardFormProps extends Library {
+  compareLinked?: boolean
   draft: CardDraft
   onDraft?: (card: CardDraft) => void
   onSave: (card: Flashcard, imageData?: string) => void

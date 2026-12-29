@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { linkedNoteText, plainCardText } from '../src/recall/LinkedNoteComparison'
+import { earlierAnswer, linkedNoteText, plainCardText } from '../src/recall/linkedText'
 import type { Note } from '../src/types'
 
 const note: Note = {
@@ -52,5 +52,52 @@ describe('compare a card with a linked note', () => {
     const fields = linkedNoteText({ ...note, body })
     expect(fields.front?.plain).toBe(true)
     expect(fields.back).toEqual({ label: 'Answer', text: body, plain: false })
+  })
+})
+
+describe('a prior answer on a linked card', () => {
+  const card = {
+    id: 'test',
+    noteId: note.id,
+    front: note.question!.trim(),
+    back: '4',
+    deck: 'Arithmetic',
+    created: 1,
+    updated: 900,
+    due: 500,
+  }
+  const entry = { id: 'item', kind: 'edit' as const, at: 2, note: { ...note, body: ' 4 ' } }
+  it('needs the question and answer of one version with a different usable answer today', () => {
+    expect(earlierAnswer(card, [note], [entry])).toBe(true)
+    expect(earlierAnswer(card, [{ ...note, question: 'How much?' }], [entry])).toBe(true)
+    expect(earlierAnswer(card, [{ ...note, body: '', source: undefined }], [entry])).toBe(false)
+    expect(earlierAnswer(card, [{ ...note, body: '4', title: 'Changed title' }], [entry])).toBe(false)
+    expect(
+      earlierAnswer(
+        card,
+        [note],
+        [
+          { ...entry, note: { ...entry.note, question: 'When?' } },
+          { ...entry, note },
+        ],
+      ),
+    ).toBe(false)
+    expect(earlierAnswer({ ...card, front: 'A paraphrase' }, [note], [entry])).toBe(false)
+    expect(earlierAnswer({ ...card, back: 'four' }, [note], [entry])).toBe(false)
+  })
+  it('does not guess without matching evidence for the live note or for unsupported cards', () => {
+    expect(earlierAnswer(card, [note])).toBe(false)
+    expect(earlierAnswer(card, [], [entry])).toBe(false)
+    expect(earlierAnswer({ ...card, noteId: undefined }, [note], [entry])).toBe(false)
+    expect(earlierAnswer(card, [note], [{ ...entry, kind: 'delete' as const }])).toBe(false)
+    expect(earlierAnswer(card, [{ ...note, body: '[…]' }], [entry])).toBe(false)
+    expect(earlierAnswer(card, [{ ...note, body: '\\(x\\)' }], [entry])).toBe(false)
+    expect(
+      earlierAnswer(
+        { ...card, figure: { id: 'fig', masks: [], width: 10, height: 10 } },
+        [note],
+        [entry],
+      ),
+    ).toBe(false)
   })
 })

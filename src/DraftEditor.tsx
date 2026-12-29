@@ -96,6 +96,7 @@ export default function DraftEditor({ overlay }: { overlay: Draft }) {
         <p role="status">Recovering the card image…</p>
       ) : (
         <CardForm
+          compareLinked={o.compareLinked}
           draft={recovery ? { ...o.draft, ...recovery } : o.draft}
           missingImage={needsImage && !recovery?.imageData}
           {...data}

@@ -499,3 +499,37 @@
     margin-top: 5px;
   }
 }
+
+.lc-earlier {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 2px 10px;
+  width: fit-content;
+  margin: 16px auto 0;
+  padding: 8px 14px;
+  border-radius: 10px;
+  background: light-dark(#fff2db, #393120);
+  color: light-dark(#694416, #f9dfab);
+  font-size: 13px;
+  line-height: 1.5;
+}
+.lc-earlier button {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  min-height: 30px;
+  font-size: inherit;
+  font-weight: 650;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.lc-earlier button:hover {
+  text-decoration-thickness: 2px;
+}
+.lc-earlier kbd {
+  border-color: currentColor;
+  background: transparent;
+  color: inherit;
+}

@@ -404,7 +404,7 @@
 - [x] Search just one shelf across the library, including matches after the global result limit
 - [x] Compare an existing card with its linked note and accept or undo changes independently
 - [x] Detect a missing citation on a published board, retain the original note and rebuild without creating a duplicate review
-- [ ] Protect Flow from joining an old answer to a changed custom question
+- [x] Protect Flow from joining an old answer to a changed custom question
 
 ### Single-file trial
 - [x] Build an offline trial without a server, separate from the durable browser library
@@ -424,6 +424,10 @@
 - [x] Transfer a trial backup to the 1.2 download and re-export it unchanged on Firefox and WebKit
 - [x] Confirm that held drafts, topic names, citations and practice options stay out of native storage and history in the trial
 - [x] Test named bookmark preview, adoption and following a selection into Flow in Chromium
-- [ ] Confirm bookmark navigation in Firefox and WebKit
-- [ ] Recheck earlier cues, edited citations, source clock order and keyboard focus when revising the answer
-- [ ] Remove the empty Practice misses action without losing the chance to undo a burial
+- [x] Confirm bookmark navigation in Firefox and WebKit
+- [x] Recheck earlier cues, edited citations, source clock order and keyboard focus when revising the answer
+- [x] Remove the empty Practice misses action without losing the chance to undo a burial
+- [x] Keep J and K relative to the row and E on the focused card, including after a filter loses its last page
+- [x] Offer earlier-answer comparison after reveal only when a card matches both sides of a prior version
+- [ ] Rehearse changed-answer review and the missed-card summary on all three engines
+- [ ] Review and package a two-page printable route and keyboard guide
