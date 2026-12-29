@@ -1,5 +1,6 @@
 import { unzip, type Unzipped } from 'fflate'
 import { staticFigure } from './figures'
+import { imageBlob, raster, sectionImages } from './raster'
 import { thumbnailOf, type ReadingDocument, type Section } from './document'
 import { appendBlockBreak } from './text'
 
@@ -88,21 +89,21 @@ const clean = (text?: string | null) => text?.replace(/\s+/g, ' ').trim() || ''
 const elements = (root: Document | Element, name: string) =>
   Array.from(root.getElementsByTagNameNS('*', name))
 
-function raster(data: Uint8Array | undefined) {
-  if (!data?.length) return
-  const signature = String.fromCharCode(...data.subarray(0, 12))
-  const mime = signature.startsWith('\xff\xd8\xff')
-    ? 'image/jpeg'
-    : signature.startsWith('\x89PNG\r\n\x1a\n')
-      ? 'image/png'
-      : signature.startsWith('GIF8')
-        ? 'image/gif'
-        : signature.slice(8) === 'WEBP'
-          ? 'image/webp'
-          : signature.slice(4) === 'ftypavif'
-            ? 'image/avif'
-            : ''
-  if (mime) return new Blob([data.slice().buffer], { type: mime })
+function unavailable(reason: string, alt: string, id: string | null) {
+  // Keep the explanation visible and accessible without adding characters
+  // to the text stream used for search, quotations and saved offsets.
+  const fallback = document.createElement('span')
+  fallback.className = 'reader-missing-image'
+  fallback.setAttribute('role', 'img')
+  fallback.setAttribute('aria-label', reason + (alt ? '. ' + alt : ''))
+  if (id) fallback.dataset.anchorId = id
+  return fallback
+}
+
+function appendFigure(parent: Node, figure: Element | undefined, id: string | null) {
+  if (!figure) return
+  if (id) figure.setAttribute('data-anchor-id', id)
+  parent.appendChild(figure)
 }
 
 export async function openEpub(bytes: ArrayBuffer): Promise<ReadingDocument> {
@@ -207,15 +208,7 @@ export async function openEpub(bytes: ArrayBuffer): Promise<ReadingDocument> {
     const input = source(path)
     const content = document.createDocumentFragment()
     let count = 0
-    const urls = new Map<string, string>()
-    signal?.addEventListener(
-      'abort',
-      () => {
-        for (const url of urls.values()) URL.revokeObjectURL(url)
-        urls.clear()
-      },
-      { once: true },
-    )
+    const image = signal && sectionImages(signal)
     function copy(node: Node, parent: Node, depth: number) {
       if (depth > 96 || ++count > 150_000) throw new Error('This chapter is too large to display.')
       if (node.nodeType === Node.TEXT_NODE) {
@@ -226,9 +219,9 @@ export async function openEpub(bytes: ArrayBuffer): Promise<ReadingDocument> {
       const original = node as Element
       const tag = original.localName.toLowerCase()
       if (drop.has(tag) || original.hasAttribute('hidden')) return
+      const id = original.getAttribute('id') || original.getAttribute('name')
       if (tag === 'math' || (tag === 'svg' && !original.querySelector('image'))) {
-        const figure = staticFigure(original)
-        if (figure) parent.appendChild(figure)
+        appendFigure(parent, staticFigure(original), id)
         return
       }
       if (tag === 'img' || tag === 'image') {
@@ -240,22 +233,31 @@ export async function openEpub(bytes: ArrayBuffer): Promise<ReadingDocument> {
         const ref = localFile(path, src)
         if (/\.svg$/i.test(ref) && files[ref] && files[ref].length <= MiB) {
           const svg = source(ref).querySelector('svg')
-          const figure = svg && staticFigure(svg)
-          if (figure) parent.appendChild(figure)
+          if (svg) appendFigure(parent, staticFigure(svg), id)
           return
         }
-        if (!signal) return
-        let url = urls.get(ref)
-        if (!url) {
-          const image = raster(files[ref])
-          if (!image) return
-          url = URL.createObjectURL(image)
-          urls.set(ref, url)
+        if (!image || !ref) return
+        const alt = original.getAttribute('alt') || ''
+        const graphic = files[ref] instanceof Uint8Array ? image(files[ref]) : 'Image unavailable'
+        if (typeof graphic === 'string') {
+          parent.appendChild(unavailable(graphic, alt, id))
+          return
         }
         const element = document.createElement('img')
-        element.src = url
-        element.alt = original.getAttribute('alt') || ''
-        parent.appendChild(element)
+        element.alt = alt
+        element.decoding = 'async'
+        // Reserve space before the first seek. Browser decoding can rotate a
+        // photograph using its EXIF orientation, so honor the final dimensions.
+        element.width = graphic.width
+        element.height = graphic.height
+        element.onload = () => {
+          if (element.naturalWidth === graphic.width && element.naturalHeight === graphic.height) return
+          element.width = element.naturalWidth
+          element.height = element.naturalHeight
+        }
+        element.onerror = () => element.replaceWith(unavailable('Image unavailable', alt, id))
+        element.src = graphic.url
+        appendFigure(parent, element, id)
         return
       }
       let element: HTMLElement | undefined
@@ -270,7 +272,6 @@ export async function openEpub(bytes: ArrayBuffer): Promise<ReadingDocument> {
           element.dataset.anchor = decode(href.split('#')[1] || '')
         }
       }
-      const id = original.getAttribute('id') || original.getAttribute('name')
       if (id) {
         element ||= document.createElement('span')
         element.dataset.anchorId = id
@@ -313,9 +314,11 @@ export async function openEpub(bytes: ArrayBuffer): Promise<ReadingDocument> {
         const img = source(spine[0]).querySelector('img, image')
         cover = localFile(spine[0], img?.getAttribute('src') || img?.getAttribute('xlink:href') || '')
       }
-      const blob = raster(files[cover])
-      if (!blob) return
-      const image = await createImageBitmap(blob)
+      const data = files[cover]
+      if (!(data instanceof Uint8Array)) return
+      const info = raster(data)
+      if (typeof info === 'string') return
+      const image = await createImageBitmap(imageBlob(data, info))
       try {
         return thumbnailOf(image)
       } finally {
@@ -347,7 +350,10 @@ export async function openEpub(bytes: ArrayBuffer): Promise<ReadingDocument> {
     },
     async render(host, page, _width, signal) {
       const fragment = chapter(spine[page - 1], signal)
-      if (!fragment.textContent?.trim() && !fragment.querySelector('img,svg,math')) {
+      if (
+        !fragment.textContent?.trim() &&
+        !fragment.querySelector('img,svg,math,.reader-missing-image')
+      ) {
         throw new Error('This chapter has no readable text or images. Try the next section.')
       }
       if (language) host.lang = language

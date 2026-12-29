@@ -411,6 +411,21 @@
   display: block;
   margin: 1.4em auto;
 }
+.reader-missing-image {
+  display: block;
+  margin: 1.4em auto;
+  border: 1px dashed currentColor;
+  padding: 1em;
+  border-radius: 8px;
+  text-align: center;
+  color: var(--reader-muted);
+  font:
+    500 0.8em/1.5 'Inter Variable',
+    sans-serif;
+}
+.reader-missing-image::before {
+  content: attr(aria-label);
+}
 .reader-body figure {
   margin: 1.5em 0;
 }

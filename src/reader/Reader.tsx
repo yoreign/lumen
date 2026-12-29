@@ -127,6 +127,7 @@ function OpenBook(props: ReaderProps) {
     viewport,
     fraction: initial ? (initial.fraction ?? 0) : book.fraction,
     onPosition,
+    onMissingAnchor: () => setNotice('Reference not found. Showing the start of this section.'),
     checkingSource,
     hidden,
   })

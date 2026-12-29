@@ -4,14 +4,19 @@ import { uid } from './utils'
 export const maxImageBytes = 4 * 1024 * 1024
 export const maxSide = 2048
 const inputLimit = 32 * 1024 * 1024
+const headerLimit = 1024 * 1024
 const unsupported = 'Choose a readable PNG, JPEG or WebP image.'
 const failed = 'This image could not be prepared. Try a smaller crop.'
 
 // Check encoded dimensions before decoding a potentially very large raster.
 // Do not trust a file suffix or a caller-supplied MIME type.
 export async function imageInfo(blob: Blob) {
-  const bytes = new Uint8Array(await blob.slice(0, 1024 * 1024).arrayBuffer())
-  const view = new DataView(bytes.buffer)
+  return imageHeader(new Uint8Array(await blob.slice(0, headerLimit).arrayBuffer()))
+}
+
+export function imageHeader(data: Uint8Array) {
+  const bytes = data.subarray(0, headerLimit)
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
   const ascii = (at: number) => String.fromCharCode(...bytes.subarray(at, at + 4))
   if (
     bytes.length >= 24 &&

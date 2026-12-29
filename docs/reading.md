@@ -67,6 +67,8 @@ Choose **Contents** to jump to a heading. Several headings can share one EPUB se
 
 Lumen keeps the last 32 places while this book stays open. A new jump replaces the forward path. Closing the reader, opening a new citation or reloading starts fresh. Use a bookmark for a place you want to keep. After a deliberate jump out of citation preview, retracing a jump still saves your reading position. Browser Back returns to the previous workspace.
 
+In EPUBs, follow a link to a footnote, illustration or equation while the rest of the section loads. The target stays in view as photographs settle until you scroll away. If the book points to a missing target, Lumen opens the start of that section. Press **comma** to return.
+
 In PDFs, a solid teal line marks a supported link within the file. Click it or press **Tab** to reach the link and **Enter** to follow it. Drag across words to select text as usual. If the same words have a note or highlight, tap them and choose **Follow link**. PDF links keep your zoom. Web addresses, remote files, scripts and broken targets stay inactive. Very dense pages can omit links.
 
 | Keys                    | Action                                                                                     |
@@ -87,5 +89,7 @@ In PDFs, a solid teal line marks a supported link within the file. Click it or p
 **Library → Import book** accepts an unlocked PDF or DRM-free EPUB up to 256 MiB. PDF citations count from the first page in the file, so the page number printed on the sheet can differ. Image-only scans support page notes, bookmarks, diagram capture and recognition of printed English. Direct text selection and search require embedded text.
 
 EPUBs use a reflowable reading layout. Section numbers follow the order of documents in the book. Lumen leaves out scripts, remote resources, publisher styling and embedded media players. Some complex layouts, diagrams and equations can look different. Archive size and complexity limits also apply.
+
+Embedded still images can be PNG, JPEG, WebP, GIF or AVIF. To limit memory use, Lumen checks dimensions before decoding. Each image can be up to 40 megapixels and 16,384 pixels on its longest side. Each EPUB section has room for 64 megapixels of distinct images. Reusing the same file counts once. If an image is too large, animated or unreadable, the text remains available and a placeholder includes the book’s image description when provided.
 
 Your books, highlights, bookmarks and saved notes live in the current browser profile. Use **Settings → Export backup** to keep a separate copy, especially before clearing browser data or moving to another device.

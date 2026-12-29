@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react'
+import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type RefObject } from 'react'
 import type { ReaderProps, Source } from '../types'
 import { loadDocument, type ReadingDocument } from './document'
 import type { Place } from './jumps'
@@ -114,6 +114,7 @@ export function usePosition({
   viewport,
   fraction,
   onPosition,
+  onMissingAnchor,
   checkingSource,
   hidden,
 }: {
@@ -125,12 +126,14 @@ export function usePosition({
   viewport: RefObject<HTMLElement | null>
   fraction: number
   onPosition: ReaderProps['onPosition']
+  onMissingAnchor: () => void
   checkingSource: boolean
 }) {
   const visibleFraction = useRef(fraction)
   const scrollLimit = useRef(0)
   const visibleAcross = useRef(0)
   const horizontalLimit = useRef(0)
+  const followTarget = useRef(false)
   const previous = useRef<Location | undefined>(undefined)
   const pending = useRef<{ timer: number; save: () => void } | undefined>(undefined)
   // A citation check has its own scroll position for the progress indicator,
@@ -179,7 +182,10 @@ export function usePosition({
     const remaining = box.scrollHeight - box.clientHeight
     if (remaining > 0 && remaining === scrollLimit.current) {
       const fraction = scrollFraction(box)
-      if (Math.abs(fraction - visibleFraction.current) > 0.0001) record(loaded.page, fraction)
+      if (Math.abs(fraction - visibleFraction.current) > 0.0001) {
+        followTarget.current = false
+        record(loaded.page, fraction)
+      }
     }
     const horizontal = box.scrollWidth - box.clientWidth
     if (horizontal > 0 && horizontal === horizontalLimit.current)
@@ -201,6 +207,9 @@ export function usePosition({
     }
   }
 
+  // Reflow can occur after the reader has left citation preview. Record it
+  // against the current route and mode, never the one from the first paint.
+  const reflowed = useEffectEvent((page: number, fraction: number) => record(page, fraction))
   useLayoutEffect(() => {
     const box = viewport.current
     if (!box || !loaded || loaded.page !== location.page) return
@@ -212,16 +221,15 @@ export function usePosition({
     // source if the reader has since scrolled away from it.
     const seek = fresh && restoreAcross === undefined
     const selected = seek && focus && loaded.index.locate(focus)
-    const target =
-      seek &&
-      anchor &&
-      Array.from(loaded.content.querySelectorAll<HTMLElement>('[data-anchor-id]')).find(
-        (el) => el.dataset.anchorId === anchor,
+    const findAnchor = () =>
+      Array.from(loaded.content.querySelectorAll('[data-anchor-id]')).find(
+        (el) => el.getAttribute('data-anchor-id') === anchor,
       )
-    const rect =
-      seek && point
-        ? pdfPosition(loaded.content, point)
-        : (selected || target || undefined)?.getBoundingClientRect()
+    const target = seek && anchor ? findAnchor() : undefined
+    if (seek && anchor && !target) onMissingAnchor()
+    const exact = selected || target || undefined
+    followTarget.current = !!exact && !loaded.content.classList.contains('textLayer')
+    const rect = seek && point ? pdfPosition(loaded.content, point) : exact?.getBoundingClientRect()
     scrollLimit.current = box.scrollHeight - box.clientHeight
     horizontalLimit.current = box.scrollWidth - box.clientWidth
     if (fresh) visibleAcross.current = restoreAcross ?? 0
@@ -243,7 +251,15 @@ export function usePosition({
       const limit = box.scrollHeight - box.clientHeight
       if (limit !== scrollLimit.current) {
         scrollLimit.current = limit
-        box.scrollTop = visibleFraction.current * limit
+        // Keep a verified EPUB passage or fragment in view while illustrations
+        // decode. Once the learner scrolls, their new position takes precedence.
+        const live = followTarget.current && (target && !target.isConnected ? findAnchor() : exact)
+        if (live && limit > 0) {
+          const top = live.getBoundingClientRect().top - box.getBoundingClientRect().top
+          box.scrollTop += top - box.clientHeight * 0.25
+          const fraction = scrollFraction(box)
+          if (Math.abs(fraction - visibleFraction.current) > 0.0001) reflowed(loaded.page, fraction)
+        } else box.scrollTop = visibleFraction.current * limit
       }
       const horizontal = box.scrollWidth - box.clientWidth
       if (horizontal !== horizontalLimit.current) {
