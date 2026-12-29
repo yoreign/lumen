@@ -1,0 +1,1106 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; font-src data:; base-uri 'none'; form-action 'none'"
+    />
+    <title>Lumen · A study guide in four parts</title>
+    <style>
+      @font-face {
+        font-family: Manrope;
+        src: url(__MANROPE__) format('woff2');
+        font-style: normal;
+        font-weight: 200 800;
+        font-display: swap;
+      }
+      @font-face {
+        font-family: Serif;
+        src: url(__SERIF__) format('woff2');
+        font-style: normal;
+        font-weight: 200 900;
+        font-display: swap;
+      }
+      :root {
+        color-scheme: light;
+        --ink: #202521;
+        --muted: #60665f;
+        --line: #dedfd7;
+        --paper: #f9f9f4;
+        --accent: #a34220;
+        --wash: #f6e3d3;
+        --display: 'Serif', Georgia, serif;
+        font:
+          510 15px/1.55 'Manrope',
+          system-ui,
+          sans-serif;
+        color: var(--ink);
+        background: var(--paper);
+        -webkit-font-smoothing: antialiased;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        min-height: 100dvh;
+        display: flex;
+        flex-direction: column;
+        margin: 0;
+      }
+      h1,
+      h2,
+      p,
+      figure {
+        margin: 0;
+      }
+      button,
+      a {
+        color: inherit;
+        font: inherit;
+        cursor: pointer;
+      }
+      a {
+        text-underline-offset: 3px;
+      }
+      button {
+        border: 0;
+        background: transparent;
+        border-radius: 10px;
+        padding: 0;
+        display: inline-flex;
+        gap: 9px;
+        align-items: center;
+        justify-content: center;
+      }
+      button:focus-visible,
+      a:focus-visible,
+      summary:focus-visible {
+        outline: 3px solid var(--accent);
+        outline-offset: 3px;
+      }
+      button:disabled {
+        opacity: 0.4;
+        cursor: default;
+      }
+      header {
+        border-bottom: 1px solid var(--line);
+        background: #fffffbaa;
+      }
+      .bar,
+      main,
+      footer {
+        max-width: 1740px;
+        margin: auto;
+        width: 100%;
+        padding-inline: clamp(20px, 4.4vw, 85px);
+      }
+      .bar {
+        min-height: 82px;
+        display: grid;
+        grid-template-columns: 1fr auto 1fr;
+        align-items: center;
+        gap: 22px;
+      }
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-size: 24px;
+        letter-spacing: -0.055em;
+        font-weight: 800;
+      }
+      .brand img {
+        width: 34px;
+        height: 34px;
+      }
+      .brand small {
+        border-left: 1px solid var(--line);
+        padding-left: 16px;
+        margin-left: 6px;
+        letter-spacing: 0.005em;
+        color: var(--muted);
+        font-size: 14px;
+        font-weight: 620;
+        white-space: nowrap;
+      }
+      nav {
+        display: flex;
+        gap: 6px;
+      }
+      nav button {
+        padding: 9px 14px;
+        font-weight: 680;
+        font-size: 14px;
+        min-height: 43px;
+      }
+      nav span {
+        font-size: 11px;
+        color: var(--muted);
+        width: 18px;
+        height: 20px;
+        display: grid;
+        place-content: center;
+        border-radius: 5px;
+        border: 1px solid var(--line);
+      }
+      nav button[aria-pressed='true'] {
+        background: #242925;
+        color: white;
+      }
+      nav button[aria-pressed='true'] span {
+        color: white;
+        border-color: #6e746f;
+      }
+      nav button:not([aria-pressed='true']):hover,
+      .subtle:hover {
+        background: #edede6;
+      }
+      .subtle {
+        justify-self: end;
+        font-weight: 650;
+        font-size: 14px;
+        padding: 10px 12px;
+        white-space: nowrap;
+      }
+      main {
+        flex: 1;
+        display: grid;
+        grid-template-columns: minmax(282px, 0.365fr) 1fr;
+        align-items: center;
+        gap: clamp(30px, 4vw, 78px);
+        padding-block: clamp(26px, 4.8vh, 58px);
+      }
+      .copy {
+        min-width: 0;
+      }
+      .eyebrow,
+      .meta {
+        font-size: 11px;
+        font-weight: 760;
+        text-transform: uppercase;
+        letter-spacing: 0.125em;
+        color: var(--accent);
+        display: flex;
+        align-items: center;
+        gap: 11px;
+      }
+      .eyebrow::before {
+        content: '';
+        display: block;
+        width: 24px;
+        height: 2px;
+        background: var(--accent);
+      }
+      h1 {
+        font: 460 clamp(69px, 6.8vw, 118px)/1.06 var(--display);
+        letter-spacing: -0.055em;
+        margin: 12px 0 17px;
+      }
+      .lead {
+        font-size: clamp(16px, 1.33vw, 21px);
+        font-weight: 510;
+        line-height: 1.53;
+        letter-spacing: -0.017em;
+        color: #434941;
+        max-width: 37ch;
+        min-height: 4.7em;
+      }
+      #tasks {
+        margin: 28px 0;
+        display: grid;
+        gap: 6px;
+      }
+      #tasks button {
+        border-radius: 13px;
+        display: flex;
+        align-items: baseline;
+        justify-content: start;
+        gap: 13px;
+        padding: 14px 15px;
+        text-align: left;
+        color: var(--muted);
+      }
+      #tasks button:not([aria-pressed='true']):hover {
+        background: #ecece5;
+        color: var(--ink);
+      }
+      #tasks button[aria-pressed='true'] {
+        background: var(--wash);
+        color: var(--ink);
+        box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 14%, transparent);
+      }
+      #tasks span {
+        min-width: 0;
+      }
+      #tasks button[aria-pressed='true'] b {
+        color: var(--accent);
+      }
+      #tasks b {
+        font: 540 16px var(--display);
+        font-variant-numeric: tabular-nums;
+      }
+      #tasks strong {
+        font-size: 15px;
+        font-weight: 730;
+        display: block;
+        line-height: 1.4;
+        letter-spacing: -0.01em;
+      }
+      #tasks small {
+        font-size: 14px;
+        line-height: 1.62;
+        display: block;
+        margin-top: 7px;
+      }
+      #tasks button:not([aria-pressed='true']) small {
+        display: none;
+      }
+      .cta {
+        font-weight: 680;
+        color: white;
+        background: #242925;
+        border-radius: 10px;
+        padding: 12px 19px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 15px;
+        font-size: 14px;
+        text-decoration: none;
+      }
+      .cta:hover {
+        background: #3d443d;
+      }
+      .starter {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        flex-wrap: wrap;
+      }
+      .starter small {
+        max-width: 145px;
+        color: var(--muted);
+        font-size: 12px;
+        line-height: 1.4;
+      }
+      #preview {
+        min-width: 0;
+      }
+      .stage {
+        position: relative;
+        isolation: isolate;
+        background: var(--wash);
+        border-radius: 24px;
+        padding: clamp(18px, 2.6vw, 50px);
+        display: grid;
+        place-items: center;
+        overflow: hidden;
+        box-shadow: inset 0 0 0 1px #1c22170d;
+      }
+      .stage::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        z-index: -1;
+        background:
+          radial-gradient(100% 120% at 90% 0%, #ffffffb0, transparent),
+          radial-gradient(
+            85% 100% at 9% 100%,
+            color-mix(in srgb, var(--accent) 16%, transparent),
+            transparent
+          );
+      }
+      #open {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 100%;
+        aspect-ratio: 1.5;
+        cursor: zoom-in;
+      }
+      #shot {
+        width: auto;
+        height: 100%;
+        max-width: 100%;
+        aspect-ratio: 1.5;
+        min-width: 0;
+        object-fit: contain;
+        box-shadow:
+          0 1px 2px #30221724,
+          0 9px 36px -8px #1f261d36;
+        border-radius: 10px;
+      }
+      .phone #shot {
+        aspect-ratio: 390/844;
+        border-radius: 21px;
+        box-shadow:
+          0 0 0 5px #202521,
+          0 20px 35px #30221740;
+      }
+      #open:focus-visible {
+        outline-offset: 8px;
+      }
+      figcaption,
+      .tools,
+      .view,
+      .controls {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      figcaption {
+        margin-top: 16px;
+        justify-content: space-between;
+        padding: 0 3px;
+        font-size: 13px;
+        color: var(--muted);
+      }
+      figcaption .meta {
+        color: var(--muted);
+        font-size: 10px;
+      }
+      .view {
+        background: #ecece5;
+        border: 1px solid #dedfd750;
+        border-radius: 10px;
+        gap: 2px;
+        padding: 3px;
+      }
+      .view button {
+        font-size: 13px;
+        border-radius: 7px;
+        min-height: 31px;
+        padding: 0 11px;
+        font-weight: 640;
+      }
+      .view button[aria-pressed='true'] {
+        background: white;
+        box-shadow: 0 1px 4px #313e331f;
+        color: var(--ink);
+      }
+      .icon {
+        height: 39px;
+        width: 39px;
+        border: 1px solid var(--line);
+        background: #fffefa;
+        font-size: 19px;
+        line-height: 1;
+        color: var(--ink);
+      }
+      .icon:hover:not(:disabled) {
+        background: var(--wash);
+      }
+      .controls span {
+        min-width: 48px;
+        text-align: center;
+        font-variant-numeric: tabular-nums;
+        font-weight: 620;
+      }
+      svg {
+        width: 17px;
+        height: 17px;
+        stroke: currentColor;
+        fill: none;
+        stroke-width: 1.7;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+      footer {
+        border-top: 1px solid var(--line);
+        padding-block: 20px;
+        color: var(--muted);
+        font-size: 13px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 18px;
+      }
+      .hints {
+        display: flex;
+        gap: 18px;
+      }
+      .hints > span {
+        display: inline-flex;
+        gap: 6px;
+        align-items: center;
+        white-space: nowrap;
+      }
+      kbd {
+        display: inline-block;
+        min-width: 20px;
+        padding: 2px 5px;
+        border: 1px solid #273e2f20;
+        background: #fffefb;
+        border-radius: 5px;
+        box-shadow: 0 1px 0 #15291712;
+        text-align: center;
+        color: #424941;
+        font:
+          615 11px/1.4 Manrope,
+          system-ui,
+          sans-serif;
+        white-space: nowrap;
+      }
+      dialog {
+        width: min(93vw, 590px);
+        max-height: 90dvh;
+        background: var(--paper);
+        border: 0;
+        border-radius: 20px;
+        box-shadow: 0 14px 90px #0004;
+        padding: 32px;
+        color: var(--ink);
+      }
+      dialog::backdrop {
+        background: #151d1ac4;
+        backdrop-filter: blur(4px);
+      }
+      dialog h2 {
+        font: 510 38px/1.18 var(--display);
+        letter-spacing: -0.04em;
+        margin: 12px 0 18px;
+      }
+      dialog .close {
+        position: absolute;
+        top: 19px;
+        right: 20px;
+      }
+      dialog p {
+        margin: 16px 0;
+        font-size: 14px;
+      }
+      dialog ul {
+        padding: 0;
+        list-style: none;
+        font-size: 14px;
+      }
+      dialog li {
+        padding: 10px 0;
+        display: grid;
+        grid-template-columns: 92px auto;
+        gap: 14px;
+        border-top: 1px solid var(--line);
+      }
+      dialog details {
+        margin-top: 20px;
+        font-size: 13px;
+      }
+      summary {
+        cursor: pointer;
+      }
+      pre {
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+      }
+      #zoom {
+        width: max-content;
+        max-width: 98vw;
+        border-radius: 12px;
+        background: transparent;
+        padding: 0;
+        max-height: 99dvh;
+        box-shadow: none;
+      }
+      #zoom img {
+        display: block;
+        max-height: calc(99dvh - 73px);
+        max-width: 96vw;
+        margin: auto;
+        object-fit: contain;
+        border-radius: 8px;
+        background: white;
+      }
+      #zoom .controls {
+        margin: 12px auto 0;
+        justify-content: center;
+        color: white;
+      }
+      #zoom span {
+        min-width: 115px;
+      }
+      @media (width<1150px) {
+        .brand small {
+          display: none;
+        }
+        footer .hints > span:nth-child(n + 3) {
+          display: none;
+        }
+        main {
+          grid-template-columns: minmax(247px, 0.445fr) 1fr;
+          gap: 27px;
+        }
+        .bar,
+        main,
+        footer {
+          padding-inline: 3.6vw;
+        }
+        #tasks {
+          margin: 15px 0 21px;
+        }
+        #tasks button {
+          padding: 11px 12px;
+        }
+        .lead {
+          font-size: 16px;
+          min-height: 0;
+        }
+        h1 {
+          font-size: 67px;
+        }
+        .starter small {
+          max-width: 120px;
+        }
+        .meta {
+          letter-spacing: 0.05em;
+        }
+        figcaption .meta {
+          display: none;
+        }
+      }
+      @media (width<900px) {
+        .bar {
+          grid-template-columns: 1fr auto;
+          row-gap: 10px;
+          padding-block: 14px;
+        }
+        .brand small {
+          display: inline-block;
+        }
+        nav {
+          grid-row: 2;
+          grid-column: 1/-1;
+          justify-content: space-between;
+          background: #ebece6;
+          border-radius: 12px;
+          padding: 4px;
+          gap: 2px;
+        }
+        nav button {
+          flex: 1;
+          min-height: 35px;
+        }
+        main {
+          grid-template-columns: 1fr;
+          gap: 18px;
+          padding-block: 18px 26px;
+          max-width: 720px;
+        }
+        .copy {
+          display: contents;
+        }
+        h1 {
+          font-size: 54px;
+          margin: 2px 0 8px;
+        }
+        .lead {
+          max-width: 59ch;
+        }
+        #tasks {
+          order: 2;
+          margin: 0;
+          gap: 2px;
+        }
+        #tasks button {
+          padding: 10px 14px;
+        }
+        .starter {
+          order: 3;
+        }
+        .starter small {
+          max-width: 175px;
+        }
+        .stage {
+          border-radius: 16px;
+          padding: 15px;
+        }
+        #preview.phone #open {
+          height: clamp(375px, 60dvh, 620px);
+          aspect-ratio: auto;
+        }
+        #shot {
+          border-radius: 5px;
+        }
+        figcaption {
+          margin-top: 10px;
+        }
+        footer {
+          display: block;
+          text-align: center;
+        }
+        footer .hints {
+          display: none;
+        }
+      }
+      @media (width<520px) {
+        .bar,
+        main,
+        footer {
+          padding-inline: 16px;
+        }
+        .brand {
+          font-size: 21px;
+        }
+        .brand img {
+          width: 28px;
+          height: 28px;
+        }
+        .brand small {
+          font-size: 12px;
+          padding-left: 10px;
+          margin-left: 0;
+        }
+        .subtle {
+          padding-inline: 2px;
+          font-size: 13px;
+        }
+        .eyebrow {
+          font-size: 10px;
+        }
+        h1 {
+          font-size: 47px;
+        }
+        .lead {
+          font-size: 15px;
+        }
+        nav button {
+          font-size: 13px;
+          padding: 7px 5px;
+        }
+        nav span {
+          display: none;
+        }
+        .starter small {
+          max-width: 123px;
+        }
+        .view button {
+          padding: 0 8px;
+          font-size: 12px;
+        }
+        .tools,
+        .controls {
+          gap: 6px;
+        }
+        .icon {
+          width: 35px;
+          height: 35px;
+        }
+        .controls span {
+          min-width: 37px;
+          font-size: 12px;
+        }
+        dialog {
+          padding: 23px;
+        }
+        dialog li {
+          grid-template-columns: 1fr;
+          gap: 0;
+        }
+      }
+      @media (width<365px) {
+        .brand small {
+          display: none;
+        }
+        .stage {
+          padding: 10px;
+        }
+        .view button {
+          padding: 0 6px;
+        }
+        .starter {
+          gap: 9px;
+        }
+        .starter small {
+          max-width: 105px;
+        }
+      }
+      @media (prefers-reduced-motion: no-preference) {
+        button,
+        .stage,
+        body {
+          transition:
+            color 0.16s,
+            background-color 0.22s,
+            box-shadow 0.16s;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="bar">
+        <div class="brand"><img alt="" src="__SUN__" /> Lumen <small>Field guide</small></div>
+        <nav aria-label="Choose a study mode">
+          <button><span aria-hidden="true">1</span>Desk</button>
+          <button><span aria-hidden="true">2</span>Atlas</button>
+          <button><span aria-hidden="true">3</span>Flow</button>
+          <button><span aria-hidden="true">4</span>Studio</button>
+        </nav>
+        <button class="subtle" id="how">
+          Quick start
+          <svg aria-hidden="true" viewBox="0 0 20 20">
+            <circle cx="10" cy="10" r="8.5" />
+            <path d="M10 14v.1m-2.5-7a2.5 2.5 0 1 1 4 2c-1.2.9-1.5 1-1.5 2.1" />
+          </svg>
+        </button>
+      </div>
+    </header>
+    <main>
+      <section class="copy" aria-label="Study exercise">
+        <div>
+          <p class="eyebrow" id="label"></p>
+          <h1 id="mode"></h1>
+          <p id="lead" class="lead"></p>
+        </div>
+        <div id="tasks" role="group" aria-label="Steps">
+          <button>
+            <b>01</b><span><strong></strong><small></small></span>
+          </button>
+          <button>
+            <b>02</b><span><strong></strong><small></small></span>
+          </button>
+          <button>
+            <b>03</b><span><strong></strong><small></small></span>
+          </button>
+        </div>
+        <div class="starter">
+          <button id="launch" class="cta">
+            <span></span
+            ><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 16 16 4M5 4h11v11" /></svg>
+          </button>
+          <small>Try this exercise with the example library.</small>
+        </div>
+      </section>
+      <figure id="preview">
+        <div class="stage">
+          <button id="open" aria-label="Enlarge screenshot"><img id="shot" alt="" /></button>
+        </div>
+        <figcaption>
+          <div class="tools">
+            <div class="view" role="group" aria-label="Screen size">
+              <button id="wide">Desktop</button>
+              <button id="phone">Phone</button>
+            </div>
+            <button
+              class="icon"
+              id="expand"
+              aria-label="Full screen preview"
+              title="Enlarge the screenshot"
+            >
+              <svg viewBox="0 0 20 20" aria-hidden="true">
+                <path d="M2 8V2h6m4 0h6v6M2 12v6h6m4 0h6v-6" />
+              </svg>
+            </button>
+          </div>
+          <span class="meta">Example library</span>
+          <div class="controls" role="group" aria-label="Step navigation">
+            <button class="icon back" aria-label="Previous step">←</button>
+            <span id="page"></span>
+            <button class="icon next" aria-label="Next step">→</button>
+          </div>
+        </figcaption>
+      </figure>
+    </main>
+    <footer>
+      <div>Offline walkthrough with screenshots of Lumen</div>
+      <div class="hints">
+        <span><kbd>1–4</kbd> Modes</span>
+        <span><kbd>J</kbd><kbd>K</kbd> Steps</span>
+        <span><kbd>P</kbd> Phone</span>
+        <span><kbd>F</kbd> Enlarge</span>
+      </div>
+    </footer>
+    <dialog id="zoom" aria-label="Enlarged screenshot">
+      <img alt="" />
+      <div class="controls">
+        <button class="icon back" aria-label="Previous screenshot">←</button>
+        <span></span>
+        <button class="icon next" aria-label="Next screenshot">→</button>
+        <button class="icon" data-close aria-label="Close screenshot">×</button>
+      </div>
+    </dialog>
+    <dialog id="start" aria-labelledby="start-title">
+      <button class="close icon" data-close aria-label="Close quick start">×</button>
+      <div class="eyebrow">Local edition</div>
+      <h2 id="start-title">Study with Lumen</h2>
+      <p>
+        This file is a visual guide. To try the real controls, use the private preview in your chat or
+        start a local copy with these steps.
+      </p>
+      <p>
+        Extract <b>Lumen-local.zip</b>. You need a current browser and either Node.js 22.18+ or Python
+        3.8+.
+      </p>
+      <ul>
+        <li>
+          <b>Windows</b><span>Double-click <b>Start Lumen.cmd</b></span>
+        </li>
+        <li>
+          <b>macOS</b><span>Double-click <b>Start Lumen.command</b></span>
+        </li>
+        <li>
+          <b>Linux</b><span>Run <code>sh "Start Lumen.command"</code> inside the extracted folder</span>
+        </li>
+      </ul>
+      <p>
+        When the launcher says <b>Lumen is ready</b>, keep that window open and choose a starting point.
+      </p>
+      <div class="starter">
+        <a href="http://127.0.0.1:4173/#tour" class="cta" target="_blank" rel="noopener noreferrer"
+          >Start the guided trial ↗</a
+        >
+        <a id="link" target="_blank" rel="noopener noreferrer"></a>
+      </div>
+      <p>
+        Keep the same browser profile and address. The preview and local edition have separate libraries.
+        Use Settings to export a .lumen backup before moving your work. Restoring replaces the receiving
+        library.
+      </p>
+      <details>
+        <summary>Type licenses</summary>
+        <pre>__LICENSES__</pre>
+      </details>
+    </dialog>
+    <div
+      id="live"
+      aria-live="polite"
+      style="position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden"
+    ></div>
+    <noscript
+      >Enable JavaScript for the walkthrough, or start the local app as explained in START
+      HERE.txt.</noscript
+    >
+    <script>
+      'use strict'
+      const images = __IMAGES__
+      const modes = [
+        {
+          name: 'Desk',
+          label: 'Daily study',
+          color: '#a34220',
+          wash: '#f6e3d3',
+          lead: 'Start with a book or the cards due today. Keep a question connected to the page that inspired it.',
+          steps: [
+            [
+              'Desk',
+              'Choose a starting point',
+              'Look for the sunrise on Desk. Check the review count, then open The Art of Memory below it.',
+              'Desk with the daily review queue, three books, recent notes and the interactive map.',
+            ],
+            [
+              'Reader',
+              'Read and capture',
+              'Select a sentence and press [N]. Explain it in your own words and save with [Ctrl / ⌘] + [Enter]. The book stays attached.',
+              'The Art of Memory open at the saved section with reader and annotation tools.',
+            ],
+            [
+              'Grade',
+              'Recall before grading',
+              'Close the reader and press [R]. Try to answer, then press [Space]. Grade from [1] Again to [4] Easy. Grades change the schedule.',
+              'A revealed flashcard with a source reference, four possible grades and proposed next intervals.',
+            ],
+          ],
+        },
+        {
+          name: 'Atlas',
+          label: 'Connected ideas',
+          color: '#6e4795',
+          wash: '#ebe5f2',
+          lead: 'Turn a page of notes into a map. Choose one idea and find a relationship you can explain.',
+          steps: [
+            [
+              'Atlas',
+              'Explore a neighborhood',
+              'Open Retrieval practice. Move between ideas with the arrow keys, or use [J] and [K] to step through linked notes.',
+              'Atlas graph with a selected note, its direct neighbors and the details pane.',
+            ],
+            [
+              'Mind-map',
+              'Make a branch',
+              'Choose Mind map layout. Press [B] to add a related idea. Describe the link with [Y] so you can revisit the reason for it.',
+              'A branching map organizes related ideas around Retrieval practice.',
+            ],
+            [
+              'Map-recall-night',
+              'Rebuild the links',
+              'Press [Q] to hide neighboring ideas. Write one title per line. Compare with [Ctrl / ⌘] + [Enter], then explain a missed link.',
+              'A night-mode exercise for recalling the names of adjacent ideas without looking.',
+            ],
+          ],
+        },
+        {
+          name: 'Flow',
+          label: 'Focused recall',
+          color: '#27485f',
+          wash: '#dfe9ef',
+          lead: 'Give one idea your full attention. Put away the text, explain it from memory, then check what you missed.',
+          steps: [
+            [
+              'Flow',
+              'Pick a prompt',
+              'Choose a note and press [Space] to start. Read it once and think about how you would explain it to a friend.',
+              'Flow’s moonlit introduction with Retrieval practice selected for a study session.',
+            ],
+            [
+              'Flow-recall',
+              'Close the source',
+              'Press [Space] again. Write a short explanation from memory and add an example. Keep going even if the first draft feels incomplete.',
+              'The source is hidden while the learner writes an explanation.',
+            ],
+            [
+              'Flow-check',
+              'Find the missing step',
+              'Press [Ctrl / ⌘] + [Enter] to check the original. Revise one detail, then connect the reflection to a second idea and save.',
+              'The original note reappears alongside the learner’s explanation for comparison.',
+            ],
+          ],
+        },
+        {
+          name: 'Studio',
+          label: 'Research and writing',
+          color: '#14644e',
+          wash: '#daece2',
+          lead: 'Build an answer from several sources. Put the strongest evidence beside a reason to doubt your first conclusion.',
+          steps: [
+            [
+              'Studio',
+              'Inspect the evidence',
+              'Open the example board. Use [J] and [K] to explore the claims. Press [Enter] for a source, or [/] to collect another.',
+              'A board on lasting memory with evidence for, complications and open questions.',
+            ],
+            [
+              'Studio-recall',
+              'Answer without looking',
+              'Press [Space] to hide the evidence and your earlier draft. Write what you remember and one point you are uncertain about.',
+              'Studio with the sources hidden and an independent first attempt in the writing area.',
+            ],
+            [
+              'Studio-write',
+              'Write a synthesis',
+              'Reveal the board with [Ctrl / ⌘] + [Enter]. Check the evidence. Revise your answer and use Save synthesis to make a linked note and optional card.',
+              'The board and writing pane are visible again with a revised synthesis.',
+            ],
+          ],
+        },
+      ]
+      const one = (selector) => document.querySelector(selector)
+      const all = (selector) => Array.from(document.querySelectorAll(selector))
+      const buttons = all('nav button')
+      const tasks = all('#tasks button')
+      const start = one('#start'),
+        zoom = one('#zoom')
+      let page = 0,
+        phone = false
+      function draw(n, compact = phone) {
+        page = (n + 12) % 12
+        phone = compact
+        const i = Math.floor(page / 3),
+          step = page % 3,
+          mode = modes[i]
+        const number = String(i + 1).padStart(2, '0')
+        document.body.style.setProperty('--accent', mode.color)
+        document.body.style.setProperty('--wash', mode.wash)
+        document.title = mode.name + ' · Lumen field guide'
+        one('#mode').textContent = mode.name
+        one('#label').textContent = number + ' / 04  ·  ' + mode.label
+        one('#lead').textContent = mode.lead
+        one('#preview').classList.toggle('phone', phone)
+        one('#wide').setAttribute('aria-pressed', String(!phone))
+        one('#phone').setAttribute('aria-pressed', String(phone))
+        buttons.forEach((b, j) => b.setAttribute('aria-pressed', String(i === j)))
+        tasks.forEach((button, j) => {
+          button.setAttribute('aria-pressed', String(step === j))
+          button.querySelector('strong').textContent = mode.steps[j][1]
+          const detail = button.querySelector('small')
+          detail.replaceChildren()
+          mode.steps[j][2].split(/\[([^\]]+)\]/).forEach((word, k) => {
+            if (k % 2 === 0) detail.append(word)
+            else {
+              const key = document.createElement('kbd')
+              key.textContent = word
+              detail.append(key)
+            }
+          })
+        })
+        const name = mode.steps[step][0] + (phone ? '-mobile' : '')
+        const image = one('#shot')
+        image.src = images[name]
+        image.alt = mode.steps[step][3]
+        one('#open').setAttribute('aria-label', 'Enlarge ' + image.alt)
+        one('#page').textContent = page + 1 + ' / 12'
+        one('#zoom span').textContent = mode.name + ' · ' + (step + 1) + ' / 3'
+        if (zoom.open) updateZoom()
+        one('#launch span').textContent = 'Open ' + mode.name
+        one('#link').textContent = 'Open ' + mode.name + ' ↗'
+        one('#link').href = 'http://127.0.0.1:4173/#' + mode.name.toLowerCase()
+        one('#live').textContent =
+          mode.name +
+          ', ' +
+          (step + 1) +
+          ' of 3. ' +
+          mode.steps[step][1] +
+          '. ' +
+          (phone ? 'Phone.' : 'Desktop.')
+        try {
+          history.replaceState(
+            null,
+            '',
+            '#' + mode.name.toLowerCase() + '/' + (step + 1) + (phone ? '/phone' : ''),
+          )
+        } catch {}
+      }
+      function updateZoom() {
+        const expanded = one('#zoom img')
+        expanded.src = one('#shot').src
+        expanded.alt = one('#shot').alt
+      }
+      function enlarge() {
+        if (zoom.open) zoom.close()
+        else {
+          updateZoom()
+          zoom.showModal()
+        }
+      }
+      function quickStart() {
+        if (zoom.open) zoom.close()
+        start.showModal()
+      }
+      function link() {
+        const [chapter, step, size] = location.hash.slice(1).toLowerCase().split('/')
+        const i = Math.max(
+          0,
+          modes.findIndex((m) => m.name.toLowerCase() === chapter),
+        )
+        draw(i * 3 + (['1', '2', '3'].includes(step) ? Number(step) - 1 : 0), size === 'phone')
+      }
+      buttons.forEach((b, j) => (b.onclick = () => draw(3 * j)))
+      tasks.forEach((b, j) => (b.onclick = () => draw(page - (page % 3) + j)))
+      one('#wide').onclick = () => draw(page, false)
+      one('#phone').onclick = () => draw(page, true)
+      one('#expand').onclick = one('#open').onclick = enlarge
+      one('#how').onclick = one('#launch').onclick = quickStart
+      for (const close of all('[data-close]')) close.onclick = () => close.closest('dialog').close()
+      for (const dialog of all('dialog'))
+        dialog.onclick = (e) => {
+          if (e.target === dialog) dialog.close()
+        }
+      for (const b of all('button.next')) b.onclick = () => draw(page + 1)
+      for (const b of all('button.back')) b.onclick = () => draw(page - 1)
+      addEventListener('keydown', (e) => {
+        if (e.ctrlKey || e.altKey || e.metaKey || start.open || e.defaultPrevented) return
+        const k = e.key.toLowerCase()
+        if (['arrowright', 'j', 'arrowdown'].includes(k)) draw(page + 1)
+        else if (['arrowleft', 'k', 'arrowup'].includes(k)) draw(page - 1)
+        else if (/^[1-4]$/.test(k)) draw((Number(k) - 1) * 3)
+        else if (k === 'p' && !e.repeat) draw(page, !phone)
+        else if (k === 'f' && !e.repeat) enlarge()
+        else if (k === '?') quickStart()
+        else return
+        e.preventDefault()
+      })
+      window.addEventListener('hashchange', link)
+      link()
+    </script>
+  </body>
+</html>

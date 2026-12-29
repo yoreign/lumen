@@ -217,6 +217,12 @@
 - [x] Run a focused desktop and compact test covering four extraction flows, history, search, links, capture and larger notebooks
 - [x] Test delayed recall against known counts in a 100,000-grade shuffled history
 - [x] Keep the first pending draft recoverable while editing the same note again
-- [ ] Retest a rejected first save, a cancelled second edit and recovery after reload
+- [x] Retest a rejected first save, a cancelled second edit and recovery after reload
 - [ ] Run the complete 199-scenario baseline and record cross-engine results
 - [ ] Make the next verified version available privately and as a portable download
+
+### Visual guide
+- [x] Capture the actual prototypes and exercises with the example library, at desktop and phone sizes
+- [x] Make the screenshots navigable by keyboard in one offline file
+- [x] Check 24 images across seven widths with networking disabled
+- [ ] Repeat the guide checks from the packaged source and add final captures

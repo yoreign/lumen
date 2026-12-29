@@ -40,6 +40,18 @@ The development server and production server are separate foreground processes. 
 
 For browser tests, run `npx playwright install chromium` when your system lacks Chromium, then `npm run e2e`. To exercise extra engines with Playwright dependencies installed, run `LUMEN_BROWSER=firefox npm run test:browser` or `LUMEN_BROWSER=webkit npm run test:browser`. See [review notes](docs/review.md) for environment details.
 
+## Rebuild the visual guide
+
+The standalone **Lumen-tour.html** is an offline walkthrough of four study exercises. Download it separately from the app. The screenshots use an isolated example library. Press 1 to 4 for workspaces, J or K to step, P for the phone view and F to enlarge. Open Quick start to jump into a running copy of the portable edition.
+
+To recreate the guide after a production build, run the commands below with Chromium available. The second step embeds WebP images when an ImageMagick `convert` command is available. Otherwise it uses the original PNGs. The verification step tests the standalone document with networking off.
+
+```sh
+node scripts/screens.mjs
+node scripts/gallery.mjs
+node tests/gallery.mjs
+```
+
 ## What is local
 
 - IndexedDB holds the library and book bytes. Updates check the last committed revision in a write transaction. Idle workspaces refresh when they receive a revision from another tab. Work in one active editor, reader or review session at a time. If a second tab conflicts, export its unsaved work before reloading. The recovery copy is available when a book file disappeared.

@@ -145,3 +145,7 @@ Notes now use X to extract a selection or pick a Markdown block by keyboard. Cop
 The retention specialist added a comparison of scheduled grades 24 hours or more after the last recorded grade with faster repeats. Display the denominators, exclude first attempts and practice, and let a learner return to the source of a delayed miss. The cross-engine checks and shuffled 100,000-grade fixture are in the Insights tests and guide.
 
 An independent reviewer reproduced two success messages before a write was safe and a stale draft during two quick edits. Route bulk cards and Markdown imports through the same committed update as books. Keep active typing responsive and display a saving notice for long transactions. Store a submitted copy until the change completes without treating it as unfinished work in the same tab. Check the failure and cancellation paths with intentionally blocked writes and a full browser baseline.
+
+## Trying the prototypes
+
+Deliver both a private live trial and a portable edition. Provide a separate self-contained walkthrough so the four exercises can be compared before installing or saving anything. Capture the real interfaces with example data. Include keyboard navigation, phone layouts and direct links into a running local copy. Test that every illustration works without a network connection. An independent learner advocate will evaluate first-use clarity, phone layouts and the cost of switching between activities.
