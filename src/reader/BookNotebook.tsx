@@ -3,6 +3,7 @@ import {
   ArrowUpRight,
   Bookmark,
   BookOpen,
+  Brain,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
@@ -11,18 +12,18 @@ import {
   Highlighter,
   Layers,
   NotebookPen,
-  Pin,
   Play,
   Search,
 } from 'lucide-react'
 import { BookCover } from '../Desk'
 import { relative, useWorkspace } from '../context'
+import { recallBooks } from '../library/bookRecall'
 import { MathText } from '../math/MathText'
 import FigureView from '../recall/FigureView'
 import { canPractice, intervalLabel, isDue } from '../recall/scheduler'
 import type { Book } from '../types'
 import { bookEntries, downloadLog, matches, type Entry } from './bookLog'
-import './bookNotebook.css'
+import { NotebookActions, NoteRoleBadge, rowShortcut, snippet } from './NotebookActions'
 
 const pageSize = 24
 const filters = ['all', 'highlight', 'note', 'bookmark', 'card'] as const
@@ -43,13 +44,6 @@ const hints = {
   card: 'Select text and press C to make a card, or press I on a PDF page to capture a diagram.',
 }
 
-function snippet(text: string, term: string) {
-  const index = term ? text.toLowerCase().indexOf(term) : -1
-  const start = Math.max(0, index - 35)
-  const end = start + 170
-  return (start ? '…' : '') + text.slice(start, end).trim() + (end < text.length ? '…' : '')
-}
-
 function metadata(entry: Entry, now: number) {
   if (entry.kind === 'note') return relative(entry.note.updated, now)
   if (entry.kind === 'bookmark') return Math.round((entry.source.fraction ?? 0) * 100) + '%'
@@ -62,16 +56,18 @@ function metadata(entry: Entry, now: number) {
 
 function NotebookItem({
   entry,
+  bookTitle,
   place,
   term,
   now,
 }: {
   entry: Entry
+  bookTitle: string
   place: string
   term: string
   now: number
 }) {
-  const { openNote, openSource, show, card, store } = useWorkspace()
+  const { openNote, openSource, card, store } = useWorkspace()
   const [revealed, reveal] = useState(false)
   const Icon = icons[entry.kind]
   const title = revealed ? entry.title : snippet(entry.title, term)
@@ -87,14 +83,10 @@ function NotebookItem({
       )
     : ''
   const status = metadata(entry, now)
-  const pin = isNote
-    ? { noteId: entry.id }
-    : entry.kind === 'highlight'
-      ? { source: entry.source }
-      : undefined
   return (
     <li
       className="bn-row"
+      onKeyDown={rowShortcut}
       data-kind={entry.kind}
       data-color={entry.kind === 'highlight' ? entry.color : undefined}
     >
@@ -103,7 +95,7 @@ function NotebookItem({
       </span>
       <div className="grow">
         <div className="bn-meta">
-          <span>{names[entry.kind].slice(0, -1)}</span>
+          {isNote ? <NoteRoleBadge note={entry.note} /> : <span>{names[entry.kind].slice(0, -1)}</span>}
           {status && <span>· {status}</span>}
           {isNote || isCard ? (
             <button onClick={source} title="Open source">
@@ -130,6 +122,13 @@ function NotebookItem({
           </span>
           {isCard ? <ChevronDown size={15} /> : !isNote && <ArrowUpRight size={15} />}
         </button>
+        {(isNote || entry.kind === 'highlight') && (
+          <NotebookActions
+            bookTitle={bookTitle}
+            source={entry.source}
+            note={isNote ? entry.note : undefined}
+          />
+        )}
         {isCard && revealed && (
           <div className="bn-answer">
             {entry.card.figure && (
@@ -144,27 +143,17 @@ function NotebookItem({
           </div>
         )}
       </div>
-      {pin && (
-        <button
-          className="icon-btn"
-          title="Add to Studio"
-          aria-label={'Add ' + entry.kind + ' to Studio'}
-          onClick={() => show({ kind: 'pin', material: pin })}
-        >
-          <Pin size={16} />
-        </button>
-      )}
     </li>
   )
 }
 
 function Notebook({ book }: { book: Book }) {
-  const {
-    data: { notes, cards, highlights },
-    go,
-    review,
-    now: tick,
-  } = useWorkspace()
+  const { data, go, review, now: tick } = useWorkspace()
+  const { notes, cards, highlights } = data
+  const canRecall = useMemo(
+    () => recallBooks(data).has(book.id),
+    [book.id, data.books, notes, highlights, data.forecast],
+  )
   const input = useRef<HTMLInputElement>(null)
   const list = useRef<HTMLUListElement>(null)
   const jump = useRef<'first' | 'last' | null>(null)
@@ -219,7 +208,14 @@ function Notebook({ book }: { book: Book }) {
   }, [page, filter, term])
 
   function move(event: KeyboardEvent<HTMLElement>) {
-    if (event.altKey || event.metaKey || event.ctrlKey || event.nativeEvent.isComposing) return
+    if (
+      event.defaultPrevented ||
+      event.altKey ||
+      event.metaKey ||
+      event.ctrlKey ||
+      event.nativeEvent.isComposing
+    )
+      return
     const target = event.target
     if (event.key === 'Escape' && query) {
       event.preventDefault()
@@ -235,7 +231,8 @@ function Notebook({ book }: { book: Book }) {
     }
     if (!list.current) return
     const options = [...list.current.querySelectorAll<HTMLButtonElement>('[data-bn-open]')]
-    const i = options.findIndex((b) => b === target)
+    const row = target instanceof Element && target.closest('.bn-row')
+    const i = options.findIndex((b) => row && row.contains(b))
     if (target !== input.current && i < 0) return
     const key = event.key
     if (target === input.current && key === 'Enter' && options.length) {
@@ -354,6 +351,7 @@ function Notebook({ book }: { book: Book }) {
             <NotebookItem
               key={item.kind + '-' + item.id}
               entry={item}
+              bookTitle={book.title}
               place={place + item.source.page}
               term={term}
               now={now}
@@ -386,10 +384,21 @@ function Notebook({ book }: { book: Book }) {
       )}
       {!!total && (
         <footer className="bn-footer">
-          <button className="inline-action" onClick={read}>
-            <BookOpen size={16} />
-            Read book
-          </button>
+          <div className="bn-book-links">
+            <button className="inline-action" onClick={read}>
+              <BookOpen size={16} />
+              Read book
+            </button>
+            {canRecall && (
+              <button
+                className="inline-action"
+                title="Recall the book from memory, then compare with your notes and highlights"
+                onClick={() => go('library', 'recall:' + book.id)}
+              >
+                <Brain size={16} /> Recall book
+              </button>
+            )}
+          </div>
           {!!practice.length && (
             <button
               className="btn"

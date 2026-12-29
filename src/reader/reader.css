@@ -743,6 +743,7 @@
   flex-shrink: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
+  scroll-padding-block: 72px 12px;
 }
 .reader-panel > header {
   background: var(--paper);
@@ -797,15 +798,27 @@
   font-size: 13px;
   gap: 4px;
 }
-.reader-linked + .reader-linked,
+.reader-note-row {
+  padding-bottom: 8px;
+}
+.reader-note-row + .reader-note-row,
 .reader-find > button + button {
   border-top: 1px solid var(--line);
+}
+.reader-linked {
+  padding-bottom: 6px;
+}
+.reader-linked small {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
 }
 .reader-linked strong {
   font-size: 14px;
   font-weight: 600;
 }
-.reader-linked span {
+.reader-linked > span {
   color: var(--muted);
   display: -webkit-box;
   -webkit-line-clamp: 2;
@@ -840,18 +853,23 @@
 }
 .reader-quote-options {
   display: flex;
-  gap: 14px;
+  align-items: center;
+  gap: 6px;
   margin-top: 7px;
 }
-.reader-quote-options button {
+.reader-quote-options > button {
   font-size: 12px;
   color: var(--muted);
-  gap: 5px;
-  min-height: 28px;
+  min-height: 32px;
 }
-.reader-quote-options button:last-child {
+.reader-quote-options > button:last-child {
   margin-left: auto;
-  min-width: 28px;
+  min-width: 32px;
+}
+@media (pointer: coarse) {
+  .reader-quote-options > button {
+    min-height: 40px;
+  }
 }
 .reader-book-info {
   display: flex;

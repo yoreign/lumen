@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { assetUrl } from '../edition'
-import { FileText, GalleryVerticalEnd, Highlighter, Moon, NotebookPen, Trash2, X } from 'lucide-react'
+import { FileText, Highlighter, Moon, Trash2, X } from 'lucide-react'
 import { useWorkspace } from '../context'
 import { fromHighlight } from '../passages'
 import type { Highlight, Note, ReaderProps, Source } from '../types'
@@ -9,12 +9,13 @@ import { colors } from './text'
 import Find, { type useBookSearch } from './Find'
 import { BookmarkList, type Bookmark } from './Bookmarks'
 import { MarginNote } from './MarginNote'
+import { NotebookActions, NoteRoleBadge, rowKey, rowShortcut, snippet } from './NotebookActions'
 
 export type Panel = 'contents' | 'search' | 'notebook' | 'bookmarks'
 
 type PanelProps = Pick<
   ReaderProps,
-  'book' | 'onNote' | 'onCard' | 'onStudy' | 'openNote' | 'onDeleteHighlight' | 'onBookmarks'
+  'book' | 'onStudy' | 'openNote' | 'onDeleteHighlight' | 'onBookmarks'
 > & {
   panel: Panel
   marginRequest?: { source?: Source }
@@ -94,13 +95,27 @@ function Contents({ doc, page, onVisit, book, anchor }: PanelProps) {
   )
 }
 
+function moveRow(event: KeyboardEvent<HTMLDivElement>) {
+  const key = rowKey(event)
+  const step = key === 'j' || key === 'ArrowDown' ? 1 : key === 'k' || key === 'ArrowUp' ? -1 : 0
+  if (!step || !(event.target instanceof Element)) return
+  const row = event.target.closest('.reader-quote, .reader-note-row')
+  if (!row) return
+  const entries = [
+    ...event.currentTarget.querySelectorAll<HTMLButtonElement>('.reader-passage, .reader-linked'),
+  ]
+  const index = entries.findIndex((button) => row.contains(button))
+  if (index < 0) return
+  event.preventDefault()
+  event.stopPropagation()
+  entries[index + step]?.focus()
+}
+
 function Notebook({
   book,
   related,
   marks,
   onVisit,
-  onNote,
-  onCard,
   onStudy,
   marginRequest,
   onMarginHandled,
@@ -116,7 +131,7 @@ function Notebook({
       (a.source?.page !== page ? 1 : 0) - (b.source?.page !== page ? 1 : 0) || b.updated - a.updated,
   )
   return (
-    <div className="reader-notebook">
+    <div className="reader-notebook" onKeyDown={moveRow}>
       <MarginNote
         book={book}
         page={page}
@@ -139,6 +154,7 @@ function Notebook({
             <div
               key={mark.id}
               className="reader-quote"
+              onKeyDown={rowShortcut}
               data-highlight={colors.find((c) => c === mark.color) || 'yellow'}
             >
               <button className="reader-passage" onClick={() => onVisit(mark.page, source)}>
@@ -162,19 +178,15 @@ function Notebook({
                   </>
                 ) : (
                   <>
-                    <button onClick={() => onNote(source)}>
-                      <NotebookPen size={14} /> Note
-                    </button>
-                    <button onClick={() => onCard(source)}>
-                      <GalleryVerticalEnd size={14} /> Card
-                    </button>
-                    <button
-                      aria-label="Study in Flow"
-                      title="Study in Flow"
-                      onClick={() => onStudy(source)}
-                    >
-                      <Moon size={14} /> Flow
-                    </button>
+                    <NotebookActions bookTitle={book.title} source={source} compact>
+                      <button
+                        aria-label="Study in Flow"
+                        title="Study in Flow"
+                        onClick={() => onStudy(source)}
+                      >
+                        <Moon size={14} /> Flow
+                      </button>
+                    </NotebookActions>
                     <button
                       aria-label="Delete highlight"
                       title="Delete highlight"
@@ -195,17 +207,23 @@ function Notebook({
         <p className="reader-empty">Notes you write here will link back to this book.</p>
       )}
       {notes.map((note) => (
-        <button className="reader-linked" key={note.id} onClick={() => openNote(note.id)}>
-          <small>
-            {label} {note.source?.page}
-          </small>
-          <strong>{note.title || 'Untitled note'}</strong>
-          {note.source?.quote ? (
-            <span>{note.source.quote}</span>
-          ) : (
-            note.body && note.title !== note.body && <span>{note.body}</span>
+        <div className="reader-note-row" key={note.id} onKeyDown={rowShortcut}>
+          <button className="reader-linked" onClick={() => openNote(note.id)}>
+            <small>
+              {label} {note.source?.page}
+              <NoteRoleBadge note={note} />
+            </small>
+            <strong>{note.title || 'Untitled note'}</strong>
+            {note.body && note.title !== note.body ? (
+              <span>{snippet(note.body)}</span>
+            ) : (
+              note.source?.quote && <span>{snippet(note.source.quote)}</span>
+            )}
+          </button>
+          {note.source && (
+            <NotebookActions bookTitle={book.title} source={note.source} note={note} compact />
           )}
-        </button>
+        </div>
       ))}
     </div>
   )
