@@ -5,8 +5,8 @@ import {
   FileText,
   GalleryVerticalEnd,
   Highlighter,
+  Moon,
   NotebookPen,
-  Plus,
   Search,
   Trash2,
   X,
@@ -15,14 +15,17 @@ import type { Highlight, Note, ReaderProps, Source } from '../types'
 import type { ReadingDocument, Section } from './document'
 import { colors, findText } from './text'
 import { BookmarkList, type Bookmark } from './Bookmarks'
+import { MarginNote } from './MarginNote'
 
 export type Panel = 'contents' | 'search' | 'notebook' | 'bookmarks'
 
 type PanelProps = Pick<
   ReaderProps,
-  'book' | 'onNote' | 'onCard' | 'openNote' | 'onDeleteHighlight' | 'onBookmarks'
+  'book' | 'onNote' | 'onCard' | 'onStudy' | 'openNote' | 'onDeleteHighlight' | 'onBookmarks'
 > & {
   panel: Panel
+  marginRequest?: { source?: Source }
+  onMarginHandled: () => void
   current?: Bookmark
   toggleBookmark: () => void
   jump: (place: Bookmark) => void
@@ -245,6 +248,9 @@ function Notebook({
   onVisit,
   onNote,
   onCard,
+  onStudy,
+  marginRequest,
+  onMarginHandled,
   openNote,
   onDeleteHighlight,
   page,
@@ -257,12 +263,13 @@ function Notebook({
   )
   return (
     <div className="reader-notebook">
-      <button
-        className="btn reader-create-note"
-        onClick={() => onNote({ bookId: book.id, page, quote: '' })}
-      >
-        <Plus size={16} /> New note
-      </button>
+      <MarginNote
+        book={book}
+        page={page}
+        visit={onVisit}
+        request={marginRequest}
+        onHandled={onMarginHandled}
+      />
       <h4>
         <Highlighter size={15} /> Highlights <span>{marks.length}</span>
       </h4>
@@ -314,6 +321,13 @@ function Notebook({
                       <GalleryVerticalEnd size={14} /> Card
                     </button>
                     <button
+                      aria-label="Study in Flow"
+                      title="Study in Flow"
+                      onClick={() => onStudy(source)}
+                    >
+                      <Moon size={14} /> Flow
+                    </button>
+                    <button
                       aria-label="Delete highlight"
                       title="Delete highlight"
                       onClick={() => setPending(mark.id)}
@@ -338,7 +352,11 @@ function Notebook({
             {label} {note.source?.page}
           </small>
           <strong>{note.title || 'Untitled note'}</strong>
-          {note.source?.quote && <span>{note.source.quote}</span>}
+          {note.source?.quote ? (
+            <span>{note.source.quote}</span>
+          ) : (
+            note.body && note.title !== note.body && <span>{note.body}</span>
+          )}
         </button>
       ))}
     </div>

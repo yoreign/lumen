@@ -41,7 +41,7 @@ export function BookmarkList({
   const items = [...(book.bookmarks || [])].sort(byPosition)
   return (
     <div className="reader-bookmarks">
-      <button className="btn reader-create-note" onClick={toggle}>
+      <button className="btn" onClick={toggle}>
         {current ? (
           <>
             <BookmarkCheck size={16} /> Remove current bookmark

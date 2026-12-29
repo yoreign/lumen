@@ -546,9 +546,6 @@
   color: var(--muted);
   line-height: 1.65;
 }
-.reader-create-note {
-  width: 100%;
-}
 .reader-linked,
 .reader-passage,
 .reader-find > button {
@@ -765,7 +762,7 @@
     font-size: 12px;
   }
 }
-@container reading (width < 470px) {
+@container reading (width < 480px) {
   .reader-actions {
     left: 50% !important;
     translate: -50% 0 !important;
@@ -924,6 +921,9 @@
   background: var(--paper);
   color: var(--ink);
   box-shadow: var(--shadow);
+}
+.reader-bookmarks > .btn {
+  width: 100%;
 }
 .reader-bookmarks > p {
   margin: 12px 0 16px;

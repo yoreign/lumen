@@ -40,6 +40,7 @@ function OpenBook(props: ReaderProps) {
   const [focused, setFocused] = useState(false)
   const [attempt, setAttempt] = useState(0)
   const [panel, setPanel] = useState<Panel>()
+  const [marginRequest, setMarginRequest] = useState<{ source?: Source }>()
   const [preferences, setPreferences] = useState(false)
   const [display, setDisplay] = useState(readDisplay)
   const [clip, setClip] = useState<Clip>()
@@ -185,9 +186,21 @@ function OpenBook(props: ReaderProps) {
     clearClip()
   }
 
-  function create(kind: 'note' | 'card') {
-    const source = (clip || liveSelection())?.source || { bookId: book.id, page, quote: '' }
+  function create(kind: 'note' | 'card' | 'margin' | 'study') {
+    const passage = (clip || liveSelection())?.source
     clearClip()
+    if (kind === 'margin') {
+      setPreferences(false)
+      if (hidden.size) setHidden(new Set())
+      setPanel('notebook')
+      setMarginRequest({ source: passage })
+      return
+    }
+    if (kind === 'study') {
+      if (passage) props.onStudy(passage)
+      return
+    }
+    const source = passage || { bookId: book.id, page, quote: '' }
     if (kind === 'note') onNote(source)
     else onCard(source)
   }
@@ -258,6 +271,12 @@ function OpenBook(props: ReaderProps) {
   useEffect(() => {
     function keydown(e: KeyboardEvent) {
       if (!active || e.defaultPrevented || e.isComposing || e.metaKey || e.ctrlKey || e.altKey) return
+      if (e.key === 'Escape' && e.target instanceof Element && e.target.closest('.reader-margin')) {
+        e.preventDefault()
+        if (narrow) setPanel(undefined)
+        requestAnimationFrame(() => viewport.current?.focus({ preventScroll: true }))
+        return
+      }
       if (editable(e.target) && !(e.key === 'Escape' && panel === 'search')) return
       if (!hidden.size && e.key === ' ' && e.target instanceof Element && e.target.closest('button,a'))
         return
@@ -286,6 +305,8 @@ function OpenBook(props: ReaderProps) {
       else if (cursor.current && (key === 'arrowup' || key === 'arrowdown'))
         press(() => chooseText(key === 'arrowup' ? -1 : 1, e.shiftKey))
       else if (key === 'z') press(focus)
+      else if (key === 'm') press(() => create('margin'))
+      else if (key === 'f' && e.shiftKey && (clip || liveSelection())) press(() => create('study'))
       else if ((key === 'r' && canMask) || (key === ' ' && hidden.size)) press(recall)
       else if (key === 'f' || key === '/') press(() => toggle('search'))
       else if (key === 'a') press(() => setPreferences((prev) => !prev))
@@ -381,7 +402,7 @@ function OpenBook(props: ReaderProps) {
           aria-label="Notebook"
           aria-pressed={panel === 'notebook'}
           className="btn reader-toggle"
-          title="Notebook"
+          title="Notebook · Write in the margin (M)"
           onClick={() => toggle('notebook')}
         >
           <NotebookPen size={16} />
@@ -410,8 +431,8 @@ function OpenBook(props: ReaderProps) {
             ref={viewport}
             tabIndex={0}
             aria-label="Reading area"
-            aria-keyshortcuts="S"
-            aria-description="S selects a passage. Use up and down to move. Hold Shift to extend. H highlights, N adds a note and C makes a card."
+            aria-keyshortcuts="S M Shift+F"
+            aria-description="S selects a passage. Use up and down to move. Hold Shift to extend. H highlights, N adds a note, M writes in the margin, C makes a card and Shift+F studies a selection in Flow."
             role="region"
             onScroll={() => {
               scroll()
@@ -538,7 +559,7 @@ function OpenBook(props: ReaderProps) {
               <button
                 className="reader-finish"
                 title="Mark book as read"
-                aria-label="Mark book as read"
+                aria-label={completed ? 'Mark book as read' : 'Finish book'}
                 disabled={completed}
                 onClick={() => {
                   const box = viewport.current
@@ -564,6 +585,8 @@ function OpenBook(props: ReaderProps) {
             <ReaderPanel
               {...props}
               panel={panel}
+              marginRequest={marginRequest}
+              onMarginHandled={() => setMarginRequest(undefined)}
               doc={doc}
               marks={marks}
               related={related}
@@ -591,6 +614,8 @@ function OpenBook(props: ReaderProps) {
           highlight={highlight}
           note={() => create('note')}
           card={() => create('card')}
+          margin={() => create('margin')}
+          study={() => create('study')}
           close={clearClip}
         />
       )}

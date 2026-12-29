@@ -1,0 +1,43 @@
+# Read, write and return to a source
+
+Open **Library** and choose a book, or try **The Art of Memory** from the starter library. On a wide screen, **Notebook** opens beside the text. On a small screen, the same tools open in a drawer.
+
+## Capture one idea
+
+1. Select a passage with your pointer, or press **S** and move with **↑/↓**. Use **Shift+↑/↓** to extend the selection. Check the selected words, especially in multi-column PDFs.
+2. Press **M**. The margin editor keeps a copy of the selected passage and its location. Without a selection, it starts a page or section note. Try explaining the idea in one sentence and adding an example of your own.
+3. Press **Esc** to return to reading. The draft keeps its original location even if you turn the page. Choose the underlined page or section in the draft to return to it. Press **M** again to keep writing.
+4. Use **Ctrl/⌘ + Enter** or **Save** to add the note to your library. Leave the title blank to use the first line. Type an existing title inside double brackets, such as **[[Feedback loops]]**, to link ideas. Choose **Full editor** for topics, link suggestions and a Markdown preview.
+5. Find saved notes under **Notebook → Linked notes**. Open one and follow its citation to revisit the passage. Use **Make card** to turn the idea into a [review question](cards.md) or **Show in Atlas** to explore nearby ideas.
+
+**Draft · this tab** means the note is still temporary. Each book has room for one margin draft at a time. To add a quote to a page note, select text on that page and press **M**. If you have already cited a passage or started writing on a different page, save the draft first or use **N** for a separate note. Closing Notebook and switching views keep your work. **New → Resume note** also opens your draft. Press **Esc** in the full editor to keep changes or **Cancel** to discard the draft.
+
+Drafts normally survive a reload in the same tab. If browser storage is restricted, **Draft · until reload** means the draft lives in memory. Save before closing the tab. Temporary drafts are outside your library backup.
+
+## Test yourself as you read
+
+- Select a phrase, press **H** to highlight it, then **R** to hide the highlights on that page. Recall the words before using **Space** to reveal them. You can also tap one gap at a time.
+- Select a short passage and press **Shift+F** for guided study in Flow. Read once, reconstruct the idea from memory, compare it with the source and explain one connection. For an earlier highlight, choose **Flow** under the quote in Notebook.
+- Press **C** on a selection for a flashcard. Ask one question you can score consistently. Check your answer before choosing a grade. The [learning science guide](science.md) discusses retrieval practice and spacing.
+
+## Navigate the book
+
+| Keys                    | Action                                                                                     |
+| ----------------------- | ------------------------------------------------------------------------------------------ |
+| **J / K**               | Scroll down or up.                                                                         |
+| **Space / Shift+Space** | Move by most of a screen.                                                                  |
+| **← / →**               | Turn a PDF page or switch EPUB sections.                                                   |
+| **F** or **/**          | Search this book. Use **Enter / Shift+Enter** to cycle through results.                    |
+| **B**                   | Add or remove a bookmark at the current position.                                          |
+| **Shift+B**             | List, rename and remove bookmarks. The first nine have **1–9** shortcuts in reading order. |
+| **A**                   | Adjust text size, typeface, PDF zoom or theme.                                             |
+| **Z**                   | Enter or leave focused reading.                                                            |
+| **Esc**                 | Leave a field, selection, panel or focus mode, then return from the book.                  |
+
+## File support
+
+**Library → Import book** accepts an unlocked PDF or DRM-free EPUB up to 256 MiB. PDF citations count from the first page in the file, so the page number printed on the sheet can differ. Image-only scans remain readable. Without a text layer, use a page note, bookmark or a manually written card. Text selection and search require embedded text.
+
+EPUBs use a reflowable reading layout. Section numbers follow the order of documents in the book. Lumen leaves out scripts, remote resources, publisher styling and embedded media players. Some complex layouts, diagrams and equations can look different. Archive size and complexity limits also apply.
+
+Your books, highlights, bookmarks and saved notes live in the current browser profile. Use **Settings → Export backup** to keep a separate copy, especially before clearing browser data or moving to another device.

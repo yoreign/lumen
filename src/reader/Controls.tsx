@@ -1,5 +1,15 @@
 import { useEffect, useState } from 'react'
-import { Check, GalleryVerticalEnd, Highlighter, Minus, NotebookPen, Plus, X } from 'lucide-react'
+import {
+  Check,
+  GalleryVerticalEnd,
+  Highlighter,
+  Minus,
+  Moon,
+  NotebookPen,
+  PanelRightOpen,
+  Plus,
+  X,
+} from 'lucide-react'
 import type { Source } from '../types'
 import { colors, type MarkColor } from './text'
 
@@ -109,6 +119,8 @@ export function PassageActions({
   highlight,
   note,
   card,
+  margin,
+  study,
   close,
 }: {
   clip: Clip
@@ -116,6 +128,8 @@ export function PassageActions({
   highlight: (color: MarkColor) => void
   note: () => void
   card: () => void
+  margin: () => void
+  study: () => void
   close: () => void
 }) {
   const x = clip.rect.left + clip.rect.width / 2 - bounds.left
@@ -127,7 +141,7 @@ export function PassageActions({
       role="group"
       aria-label="Passage actions"
       style={{
-        left: Math.max(210, Math.min(bounds.width - 210, x)),
+        left: Math.max(240, Math.min(bounds.width - 240, x)),
         top: above ? y - 12 : Math.min(bounds.height - 64, clip.rect.bottom - bounds.top + 12),
         translate: above ? '-50% -100%' : '-50% 0',
       }}
@@ -160,6 +174,12 @@ export function PassageActions({
       </button>
       <button title="Create card (C)" onClick={card}>
         <GalleryVerticalEnd size={16} /> Card
+      </button>
+      <button title="Write in the margin (M)" aria-label="Write in the margin" onClick={margin}>
+        <PanelRightOpen size={16} />
+      </button>
+      <button title="Study in Flow (Shift+F)" aria-label="Study in Flow" onClick={study}>
+        <Moon size={16} />
       </button>
       <button title="Dismiss" aria-label="Dismiss" onClick={close}>
         <X size={15} />
