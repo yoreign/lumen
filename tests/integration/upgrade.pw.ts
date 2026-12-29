@@ -4,7 +4,7 @@ import { seed } from '../../src/seed'
 import { downloadBackup } from './download'
 import { createNote, expect, test } from './harness'
 
-for (const version of [2, 3]) {
+for (const version of [2, 3, 4]) {
   test(`waits for a held v${version} writer and opens its complete library at the same address`, async ({
     page,
     browserName,
@@ -15,6 +15,7 @@ for (const version of [2, 3]) {
 
 async function checkHeldWriter(page: Page, version: number, webkit: boolean) {
   const { data, files } = seed()
+  for (const board of data.boards) delete board.structure
   data.notes[0].title = 'Existing field notes'
   data.notes[0].tags = ['Reading', 'Behavior']
   data.books[0].fraction = 0.35
@@ -22,6 +23,7 @@ async function checkHeldWriter(page: Page, version: number, webkit: boolean) {
   data.dailyNew = 9
   data.positions = { 'idea-0': { x: 110, y: 200 } }
   data.flow = { noteId: 'idea-0', started: 1000, step: 1, draft: 'My unfinished answer' }
+  if (version >= 4) data.flow.laterQuestion = 'An unfinished question'
   data.cards = Array.from({ length: 129 }, (_, i) => ({
     ...data.cards[i % data.cards.length],
     id: 'earlier-' + i,
@@ -123,7 +125,7 @@ test('a future writer disconnects the current tab and blocks new opens without r
   await page.evaluate(
     () =>
       new Promise<void>((resolve, reject) => {
-        const request = indexedDB.open('lumen-library', 5)
+        const request = indexedDB.open('lumen-library', 6)
         request.onupgradeneeded = () =>
           request.result.createObjectStore('future').put('untouched', 'data')
         request.onsuccess = () => {
@@ -156,5 +158,5 @@ test('a future writer disconnects the current tab and blocks new opens without r
         }
       }),
   )
-  expect(preserved).toEqual([5, 'untouched'])
+  expect(preserved).toEqual([6, 'untouched'])
 })

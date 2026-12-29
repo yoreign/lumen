@@ -19,7 +19,7 @@ export type BackupEstimate = {
   rowLimit: number
   files: number
   pressure: number
-  version: 2 | 3 | 4 | 5 | 6 | 7 | null
+  version: 2 | 3 | 4 | 5 | 6 | 7 | 8 | null
   error?: string
 }
 

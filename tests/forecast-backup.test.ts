@@ -20,8 +20,15 @@ const grading = submit(answering, question.id, 'Safety', 1500 + delayMs)
 const result = grade(grading, question.id, 'partial', 'none', 1800 + delayMs)
 const complete = clear(result, question.id)
 
+// Format checks use an older library without the optional map outline.
+function earlierLibrary() {
+  const library = seed()
+  for (const board of library.data.boards) delete board.structure
+  return library
+}
+
 it('carries every check stage and its references through full backups and recovery', async () => {
-  const { data, files } = seed()
+  const { data, files } = earlierLibrary()
   expect(data.notes.some((n) => n.id === question.noteId)).toBe(true)
   for (const forecast of [waiting, answering, grading, result, complete]) {
     const state = { ...data, forecast }
@@ -42,7 +49,7 @@ it('carries every check stage and its references through full backups and recove
 })
 
 it('rejects downgraded file versions, impossible stages and a lost note even with intact attachments', async () => {
-  const { data, files } = seed()
+  const { data, files } = earlierLibrary()
   const state = { ...data, forecast: waiting }
   await expect(parseBackup(await fixtureArchive(state, files, 4))).rejects.toThrow()
   for (const broken of [
@@ -92,7 +99,7 @@ it('commits the response once across tabs, keeps the scheduler identical, and re
 })
 
 it('marks all fields an earlier Lumen release could silently drop, while still reading earlier backups', async () => {
-  const { data, files } = seed()
+  const { data, files } = earlierLibrary()
   const note = { ...data.notes[0], question: 'Which cue matters?' }
   for (const item of [
     { ...data, notes: [note] },
@@ -113,5 +120,5 @@ it('marks all fields an earlier Lumen release could silently drop, while still r
     expect((await parseBackup(file)).data).toEqual(item)
     expect((await parseBackup(await fixtureArchive(item, files, 3))).data).toEqual(item)
   }
-  await expect(parseBackup(new Blob(['LUMEN-8\n']))).rejects.toThrow(/newer/)
+  await expect(parseBackup(new Blob(['LUMEN-9\n']))).rejects.toThrow(/newer/)
 })

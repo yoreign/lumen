@@ -1,7 +1,7 @@
 import { comparisonSchema } from '../lab/validation'
 import { forecastSchema } from '../forecast/validation'
 import { z } from './validation'
-import type { Library } from '../types'
+import type { Library, Note } from '../types'
 import type { Figure } from '../recall/types'
 import { maxSide } from '../figures'
 const id = z
@@ -56,6 +56,8 @@ const note = z.object({
     .array(description)
     .refine((items) => new Set(items.map((x) => x.to)).size === items.length)
     .optional(),
+  role: z.enum(['fleeting', 'reference', 'main']).optional(),
+  filed: z.boolean().optional(),
   source: source.optional(),
   updated: time,
   created: time,
@@ -142,12 +144,33 @@ const evidence = z.object({
   source: source.optional(),
   memo: z.string().optional(),
 })
+const structure = z.object({
+  kind: z.enum(['hub', 'train']),
+  premise: z.string().max(4000).optional(),
+  steps: z
+    .array(
+      z.object({ noteId: id, reason: z.string().max(2000).optional(), level: num.max(5).optional() }),
+    )
+    .max(500)
+    .refine((steps) => {
+      // A deleted note keeps its place. Check the outline independently of live notes.
+      const seen = new Set<string>()
+      let previous = -1
+      for (const { noteId, level = 0 } of steps) {
+        if (seen.has(noteId) || level > previous + 1) return false
+        seen.add(noteId)
+        previous = level
+      }
+      return true
+    }),
+})
 const board = z.object({
   id,
   title: z.string(),
   created: time,
   updated: time,
   items: z.array(evidence).refine((items) => new Set(items.map((i) => i.id)).size === items.length),
+  structure: structure.optional(),
   draft: z.string(),
   first: z.string().optional(),
   recall: z.string().optional(),
@@ -235,7 +258,16 @@ export function imageList(data: Library) {
   return [...images.values()]
 }
 
-export const latestVersion = 7
+export const latestVersion = 8
+
+function needsV8(data: Library) {
+  const marked = (note: Note) => note.role !== undefined || note.filed !== undefined
+  return (
+    data.notes.some(marked) ||
+    data.noteHistory?.some(({ note }) => marked(note)) ||
+    data.boards?.some((board) => board.structure !== undefined)
+  )
+}
 
 // Validate both directions with the same rules. A downloadable backup must
 // be restorable, including on a new profile with no previous attachments.
@@ -252,6 +284,7 @@ export function checkReferences(
     (data.comparison && version < 4) ||
     (data.forecast && version < 5) ||
     (data.flow?.laterQuestion !== undefined && version < 7) ||
+    (version < 8 && needsV8(data)) ||
     (data.noteHistory?.length ?? 0) > 50 ||
     (active && !data.notes.some((n) => n.id === active.noteId)) ||
     files !== data.books.length + images ||
@@ -276,6 +309,7 @@ export function checkReferences(
 }
 
 export function ordinaryVersion(data: Library, images: number) {
+  if (needsV8(data)) return 8
   // Readers through v6 silently strip custom questions in unfinished sessions.
   if (data.flow?.laterQuestion !== undefined) return 7
   // Older readers ignore fields they don't know. Mark records they would

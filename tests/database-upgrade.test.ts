@@ -10,6 +10,8 @@ import { openLibrary } from '../src/store'
 
 const name = 'lumen-library'
 const stores = ['library', 'books', 'revision', 'parts', 'working']
+const prior = [2, 3, 4] as const
+type PriorVersion = (typeof prior)[number]
 beforeEach(() => {
   vi.stubGlobal('indexedDB', new IDBFactory())
 })
@@ -19,7 +21,7 @@ afterEach(() => {
 })
 
 // Encode the historical layouts independently of the current writer.
-function historical(version: 1 | 2 | 3, names = version === 1 ? stores.slice(0, 2) : stores) {
+function historical(version: 1 | PriorVersion, names = version === 1 ? stores.slice(0, 2) : stores) {
   return openDB(name, version, {
     upgrade(db) {
       for (const store of names) db.createObjectStore(store)
@@ -27,8 +29,9 @@ function historical(version: 1 | 2 | 3, names = version === 1 ? stores.slice(0, 
   })
 }
 
-async function blockLibrary(version: 2 | 3) {
+async function blockLibrary(version: PriorVersion) {
   const { data, files } = seed()
+  for (const board of data.boards) delete board.structure
   const diagram = 'fig-recall'
   files[diagram] = new Blob([new Uint8Array(readFileSync('public/icon-192.png'))], { type: 'image/png' })
   data.notes = Array.from(
@@ -62,6 +65,7 @@ async function blockLibrary(version: 2 | 3) {
   data.dailyNew = 7
   data.positions = { 'idea-0': { x: -2, y: 41 } }
   data.flow = { noteId: 'idea-0', step: 1, draft: 'Reconstruct the idea.', started: 5000 }
+  if (version >= 4) data.flow.laterQuestion = 'An unfinished question'
   data.noteHistory = [{ id: 'last-edit', kind: 'edit', at: 1000, note: data.notes[0] }]
   data.comparison = newComparison()
 
@@ -83,7 +87,6 @@ async function blockLibrary(version: 2 | 3) {
   return { db, data, files }
 }
 
-const prior = [2, 3] as const
 it.each(prior)('protects v%i records in place and refuses earlier writers', async (version) => {
   const { db, data, files } = await blockLibrary(version)
   const before = await db.getAllKeys('parts')
@@ -104,22 +107,26 @@ it.each(prior)('protects v%i records in place and refuses earlier writers', asyn
     expect(await saved.arrayBuffer()).toEqual(await file.arrayBuffer())
   }
   const disk = await openDB(name)
-  expect(disk.version).toBe(4)
+  expect(disk.version).toBe(5)
   expect(await disk.get('revision', 'main')).toBe(42)
   expect(await disk.getAllKeys('parts')).toEqual(before)
   const notes = data.notes.map((note, i) =>
-    i === 128 ? { ...note, question: 'What did I learn?' } : note,
+    i === 128
+      ? { ...note, question: 'What did I learn?', role: 'fleeting' as const, filed: false }
+      : note,
   )
   const flow = { ...data.flow!, laterQuestion: 'Where would I use this?' }
-  app.write((current) => ({ ...current, notes, flow }))
+  const structure = { kind: 'train' as const, steps: [{ noteId: notes[128].id }] }
+  const boards = data.boards.map((board, i) => (i === 1 ? { ...board, structure } : board))
+  app.write((current) => ({ ...current, notes, flow, boards }))
   await expect.poll(() => app.snapshot().status).toBe('saved')
   expect(await disk.get('revision', 'main')).toBe(43)
   disk.close()
   app.close()
-  for (const writer of [1, 2, 3])
+  for (const writer of [1, ...prior])
     await expect(openDB(name, writer)).rejects.toMatchObject({ name: 'VersionError' })
   const again = await openLibrary()
-  expect(again.snapshot().data).toEqual({ ...data, notes, flow })
+  expect(again.snapshot().data).toEqual({ ...data, notes, flow, boards })
   again.close()
 })
 
@@ -219,7 +226,7 @@ it.each(prior)('never seeds over surviving v%i blocks with no revision', async (
 
 it('keeps disconnected tabs marked unsaved even after a queued transaction completes', async () => {
   const app = await openLibrary()
-  const held = await openDB(name, 4)
+  const held = await openDB(name, 5)
   const reader = held.transaction('revision')
   let hold = true
   function read() {
@@ -227,9 +234,9 @@ it('keeps disconnected tabs marked unsaved even after a queued transaction compl
   }
   read()
   app.write((data) => ({ ...data, dailyNew: 11 }))
-  // Drain the first write into the existing connection before requesting v5.
+  // Drain the first write into the existing connection before requesting v6.
   await Promise.resolve()
-  const upgrading = openDB(name, 5)
+  const upgrading = openDB(name, 6)
   try {
     await expect.poll(() => app.snapshot().disconnected).toBe(true)
   } finally {
@@ -255,7 +262,7 @@ it('keeps disconnected tabs marked unsaved even after a queued transaction compl
 it('requires a fresh connection after a future upgrade is canceled', async () => {
   const tab = await openLibrary()
   const saved = tab.snapshot().data
-  const canceled = openDB(name, 5, {
+  const canceled = openDB(name, 6, {
     upgrade(_db, _from, _to, tx) {
       void tx.done.catch(() => {})
       tx.abort()

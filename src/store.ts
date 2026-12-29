@@ -15,10 +15,10 @@ interface Database extends DBSchema {
   books: { key: string; value: Blob | { bytes: ArrayBuffer; type: string } }
 }
 const stores = ['library', 'revision', 'parts', 'working', 'books'] as const
-// Earlier writers can drop a custom question from unfinished Flow work.
-// Version 4 protects those edits without rewriting any v2 or v3 records.
+// Earlier writers can drop note roles, filing state and map outlines.
+// Version 5 blocks them without rewriting any v2–4 records.
 const db = (blocked: (() => void) | undefined, disconnect: () => void) =>
-  openDB<Database>('lumen-library', 4, {
+  openDB<Database>('lumen-library', 5, {
     blocked,
     upgrade(db, version, _, transaction) {
       // The open request reports upgrade failures to the caller. idb also
