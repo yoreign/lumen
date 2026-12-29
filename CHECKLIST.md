@@ -7,7 +7,7 @@
 - [x] Define the distinction between a capture, a main idea, a card, a connection and a map
 - [x] Document primary sources, adaptations and limits of research access
 - [ ] Protect optional note roles and map structures in local storage, history, drafts and backups
-- [ ] Surface the committed state before reloading a two-week journal
+- [x] Surface the committed state before reloading a two-week journal
 - [ ] Capture a passing thought without a title, then return to the exact reading or working position
 - [ ] Save a margin comment as a reference and distinguish the reader’s words from the author’s
 - [ ] Process the inbox, develop multiple linked claims, file and reopen references
@@ -476,6 +476,6 @@
 - [ ] Keep the original attempt when cancelling a correction or losing a selected reference
 - [x] Check a frozen one-day answer after its original note loses the quotation
 - [x] Pause at user request with the last packaged downloads unchanged and local test evidence preserved
-- [ ] Reproduce the WebKit two-week journal failure and verify the Missed selection
+- [x] Reproduce the WebKit two-week journal failure and verify the Missed selection
 - [ ] Run the four new book exercise browser scenarios and extend coverage for changed sources
 - [ ] Check that cancelling a correction, source removal and below-fold shelf returns preserve the learner’s place

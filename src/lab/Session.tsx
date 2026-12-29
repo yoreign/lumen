@@ -1,6 +1,7 @@
 import { useStudyKeys } from '../navigation/useStudyKeys'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { ArrowLeft, ArrowRight, Clock3, RotateCcw, Hourglass } from 'lucide-react'
+import { trial } from '../edition'
 import { modifierKey } from '../utils'
 import { useWorkspace } from '../context'
 import { advance, emptyTrial, methodNames, required, timeLabel, timeUsed } from './model'
@@ -8,6 +9,7 @@ import { dueAt, parts, type Stage, type Trial } from './records'
 import { Feedback, Practice, Prepare, Read, Ready, type Edit } from './Exercise'
 import { Apply, Recall, Result, Score, type Position } from './Assessment'
 
+const savedLabel = trial ? 'Saved in trial' : 'Saved locally'
 const headings: Record<Stage, [string, string]> = {
   ready: ['Before you begin', 'Begin reading'],
   read: ['Read and connect', 'Use my notes'],
@@ -37,7 +39,8 @@ function timeHint(t: Trial, now: number) {
 }
 
 export default function Session({ t, change, position }: Edit & { position?: Position }) {
-  const { go, show, active } = useWorkspace()
+  const { go, show, active, store } = useWorkspace()
+  const status = store.snapshot().status
   const [error, setError] = useState('')
   const heading = useRef<HTMLHeadingElement>(null)
   const form = useRef<HTMLFormElement>(null)
@@ -122,6 +125,11 @@ export default function Session({ t, change, position }: Edit & { position?: Pos
         <button className="inline-action" type="button" onClick={() => go('compare')}>
           <ArrowLeft size={16} /> Personal comparison
         </button>
+        {!sample && (
+          <small className="lab-advice">
+            {status === 'saved' ? savedLabel : status === 'saving' ? 'Saving…' : 'Not saved'}
+          </small>
+        )}
         {sample && t.stage !== 'ready' && (
           <button className="inline-action" type="button" onClick={restart}>
             <RotateCcw size={15} /> Restart sample
@@ -166,7 +174,7 @@ export default function Session({ t, change, position }: Edit & { position?: Pos
           </h2>
           <p>
             {waiting
-              ? 'Your study notes are saved. Give your memory a chance by leaving this topic alone until the check. Look for the count beside Study guide when a check is due.'
+              ? 'Give your memory a chance by leaving this topic alone until the check. Look for the count beside Study guide when a check is due.'
               : 'Allow about four minutes. Recall the reading without help, then try a problem you haven’t seen. You’ll see the answers after both attempts.'}
           </p>
           {sample && (

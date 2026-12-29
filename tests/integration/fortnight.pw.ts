@@ -1,6 +1,7 @@
 import { readFile } from 'node:fs/promises'
 import type { Page } from '@playwright/test'
 import { lessons, type MiniLesson } from '../../src/lab/lessons'
+import { withBlockedWrite } from './blocked'
 import { test, expect, goToDesk } from './harness'
 
 test.use({ locale: 'en-US', timezoneId: 'UTC' })
@@ -96,6 +97,7 @@ test('two weeks with all eight shuffled readings, interruptions, delayed checks 
   const visits: Visit[] = []
   const completed = new Map<number, string[]>()
   const dialog = page.getByRole('dialog')
+  const saved = page.locator('main').getByText('Saved locally', { exact: true })
   async function libraryCounts() {
     await btn(page, 'Settings').click()
     const counts = await dialog.getByText(/books · .*notes · .*cards · .*reviews/).innerText()
@@ -106,6 +108,7 @@ test('two weeks with all eight shuffled readings, interruptions, delayed checks 
 
   await move(monday)
   await start(page)
+  await expect(saved).toBeVisible()
   await press('Escape')
   await overview()
   const before = await libraryCounts()
@@ -144,6 +147,7 @@ test('two weeks with all eight shuffled readings, interruptions, delayed checks 
       await expect(answer('second')).toBeFocused()
       await press('Escape')
       await expect(answer('second')).not.toBeFocused()
+      await expect(saved).toBeVisible()
       await press('Escape')
       await overview()
       await expect(row(0)).toContainText('Resume')
@@ -176,6 +180,7 @@ test('two weeks with all eight shuffled readings, interruptions, delayed checks 
     } else await expect(page.locator('main')).not.toContainText(fact)
     await answer('tryFirst').fill('My practice ' + i)
     if (i === 3) {
+      await expect(saved).toBeVisible()
       await page.reload()
       await expect(answer('tryFirst')).toHaveValue('My practice ' + i)
     }
@@ -191,6 +196,7 @@ test('two weeks with all eight shuffled readings, interruptions, delayed checks 
     await next(page, 'Give it time')
     await expect(reading(page)).toHaveCount(0)
     await expect(page.locator('main')).not.toContainText(lesson.question)
+    await expect(saved).toBeVisible()
     await btn(page, 'Back to comparison').click()
     await overview()
     await expect(row(i)).toContainText('Waiting')
@@ -265,7 +271,26 @@ test('two weeks with all eight shuffled readings, interruptions, delayed checks 
     }
     const group = (j: number) => page.getByRole('group', { name: parts[j], exact: true })
     const rating = (j: number) => group(j).getByRole('button', { name: ratings[j] })
-    await rating(0).press('Space')
+    if (i === 2) {
+      // Space selects immediately, even while the durable write is blocked.
+      // A forced browser reload can bypass the unsaved-changes prompt.
+      await expect(saved).toBeVisible()
+      await withBlockedWrite(page, async () => {
+        await rating(0).press('Space')
+        await expect(rating(0)).toHaveAttribute('aria-pressed', 'true')
+        await expect(page.locator('main').getByText('Saving…', { exact: true })).toBeVisible()
+        await expect(saved).toHaveCount(0)
+      })
+      await expect(saved).toBeVisible()
+      await page.reload()
+      await expect(rating(0)).toHaveAttribute('aria-pressed', 'true')
+      await press('Escape')
+      const partial = await journal(page)
+      expect(partial.match(/^## \d+\./gm)).toHaveLength(1)
+      expect(partial).toContain(visits[0].lesson.title)
+      expect(partial).not.toContain(lesson.title)
+      await row(i).click()
+    } else await rating(0).press('Space')
     if (i === 0) {
       await press('Control+Enter')
       await expect(page.getByRole('alert')).toContainText('Choose a rating')
@@ -275,16 +300,6 @@ test('two weeks with all eight shuffled readings, interruptions, delayed checks 
       await expect(btn(page, 'Export results')).toHaveCount(0)
       await row(i).click()
       await expect(rating(0)).toHaveAttribute('aria-pressed', 'true')
-    }
-    if (i === 2) {
-      await page.reload()
-      await expect(rating(0)).toHaveAttribute('aria-pressed', 'true')
-      await press('Escape')
-      const partial = await journal(page)
-      expect(partial.match(/^## \d+\./gm)).toHaveLength(1)
-      expect(partial).toContain(visits[0].lesson.title)
-      expect(partial).not.toContain(lesson.title)
-      await row(i).click()
     }
     for (let j = 1; j < 4; j++) await rating(j).click()
     const exposed = i % 3 === 1
@@ -301,6 +316,7 @@ test('two weeks with all eight shuffled readings, interruptions, delayed checks 
     await expect(page.locator('main strong[data-mark]')).toHaveText(ratings)
     await page.getByText('Your original notes and practice').click()
     await expect(page.getByText('My practice ' + i, { exact: true })).toBeVisible()
+    await expect(saved).toBeVisible()
     await btn(page, 'Back to comparison').click()
     await overview()
     if (due === 1) await expect(badge(page)).toHaveCount(0)
@@ -393,6 +409,7 @@ test('two weeks with all eight shuffled readings, interruptions, delayed checks 
   await btn(page, 'Delete comparison').click()
   await dialog.getByRole('button', { name: 'Delete comparison' }).click()
   await expect(btn(page, 'Start comparison')).toBeVisible()
+  await expect(page.getByText('Comparison removed', { exact: true })).toBeVisible()
   await page.reload()
   await expect(btn(page, 'Start comparison')).toBeVisible()
   await expect(btn(page, 'Export results')).toHaveCount(0)
