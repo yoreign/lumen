@@ -145,3 +145,88 @@ it('limits recovery after a database upgrade to the disconnected tab and its pen
   expect(recovered.data).toEqual({ ...copy, books: [pending] })
   expect(await recovered.files.pending.arrayBuffer()).toEqual(await files['guide-0'].arrayBuffer())
 })
+
+it('publishes a restore only after its transaction and persists every file before returning', async () => {
+  const source = await tab()
+  const previous = source.snapshot().data
+  const { data, files } = seed()
+  const replacement = { ...data, dailyNew: 9, notes: data.notes.slice(1) }
+  const events: string[] = []
+  source.subscribe(() => {
+    const { status, data: visible } = source.snapshot()
+    events.push(
+      status +
+        ':' +
+        (visible === previous ? 'previous' : visible === replacement ? 'replacement' : 'other'),
+    )
+  })
+  const result = source.restore(previous, replacement, files)
+  expect(source.snapshot().status).toBe('restoring')
+  expect(source.snapshot().data).toBe(previous)
+  const latePosition = vi.fn(() => previous)
+  source.write(latePosition)
+  expect(latePosition).not.toHaveBeenCalled()
+  await expect(source.restore(previous, data, files)).resolves.toBe('changed')
+  await expect(result).resolves.toBe('saved')
+  expect(events).toEqual(['restoring:previous', 'saved:replacement'])
+  const copy = await tab()
+  expect(copy.snapshot().data.notes).toEqual(replacement.notes)
+  expect(copy.snapshot().data.dailyNew).toEqual(9)
+  for (const [id, file] of Object.entries(files)) {
+    expect(await (await copy.getBlob(id)).arrayBuffer()).toEqual(await file.arrayBuffer())
+  }
+})
+
+it('rejects a replaced confirmation snapshot and a write by a second tab without changing its data', async () => {
+  const source = await tab()
+  const start = source.snapshot().data
+  const { data, files } = seed()
+  source.write((prev) => ({ ...prev, dailyNew: 5 }))
+  await expect.poll(() => source.snapshot().status).toBe('saved')
+  await expect(source.restore(start, data, files)).resolves.toBe('changed')
+  const other = await tab()
+  const confirmed = source.snapshot().data
+  other.write((prev) => ({ ...prev, dailyNew: 22 }))
+  await expect.poll(() => other.snapshot().status).toBe('saved')
+  await expect(source.restore(confirmed, data, files)).resolves.toBe('changed')
+  expect(source.snapshot().data).toBe(confirmed)
+  const fresh = await tab()
+  expect(fresh.snapshot().data.dailyNew).toBe(22)
+})
+
+it('retains the prior snapshot and accepts the next ordinary edit after a late restore abort', async () => {
+  const source = await tab()
+  const previous = source.snapshot().data
+  const id = previous.books[0].id
+  const original = await (await source.getBlob(id)).arrayBuffer()
+  const { data, files } = seed()
+  const put = IDBObjectStore.prototype.put
+  const spy = vi.spyOn(IDBObjectStore.prototype, 'put').mockImplementation(function (
+    this: IDBObjectStore,
+    value,
+    key,
+  ) {
+    const request = put.call(this, value, key)
+    if (this.name === 'books' && key === id)
+      request.addEventListener('success', () => this.transaction.abort(), { once: true })
+    return request
+  })
+  try {
+    const attempt = source.restore(
+      previous,
+      { ...data, notes: [] },
+      { ...files, [id]: new Blob(['replacement']) },
+    )
+    await expect(attempt).resolves.toBe('failed')
+    expect(source.snapshot().data).toBe(previous)
+    expect(source.snapshot().status).toBe('saved')
+  } finally {
+    spy.mockRestore()
+  }
+  source.write((prev) => ({ ...prev, dailyNew: 17 }))
+  await expect.poll(() => source.snapshot().status).toBe('saved')
+  const copy = await tab()
+  expect(copy.snapshot().data.notes).toEqual(previous.notes)
+  expect(copy.snapshot().data.dailyNew).toBe(17)
+  expect(await (await copy.getBlob(id)).arrayBuffer()).toEqual(original)
+})

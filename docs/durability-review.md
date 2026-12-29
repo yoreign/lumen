@@ -34,3 +34,9 @@ A separate bounded test in simulated IndexedDB used 2,000 linked notes, 2,012 ca
 A two-build check used disposable Chromium storage and an isolated portable server. Both versions stayed cached until the last old tab closed. The updated version reopened after a browser restart with the server stopped. Its backup matched the earlier library and original book bytes. A grade recorded offline survived another reload.
 
 These checks used synthetic study content. The origin transfer used two local addresses in the same browser profile. It did not access a live private preview. The transaction aborts exercise browser-level failures. They cannot establish how a particular device handles power loss, eviction or a full disk.
+
+## Restoring a library
+
+The first integrated Chromium run exposed a race. The restored card count appeared while the replacement file transaction was still pending. Reloading at that point could show the previous library again. The application now keeps the prior snapshot until the replacement transaction commits. Keep this tab open while **Restoring your library** is displayed. A failed write leaves the existing collection and its drafts available. If a different tab commits during confirmation, check those changes before retrying.
+
+The reviewer held a real IndexedDB read transaction open to delay the replacement, then verified both the records and original book bytes after an immediate reload. A separate test raised a quota error during the final book write and verified that the unfinished edit was still attached to the original note. Both checks exposed the original behavior and passed in Chromium with the change, as did the original immediate-reload case. See [the browser tests](../tests/integration/restore-commit.pw.ts) and [the storage checks](../tests/durability.test.ts).

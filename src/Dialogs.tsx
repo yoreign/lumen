@@ -11,17 +11,7 @@ import MapRecall from './MapRecall'
 import NoteHistory from './NoteHistory'
 import { chooseAppearance, getAppearance, watchAppearance } from './appearance'
 import { Connection } from './Connection'
-import {
-  drafts,
-  hold,
-  discard,
-  isDraftHeld,
-  transientOnly,
-  reopenDraft,
-  detachDrafts,
-  finishDraft,
-  afterSave,
-} from './drafts'
+import { drafts, hold, discard, isDraftHeld, transientOnly, reopenDraft, finishDraft } from './drafts'
 import { uid, modifierKey } from './utils'
 import { useBookSearch, type PassageHit } from './bookSearch'
 import { Offline } from './Offline'
@@ -535,7 +525,7 @@ function AppearanceSetting() {
 }
 
 function Settings() {
-  const { data, go, show, write, store, toast } = useWorkspace()
+  const { data, go, show, write, store, restoreBackup } = useWorkspace()
   const [status, setStatus] = useState('')
   const [busy, setBusy] = useState(false)
   const input = useRef<HTMLInputElement>(null)
@@ -634,12 +624,7 @@ function Settings() {
             ? ' This browser needs extra memory to restore a large collection. For best results, use a regular browser window with enough free storage.'
             : ''),
         label: 'Restore backup',
-        action: () => {
-          detachDrafts()
-          write(() => next.data, next.files)
-          go('desk')
-          afterSave(store, () => toast('Backup loaded'))
-        },
+        action: () => restoreBackup(next),
       })
     } catch (err) {
       setStatus(err instanceof Error ? err.message : 'Restore failed.')
@@ -1049,6 +1034,26 @@ export default function Dialogs({ overlay }: { overlay: Overlay }) {
         return <Palette create />
       case 'markdown':
         return <MarkdownTransfer />
+      case 'restoreFailure':
+        return (
+          <div className="stack">
+            <h2>Backup was not restored</h2>
+            <p role="alert">
+              {o.changed
+                ? 'The library changed while this backup was open. Check the latest changes before restoring again.'
+                : 'The browser could not save the replacement. Your previous library and drafts are unchanged. Check available storage and try again.'}
+            </p>
+            <div className="modal-actions">
+              <button
+                data-initial-focus
+                className="btn primary"
+                onClick={() => show({ kind: 'settings' })}
+              >
+                Back to settings
+              </button>
+            </div>
+          </div>
+        )
       case 'timer':
         return <TimerPanel />
       case 'settings':

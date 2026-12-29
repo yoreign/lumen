@@ -21,6 +21,7 @@ export type Overlay =
   | StudioAction
   | { kind: 'plan' }
   | { kind: 'timer' }
+  | { kind: 'restoreFailure'; changed: boolean }
   | { kind: 'bookNotebook'; id: string }
   | { kind: 'mapCard'; id: string; hide?: string }
   | { kind: 'describe'; from: string; to?: string; directed?: boolean }
@@ -44,6 +45,7 @@ export interface Workspace {
   data: Library
   write: Write
   store: Store
+  restoreBackup: (next: { data: Library; files: Record<string, Blob> }) => void
   plan: ReturnType<typeof dailyPlan>
   active: boolean
   page: Page

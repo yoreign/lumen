@@ -156,7 +156,7 @@ function revisionChannel() {
   }
 }
 
-export type Status = 'saved' | 'saving' | 'conflict' | 'failed'
+export type Status = 'saved' | 'saving' | 'conflict' | 'failed' | 'restoring'
 /** Serial transactions include both book bytes and the manifest. Check revision
  * inside the write transaction so two tabs cannot silently overwrite edits. */
 export async function openLibrary(onBlocked?: () => void) {
@@ -199,6 +199,71 @@ export async function openLibrary(onBlocked?: () => void) {
   }
   let writing = false
   let pending: Record<string, Blob> = {}
+  function announce() {
+    try {
+      channel?.postMessage(revision)
+    } catch {
+      /* Other tabs also check on focus. */
+    }
+  }
+  async function commit(target: Library, files: Record<string, Blob>, replacing = false) {
+    const encoded = await encodeFiles(files, native)
+    const batch = conn.transaction(
+      ['revision', 'parts', 'working', 'books'],
+      'readwrite',
+      replacing ? { durability: 'strict' } : undefined,
+    )
+    const table = batch.objectStore('revision')
+    if ((await table.get('main')) !== revision) {
+      await batch.done
+      return false
+    }
+    await writeBatch(batch, (add) => {
+      add(table.put(revision + 1, 'main'))
+      changedBlocks(add, batch.objectStore('parts'), committed, target)
+      const working = batch.objectStore('working')
+      for (const key of fields) {
+        if (committed[key] === target[key]) continue
+        add(target[key] === undefined ? working.delete(key) : working.put({ [key]: target[key] }, key))
+      }
+      if (
+        committed.books !== target.books ||
+        committed.cards !== target.cards ||
+        Object.keys(files).length
+      ) {
+        const blobs = batch.objectStore('books')
+        const ids = fileIds(target)
+        for (const id of fileIds(committed)) if (!ids.has(id)) add(blobs.delete(id))
+        for (const [id, file] of Object.entries(encoded)) if (ids.has(id)) add(blobs.put(file, id))
+      }
+    })
+    revision++
+    committed = target
+    return true
+  }
+  // Only ordinary edits publish optimistically. Keep the previous library and
+  // its files visible to the store until the replacement transaction commits.
+  // If the transaction fails, there is nothing to undo or retry from memory.
+  async function restore(
+    source: Library,
+    target: Library,
+    files: Record<string, Blob>,
+  ): Promise<'saved' | 'changed' | 'failed'> {
+    if (source !== data || status !== 'saved' || writing) return 'changed'
+    writing = true
+    notify('restoring')
+    try {
+      if (!(await commit(target, files, true))) return 'changed'
+      data = target
+      announce()
+      return 'saved'
+    } catch {
+      return 'failed'
+    } finally {
+      writing = false
+      notify('saved')
+    }
+  }
   const flush = async () => {
     if (writing || status === 'conflict') return
     writing = true
@@ -206,40 +271,14 @@ export async function openLibrary(onBlocked?: () => void) {
       do {
         const target = data,
           files = { ...pending }
-        const encoded = await encodeFiles(files, native)
-        const batch = conn.transaction(['revision', 'parts', 'working', 'books'], 'readwrite')
-        const table = batch.objectStore('revision')
-        if ((await table.get('main')) !== revision) {
+        if (!(await commit(target, files))) {
           notify('conflict')
           return
         }
-        await writeBatch(batch, (add) => {
-          add(table.put(revision + 1, 'main'))
-          changedBlocks(add, batch.objectStore('parts'), committed, target)
-          const working = batch.objectStore('working')
-          for (const key of fields) {
-            if (committed[key] === target[key]) continue
-            add(
-              target[key] === undefined ? working.delete(key) : working.put({ [key]: target[key] }, key),
-            )
-          }
-          if (
-            committed.books !== target.books ||
-            committed.cards !== target.cards ||
-            Object.keys(files).length
-          ) {
-            const blobs = batch.objectStore('books')
-            const ids = fileIds(target)
-            for (const id of fileIds(committed)) if (!ids.has(id)) add(blobs.delete(id))
-            for (const [id, file] of Object.entries(encoded)) if (ids.has(id)) add(blobs.put(file, id))
-          }
-        })
-        revision++
-        committed = target
         for (const [key, val] of Object.entries(files)) if (pending[key] === val) delete pending[key]
         if (target === data) {
           notify('saved')
-          channel?.postMessage(revision)
+          announce()
         }
       } while (status === 'saving')
     } catch (err) {
@@ -250,6 +289,9 @@ export async function openLibrary(onBlocked?: () => void) {
     }
   }
   const write: Write = (update, files) => {
+    // Editing is locked during a replacement. Ignore late position callbacks
+    // from the reader that was closed when the restore began.
+    if (status === 'restoring') return
     const next = update(data)
     if (data === next && !files) return
     data = next
@@ -289,7 +331,12 @@ export async function openLibrary(onBlocked?: () => void) {
       })
       return snapshot === start ? result : undefined
     }
-    if (snapshot !== start || (start.status === 'saved' && before !== revision)) return
+    if (
+      start.status === 'restoring' ||
+      snapshot !== start ||
+      (start.status === 'saved' && before !== revision)
+    )
+      return
     const result = await build()
     if ((await conn.get('revision', 'main')) === before && snapshot === start) return result
   }
@@ -333,11 +380,12 @@ export async function openLibrary(onBlocked?: () => void) {
   }
   return {
     write,
+    restore,
     prepareBackup,
     followChanges,
     nativeBookFiles: native,
     retry: () => {
-      if (status !== 'conflict') {
+      if (status !== 'conflict' && status !== 'restoring') {
         notify('saving')
         void flush()
       }

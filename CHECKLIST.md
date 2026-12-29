@@ -186,6 +186,6 @@
 
 ### Restore timing
 - [x] Investigate the fresh-profile restore test with a reload immediately after confirmation
-- [ ] Hold the previous library and its drafts until the replacement commits on disk
-- [ ] Show clear progress, keep the previous library on failure and prevent a stale restore
-- [ ] Verify a delayed restore, failed restore and immediate reload in fresh browser profiles
+- [x] Hold the previous library and its drafts until the replacement commits on disk
+- [x] Show clear progress, keep the previous library on failure and prevent a stale restore
+- [x] Verify a delayed restore, failed restore and immediate reload in fresh browser profiles

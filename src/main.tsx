@@ -34,7 +34,7 @@ import Shell from './Shell'
 import { TourProvider, useTour, practiceFor } from './tour/run'
 import Desk, { LibraryView } from './Desk'
 import { editable } from './utils'
-import { detachChangedEdits } from './drafts'
+import { detachChangedEdits, detachDrafts } from './drafts'
 const Dialogs = lazy(() => import('./Dialogs'))
 const Reader = lazy(() => import('./reader/Reader'))
 const Flashcards = lazy(() => import('./recall/Flashcards'))
@@ -101,7 +101,7 @@ class Boundary extends Component<{ children: ReactNode }, { error: boolean }> {
 function App({ store }: { store: Store }) {
   const { data, status } = useSyncExternalStore(store.subscribe, store.snapshot)
   const { write } = store
-  const { run } = useTour()
+  const { run, update: updateTour } = useTour()
   const [route, setRoute] = useState(getRoute)
   const { page, id, target, options } = route
   const [overlay, setOverlay] = useState<Overlay | null>(null)
@@ -127,7 +127,7 @@ function App({ store }: { store: Store }) {
   const hideNotice = useCallback(() => setNotice(undefined), [])
   const [now, setTime] = useState(Date.now)
   const prefix = useRef(0)
-  const active = !overlay
+  const active = !overlay && status !== 'restoring'
   const plan = useMemo(
     () => dailyPlan(data.cards, data.logs, data.dailyNew, Math.max(now, Date.now())),
     [data.cards, data.logs, data.dailyNew, now],
@@ -246,7 +246,21 @@ function App({ store }: { store: Store }) {
     if (history.state?.internal) history.back()
     else go(fallback)
   }
+  const restoreBackup: Workspace['restoreBackup'] = async (next) => {
+    hideNotice()
+    const outcome = await store.restore(data, next.data, next.files)
+    if (outcome !== 'saved') {
+      show({ kind: 'restoreFailure', changed: outcome === 'changed' })
+      return
+    }
+    detachDrafts()
+    recent.current = undefined
+    updateTour({ id: '', visited: [] })
+    go('desk')
+    toast('Backup loaded')
+  }
   const ctx: Workspace = {
+    restoreBackup,
     guidePractice: guideNote ? { title: guideNote.title, count: practiceIds.length } : undefined,
     store,
     data,
@@ -380,6 +394,14 @@ function App({ store }: { store: Store }) {
     window.addEventListener('keydown', key, true)
     return () => window.removeEventListener('keydown', key, true)
   })
+  if (status === 'restoring')
+    return (
+      <main className="restore-progress" role="status" aria-live="polite">
+        <h1>Restoring your library</h1>
+        <progress aria-label="Saving books and study records" />
+        <p>Keep this tab open until saving finishes.</p>
+      </main>
+    )
   const actions = {
     ...data,
     getBlob: store.getBlob,

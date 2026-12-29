@@ -458,3 +458,25 @@ kbd {
 .describe-button {
   flex: none;
 }
+
+.restore-progress {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  text-align: center;
+  min-height: 100dvh;
+  gap: 16px;
+  padding: 24px;
+}
+.restore-progress h1 {
+  font: 540 clamp(26px, 4vw, 40px)/1.2 var(--serif);
+  letter-spacing: -0.035em;
+}
+.restore-progress progress {
+  width: min(100%, 230px);
+  height: 7px;
+  accent-color: var(--accent);
+}
+.restore-progress p {
+  color: var(--muted);
+}
