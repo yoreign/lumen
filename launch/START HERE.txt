@@ -11,18 +11,25 @@ LUMEN    /    PORTABLE EDITION
    If your computer restricts scripts, see docs/portable.md for the
    direct commands. The launcher installs nothing.
 
-3. When the terminal says Lumen is ready, open this address.
+3. When the terminal says Lumen is ready, try the study guide.
 
    http://127.0.0.1:4173/#tour
 
-   Keep the terminal open while studying. Press Ctrl+C there to stop.
-   For everyday study, bookmark http://127.0.0.1:4173/#desk
+4. For daily study, bookmark the plain address.
+
+   http://127.0.0.1:4173/
+
+   Choose Settings > Open Lumen to > Last workspace to pick up where
+   you left off. Keep the terminal open while studying. Press Ctrl+C
+   there to stop.
 
 Your books, notes and grades live in the browser profile at this
 address. Return with the same browser and profile each time. Changing
 the port, hostname, profile or computer opens separate storage.
 
-Keep a private .lumen file using Settings > Export backup. Do this before
-changing computers, moving from a hosted preview or clearing browser data.
-Restoring a backup replaces the destination library. Wait for Backup
-loaded before refreshing or closing the tab. Keep several backup copies.
+Keep several private .lumen files using Settings > Export backup. Check
+each download with Settings > Verify backup and check storage.
+
+Moving from a hosted preview? Export there before leaving. Back up
+anything you want to keep here first. Settings > Restore backup replaces
+the destination library. Wait for Backup loaded before closing the tab.

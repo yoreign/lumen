@@ -8,19 +8,21 @@ Extract **Lumen-local.zip** into a folder you can keep. The app is already built
 | macOS   | Double-click **Start Lumen.command**      |
 | Linux   | Run `sh "Start Lumen.command"`            |
 
-Wait for **Lumen is ready**, then open [the study guide](http://127.0.0.1:4173/#tour).
+Wait for **Lumen is ready**. On your first visit, open [the study guide](http://127.0.0.1:4173/#tour). For daily study, bookmark the plain address below.
 
 ```text
-http://127.0.0.1:4173/#tour
+http://127.0.0.1:4173/
 ```
 
-Bookmark [Desk](http://127.0.0.1:4173/#desk) for daily study. Keep the terminal open during your session. Finish your edits, wait for saving to complete, then press **Ctrl+C** in that terminal to stop. Start the same way next time.
+Choose **Settings → Open Lumen to → Last workspace** to return to your last book, note or workspace. The plain address follows this preference. A direct link such as `/#tour` always opens its own destination.
+
+Keep the terminal open during your session. Finish your edits, wait for saving to complete, then press **Ctrl+C** in that terminal to stop. Start the same way next time.
 
 ## Keep your library
 
 Your books, notes and review progress live in your **browser profile** under `http://127.0.0.1:4173`. Use the same regular browser window and profile. A different hostname, port, browser profile or hosted preview has its own storage. Copying the Lumen folder alone leaves your library behind.
 
-1. Save your edits and choose **Settings → Export backup** regularly, especially before switching devices, updating Lumen or clearing site data.
+1. Save your edits and choose **Settings → Export backup** regularly, especially before switching devices, updating Lumen or clearing site data. If you started in the hosted preview, export there before leaving it.
 2. Check your downloaded `.lumen` file with [Verify backup](backup.md). Keep several copies somewhere private, outside Lumen's folder. A partial recovery file can omit books or diagrams.
 3. To move a library, open Lumen at the destination and export anything you want to keep there first. **Restore backup replaces the destination library.** Choose **Settings → Restore backup**, check the counts, confirm and wait for **Backup loaded** before refreshing or closing.
 

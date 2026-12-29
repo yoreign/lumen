@@ -2,7 +2,9 @@ import { strict as assert } from 'node:assert'
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { existsSync, lstatSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { posix } from 'node:path'
 import { zipSync, unzipSync } from 'fflate'
+import { fromMarkdown } from 'mdast-util-from-markdown'
 
 // An extracted source archive carries its original file list, so rebuilding
 // it never involves globbing a working directory, browser profiles or caches.
@@ -103,6 +105,34 @@ for (const [path, digest] of Object.entries(JSON.parse(encoded[1]))) {
   portable.set('dist' + path, bytes)
 }
 assert(portable.has('dist/index.html') && portable.has('dist/icon-512.png'))
+
+// Check local documentation links against archive contents. Only the portable
+// edition needs plain source references in place of links to developer files.
+for (const [path, bytes] of source) {
+  if (!path.endsWith('.md')) continue
+  const original = new TextDecoder().decode(bytes)
+  let local = original
+  function visit(node) {
+    // Work backwards so each replacement keeps earlier Markdown offsets intact.
+    for (const child of node.children?.toReversed() ?? []) visit(child)
+    if (!node.url || /^(?:[a-z][\w+.-]*:|\/\/)/i.test(node.url)) return
+    const [relative] = node.url.split(/[?#]/)
+    if (!relative) return
+    const target = posix.join(posix.dirname(path), decodeURIComponent(relative))
+    assert(source.has(target), 'Missing source link in ' + path + ': ' + target)
+    if (!portable.has(path) || portable.has(target)) return
+    assert.equal(node.type, 'link', 'Missing portable asset in ' + path + ': ' + target)
+    const { start, end } = node.position
+    const label = original.slice(
+      start.offset + 1,
+      node.children.at(-1)?.position.end.offset ?? start.offset + 1,
+    )
+    local =
+      local.slice(0, start.offset) + label + ' (`Lumen-source/' + target + '`)' + local.slice(end.offset)
+  }
+  visit(fromMarkdown(original))
+  if (local !== original) portable.set(path, new TextEncoder().encode(local))
+}
 
 mkdirSync('release', { recursive: true })
 function pack(name, files) {

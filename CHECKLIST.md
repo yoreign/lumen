@@ -381,6 +381,6 @@
 - [x] Reproduce a quote lost during slow PDF rendering and preserve a live selection through an immediate keyboard action
 - [x] Focus the right evidence even in the final Studio column, with a visible local save receipt for writing
 - [x] Switch the appearance without fading daylight text over a dark background
-- [ ] Confirm the first-frame night appearance and retained text across Firefox and WebKit
+- [x] Confirm the first-frame night appearance and retained text across Firefox and WebKit
 - [x] Test forced interruption between writing stages, explicit question clearing and repeated blocked recovery
 - [ ] Recheck all previously failing engine cases and publish the next verified preview and archives
