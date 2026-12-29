@@ -4,6 +4,7 @@ import { graph, indexNotes } from './links'
 
 export const networkLimit = 160
 export const branchPage = 16
+export const phoneColumn = 96
 
 // Keep close links on neighboring cells. Walk each component once, putting
 // disconnected notes with the same topic together. The serpentine order
@@ -47,6 +48,38 @@ export function lattice(notes: Note[], positions: Record<string, Point>) {
   return points
 }
 
+// D3's collision radius describes a circle. After the vertical compression it
+// can leave adjacent rectangular labels touching. For a label that needs to move,
+// the closest free spot is either level with its center or an obstacle edge.
+// Keep the placed labels in y order so each candidate x needs one interval scan.
+function fitLabel(p: Point, placed: Point[]) {
+  const w = 168,
+    h = 102
+  if (!placed.some((q) => Math.abs(q.x - p.x) < w && Math.abs(q.y - p.y) < h)) return p
+  let nearest = p
+  let limit = Infinity
+  for (const x of [p.x, ...placed.flatMap((q) => [q.x - w, q.x + w])]) {
+    if (Math.abs(x - p.x) >= limit) continue
+    let start = -Infinity,
+      end = -Infinity
+    for (const q of placed) {
+      if (Math.abs(x - q.x) >= w - 1e-7) continue
+      if (q.y - h >= end) {
+        if (q.y - h >= p.y) break
+        start = q.y - h
+      }
+      end = q.y + h
+    }
+    const y = p.y >= end ? p.y : p.y - start <= end - p.y ? start : end
+    const dist = Math.hypot(x - p.x, y - p.y)
+    if (dist < limit) {
+      nearest = { x, y }
+      limit = dist
+    }
+  }
+  return nearest
+}
+
 export function layout(notes: Note[], positions: Record<string, Point>) {
   if (notes.length > networkLimit) return lattice(notes, positions)
   const edges = graph(notes)
@@ -79,7 +112,18 @@ export function layout(notes: Note[], positions: Record<string, Point>) {
     .force('collide', forceCollide(84).iterations(2))
     .stop()
   sim.tick(Math.max(40, Math.min(150, 10000 / Math.max(1, nodes.length))))
-  return Object.fromEntries(nodes.map((n) => [n.id, { x: n.x, y: n.y * 0.78 }])) as Record<string, Point>
+  const placed = nodes
+    .flatMap(({ id }) => (positions[id] ? [positions[id]] : []))
+    .sort((a, b) => a.y - b.y)
+  return Object.fromEntries(
+    nodes.map(({ id, x, y }) => {
+      if (positions[id]) return [id, positions[id]]
+      const point = fitLabel({ x, y: y * 0.78 }, placed)
+      placed.push(point)
+      placed.sort((a, b) => a.y - b.y)
+      return [id, point]
+    }),
+  ) as Record<string, Point>
 }
 export function shortestPath(notes: Note[], a: string, b: string) {
   const { adjacent } = indexNotes(notes)
@@ -104,7 +148,7 @@ export function shortestPath(notes: Note[], a: string, b: string) {
 
 // Put the first two rings of a note's neighborhood into a balanced outline.
 // A node with more than one parent is assigned to its closest branch once.
-export function branches(notes: Note[], root: string, page = 0) {
+export function branches(notes: Note[], root: string, page = 0, narrow = false) {
   const { adjacent } = indexNotes(notes)
   const neighbors = [...(adjacent.get(root) ?? [])]
   const pages = Math.max(1, Math.ceil(neighbors.length / branchPage))
@@ -140,6 +184,22 @@ export function branches(notes: Note[], root: string, page = 0) {
   const points: Record<string, Point> = { [root]: { x: 0, y: 0 } }
   const edges: [string, string][] = []
   for (const side of sides) {
+    if (narrow) {
+      // Let the first level fill the two columns beneath the root. Panning
+      // sideways reveals each column's children in their own outer lane.
+      let leaf = 1
+      side.items.forEach(({ id, children }, i) => {
+        const x = side.sign * phoneColumn
+        points[id] = { x, y: (i + 1) * 100 }
+        edges.push([root, id])
+        leaf = Math.max(leaf, i + 1)
+        for (const child of children) {
+          points[child] = { x: x * 3, y: leaf++ * 100 }
+          edges.push([id, child])
+        }
+      })
+      continue
+    }
     let y = (0.4 - side.height + 1) * 51
     for (const item of side.items) {
       points[item.id] = { x: side.sign * 212, y: y + 51 * (item.height - 1) }
@@ -163,11 +223,29 @@ export function portrait(notes: Note[], positions: Record<string, Point>) {
     ordered.map((n, i) => [
       n.id,
       positions[n.id] ?? {
-        x: i % 2 ? 90 : -90,
-        y: (Math.floor(i / 2) - Math.floor(ordered.length / 4)) * 98 + (i % 2 ? 21 : 0),
+        x: i % 2 ? phoneColumn : -phoneColumn,
+        y: (Math.floor(i / 2) - Math.floor(ordered.length / 4)) * 100 + (i % 2 ? 20 : 0),
       },
     ]),
   )
+}
+
+// A straight line in the two-column layout can pass through several unrelated
+// notes. Route it along the gutter and end just outside each 152 px label.
+// A manually moved endpoint is free to leave its column.
+export function phoneLink(s: Point, t: Point, tree: boolean, lane = 0) {
+  const root = tree && s.x === 0 && s.y === 0
+  const column = tree && !root ? 2 * s.x : 0
+  if ((!root && Math.abs(s.x) !== phoneColumn) || Math.abs(t.x - column) !== phoneColumn) return
+  const sx = root ? 0 : s.x + Math.sign(column - s.x) * 78
+  const tx = t.x + Math.sign(column - t.x) * 78
+  const mid = column + lane
+  const r = Math.min(12, Math.abs(t.y - s.y) / 2)
+  const dy = Math.sign(t.y - s.y) * r
+  const start = root
+    ? 'M0 0'
+    : `M${sx} ${s.y} H${mid + Math.sign(sx - mid) * r} Q${mid} ${s.y} ${mid} ${s.y + dy}`
+  return `${start} V${t.y - dy} Q${mid} ${t.y} ${mid + Math.sign(tx - mid) * r} ${t.y} H${tx}`
 }
 
 // Prefer the closest node in front of the current one. Lateral distance

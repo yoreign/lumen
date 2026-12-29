@@ -62,3 +62,52 @@ it('finds exact titles even after hundreds of body hits and newer title prefixes
     )
   expect(rank.results()).toEqual(['CELL', 'Cell wall', 'A cell', '0'])
 })
+
+it('fits rectangular labels around pins in dense networks without moving the pins', () => {
+  for (const hub of [true, false]) {
+    const notes = series(160, hub)
+    const pins: Record<string, { x: number; y: number }> = {
+      '0': { x: 12.9, y: 73.1 },
+      '70': { x: 12.9, y: 73.1 },
+      '93': { x: -141.7, y: 1.4 },
+    }
+    const before = structuredClone(pins)
+    const points = layout(notes, pins)
+    expect(points).toMatchObject(before)
+    expect(pins).toEqual(before)
+    expect(layout(notes, pins)).toEqual(points)
+    const conflicts: string[][] = []
+    const ids = Object.keys(points)
+    ids.forEach((id, i) => {
+      for (const other of ids.slice(0, i)) {
+        if (pins[id] && pins[other]) continue
+        if (
+          Math.abs(points[id].x - points[other].x) < 167.99 &&
+          Math.abs(points[id].y - points[other].y) < 101.99
+        )
+          conflicts.push([id, other])
+      }
+    })
+    expect(conflicts).toEqual([])
+  }
+})
+
+it('keeps direct branches in the two nearest columns on every phone page', () => {
+  const notes = series(400, true)
+  const ids = new Set<string>()
+  for (let i = 0; i < 25; i++) {
+    const tree = branches(notes, '0', i, true)
+    expect(tree.pages).toBe(25)
+    const occupied = new Set<string>()
+    for (const [root, id] of tree.edges) {
+      expect(root).toBe('0')
+      const { x, y } = tree.points[id]
+      expect(Math.abs(x)).toBe(96)
+      expect(y).toBeGreaterThanOrEqual(100)
+      occupied.add([x, y].join('/'))
+      ids.add(id)
+    }
+    expect(occupied.size).toBe(tree.edges.length)
+  }
+  expect(ids.size).toBe(399)
+})
