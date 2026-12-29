@@ -29,6 +29,7 @@ import {
   Moon,
 } from 'lucide-react'
 import { byDate, color, noteCard, relative, replace, useWorkspace, useSelectedNote } from './context'
+import { afterSave } from './drafts'
 import { editable } from './utils'
 import { indexNotes, normalize, wiki } from './links'
 import { useSuggestions } from './discovery/useSuggestions'
@@ -143,7 +144,7 @@ function Destination({
 }
 
 export function NoteDetail({ n, toList }: { n: Note; toList: () => void }) {
-  const { data, edit, openNote, card, write, show, go, review, toast } = useWorkspace()
+  const { data, edit, openNote, card, write, show, go, review, toast, store } = useWorkspace()
   const index = indexNotes(data.notes)
   const wikiTitles = useMemo(
     () => new Set([...n.body.matchAll(wiki)].map((m) => normalize(m[1]))),
@@ -173,8 +174,19 @@ export function NoteDetail({ n, toList }: { n: Note; toList: () => void }) {
           : ''),
       label: 'Delete note',
       action: () => {
+        if (indexNotes(store.snapshot().data.notes).byId.get(n.id) !== n)
+          return toast('This note changed. Check it again before deleting.')
         write((d) => deleteNote(d, n.id))
         go('notes')
+        // The list updates immediately. Confirm only the committed outcome,
+        // including after Retry. History may already have restored this note.
+        afterSave(
+          store,
+          () => {
+            if (!indexNotes(store.committed().notes).byId.has(n.id)) toast('Note deleted')
+          },
+          true,
+        )
       },
     })
   }

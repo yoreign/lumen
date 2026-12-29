@@ -1,4 +1,14 @@
+import type { Page } from '@playwright/test'
 import { createNote, expect, test } from './harness'
+import { rejectWrite, withBlockedWrite } from './blocked'
+import { downloadBackup } from './download'
+
+const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
+const deleted = (page: Page) => page.getByText('Note deleted', { exact: true })
+async function deleteNote(page: Page) {
+  await button(page, 'Delete note').click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Delete note' }).click()
+}
 
 test.beforeEach(async ({ page }) => {
   await page.goto('/#notes')
@@ -48,12 +58,88 @@ test('duplicate validation preserves the draft and explicit links can be removed
   await title.press('Control+Enter')
   await page.getByRole('button', { name: 'Unlink Reservoir' }).click()
   await expect(page.getByRole('heading', { name: /Linked notes .*0/ })).toBeVisible()
-  await page.getByRole('button', { name: 'Delete note', exact: true }).click()
-  await page.getByRole('dialog').getByRole('button', { name: 'Delete note' }).click()
+  await deleteNote(page)
+  await expect(deleted(page)).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Flow rate' })).toHaveCount(0)
   await page.reload()
-  await expect(page.getByRole('button', { name: /^Reservoir/ })).toBeVisible()
-  await expect(page.getByRole('button', { name: /^Flow rate/ })).toHaveCount(0)
+  const list = page.locator('.notes-list')
+  await expect(list.getByRole('button', { name: /^Reservoir/ })).toBeVisible()
+  await expect(list.getByRole('button', { name: /^Flow rate/ })).toHaveCount(0)
+})
+
+test('forcing a reload during a blocked deletion keeps the last committed note and links', async ({
+  page,
+  context,
+}) => {
+  const heading = page.getByRole('heading', { name: 'Retrieval practice', exact: true })
+  await expect(heading).toBeVisible()
+  // A reader in another tab holds the write across the reload.
+  const blocker = await context.newPage()
+  try {
+    await blocker.goto('/sun.svg')
+    await page.bringToFront()
+    await withBlockedWrite(blocker, async () => {
+      await deleteNote(page)
+      await expect(heading).toHaveCount(0)
+      await expect(page.getByRole('status').filter({ hasText: 'Keep this tab open' })).toBeVisible()
+      await expect(deleted(page)).toHaveCount(0)
+      page.once('dialog', (prompt) => prompt.accept())
+      await page.reload({ waitUntil: 'commit' })
+    })
+  } finally {
+    await blocker.close()
+  }
+  await expect(heading).toBeVisible()
+  await button(page, 'Settings').click()
+  const { data } = await downloadBackup(page)
+  expect(data.notes.find((n) => n.id === 'idea-0')?.links).toContain('idea-1')
+  expect(data.cards.find((c) => c.id === 'sample-0')?.noteId).toBe('idea-0')
+  expect(data.noteHistory).toBeUndefined()
+})
+
+test('a failed deletion remains exportable and is confirmed only after Retry saves its history', async ({
+  page,
+}) => {
+  await rejectWrite(page, 'notes')
+  await deleteNote(page)
+  const warning = page.getByRole('alert')
+  await expect(warning).toContainText('Couldn’t save')
+  await expect(deleted(page)).toHaveCount(0)
+  await warning.getByRole('button', { name: 'Backup' }).click()
+  const copy = await downloadBackup(page)
+  expect(copy.data.noteHistory).toMatchObject([{ kind: 'delete', note: { id: 'idea-0' } }])
+  await page.keyboard.press('Escape')
+  await button(page, 'Retry').click()
+  await expect(deleted(page)).toBeVisible()
+  await page.reload()
+  await button(page, 'Settings').click()
+  expect((await downloadBackup(page)).data).toEqual(copy.data)
+})
+
+test('a stale delete cannot claim success or overwrite an edit committed in another tab', async ({
+  page,
+  context,
+}) => {
+  await button(page, 'Delete note').click()
+  const other = await context.newPage()
+  const revision = 'An edit made while deletion was being confirmed.'
+  try {
+    await other.goto('/#notes/idea-0')
+    await button(other, 'Edit').click()
+    const body = other.getByRole('textbox', { name: 'Note', exact: true })
+    await body.fill(revision)
+    await body.press('Control+Enter')
+    await expect(other.getByText('Note saved', { exact: true })).toBeVisible()
+  } finally {
+    await other.close()
+  }
+  await page.bringToFront()
+  await page.getByRole('dialog').getByRole('button', { name: 'Delete note' }).click()
+  await expect(page.getByRole('alert')).toContainText('Another tab saved changes')
+  await expect(deleted(page)).toHaveCount(0)
+  page.once('dialog', (prompt) => prompt.accept())
+  await page.reload()
+  await expect(page.getByRole('article')).toContainText(revision)
 })
 
 test('a note becomes a linked flashcard, and practice leaves scheduling unchanged', async ({ page }) => {
