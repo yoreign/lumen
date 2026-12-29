@@ -1,9 +1,9 @@
 import { TimerButton } from './FocusClock'
 import { pendingChecks } from './lab/records'
 import { TourRibbon } from './tour/run'
-import { drafts } from './drafts'
+import { draftCount, watchDraftCount } from './drafts'
 import { modifierKey } from './utils'
-import { useMemo, useEffect, useState, type ReactNode } from 'react'
+import { useMemo, useEffect, useState, useSyncExternalStore, type ReactNode } from 'react'
 import {
   Home,
   Compass,
@@ -64,9 +64,7 @@ export default function Shell({ children }: { children: ReactNode }) {
           ? page
           : 'desk'
   const { status, disconnected } = store.snapshot()
-  // Refresh on leaving an editor and after an interrupted save. Avoid
-  // decoding draft data every time the reading position or clock changes.
-  const unfinished = useMemo(() => drafts().length, [active, status === 'conflict'])
+  const unfinished = useSyncExternalStore(watchDraftCount, draftCount)
   const draftLabel =
     unfinished + ' unfinished ' + (unfinished === 1 ? 'draft' : 'drafts') + ' in this tab'
   const chosen =

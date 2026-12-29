@@ -131,6 +131,27 @@ function inProgress(item: Draft) {
 export function drafts(): Draft[] {
   return heldDrafts().filter((item) => !inProgress(item))
 }
+
+// Margin writing can change this count without opening or closing a dialog.
+// Expose just the number, so typing in a draft doesn't rerender the shell.
+let count: number | undefined
+const listeners = new Set<() => void>()
+export function draftCount() {
+  return (count ??= drafts().length)
+}
+export function watchDraftCount(listener: () => void) {
+  listeners.add(listener)
+  return () => {
+    listeners.delete(listener)
+  }
+}
+function recount(items: Draft[]) {
+  const next = submitted.size ? items.filter((item) => !inProgress(item)).length : items.length
+  if (next === count) return
+  count = next
+  for (const listener of listeners) listener()
+}
+
 function store(next: Draft[], before: Draft[]) {
   try {
     sessionStorage.setItem(name, JSON.stringify(next))
@@ -139,6 +160,7 @@ function store(next: Draft[], before: Draft[]) {
     fallback = next
   }
   for (const { imageKey } of before) if (imageKey) releaseImage(imageKey, next)
+  recount(next)
 }
 function releaseImage(key: string, held = heldDrafts()) {
   if (held.some((item) => item.imageKey === key)) return
@@ -331,11 +353,12 @@ export function afterSave(library: Store, callback: () => void, waitForRetry = f
 }
 
 export function finishDraft(library: Store, key: string, notify: () => void) {
-  const current = () => heldDrafts().find((d) => d.key === key)
-  const item = current()
+  const before = heldDrafts()
+  const item = before.find((d) => d.key === key)
   const attempt = { content: JSON.stringify(item), imageKey: item?.imageKey }
   const previous = submitted.get(key)
   submitted.set(key, attempt)
+  recount(before)
   if (previous?.imageKey) releaseImage(previous.imageKey)
   whenSettled(
     library,
@@ -345,7 +368,11 @@ export function finishDraft(library: Store, key: string, notify: () => void) {
       if (submitted.get(key) !== attempt) return
       submitted.delete(key)
       if (attempt.imageKey) releaseImage(attempt.imageKey)
-      if (!saved || attempt.content !== JSON.stringify(current())) return
+      const held = heldDrafts()
+      if (!saved || attempt.content !== JSON.stringify(held.find((d) => d.key === key))) {
+        recount(held)
+        return
+      }
       if (attempt.content) discard(key)
       notify()
     },

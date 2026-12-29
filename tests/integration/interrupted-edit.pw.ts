@@ -41,3 +41,33 @@ test('an interrupted new note can be resumed in the same tab after reload', asyn
   await expect(page.getByRole('article')).toContainText(body)
   await expect(menu).not.toHaveAccessibleDescription(/unfinished draft/i)
 })
+
+test('a margin draft updates the New badge live across a reader exit and save', async ({ page }) => {
+  const open = async () => {
+    await page.goto('/#reader/guide-1')
+    await expect(page.getByRole('button', { name: 'Select text', exact: true })).toBeVisible()
+    await page.keyboard.press('m')
+  }
+  const exit = async () => {
+    await page.getByRole('button', { name: 'Close reader', exact: true }).click()
+    await expect(page.getByRole('heading', { name: 'Library', exact: true })).toBeVisible()
+  }
+  const indicator = page.locator('#new-drafts')
+  const newButton = page.getByRole('button', { name: 'New', exact: true })
+  const margin = page
+    .getByRole('form', { name: 'Margin note' })
+    .getByRole('textbox', { name: 'Margin note', exact: true })
+  await open()
+  await margin.fill('An idea in the margin')
+  await expect(indicator).toHaveText('1 unfinished draft in this tab')
+  await expect(margin).toBeFocused()
+  await exit()
+  await expect(newButton).toHaveAccessibleDescription('1 unfinished draft in this tab')
+  await open()
+  await expect(margin).toHaveValue('An idea in the margin')
+  await margin.press('Control+Enter')
+  await expect(page.getByText(/Note saved ·/).first()).toBeVisible()
+  await expect(indicator).toHaveCount(0)
+  await exit()
+  await expect(newButton).not.toHaveAccessibleDescription(/unfinished draft/)
+})
