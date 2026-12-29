@@ -192,14 +192,22 @@
 
 ### Personal library
 - [x] Update the private preview with the verified restore fix and passage markers
-- [ ] Inspect a batch before adding, distinguish bad files from duplicates, support cancellation and retain the one-book route
-- [ ] Organize books across overlapping shelves and keep active reading on Desk
-- [ ] Sort and filter a library, return to filtered results and use it by keyboard
-- [ ] Rehearse across source books with a clear distinction between scheduled review and ungraded practice
-- [ ] Verify metadata survives a backup, old libraries still load and removing a shelf does not delete material
-- [ ] Check compact screens, a large library and dark mode
+- [x] Inspect a batch before adding, distinguish bad files from duplicates, support cancellation and retain the one-book route
+- [x] Organize books across overlapping shelves and keep active reading on Desk
+- [x] Sort and filter a library, return to filtered results and use it by keyboard
+- [x] Rehearse across source books with a clear distinction between scheduled review and ungraded practice
+- [x] Verify metadata survives a backup, old libraries still load and removing a shelf does not delete material
+- [x] Check compact screens, a large library and dark mode
 
 ### Connected learning
 - [ ] Turn a selection in a long note into a linked idea while preserving source context
 - [ ] Exercise link, cancel and recovery paths
 - [ ] Investigate what the learner can tell about later recall after one or more study days
+
+
+### Durable collection changes
+- [x] Reproduce an immediate reload showing example cards after their removal under load
+- [x] Commit example changes and imported books before showing the new library
+- [x] Recheck the original empty-library test, the three intentional restore failures and four shelf scenarios
+- [ ] Check a blocked example update and a failed multi-file import with an independent reviewer
+- [ ] Review remaining feedback during ordinary saves and forced refreshes

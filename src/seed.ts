@@ -274,3 +274,46 @@ export function seed() {
     files: Object.fromEntries(books.map((b, i) => [b.id, epub(b, i)])),
   }
 }
+
+function stripExamples(d: Library): Library {
+  const remove = (id: string) => id.startsWith('idea-')
+  return {
+    ...d,
+    books: d.books.filter((b) => !b.id.startsWith('guide-')),
+    highlights: d.highlights.filter((h) => !h.bookId.startsWith('guide-')),
+    notes: d.notes
+      .filter((n) => !remove(n.id))
+      .map((n) => ({
+        ...n,
+        links: n.links.filter((k) => !remove(k)),
+        descriptions: n.descriptions?.filter((d) => !remove(d.to)),
+      })),
+    cards: d.cards
+      .filter((c) => !c.id.startsWith('sample-'))
+      .map((c) => ({ ...c, noteId: c.noteId && remove(c.noteId) ? undefined : c.noteId })),
+    logs: d.logs.filter((l) => !l.cardId.startsWith('sample-')),
+    noteHistory: d.noteHistory?.filter((entry) => !remove(entry.note.id)),
+    boards: d.boards?.filter((b) => b.id !== 'sample-board'),
+    positions: Object.fromEntries(Object.entries(d.positions).filter(([id]) => !remove(id))),
+    flow: d.flow?.noteId && remove(d.flow.noteId) ? undefined : d.flow,
+  }
+}
+
+/** Change example membership without replacing personal files or schedules. */
+export function toggleExamples(data: Library): { data: Library; files: Record<string, Blob> } {
+  if (hasExamples(data)) return { data: stripExamples(data), files: {} }
+  const { data: x, files } = seed()
+  const names = new Set(data.notes.map((n) => n.title.toLowerCase()))
+  for (const n of x.notes) while (names.has(n.title.toLowerCase())) n.title += ' (example)'
+
+  return {
+    data: {
+      ...data,
+      boards: [...(data.boards ?? []).filter((b) => b.id !== 'sample-board'), ...x.boards!],
+      books: [...data.books, ...x.books],
+      notes: [...data.notes, ...x.notes],
+      cards: [...data.cards, ...x.cards],
+    },
+    files,
+  }
+}

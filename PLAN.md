@@ -132,3 +132,8 @@ Make named shelves for overlapping interests without moving files. Preserve posi
 ## From a quotation to a durable idea
 
 Follow a passage beyond its book. Make it easier to take one insight out of a longer note, explain it in new words, preserve the citation and connect the pieces. Verify link behavior, undo and recovery before using this on a reading notebook. Review how well longer-term feedback separates an immediately successful repetition from recall after time has passed.
+
+
+## Transaction review for changes that affect a whole collection
+
+A busy Chromium run exposed the same refresh race when removing starter books. A single bulk action now keeps the old view until IndexedDB has saved the new one. Import, example changes and restores share the transaction guard. The first eight checks on the fix passed, including a 127-book library and a two-book study session with exactly one scheduled grade. Run independent tests for interruption, a partial write and a competing tab. Keep normal writing responsive while clearly signaling pending saves.

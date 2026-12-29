@@ -55,13 +55,14 @@ import {
   Trash2,
 } from 'lucide-react'
 import { useWorkspace, replace, byDate, type Overlay } from './context'
+import { BookDetails, ShelfForm } from './library/Organizers'
 import { MarkdownTransfer } from './MarkdownTransfer'
 import { rankedMatches } from './search'
 import { decodeFigure } from './figures'
 import CardForm from './recall/CardForm'
 import { NoteForm, Body } from './Notes'
 import { download } from './utils'
-import { seed, hasExamples } from './seed'
+import { hasExamples } from './seed'
 import science from '../docs/science.md?raw'
 import guide from '../docs/try-lumen.md?raw'
 import './dialogs.css'
@@ -438,7 +439,7 @@ function AppearanceSetting() {
 }
 
 function Settings() {
-  const { data, go, show, write, store, restoreBackup } = useWorkspace()
+  const { data, updateExamples, show, store, restoreBackup } = useWorkspace()
   const [status, setStatus] = useState('')
   const [busy, setBusy] = useState(false)
   const input = useRef<HTMLInputElement>(null)
@@ -558,48 +559,7 @@ function Settings() {
             : '')
         : 'Add three illustrated guides, 15 notes, 12 cards and a Studio board to your library.',
       label: samples ? 'Remove examples' : 'Add examples',
-      action: () => {
-        if (samples)
-          write((d) => {
-            const remove = (id: string) => id.startsWith('idea-')
-            return {
-              ...d,
-              books: d.books.filter((b) => !b.id.startsWith('guide-')),
-              highlights: d.highlights.filter((h) => !h.bookId.startsWith('guide-')),
-              notes: d.notes
-                .filter((n) => !remove(n.id))
-                .map((n) => ({
-                  ...n,
-                  links: n.links.filter((k) => !remove(k)),
-                  descriptions: n.descriptions?.filter((d) => !remove(d.to)),
-                })),
-              cards: d.cards
-                .filter((c) => !c.id.startsWith('sample-'))
-                .map((c) => ({ ...c, noteId: c.noteId && remove(c.noteId) ? undefined : c.noteId })),
-              logs: d.logs.filter((l) => !l.cardId.startsWith('sample-')),
-              noteHistory: d.noteHistory?.filter((entry) => !remove(entry.note.id)),
-              boards: d.boards?.filter((b) => b.id !== 'sample-board'),
-              positions: Object.fromEntries(Object.entries(d.positions).filter(([id]) => !remove(id))),
-              flow: d.flow?.noteId && remove(d.flow.noteId) ? undefined : d.flow,
-            }
-          })
-        else {
-          const { data: x, files } = seed()
-          const names = new Set(data.notes.map((n) => n.title.toLowerCase()))
-          for (const n of x.notes) while (names.has(n.title.toLowerCase())) n.title += ' (example)'
-          write(
-            (d) => ({
-              ...d,
-              boards: [...(d.boards ?? []).filter((b) => b.id !== 'sample-board'), ...x.boards!],
-              books: [...d.books, ...x.books],
-              notes: [...d.notes, ...x.notes],
-              cards: [...d.cards, ...x.cards],
-            }),
-            files,
-          )
-        }
-        go('desk')
-      },
+      action: updateExamples,
     })
   }
   return (
@@ -751,6 +711,9 @@ function Help() {
       ['Save note', '⌘ / Ctrl + Enter'],
       ['Import in library', 'I'],
       ['Open book notebook in library', 'B'],
+      ['Edit selected book or pin to Desk', 'E', 'P'],
+      ['New shelf or edit current shelf', 'S', 'Shift + S'],
+      ['Review or practice filtered books', 'R', 'Shift + R'],
       ['Short review in Flashcards', 'S'],
     ],
     [
@@ -915,6 +878,10 @@ export default function Dialogs({ overlay }: { overlay: Overlay }) {
         )
       case 'note':
         return <NoteForm draft={o.draft} onDraft={holdNote} onFinish={finish} />
+      case 'bookDetails':
+        return <BookDetails id={o.id} />
+      case 'shelf':
+        return <ShelfForm previous={o.name} onSave={o.onSave} />
       case 'bookNotebook':
         return <BookNotebook id={o.id} />
       case 'history':
@@ -946,6 +913,24 @@ export default function Dialogs({ overlay }: { overlay: Overlay }) {
       case 'markdown':
         return <MarkdownTransfer />
       case 'restoreFailure':
+        if (o.operation !== 'backup')
+          return (
+            <div className="stack">
+              <h2>
+                {o.operation === 'books' ? 'Books could not be added' : 'Examples could not be updated'}
+              </h2>
+              <p role="alert">
+                {o.changed
+                  ? 'The library changed or another save is in progress. Check the latest changes and try again.'
+                  : 'The browser could not save the changes. Your previous library is intact. Check available storage and try again.'}
+              </p>
+              <div className="modal-actions">
+                <button data-initial-focus className="btn primary" onClick={close}>
+                  Close message
+                </button>
+              </div>
+            </div>
+          )
         return (
           <div className="stack">
             <h2>Backup was not restored</h2>

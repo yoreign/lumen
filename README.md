@@ -6,15 +6,21 @@ A personal, local-first study library with four ways to work. Desk starts with r
 
 [Personal comparison](docs/comparison.md) · [Discover connections](docs/discovery.md) · [Studio](docs/studio.md) · [Book notebooks](docs/book-notebook.md) · [Try the PDF workbook](docs/workbook.md) · [Math](docs/math.md) · [Note history](docs/history.md) · [Anki packages](docs/anki.md) · [Markdown transfer](docs/markdown.md) · [Evidence review](docs/evidence-review.md)
 
+[Import books](docs/importing.md) · [Build a shelf](docs/shelves.md) · [Read your review results](docs/insights.md)
+
 ## Run the portable edition
 
-Extract the ZIP first. If you have Node.js 22.18 or newer, open a terminal in the extracted folder and run the following command. The compiled app has no package installation step.
+Extract **Lumen-local.zip** first. You'll need a current browser and either Node.js 22.18+ or Python 3.8+. The compiled app needs no package installation.
 
-```sh
-node serve.mjs
-```
+| Platform | Launch from the extracted Lumen-local folder |
+| -------- | -------------------------------------------- |
+| Windows  | Double-click **Start Lumen.cmd**             |
+| macOS    | Double-click **Start Lumen.command**         |
+| Linux    | Run `sh "Start Lumen.command"`               |
 
-Start with the [interactive study guide](http://127.0.0.1:4173/#tour) or open [Desk](http://127.0.0.1:4173/#desk), [Atlas](http://127.0.0.1:4173/#atlas), [Flow](http://127.0.0.1:4173/#flow) or [Studio](http://127.0.0.1:4173/#studio) in a current browser. If you have Python 3 instead, `python3 -m http.server 4173 --bind 127.0.0.1 --directory dist` serves the same files. Keep the terminal open while studying, or enable offline access from Settings. Do not double-click dist/index.html. The app needs a web origin.
+For a terminal launch, use `node serve.mjs` or `python3 -IS launch/serve.py`. See [running the portable edition](docs/portable.md) for troubleshooting.
+
+Start with the [interactive study guide](http://127.0.0.1:4173/#tour) or open [Desk](http://127.0.0.1:4173/#desk), [Atlas](http://127.0.0.1:4173/#atlas), [Flow](http://127.0.0.1:4173/#flow) or [Studio](http://127.0.0.1:4173/#studio) in a current browser. Keep the terminal open while studying, or enable offline access from Settings. Do not double-click dist/index.html. The app needs a web origin.
 
 Use the same hostname, port and browser profile on each visit. The hosted preview and the local edition have separate storage. **Export a .lumen backup before moving between them.** Use Settings to restore it on the other origin. Restore replaces that library, so export its contents first if needed. Open [Personal comparison](http://127.0.0.1:4173/#compare) for an optional two-week study plan.
 
@@ -43,7 +49,7 @@ For browser tests, run `npx playwright install chromium` when your system lacks 
 
 ## Format limits
 
-- One unlocked PDF or EPUB per import, up to 256 MiB. EPUB content is reconstructed from a safe subset. Complex publisher layouts, multimedia and scripts may be omitted. A text layer is required for ordinary text selection. For scanned pages, [recognize a printed English passage](docs/ocr.md), check its transcription and create a cited note or card.
+- Import up to 100 unlocked PDFs and EPUBs at once, up to 256 MiB per book. The selection limit is 1 GiB on browsers with native file storage and 256 MiB when the browser needs to buffer all files. EPUB content is reconstructed from a safe subset. Complex publisher layouts, multimedia and scripts may be omitted. A text layer is required for ordinary text selection. For scanned pages, [recognize a printed English passage](docs/ocr.md), check its transcription and create a cited note or card.
 - Markdown import uses file stems as titles, skips duplicate titles, and resolves simple `[[Title]]` links. It does not import an entire vault’s plug-ins, folders or attachments. Unzip exported Markdown before reimporting. A .lumen backup preserves the full study data.
 - Exchange plain-text questions and answers with Anki, or preview a trusted .apkg of up to 16 MiB and 10,000 card rows. Supported stock English Basic variants and simple Cloze cards start with fresh schedules. Media-dependent cards, custom templates and scheduling history are excluded. Read the [compatibility notes](docs/anki.md) before transferring a deck.
 - The example guides are short original teaching texts. Their reading percentages and relative note ages simulate a populated desk and can be removed from Settings.

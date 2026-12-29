@@ -1,5 +1,5 @@
 import { createContext, useContext } from 'react'
-import type { Library, Note, Source, Write } from './types'
+import type { Book, Library, Note, Source, Write } from './types'
 import type { dailyPlan } from './recall/daily'
 import type { ReviewOptions, CardDraft } from './recall/types'
 import type { Store } from './store'
@@ -17,11 +17,14 @@ export type Page =
   | 'tour'
   | 'compare'
   | 'discover'
+export type CollectionUpdate = 'backup' | 'examples' | 'books'
 export type Overlay =
   | StudioAction
   | { kind: 'plan' }
   | { kind: 'timer' }
-  | { kind: 'restoreFailure'; changed: boolean }
+  | { kind: 'restoreFailure'; changed: boolean; operation: CollectionUpdate }
+  | { kind: 'bookDetails'; id: string }
+  | { kind: 'shelf'; name: string; onSave: (key: string) => void }
   | { kind: 'bookNotebook'; id: string }
   | { kind: 'mapCard'; id: string; hide?: string }
   | { kind: 'describe'; from: string; to?: string; directed?: boolean }
@@ -46,6 +49,8 @@ export interface Workspace {
   write: Write
   store: Store
   restoreBackup: (next: { data: Library; files: Record<string, Blob> }) => void
+  updateExamples: () => void
+  importBooks: (books: Book[], files: Record<string, Blob>, open: boolean) => void
   plan: ReturnType<typeof dailyPlan>
   active: boolean
   page: Page

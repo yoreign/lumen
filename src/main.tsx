@@ -20,6 +20,7 @@ import {
   Context,
   replace,
   noteCard,
+  type CollectionUpdate,
   type Page,
   type Overlay,
   type Workspace,
@@ -27,14 +28,16 @@ import {
 } from './context'
 import { Notice, type NoticeValue } from './Notice'
 import { canPractice } from './recall/scheduler'
-import type { Source } from './types'
+import type { Source, Library } from './types'
+import { toggleExamples } from './seed'
 import type { ReviewOptions, Flashcard } from './recall/types'
 import { dailyPlan } from './recall/daily'
 import Shell from './Shell'
 import { TourProvider, useTour, practiceFor } from './tour/run'
-import Desk, { LibraryView } from './Desk'
+import Desk from './Desk'
 import { editable } from './utils'
 import { detachChangedEdits, detachDrafts } from './drafts'
+const LibraryView = lazy(() => import('./library/LibraryView'))
 const Dialogs = lazy(() => import('./Dialogs'))
 const Reader = lazy(() => import('./reader/Reader'))
 const Flashcards = lazy(() => import('./recall/Flashcards'))
@@ -216,7 +219,18 @@ function App({ store }: { store: Store }) {
   }
   const go: Workspace['go'] = (p, ref) => {
     if (p === 'flow' && ref) enterFlow(ref)
-    else navigate(p, ref)
+    else {
+      if (p === 'reader' && ref) {
+        // Only a deliberate opening counts as reading. Checking a citation does
+        // not reorder Desk or turn an unopened book into a current read.
+        const opened = Date.now()
+        write((d) => ({
+          ...d,
+          books: d.books.map((b) => (b.id === ref ? { ...b, opened } : b)),
+        }))
+      }
+      navigate(p, ref)
+    }
   }
   const openNote = (id: string) => go('notes', id)
   function openSource(source: Source) {
@@ -246,23 +260,48 @@ function App({ store }: { store: Store }) {
     if (history.state?.internal) history.back()
     else go(fallback)
   }
-  const restoreBackup: Workspace['restoreBackup'] = async (next) => {
+  const operation = useRef<CollectionUpdate>('backup')
+  async function updateCollection(
+    kind: CollectionUpdate,
+    next: { data: Library; files: Record<string, Blob> },
+    open = '',
+  ) {
     hideNotice()
+    operation.current = kind
     const outcome = await store.restore(data, next.data, next.files)
     if (outcome !== 'saved') {
-      show({ kind: 'restoreFailure', changed: outcome === 'changed' })
+      show({ kind: 'restoreFailure', operation: kind, changed: outcome === 'changed' })
       return
     }
-    detachDrafts()
-    recent.current = undefined
+    if (kind === 'books') {
+      const added = next.data.books.length - data.books.length
+      if (open) navigate('reader', open)
+      else navigate('library')
+      toast(added === 1 ? 'Added to library' : added + ' books added to library')
+      return
+    }
+    if (kind === 'backup') {
+      detachDrafts()
+      recent.current = undefined
+    } else detachChangedEdits(next.data)
     updateTour({ id: '', visited: [] })
     go('desk')
-    toast('Backup loaded')
+    if (kind === 'backup') toast('Backup loaded')
   }
   const ctx: Workspace = {
-    restoreBackup,
-    guidePractice: guideNote ? { title: guideNote.title, count: practiceIds.length } : undefined,
     store,
+    guidePractice: guideNote ? { title: guideNote.title, count: practiceIds.length } : undefined,
+    restoreBackup: (next) => updateCollection('backup', next),
+    updateExamples: () => updateCollection('examples', toggleExamples(data)),
+    importBooks: (books, files, open) => {
+      if (!books.length) return
+      const additions = open ? [{ ...books[0], opened: Date.now() }, ...books.slice(1)] : books
+      void updateCollection(
+        'books',
+        { data: { ...data, books: [...additions, ...data.books] }, files },
+        open ? books[0].id : '',
+      )
+    },
     data,
     write,
     page,
@@ -384,7 +423,7 @@ function App({ store }: { store: Store }) {
         return
       }
       if (
-        (e.key === 'r' && page !== 'flow' && page !== 'cards') ||
+        (e.key === 'r' && page !== 'flow' && page !== 'cards' && page !== 'library') ||
         (e.key === ' ' && page === 'desk' && !(e.target instanceof HTMLButtonElement))
       ) {
         e.preventDefault()
@@ -397,7 +436,13 @@ function App({ store }: { store: Store }) {
   if (status === 'restoring')
     return (
       <main className="restore-progress" role="status" aria-live="polite">
-        <h1>Restoring your library</h1>
+        <h1>
+          {operation.current === 'backup'
+            ? 'Restoring your library'
+            : operation.current === 'books'
+              ? 'Saving your books'
+              : 'Updating examples'}
+        </h1>
         <progress aria-label="Saving books and study records" />
         <p>Keep this tab open until saving finishes.</p>
       </main>
