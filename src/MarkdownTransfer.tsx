@@ -2,6 +2,7 @@ import { useState, useRef } from 'react'
 import { Download, Upload } from 'lucide-react'
 import { useWorkspace } from './context'
 import { notesArchive, readMarkdown } from './markdown'
+import { Paged } from './Paged'
 import { download } from './utils'
 
 export function MarkdownTransfer() {
@@ -28,7 +29,7 @@ export function MarkdownTransfer() {
     if (!result?.notes.length) return
     write((d) => ({ ...d, notes: [...d.notes, ...result.notes] }))
     go('notes', result.notes[0].id)
-    toast(result.notes.length + ' notes imported')
+    toast(result.notes.length === 1 ? '1 note imported' : result.notes.length + ' notes imported')
   }
   return (
     <div className="stack">
@@ -72,11 +73,13 @@ export function MarkdownTransfer() {
             {result.notes.length} ready · {result.skipped} skipped
           </p>
           <div style={{ maxHeight: '30vh', overflow: 'auto' }}>
-            {result.notes.map((n) => (
-              <p key={n.id} className="truncate">
-                {n.title}
-              </p>
-            ))}
+            <Paged label="import preview" items={result.notes}>
+              {(n) => (
+                <p key={n.id} className="truncate">
+                  {n.title}
+                </p>
+              )}
+            </Paged>
           </div>
           <div className="modal-actions">
             <button className="btn" onClick={() => show(null)}>

@@ -1,9 +1,12 @@
 import { useMemo } from 'react'
 import { graph } from './links'
-import { color } from './context'
+import { color, byDate } from './context'
 import type { Note } from './types'
 export function MiniMap({ notes }: { notes: Note[] }) {
-  const list = notes.slice(0, 28)
+  const list = useMemo(
+    () => (notes.length > 28 ? notes.slice().sort(byDate).slice(0, 28) : notes),
+    [notes],
+  )
   const nodes = useMemo(() => {
     const groups = [...new Set(list.map((n) => n.tags[0]))]
     return Object.fromEntries(
@@ -38,7 +41,7 @@ export function MiniMap({ notes }: { notes: Note[] }) {
     <svg viewBox="0 0 420 246" aria-hidden="true">
       {edges.map(([a, b]) => (
         <line
-          key={a + b}
+          key={a + '/' + b}
           stroke="light-dark(#c9c9bf,#5b696e)"
           strokeWidth="1.1"
           x1={nodes[a].x}

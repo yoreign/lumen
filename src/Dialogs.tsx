@@ -50,6 +50,7 @@ import {
 } from 'lucide-react'
 import { useWorkspace, replace, byDate, type Overlay } from './context'
 import { MarkdownTransfer } from './MarkdownTransfer'
+import { rankedMatches } from './search'
 import { decodeFigure } from './figures'
 import CardForm from './recall/CardForm'
 import { NoteForm, Body } from './Notes'
@@ -104,47 +105,59 @@ function Palette({ create = false }: { create?: boolean }) {
     })
   }
   const results = useMemo(() => {
-    const matches: Action[] = []
-    if (create || scan) return matches
-    const limit = term ? 100 : 5
-    const includes = (value: string) => !term || value.toLowerCase().includes(term)
+    if (create || scan) return []
+    const matches = rankedMatches<Action>(term, term ? 100 : 5)
     for (const n of data.notes.slice().sort(byDate)) {
-      if (includes(n.title + ' ' + n.tags.join(' ') + ' ' + n.body + ' ' + (n.source?.quote ?? '')))
-        matches.push({
+      matches.add(
+        n.title,
+        () => [n.tags.join(' '), n.body, n.source?.quote].join(' '),
+        () => ({
           label: n.title,
           detail: n.tags.length ? 'Note · ' + n.tags.join(', ') : 'Note',
           icon: FileText,
           run: () => openNote(n.id),
-        })
-      if (matches.length === limit) return matches
+        }),
+      )
+      if (matches.full()) return matches.results()
     }
+    const books = new Map(data.books.map((b) => [b.id, b]))
     for (const b of data.books) {
-      if (includes(b.title + ' ' + b.author + ' ' + b.format))
-        matches.push({
+      matches.add(
+        b.title,
+        () => b.author + ' ' + b.format,
+        () => ({
           label: b.title,
           detail: b.author + ' · ' + b.format.toUpperCase(),
           icon: BookOpen,
           run: () => go('reader', b.id),
-        })
-      if (matches.length === limit) return matches
+        }),
+      )
+      if (matches.full()) return matches.results()
     }
     for (const c of data.cards) {
-      if (includes(c.front + ' ' + c.deck + ' ' + c.back))
-        matches.push({ label: c.front, detail: 'Card · ' + c.deck, icon: Layers, run: () => card(c) })
-      if (matches.length === limit) return matches
+      matches.add(
+        c.front,
+        () => [c.deck, c.back, c.figure?.description].join(' '),
+        () => ({ label: c.front, detail: 'Card · ' + c.deck, icon: Layers, run: () => card(c) }),
+      )
+      if (matches.full()) return matches.results()
     }
     for (const h of data.highlights) {
-      const book = data.books.find((b) => b.id === h.bookId)
-      if (book && includes(h.quote + ' ' + book.title))
-        matches.push({
-          label: h.quote,
-          detail: 'Highlight · ' + book.title,
-          icon: Highlighter,
-          run: () => openSource(h),
-        })
-      if (matches.length === limit) break
+      const book = books.get(h.bookId)
+      if (book)
+        matches.add(
+          h.quote,
+          () => book.title,
+          () => ({
+            label: h.quote,
+            detail: 'Highlight · ' + book.title,
+            icon: Highlighter,
+            run: () => openSource(h),
+          }),
+        )
+      if (matches.full()) break
     }
-    return matches
+    return matches.results()
   }, [data, term, create, !!scan])
   const commands: Action[] = [
     ...actions,
@@ -196,8 +209,13 @@ function Palette({ create = false }: { create?: boolean }) {
       ? actions
       : term
         ? [
+            ...commands.filter((c) => c.label.toLowerCase() === term),
             ...results,
-            ...commands.filter((c) => (c.label + ' ' + (c.detail ?? '')).toLowerCase().includes(term)),
+            ...commands.filter(
+              (c) =>
+                c.label.toLowerCase() !== term &&
+                (c.label + ' ' + (c.detail ?? '')).toLowerCase().includes(term),
+            ),
           ].slice(0, 100)
         : [...commands, ...results.slice(0, 5)]
   useEffect(() => {

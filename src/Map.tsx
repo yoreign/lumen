@@ -193,7 +193,11 @@ export default function Atlas() {
       if (e.key === '0') fit()
       if (!current) return
       if (e.key === 'j' || e.key === 'k') {
-        const next = list[(list.indexOf(current) + (e.key === 'j' ? 1 : -1) + list.length) % list.length]
+        e.preventDefault()
+        if (e.target instanceof HTMLButtonElement) e.target.blur()
+        const order = tree || list.length < 2 ? notes : list
+        const next =
+          order[(order.indexOf(current) + (e.key === 'j' ? 1 : -1) + order.length) % order.length]
         choose(next, true)
       }
       if (e.key === 'Enter' && !(e.target instanceof HTMLButtonElement)) openNote(current.id)
@@ -209,7 +213,7 @@ export default function Atlas() {
         e.preventDefault()
         challenge()
       }
-      if (e.key === 'l') {
+      if (e.key === 'l' && notes.length > 1) {
         setTree(false)
         setLocal(false)
         setMode('link')
@@ -519,7 +523,7 @@ export default function Atlas() {
           <div className="between">
             <div className="eyebrow">
               <Waypoints size={16} />
-              Atlas · {notes.length} notes
+              Atlas · {notes.length} {notes.length === 1 ? 'note' : 'notes'}
             </div>
             <button className="icon-btn" aria-label="Close note panel" onClick={() => setPanel(false)}>
               <X size={17} />
@@ -535,11 +539,11 @@ export default function Atlas() {
               <GitBranch size={16} />
               Branch
             </button>
-            <button className="btn" onClick={() => arm('link')}>
+            <button className="btn" disabled={notes.length < 2} onClick={() => arm('link')}>
               <Link2 size={16} />
               Connect
             </button>
-            <button className="btn" onClick={() => arm('path')}>
+            <button className="btn" disabled={notes.length < 2} onClick={() => arm('path')}>
               <Route size={16} />
               Find path
             </button>
@@ -580,7 +584,11 @@ export default function Atlas() {
               </button>
             ))}
             {!neighbors.size && (
-              <p className="muted">Connect this idea to another note or add a branch.</p>
+              <p className="muted">
+                {notes.length === 1
+                  ? 'Choose Branch to create a second note linked to this one.'
+                  : 'Connect this idea to another note or add a branch.'}
+              </p>
             )}
           </div>
           <div className="stack atlas-study">

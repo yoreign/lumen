@@ -25,7 +25,18 @@ import {
 } from 'lucide-react'
 import { byDate, color, noteCard, relative, replace, useWorkspace } from './context'
 import { editable, uid } from './utils'
-import { normalize, related, removeNote, rename, suggestions, wiki } from './links'
+import {
+  indexNotes,
+  normalize,
+  removeNote,
+  rename,
+  recommendationPass,
+  suggestions,
+  wiki,
+  type Suggestion,
+} from './links'
+import { rankedMatches } from './search'
+import { Paged, PageButtons } from './Paged'
 import type { Note, Source } from './types'
 import { canPractice } from './recall/scheduler'
 import { Tag } from './Desk'
@@ -47,7 +58,7 @@ export function Body({ text, preview = false }: { text: string; preview?: boolea
               } catch {
                 return <>{children}</>
               }
-              const n = data.notes.find((m) => normalize(m.title) === normalize(title))
+              const n = indexNotes(data.notes).byName.get(normalize(title))
               if (preview) return <span>{title}</span>
               return (
                 <button
@@ -134,7 +145,10 @@ export function NoteForm({
     onDraft({ ...draft, title, body, tags: tags.split(',').map((t) => t.trim()), links })
   }, [title, body, tags, links])
   const old = data.notes.find((n) => n.id === draft.id)
-  const options = data.notes.filter((n) => n.id !== draft.id).sort(byDate)
+  const options = useMemo(
+    () => data.notes.filter((n) => n.id !== draft.id).sort(byDate),
+    [data.notes, draft.id],
+  )
   const match = body.slice(0, cursor).match(/\[\[([^\[\]\n]*)$/)
   const choices = match
     ? options.filter((n) => normalize(n.title).includes(normalize(match[1]))).slice(0, 5)
@@ -339,11 +353,41 @@ export function NoteForm({
   )
 }
 
+// A large collection should not have to finish a text comparison before a
+// note opens. Yield between batches, and cancel as soon as the reader moves.
+function useSuggestions(note: Note, notes: Note[]) {
+  const immediate = useMemo(
+    () => (notes.length <= 300 ? suggestions(note, notes) : undefined),
+    [note, notes],
+  )
+  const [later, setLater] = useState<{ note: Note; notes: Note[]; items: Suggestion[] }>()
+  useEffect(() => {
+    if (immediate) return
+    const pass = recommendationPass(note, notes)
+    let job: number
+    function batch() {
+      const end = performance.now() + 6
+      do {
+        const next = pass.next()
+        if (next.done) {
+          setLater({ note, notes, items: next.value })
+          return
+        }
+      } while (performance.now() < end)
+      job = requestAnimationFrame(batch)
+    }
+    job = requestAnimationFrame(batch)
+    return () => cancelAnimationFrame(job)
+  }, [note, notes, immediate])
+  return immediate ?? (later?.note === note && later.notes === notes ? later.items : [])
+}
+
 export function NoteDetail({ n }: { n: Note }) {
   const { data, edit, openNote, card, write, show, go, review, toast } = useWorkspace()
-  const forward = related(n, data.notes)
-  const back = data.notes.filter((m) => related(m, [n]).length)
-  const recommended = useMemo(() => suggestions(n, data.notes), [n, data.notes])
+  const index = indexNotes(data.notes)
+  const forward = index.outgoing.get(n.id) ?? []
+  const back = index.incoming.get(n.id) ?? []
+  const recommended = useSuggestions(n, data.notes)
   const cards = data.cards.filter((c) => c.noteId === n.id)
   const playable = cards.filter((c) => canPractice(c))
   function update(partial: Partial<Note>) {
@@ -439,31 +483,35 @@ export function NoteDetail({ n }: { n: Note }) {
             New linked note
           </button>
         </div>
-        {forward.map((m) => (
-          <div className="row" key={m.id}>
-            <button className="related-line grow" onClick={() => openNote(m.id)}>
-              <Link2 size={15} />
+        <Paged label="linked notes" items={forward}>
+          {(m) => (
+            <div className="row" key={m.id}>
+              <button className="related-line grow" onClick={() => openNote(m.id)}>
+                <Link2 size={15} />
+                {m.title}
+              </button>
+              {n.links.includes(m.id) && (
+                <button
+                  className="icon-btn"
+                  title="Unlink"
+                  aria-label={'Unlink ' + m.title}
+                  onClick={() => update({ links: n.links.filter((k) => k !== m.id) })}
+                >
+                  <Unlink size={14} />
+                </button>
+              )}
+            </div>
+          )}
+        </Paged>
+        <h3>Backlinks · {back.length}</h3>
+        <Paged label="backlinks" items={back}>
+          {(m) => (
+            <button className="related-line" key={m.id} onClick={() => openNote(m.id)}>
+              <ArrowUpRight size={15} />
               {m.title}
             </button>
-            {n.links.includes(m.id) && (
-              <button
-                className="icon-btn"
-                title="Unlink"
-                aria-label={'Unlink ' + m.title}
-                onClick={() => update({ links: n.links.filter((k) => k !== m.id) })}
-              >
-                <Unlink size={14} />
-              </button>
-            )}
-          </div>
-        ))}
-        <h3>Backlinks · {back.length}</h3>
-        {back.map((m) => (
-          <button className="related-line" key={m.id} onClick={() => openNote(m.id)}>
-            <ArrowUpRight size={15} />
-            {m.title}
-          </button>
-        ))}
+          )}
+        </Paged>
         {recommended.length > 0 && (
           <>
             <h3 className="row">
@@ -504,12 +552,14 @@ export function NoteDetail({ n }: { n: Note }) {
                 </button>
               )}
             </div>
-            {cards.map((c) => (
-              <button key={c.id} className="related-line" onClick={() => card(c)}>
-                <Layers size={16} />
-                {c.front}
-              </button>
-            ))}
+            <Paged label="cards for this note" items={cards}>
+              {(c) => (
+                <button key={c.id} className="related-line" onClick={() => card(c)}>
+                  <Layers size={16} />
+                  {c.front}
+                </button>
+              )}
+            </Paged>
           </>
         )}
       </div>
@@ -528,31 +578,30 @@ export default function Notes() {
       setQuery('')
     }
   }, [id])
-  const counts = useMemo(() => {
-    const titles = new Map(data.notes.map((n) => [normalize(n.title), n.id]))
-    const ids = new Set(titles.values())
-    return new Map(
-      data.notes.map((n) => [
-        n.id,
-        new Set(
-          [...n.links, ...[...n.body.matchAll(wiki)].map((m) => titles.get(normalize(m[1])))].filter(
-            (k) => k && ids.has(k) && k !== n.id,
-          ),
-        ).size,
-      ]),
-    )
-  }, [data.notes])
-  const list = useMemo(
+  const { outgoing } = indexNotes(data.notes)
+  const [searching, setSearching] = useState(false)
+  const ordered = useMemo(
     () =>
       data.notes
-        .filter(
-          (n) =>
-            (!tag || n.tags.includes(tag)) &&
-            normalize(n.title + ' ' + n.body + ' ' + n.tags.join(' ')).includes(normalize(query)),
-        )
+        .filter((n) => !tag || n.tags.includes(tag))
         .sort((a, b) => Number(!!b.pinned) - Number(!!a.pinned) || byDate(a, b)),
-    [data.notes, tag, query],
+    [data.notes, tag],
   )
+  const list = useMemo(() => {
+    if (!query.trim()) return ordered
+    const rank = rankedMatches<Note>(query)
+    for (const n of ordered)
+      rank.add(
+        n.title,
+        () => [n.body, n.tags.join(' '), n.source?.quote].join(' '),
+        () => n,
+      )
+    return rank.results()
+  }, [ordered, query])
+  function pick(next: string) {
+    setSearching(false)
+    openNote(next)
+  }
   const focus = data.notes.find((n) => n.id === id)
   useEffect(() => {
     if (focus && !list.includes(focus)) {
@@ -561,22 +610,25 @@ export default function Notes() {
     }
   }, [id])
   const current = focus && list.includes(focus) ? focus : list[0]
-  const [shown, setShown] = useState(100)
-  useEffect(() => setShown(100), [tag, query])
-  const count = Math.max(shown, current ? list.indexOf(current) + 1 : 0)
+  const size = 100
+  const page = current ? Math.floor(list.indexOf(current) / size) : 0
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
       if (!active || editable(e.target) || e.ctrlKey || e.metaKey || e.altKey) return
       if (e.key === '/') {
         e.preventDefault()
-        document.querySelector<HTMLInputElement>('#notes-query')?.focus()
+        const input = document.querySelector<HTMLInputElement>('#notes-query')
+        if (input && !input.clientHeight) {
+          setSearching(true)
+          requestAnimationFrame(() => input.focus())
+        } else input?.focus()
       }
       if (!current) return
       if (e.key === 'j' || e.key === 'k') {
         e.preventDefault()
         const next =
           list[Math.min(list.length - 1, Math.max(0, list.indexOf(current) + (e.key === 'j' ? 1 : -1)))]
-        if (next) openNote(next.id)
+        if (next) pick(next.id)
       } else if (e.key === 'e') {
         e.preventDefault()
         edit(current)
@@ -593,7 +645,7 @@ export default function Notes() {
     document.querySelector('.notes-list [aria-current]')?.scrollIntoView({ block: 'nearest' })
   }, [id])
   return (
-    <div className={'notebook ' + (focus ? 'note-open' : '')}>
+    <div className={'notebook ' + (focus && !searching ? 'note-open' : '')}>
       <section className="notes-index">
         <div className="between">
           <h1 className="truncate">{tag || 'Notes'}</h1>
@@ -619,11 +671,12 @@ export default function Notes() {
             onKeyDown={(e) => {
               if (e.key === 'Enter' && list[0]) {
                 e.preventDefault()
-                openNote(list[0].id)
+                pick(list[0].id)
                 e.currentTarget.blur()
               }
               if (e.key === 'Escape') {
                 setQuery('')
+                setSearching(false)
                 e.currentTarget.blur()
               }
             }}
@@ -638,12 +691,18 @@ export default function Notes() {
             Clear topic
           </button>
         )}
+        <PageButtons
+          label="notes"
+          page={page}
+          total={Math.ceil(list.length / size)}
+          jump={(p) => pick(list[p * size].id)}
+        />
         <div className="notes-list">
-          {list.slice(0, count).map((n) => (
+          {list.slice(page * size, (page + 1) * size).map((n) => (
             <button
               key={n.id}
               aria-current={current === n ? 'page' : undefined}
-              onClick={() => openNote(n.id)}
+              onClick={() => pick(n.id)}
             >
               <span className="row">
                 {n.pinned ? (
@@ -658,16 +717,11 @@ export default function Notes() {
                 {relative(n.updated)}
                 <span className="row">
                   <Link2 size={13} />
-                  {counts.get(n.id)}
+                  {outgoing.get(n.id)?.length ?? 0}
                 </span>
               </span>
             </button>
           ))}
-          {list.length > count && (
-            <button className="inline-action" onClick={() => setShown(count + 100)}>
-              Load more notes · {list.length - count} left
-            </button>
-          )}
           {!list.length && (
             <p className="empty-state">
               {data.notes.length ? 'No matching notes' : 'Create your first idea above.'}

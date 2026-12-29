@@ -400,3 +400,24 @@ kbd {
   clip-path: inset(50%);
   white-space: nowrap;
 }
+.page-buttons {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 12px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  background: var(--soft);
+  border-radius: 10px;
+  padding: 2px;
+}
+.page-buttons > button.icon-btn {
+  flex: none;
+  width: 33px;
+  height: 33px;
+  justify-content: center;
+}
+.page-buttons > button:disabled {
+  opacity: 0.4;
+}

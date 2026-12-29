@@ -130,7 +130,7 @@ export default function Desk() {
       </section>
       <section className="reading">
         <div className="between section-title">
-          <h2>Continue reading</h2>
+          <h2>{books.length ? 'Continue reading' : 'Start reading'}</h2>
           <button className="inline-action" onClick={() => go('library')}>
             View library <ArrowRight size={15} />
           </button>

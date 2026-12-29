@@ -496,3 +496,12 @@
       url(/night.webp) 61% center/cover no-repeat;
   }
 }
+.map-preview > .muted {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  text-align: center;
+  font-size: 14px;
+}
