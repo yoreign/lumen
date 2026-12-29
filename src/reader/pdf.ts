@@ -1,6 +1,11 @@
 import {
-  getDocument, GlobalWorkerOptions, PasswordException, TextLayer, VerbosityLevel,
-  type PDFDocumentProxy, type PDFPageProxy,
+  getDocument,
+  GlobalWorkerOptions,
+  PasswordException,
+  TextLayer,
+  VerbosityLevel,
+  type PDFDocumentProxy,
+  type PDFPageProxy,
 } from 'pdfjs-dist'
 import worker from 'pdfjs-dist/build/pdf.worker.min.mjs?url'
 import 'react-pdf/dist/Page/TextLayer.css'
@@ -9,7 +14,7 @@ import type { ReadingDocument, Section } from './document'
 GlobalWorkerOptions.workerSrc = worker
 
 async function outline(pdf: PDFDocumentProxy): Promise<Section[]> {
-  const items = [...(await pdf.getOutline() || [])]
+  const items = [...((await pdf.getOutline()) || [])]
   const sections: Section[] = []
   // Resolve internal destinations only. No navigation to URLs supplied by a PDF.
   for (let inspected = 0; items.length && inspected < 2000; inspected++) {
@@ -29,12 +34,14 @@ async function outline(pdf: PDFDocumentProxy): Promise<Section[]> {
 }
 
 function paint(page: PDFPageProxy, width: number, thumbnail = false) {
-  const viewport = page.getViewport({ scale: width / page.getViewport({scale: 1}).width })
+  const viewport = page.getViewport({ scale: width / page.getViewport({ scale: 1 }).width })
   const canvas = document.createElement('canvas')
   // Bound the pixel buffer independently of display zoom, including on HiDPI phones.
-  const ratio = Math.min(thumbnail ? 1 : window.devicePixelRatio || 1,
+  const ratio = Math.min(
+    thumbnail ? 1 : window.devicePixelRatio || 1,
     Math.sqrt(12_000_000 / (viewport.width * viewport.height)),
-    8192 / Math.max(viewport.width, viewport.height))
+    8192 / Math.max(viewport.width, viewport.height),
+  )
   canvas.width = Math.max(1, Math.round(viewport.width * ratio))
   canvas.height = Math.max(1, Math.round(viewport.height * ratio))
   canvas.style.width = viewport.width + 'px'
@@ -57,11 +64,16 @@ export async function openPdf(data: ArrayBuffer): Promise<ReadingDocument> {
     enableXfa: false,
     verbosity: VerbosityLevel.ERRORS,
   })
-  const destroy = () => { void loader.destroy().catch(() => {}) }
+  const destroy = () => {
+    void loader.destroy().catch(() => {})
+  }
   try {
     const pdf = await loader.promise
     if (!pdf.numPages) throw new Error()
-    const info = await pdf.getMetadata().then(meta => meta.info as Record<string, unknown>, () => ({} as Record<string, unknown>))
+    const info = await pdf.getMetadata().then(
+      (meta) => meta.info as Record<string, unknown>,
+      () => ({}) as Record<string, unknown>,
+    )
     return {
       title: typeof info.Title === 'string' && !/^untitled$/i.test(info.Title) ? info.Title : '',
       author: typeof info.Author === 'string' && !/^anonymous$/i.test(info.Author) ? info.Author : '',
@@ -69,7 +81,7 @@ export async function openPdf(data: ArrayBuffer): Promise<ReadingDocument> {
       async thumbnail() {
         const page = await pdf.getPage(1)
         const { width, height } = page.getViewport({ scale: 1 })
-        const { canvas, task } = paint(page, Math.min(240, width * 360 / height), true)
+        const { canvas, task } = paint(page, Math.min(240, (width * 360) / height), true)
         await task.promise
         return canvas.toDataURL('image/jpeg', 0.82)
       },
@@ -85,7 +97,11 @@ export async function openPdf(data: ArrayBuffer): Promise<ReadingDocument> {
         host.style.setProperty('--scale-round-x', '1px')
         host.style.setProperty('--scale-round-y', '1px')
         host.append(canvas, layer)
-        const text = new TextLayer({ textContentSource: page.streamTextContent(), container: layer, viewport })
+        const text = new TextLayer({
+          textContentSource: page.streamTextContent(),
+          container: layer,
+          viewport,
+        })
         const cancel = () => {
           task.cancel()
           text.cancel()
@@ -98,18 +114,20 @@ export async function openPdf(data: ArrayBuffer): Promise<ReadingDocument> {
         } finally {
           signal.removeEventListener('abort', cancel)
         }
+        signal.addEventListener('abort', () => page.cleanup(), { once: true })
         return layer
       },
       async text(index) {
         const page = await pdf.getPage(index)
         const content = await page.getTextContent()
-        return content.items.map(i => 'str' in i ? i.str + (i.hasEOL ? ' ' : '') : '').join('')
+        return content.items.map((i) => ('str' in i ? i.str : '')).join('')
       },
       destroy,
     }
   } catch (error) {
     destroy()
-    if (error instanceof PasswordException) throw new Error('This PDF is password-protected. Choose an unlocked copy.')
+    if (error instanceof PasswordException)
+      throw new Error('This PDF is password-protected. Choose an unlocked copy.')
     throw new Error('Could not read this PDF. Try a different copy.')
   }
 }

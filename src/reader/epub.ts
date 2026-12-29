@@ -1,4 +1,5 @@
 import { unzip, type Unzipped } from 'fflate'
+import { staticFigure } from './figures'
 import { thumbnailOf, type ReadingDocument } from './document'
 
 const MiB = 1024 * 1024
@@ -7,26 +8,34 @@ function unpack(bytes: ArrayBuffer) {
   let total = 0
   let count = 0
   return new Promise<Unzipped>((resolve, reject) => {
-    unzip(new Uint8Array(bytes), {
-      filter(file) {
-        // Ignore fonts, video and scripts. Archive paths never touch the filesystem.
-        if (!/\.(?:html?|xhtml?|xml|ncx|opf|jpe?g|png|webp|gif|avif|svg)$/i.test(file.name)) return false
-        total += file.originalSize
-        if (++count > 10_000 || total > 192 * MiB || file.originalSize > 32 * MiB) {
-          throw new Error('This EPUB is too large to unpack safely.')
-        }
-        return !file.name.split('/').some(segment => segment === '..' || segment === '__proto__')
+    unzip(
+      new Uint8Array(bytes),
+      {
+        filter(file) {
+          // Ignore fonts, video and scripts. Archive paths never touch the filesystem.
+          if (!/\.(?:html?|xhtml?|xml|ncx|opf|jpe?g|png|webp|gif|avif|svg)$/i.test(file.name))
+            return false
+          total += Math.max(file.size, file.originalSize)
+          if (++count > 10_000 || total > 192 * MiB || file.originalSize > 32 * MiB) {
+            throw new Error('This EPUB is too large to unpack safely.')
+          }
+          return !file.name.split('/').some((segment) => segment === '..' || segment === '__proto__')
+        },
       },
-    }, (error, entries) => {
-      if (error) reject(new Error('Could not open this EPUB. Try an unencrypted copy.'))
-      else resolve(entries)
-    })
+      (error, entries) => {
+        if (error) reject(new Error('Could not open this EPUB. Try an unencrypted copy.'))
+        else resolve(entries)
+      },
+    )
   })
 }
 
 const decode = (encoded: string) => {
-  try { return decodeURIComponent(encoded) }
-  catch { return encoded }
+  try {
+    return decodeURIComponent(encoded)
+  } catch {
+    return encoded
+  }
 }
 
 /** Resolve an EPUB-relative reference without ever requesting its URL. */
@@ -59,28 +68,48 @@ function markup(text: string) {
   return template.content
 }
 
-const tags = new Set(('p div section article header footer aside nav h1 h2 h3 h4 h5 h6 ' +
-  'strong em b i small blockquote cite q code pre kbd sup sub s span ruby rt rp abbr dfn ' +
-  'ul ol li dl dt dd table thead tbody tfoot caption tr th td hr br figure figcaption').split(' '))
-const drop = new Set('script style iframe frame object embed audio video canvas template head title link meta noscript'.split(' '))
+const tags = new Set(
+  (
+    'p div section article header footer aside nav h1 h2 h3 h4 h5 h6 ' +
+    'strong em b i small blockquote cite q code pre kbd sup sub s span ruby rt rp abbr dfn ' +
+    'ul ol li dl dt dd table thead tbody tfoot caption tr th td hr br figure figcaption'
+  ).split(' '),
+)
+const drop = new Set(
+  'script style iframe frame object embed audio video canvas template head title link meta noscript'.split(
+    ' ',
+  ),
+)
 const clean = (text?: string | null) => text?.replace(/\s+/g, ' ').trim() || ''
-const elements = (root: Document | Element, name: string) => Array.from(root.getElementsByTagNameNS('*', name))
+const elements = (root: Document | Element, name: string) =>
+  Array.from(root.getElementsByTagNameNS('*', name))
 
 function raster(data: Uint8Array | undefined) {
   if (!data?.length) return
   const signature = String.fromCharCode(...data.subarray(0, 12))
-  const mime = signature.startsWith('\xff\xd8\xff') ? 'image/jpeg'
-    : signature.startsWith('\x89PNG\r\n\x1a\n') ? 'image/png'
-    : signature.startsWith('GIF8') ? 'image/gif'
-    : signature.slice(8) === 'WEBP' ? 'image/webp'
-    : signature.slice(4) === 'ftypavif' ? 'image/avif' : ''
+  const mime = signature.startsWith('\xff\xd8\xff')
+    ? 'image/jpeg'
+    : signature.startsWith('\x89PNG\r\n\x1a\n')
+      ? 'image/png'
+      : signature.startsWith('GIF8')
+        ? 'image/gif'
+        : signature.slice(8) === 'WEBP'
+          ? 'image/webp'
+          : signature.slice(4) === 'ftypavif'
+            ? 'image/avif'
+            : ''
   if (mime) return new Blob([data.slice().buffer], { type: mime })
 }
 
 export async function openEpub(bytes: ArrayBuffer): Promise<ReadingDocument> {
   const files = await unpack(bytes)
   const decoder = new TextDecoder()
-  const read = (ref: string) => decoder.decode(files[ref])
+  const read = (ref: string) => {
+    const entry = files[ref]
+    if (entry?.[0] === 0xff && entry[1] === 0xfe) return new TextDecoder('utf-16le').decode(entry)
+    if (entry?.[0] === 0xfe && entry[1] === 0xff) return new TextDecoder('utf-16be').decode(entry)
+    return decoder.decode(entry)
+  }
   if (!files['META-INF/container.xml']) throw new Error('This file is not a valid EPUB.')
   const container = xml(read('META-INF/container.xml'))
   const opf = decode(elements(container, 'rootfile')[0]?.getAttribute('full-path') || '')
@@ -100,18 +129,39 @@ export async function openEpub(bytes: ArrayBuffer): Promise<ReadingDocument> {
     if (properties?.includes('cover-image')) cover = path
     if (item.getAttribute('media-type') === 'application/x-dtbncx+xml') ncx = path
   }
-  const coverId = elements(pkg, 'meta').find(el => el.getAttribute('name') === 'cover')?.getAttribute('content')
+  const coverId = elements(pkg, 'meta')
+    .find((el) => el.getAttribute('name') === 'cover')
+    ?.getAttribute('content')
   cover ||= manifest.get(coverId || 'cover') || ''
-  const spine = elements(pkg, 'itemref').map(item => manifest.get(item.getAttribute('idref') || ''))
+  const spine = elements(pkg, 'itemref')
+    .map((item) => manifest.get(item.getAttribute('idref') || ''))
     .filter((item): item is string => !!item)
   if (!spine.length) throw new Error('No readable chapters were found in this EPUB.')
   if (spine.length > 10_000) throw new Error('This EPUB has too many chapters.')
+  // Font obfuscation is common and irrelevant because book fonts are never
+  // loaded. Reject encrypted chapters instead of displaying binary data.
+  if (files['META-INF/encryption.xml']) {
+    const encrypted = xml(read('META-INF/encryption.xml'))
+    if (
+      elements(encrypted, 'CipherReference').some((el) =>
+        spine.includes(localFile('', el.getAttribute('URI') || '')),
+      )
+    ) {
+      throw new Error('This EPUB contains encrypted chapters. Choose a DRM-free copy.')
+    }
+  }
+  const language = clean(elements(pkg, 'language')[0]?.textContent)
   const title = clean(elements(pkg, 'title')[0]?.textContent)
-  const author = elements(pkg, 'creator').map(el => clean(el.textContent)).filter(Boolean).join(', ')
+  const author = elements(pkg, 'creator')
+    .map((el) => clean(el.textContent))
+    .filter(Boolean)
+    .join(', ')
   const labels = new Map<string, string>()
   if (nav) {
     const contents = markup(read(nav))
-    const toc = Array.from(contents.querySelectorAll('nav')).find(n => n.getAttribute('epub:type') === 'toc')
+    const toc = Array.from(contents.querySelectorAll('nav')).find(
+      (n) => n.getAttribute('epub:type') === 'toc',
+    )
     for (const link of (toc || contents).querySelectorAll('a[href]')) {
       const path = localFile(nav, link.getAttribute('href') || '')
       if (!labels.has(path)) labels.set(path, clean(link.textContent))
@@ -125,13 +175,23 @@ export async function openEpub(bytes: ArrayBuffer): Promise<ReadingDocument> {
     }
   }
   const source = (path: string) => {
-    if (!files[path] || files[path].length > 8 * MiB) throw new Error('This chapter cannot be displayed.')
+    if (!files[path] || files[path].length > 8 * MiB)
+      throw new Error('This chapter cannot be displayed.')
     return markup(read(path))
   }
   function chapter(path: string, signal?: AbortSignal) {
     const input = source(path)
     const content = document.createDocumentFragment()
     let count = 0
+    const urls = new Map<string, string>()
+    signal?.addEventListener(
+      'abort',
+      () => {
+        for (const url of urls.values()) URL.revokeObjectURL(url)
+        urls.clear()
+      },
+      { once: true },
+    )
     function copy(node: Node, parent: Node, depth: number) {
       if (depth > 96 || ++count > 150_000) throw new Error('This chapter is too large to display.')
       if (node.nodeType === Node.TEXT_NODE) {
@@ -142,14 +202,33 @@ export async function openEpub(bytes: ArrayBuffer): Promise<ReadingDocument> {
       const original = node as Element
       const tag = original.localName.toLowerCase()
       if (drop.has(tag) || original.hasAttribute('hidden')) return
+      if (tag === 'math' || (tag === 'svg' && !original.querySelector('image'))) {
+        const figure = staticFigure(original)
+        if (figure) parent.appendChild(figure)
+        return
+      }
       if (tag === 'img' || tag === 'image') {
+        const src =
+          original.getAttribute('src') ||
+          original.getAttribute('href') ||
+          original.getAttribute('xlink:href') ||
+          ''
+        const ref = localFile(path, src)
+        if (/\.svg$/i.test(ref) && files[ref] && files[ref].length <= MiB) {
+          const svg = source(ref).querySelector('svg')
+          const figure = svg && staticFigure(svg)
+          if (figure) parent.appendChild(figure)
+          return
+        }
         if (!signal) return
-        const src = original.getAttribute('src') || original.getAttribute('href') || original.getAttribute('xlink:href') || ''
-        const image = raster(files[localFile(path, src)])
-        if (!image) return
+        let url = urls.get(ref)
+        if (!url) {
+          const image = raster(files[ref])
+          if (!image) return
+          url = URL.createObjectURL(image)
+          urls.set(ref, url)
+        }
         const element = document.createElement('img')
-        const url = URL.createObjectURL(image)
-        signal.addEventListener('abort', () => URL.revokeObjectURL(url), { once: true })
         element.src = url
         element.alt = original.getAttribute('alt') || ''
         parent.appendChild(element)
@@ -175,6 +254,14 @@ export async function openEpub(bytes: ArrayBuffer): Promise<ReadingDocument> {
       if (element) {
         const dir = original.getAttribute('dir')
         if (dir === 'ltr' || dir === 'rtl') element.dir = dir
+        const lang = original.getAttribute('lang') || original.getAttribute('xml:lang')
+        if (lang) element.lang = lang
+        if (tag === 'td' || tag === 'th') {
+          for (const attr of ['colspan', 'rowspan']) {
+            const n = Number(original.getAttribute(attr))
+            if (Number.isInteger(n) && n > 1 && n <= 100) element.setAttribute(attr, String(n))
+          }
+        }
         parent.appendChild(element)
       }
       for (const child of node.childNodes) copy(child, element || parent, depth + 1)
@@ -183,7 +270,9 @@ export async function openEpub(bytes: ArrayBuffer): Promise<ReadingDocument> {
     return content
   }
   return {
-    title, author, pages: spine.length,
+    title,
+    author,
+    pages: spine.length,
     async thumbnail() {
       if (!cover) {
         const img = source(spine[0]).querySelector('img, image')
@@ -192,7 +281,11 @@ export async function openEpub(bytes: ArrayBuffer): Promise<ReadingDocument> {
       const blob = raster(files[cover])
       if (!blob) return
       const image = await createImageBitmap(blob)
-      try { return thumbnailOf(image) } finally { image.close() }
+      try {
+        return thumbnailOf(image)
+      } finally {
+        image.close()
+      }
     },
     async outline() {
       return spine.map((path, index) => {
@@ -200,7 +293,9 @@ export async function openEpub(bytes: ArrayBuffer): Promise<ReadingDocument> {
         if (!label) {
           try {
             const fragment = source(path)
-            label = clean((fragment.querySelector('h1,h2,h3') || fragment.querySelector('title'))?.textContent)
+            label = clean(
+              (fragment.querySelector('h1,h2,h3') || fragment.querySelector('title'))?.textContent,
+            )
           } catch {
             // The rest of the book may still be readable.
           }
@@ -210,17 +305,19 @@ export async function openEpub(bytes: ArrayBuffer): Promise<ReadingDocument> {
     },
     async render(host, page, _width, signal) {
       const fragment = chapter(spine[page - 1], signal)
-      if (!fragment.textContent?.trim() && !fragment.querySelector('img')) {
+      if (!fragment.textContent?.trim() && !fragment.querySelector('img,svg,math')) {
         throw new Error('This chapter has no readable text or images. Try the next section.')
       }
+      if (language) host.lang = language
+      host.dir = 'auto'
       host.append(fragment)
       return host
     },
     async text(page) {
-      const fragment = chapter(spine[page - 1])
-      for (const block of fragment.querySelectorAll('p,h1,h2,h3,h4,h5,h6,li,div,br,td,section')) block.after(' ')
-      return fragment.textContent || ''
+      return chapter(spine[page - 1]).textContent || ''
     },
-    destroy() { /* Object URLs belong to the render signal. */ },
+    destroy() {
+      /* Object URLs belong to the render signal. */
+    },
   }
 }

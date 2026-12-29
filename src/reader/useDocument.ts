@@ -6,7 +6,8 @@ import { paintRanges, textIndex, type TextIndex } from './text'
 export type Location = { page: number; focus?: Source; anchor?: string }
 type LoadedPage = { index: TextIndex; content: HTMLElement; page: number }
 
-const message = (error: unknown) => error instanceof Error ? error.message : 'Unable to open this book.'
+const message = (error: unknown) =>
+  error instanceof Error ? error.message : 'Unable to open this book.'
 
 export function useBook({ book, getBlob }: ReaderProps, retry: number) {
   const [doc, setDoc] = useState<ReadingDocument>()
@@ -27,8 +28,13 @@ export function useBook({ book, getBlob }: ReaderProps, retry: number) {
       if (disposed) active.destroy()
       else setDoc(active)
     }
-    open().catch(error => { if (!disposed) setProblem(message(error)) })
-    return () => { disposed = true; active?.destroy() }
+    open().catch((error) => {
+      if (!disposed) setProblem(message(error))
+    })
+    return () => {
+      disposed = true
+      active?.destroy()
+    }
   }, [book.id, book.format, retry])
 
   return { doc, problem }
@@ -65,11 +71,14 @@ export function usePage(
     const host = document.createElement('div')
     host.className = 'reader-body'
     node.append(host)
-    doc.render(host, page, width, controller.signal).then(content => {
-      if (!controller.signal.aborted) setLoaded({ content, page, index: textIndex(content) })
-    }).catch(reason => {
-      if (!controller.signal.aborted) setError(message(reason))
-    })
+    doc
+      .render(host, page, width, controller.signal)
+      .then((content) => {
+        if (!controller.signal.aborted) setLoaded({ content, page, index: textIndex(content) })
+      })
+      .catch((reason) => {
+        if (!controller.signal.aborted) setError(message(reason))
+      })
     return () => {
       controller.abort()
       host.remove()
@@ -85,7 +94,14 @@ export function scrollFraction(box: HTMLElement | null) {
 }
 
 export function usePosition({
-  loaded, location, marks, query, viewport, fraction, onPosition, hidden,
+  loaded,
+  location,
+  marks,
+  query,
+  viewport,
+  fraction,
+  onPosition,
+  hidden,
 }: {
   loaded: LoadedPage | undefined
   location: Location
@@ -97,6 +113,7 @@ export function usePosition({
   onPosition: ReaderProps['onPosition']
 }) {
   const track = useRef({ page: location.page, fraction })
+  const scrollLimit = useRef(0)
   const previous = useRef<Location | undefined>(undefined)
   const timer = useRef<number | undefined>(undefined)
   const write = useRef(onPosition)
@@ -116,10 +133,18 @@ export function usePosition({
     }, 240)
   }
 
-  useEffect(() => () => {
-    if (timer.current != null) {
-      clearTimeout(timer.current)
-      write.current(track.current.page, track.current.fraction)
+  useEffect(() => {
+    function flush() {
+      if (timer.current != null) {
+        clearTimeout(timer.current)
+        timer.current = undefined
+        write.current(track.current.page, track.current.fraction)
+      }
+    }
+    window.addEventListener('pagehide', flush)
+    return () => {
+      window.removeEventListener('pagehide', flush)
+      flush()
     }
   }, [])
 
@@ -127,9 +152,9 @@ export function usePosition({
     const box = viewport.current
     if (!box || !loaded || loaded.page !== location.page) return
     const remaining = box.scrollHeight - box.clientHeight
-    if (remaining > 0) {
+    if (remaining > 0 && remaining === scrollLimit.current) {
       const fraction = scrollFraction(box)
-      if (Math.abs(fraction - track.current.fraction) > .0001) record(loaded.page, fraction)
+      if (Math.abs(fraction - track.current.fraction) > 0.0001) record(loaded.page, fraction)
     }
   }
 
@@ -137,23 +162,43 @@ export function usePosition({
     const box = viewport.current
     if (!box || !loaded || loaded.page !== location.page) return
     const { focus, anchor } = location
+    const initial = !previous.current
     const fresh = previous.current !== location
     previous.current = location
     const selected = focus && loaded.index.locate(focus)
-    const target = anchor && Array.from(loaded.content.querySelectorAll<HTMLElement>('[data-anchor-id]'))
-      .find(el => el.dataset.anchorId === anchor)
+    const target =
+      anchor &&
+      Array.from(loaded.content.querySelectorAll<HTMLElement>('[data-anchor-id]')).find(
+        (el) => el.dataset.anchorId === anchor,
+      )
     const rect = (selected || target || undefined)?.getBoundingClientRect()
+    scrollLimit.current = box.scrollHeight - box.clientHeight
     if (fresh) box.scrollLeft = 0
     if (fresh && rect) {
-      box.scrollTop += rect.top - box.getBoundingClientRect().top - box.clientHeight * .25
-      if (rect.left > box.getBoundingClientRect().right) box.scrollLeft = rect.left - box.getBoundingClientRect().left - 40
+      box.scrollTop += rect.top - box.getBoundingClientRect().top - box.clientHeight * 0.25
+      if (rect.left > box.getBoundingClientRect().right)
+        box.scrollLeft = rect.left - box.getBoundingClientRect().left - 40
     } else {
-      box.scrollTop = track.current.fraction * (box.scrollHeight - box.clientHeight)
+      box.scrollTop = track.current.fraction * scrollLimit.current
     }
+    if (fresh && (rect || (initial && focus))) record(loaded.page, scrollFraction(box))
+    // Typography, images, the notebook and focus mode can change the length of
+    // a section without replacing its DOM. Do not persist a temporary clamp.
+    const observer = new ResizeObserver(() => {
+      const limit = box.scrollHeight - box.clientHeight
+      if (limit !== scrollLimit.current) {
+        scrollLimit.current = limit
+        box.scrollTop = track.current.fraction * limit
+      }
+    })
+    observer.observe(box)
+    observer.observe(loaded.content)
+    return () => observer.disconnect()
   }, [viewport, loaded, location])
 
   useLayoutEffect(() => {
-    if (loaded?.page === location.page) return paintRanges(loaded.index, marks, query, hidden, location.focus)
+    if (loaded?.page === location.page)
+      return paintRanges(loaded.index, marks, query, hidden, location.focus)
   }, [loaded, marks, query, location, hidden])
 
   return { scroll, record }

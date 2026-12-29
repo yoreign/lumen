@@ -12,7 +12,14 @@ describe('EPUB references', () => {
     expect(localFile('root.opf', 'story.xhtml')).toBe('story.xhtml')
   })
   test('keeps remote and out-of-archive references unresolved', () => {
-    for (const href of ['../../../outside', '%2E%2E/%2E%2E/outside', 'https://example.org', '//example.org', 'data:text/plain,hi', '']) {
+    for (const href of [
+      '../../../outside',
+      '%2E%2E/%2E%2E/outside',
+      'https://example.org',
+      '//example.org',
+      'data:text/plain,hi',
+      '',
+    ]) {
       expect(localFile('OPS/chapter.xhtml', href)).toBe('')
     }
   })
@@ -21,13 +28,16 @@ describe('EPUB references', () => {
 describe('reading search', () => {
   test('escapes literal punctuation and keeps source offsets', () => {
     const phrase = 'a+b? (42) $1 [c] a+b?'
-    expect(findText(phrase, 'A+B?')).toEqual([{start:0, end:4}, {start:17, end:21}])
-    expect(findText(phrase, '(42) $1 [c]')).toEqual([{start:5, end:16}])
+    expect(findText(phrase, 'A+B?')).toEqual([
+      { start: 0, end: 4 },
+      { start: 17, end: 21 },
+    ])
+    expect(findText(phrase, '(42) $1 [c]')).toEqual([{ start: 5, end: 16 }])
   })
   test('matches line breaks and PDF spans with no intervening space', () => {
     const text = 'a study\n   guide and a studyguide'
     const matches = findText(text, 'study guide')
-    expect(matches.map(m => text.slice(m.start, m.end))).toEqual(['study\n   guide', 'studyguide'])
+    expect(matches.map((m) => text.slice(m.start, m.end))).toEqual(['study\n   guide', 'studyguide'])
   })
   test('returns bounded results for frequent or empty terms', () => {
     expect(findText('β'.repeat(1000), 'β', 2)).toHaveLength(2)

@@ -4,25 +4,33 @@ import type { Book, ReaderProps } from '../types'
 
 export type Bookmark = NonNullable<Book['bookmarks']>[number]
 
-export const byPosition = (a:Bookmark, b:Bookmark) => a.page - b.page || a.fraction - b.fraction
+export const byPosition = (a: Bookmark, b: Bookmark) => a.page - b.page || a.fraction - b.fraction
 
 export function bookmarkAt(bookmarks: Bookmark[], page: number, fraction: number) {
-  return bookmarks.find(item => item.page === page && Math.abs(item.fraction - fraction) < .002)
+  return bookmarks.find((item) => item.page === page && Math.abs(item.fraction - fraction) < 0.002)
 }
 
 /** A visible snippet makes two positions in the same chapter distinguishable. */
 export function describePlace(box: HTMLElement | null, fallback: string) {
   if (!box) return fallback
   const top = box.getBoundingClientRect().top
-  for (const block of box.querySelectorAll('.reader-body :is(h1,h2,h3,p,li), .textLayer span[role=presentation]')) {
+  for (const block of box.querySelectorAll(
+    '.reader-body :is(h1,h2,h3,p,li), .textLayer span[role=presentation]',
+  )) {
     if (block.getBoundingClientRect().bottom < top + 14) continue
-    const text = block.textContent?.replace(/\s+/g,' ').trim()
+    const text = block.textContent?.replace(/\s+/g, ' ').trim()
     if (text) return text.length > 72 ? text.slice(0, 70).trimEnd() + '…' : text
   }
   return fallback
 }
 
-export function BookmarkList({ book, current, onBookmarks, toggle, jump }: Pick<ReaderProps, 'book' | 'onBookmarks'> & {
+export function BookmarkList({
+  book,
+  current,
+  onBookmarks,
+  toggle,
+  jump,
+}: Pick<ReaderProps, 'book' | 'onBookmarks'> & {
   current?: Bookmark
   toggle: () => void
   jump: (place: Bookmark) => void
@@ -31,39 +39,122 @@ export function BookmarkList({ book, current, onBookmarks, toggle, jump }: Pick<
   const [removing, remove] = useState<Bookmark>()
   const [label, setLabel] = useState('')
   const items = [...(book.bookmarks || [])].sort(byPosition)
-  return <div className="reader-bookmarks">
-    <button className="btn reader-create-note" onClick={toggle}>
-      {current ? <><BookmarkCheck size={16} /> Remove current bookmark</> : <><BookmarkPlus size={16} /> Bookmark this position</>}
-    </button>
-    <p className="reader-empty">{items.length ? 'Press 1–9 to jump to a bookmark.' :
-      'Press B while you read to save your place. You can save several places in the same section.'}</p>
-    {items.map((item,index) => <div key={item.page + '-' + item.fraction} className="reader-place">
-      {item === editing ? <form onSubmit={e=>{
-        e.preventDefault()
-        if (label.trim()) onBookmarks(items.map(place => place === item ? {...item, label:label.trim()} : place))
-        edit(undefined)
-      }} onKeyDown={e => { if (e.key === 'Escape') { e.stopPropagation(); edit(undefined) } }}>
-        <input autoFocus aria-label="Bookmark name" value={label} maxLength={160} onFocus={e=>e.target.select()}
-          onChange={e=>setLabel(e.target.value)} />
-        <button className="icon-btn" type="submit" disabled={!label.trim()} aria-label="Save bookmark name"><Check size={16}/></button>
-        <button className="icon-btn" type="button" aria-label="Cancel rename" onClick={()=>edit(undefined)}><X size={16}/></button>
-      </form> : <>
-        <button className="reader-place-link" aria-current={current === item ? 'location' : undefined} onClick={()=>jump(item)}>
-          <small>{book.format === 'pdf' ? 'Page' : 'Section'} {item.page}{item.fraction > 0 && ' · ' + Math.round(item.fraction * 100) + '%'}
-            {index < 9 && <kbd aria-hidden="true">{index + 1}</kbd>}</small>
-          <span>{item.label}</span>
-        </button>
-        {removing === item ?
-          <div className="reader-remove-place">
-            <button onClick={() => { onBookmarks(items.filter(place => place !== item)); remove(undefined) }}>Remove</button>
-            <button onClick={() => remove(undefined)}>Cancel</button>
-          </div> :
-          <div>
-            <button className="icon-btn" aria-label="Rename bookmark" title="Rename bookmark"
-              onClick={()=>{remove(undefined);edit(item);setLabel(item.label)}}><Pencil size={14}/></button>
-            <button className="icon-btn" aria-label="Delete bookmark" title="Delete bookmark" onClick={()=>remove(item)}><Trash2 size={14}/></button>
-          </div>}
-      </>}
-    </div>)}
-  </div>
+  return (
+    <div className="reader-bookmarks">
+      <button className="btn reader-create-note" onClick={toggle}>
+        {current ? (
+          <>
+            <BookmarkCheck size={16} /> Remove current bookmark
+          </>
+        ) : (
+          <>
+            <BookmarkPlus size={16} /> Bookmark this position
+          </>
+        )}
+      </button>
+      <p className="reader-empty">
+        {items.length
+          ? 'Press 1–9 to jump to a bookmark.'
+          : 'Press B while you read to save your place. You can save several places in the same section.'}
+      </p>
+      {items.map((item, index) => (
+        <div key={item.page + '-' + item.fraction} className="reader-place">
+          {item === editing ? (
+            <form
+              onSubmit={(e) => {
+                e.preventDefault()
+                if (label.trim())
+                  onBookmarks(
+                    items.map((place) => (place === item ? { ...item, label: label.trim() } : place)),
+                  )
+                edit(undefined)
+              }}
+              onKeyDown={(e) => {
+                if (e.key === 'Escape') {
+                  e.stopPropagation()
+                  edit(undefined)
+                }
+              }}
+            >
+              <input
+                autoFocus
+                aria-label="Bookmark name"
+                value={label}
+                maxLength={160}
+                onFocus={(e) => e.target.select()}
+                onChange={(e) => setLabel(e.target.value)}
+              />
+              <button
+                className="icon-btn"
+                type="submit"
+                disabled={!label.trim()}
+                aria-label="Save bookmark name"
+              >
+                <Check size={16} />
+              </button>
+              <button
+                className="icon-btn"
+                type="button"
+                aria-label="Cancel rename"
+                onClick={() => edit(undefined)}
+              >
+                <X size={16} />
+              </button>
+            </form>
+          ) : (
+            <>
+              <button
+                className="reader-place-link"
+                aria-current={current === item ? 'location' : undefined}
+                onClick={() => jump(item)}
+              >
+                <small>
+                  {book.format === 'pdf' ? 'Page' : 'Section'} {item.page}
+                  {item.fraction > 0 && ' · ' + Math.round(item.fraction * 100) + '%'}
+                  {index < 9 && <kbd aria-hidden="true">{index + 1}</kbd>}
+                </small>
+                <span>{item.label}</span>
+              </button>
+              {removing === item ? (
+                <div className="reader-remove-place">
+                  <button
+                    onClick={() => {
+                      onBookmarks(items.filter((place) => place !== item))
+                      remove(undefined)
+                    }}
+                  >
+                    Remove
+                  </button>
+                  <button onClick={() => remove(undefined)}>Cancel</button>
+                </div>
+              ) : (
+                <div>
+                  <button
+                    className="icon-btn"
+                    aria-label="Rename bookmark"
+                    title="Rename bookmark"
+                    onClick={() => {
+                      remove(undefined)
+                      edit(item)
+                      setLabel(item.label)
+                    }}
+                  >
+                    <Pencil size={14} />
+                  </button>
+                  <button
+                    className="icon-btn"
+                    aria-label="Delete bookmark"
+                    title="Delete bookmark"
+                    onClick={() => remove(item)}
+                  >
+                    <Trash2 size={14} />
+                  </button>
+                </div>
+              )}
+            </>
+          )}
+        </div>
+      ))}
+    </div>
+  )
 }

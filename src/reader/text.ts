@@ -1,7 +1,7 @@
 import type { Highlight as SavedHighlight, Source } from '../types'
 
 export const colors = ['yellow', 'mint', 'rose'] as const
-export type MarkColor = typeof colors[number]
+export type MarkColor = (typeof colors)[number]
 export type Passage = Pick<Source, 'quote' | 'start' | 'end'>
 
 export function selectedText(root: HTMLElement) {
@@ -20,11 +20,14 @@ export function selectedText(root: HTMLElement) {
 }
 
 export function findText(text: string, query: string, max = 200) {
-  const terms = query.trim().split(/\s+/).map(term => term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
+  const terms = query
+    .trim()
+    .split(/\s+/)
+    .map((term) => term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
   if (!terms[0]) return []
   // Adjacent PDF text spans can represent a wrapped line without an actual space.
   const pattern = new RegExp(terms.join('\\s*'), 'giu')
-  const found: {start: number; end: number}[] = []
+  const found: { start: number; end: number }[] = []
   for (const match of text.matchAll(pattern)) {
     found.push({ start: match.index, end: match.index + match[0].length })
     if (found.length >= max) break
@@ -42,8 +45,8 @@ export function textIndex(root: HTMLElement) {
     text += node.data
   }
   function rangeAt(start: number, end: number) {
-    const from = nodes.find(n => start >= n.start && start < n.end)
-    const to = nodes.find(n => end > n.start && end <= n.end)
+    const from = nodes.find((n) => start >= n.start && start < n.end)
+    const to = nodes.find((n) => end > n.start && end <= n.end)
     if (!from || !to || start >= end) return
     const range = document.createRange()
     range.setStart(from.node, start - from.start)
@@ -59,9 +62,12 @@ export function textIndex(root: HTMLElement) {
     return found && rangeAt(found.start, found.end)
   }
   function hitTest(marks: SavedHighlight[], x: number, y: number) {
-    return marks.find(mark => {
+    return marks.find((mark) => {
       const rects = locate(mark)?.getClientRects()
-      return rects && Array.from(rects).some(r => x >= r.left && x <= r.right && y >= r.top && y <= r.bottom)
+      return (
+        rects &&
+        Array.from(rects).some((r) => x >= r.left && x <= r.right && y >= r.top && y <= r.bottom)
+      )
     })
   }
   return { locate, rangeAt, hitTest, text }
@@ -70,7 +76,13 @@ export function textIndex(root: HTMLElement) {
 export type TextIndex = ReturnType<typeof textIndex>
 
 /** Highlight without wrapping, splitting or otherwise mutating a PDF text layer. */
-export function paintRanges(index: TextIndex, marks: SavedHighlight[], search: string, hidden: Set<string>, focus?: Passage) {
+export function paintRanges(
+  index: TextIndex,
+  marks: SavedHighlight[],
+  search: string,
+  hidden: Set<string>,
+  focus?: Passage,
+) {
   if (!('highlights' in CSS) || typeof Highlight !== 'function') return
   const groups = new Map<string, Highlight>()
   function add(name: string, range: Range | undefined) {
@@ -80,7 +92,7 @@ export function paintRanges(index: TextIndex, marks: SavedHighlight[], search: s
     groups.get(key)!.add(range)
   }
   for (const mark of marks) {
-    const color = colors.find(color => color === mark.color) || 'yellow'
+    const color = colors.find((color) => color === mark.color) || 'yellow'
     add(hidden.has(mark.id) ? 'mask' : color, index.locate(mark))
   }
   for (const match of findText(index.text, search)) add('search', index.rangeAt(match.start, match.end))
@@ -89,5 +101,7 @@ export function paintRanges(index: TextIndex, marks: SavedHighlight[], search: s
     if (name === 'reader-mask') highlight.priority = 10
     CSS.highlights.set(name, highlight)
   }
-  return () => { for (const name of groups.keys()) CSS.highlights.delete(name) }
+  return () => {
+    for (const name of groups.keys()) CSS.highlights.delete(name)
+  }
 }

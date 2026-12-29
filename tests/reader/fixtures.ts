@@ -4,7 +4,9 @@ import { strToU8, zipSync } from 'fflate'
 export function epubFixture() {
   const entries = {
     mimetype: strToU8('application/epub+zip'),
-    'META-INF/container.xml': strToU8('<container><rootfiles><rootfile full-path="OPS/book.opf"/></rootfiles></container>'),
+    'META-INF/container.xml': strToU8(
+      '<container><rootfiles><rootfile full-path="OPS/book.opf"/></rootfiles></container>',
+    ),
     'OPS/book.opf': strToU8(`<package xmlns="http://www.idpf.org/2007/opf">
       <metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:title>Field Notes</dc:title><dc:creator>Lumen Test</dc:creator></metadata>
       <manifest>
@@ -12,10 +14,14 @@ export function epubFixture() {
         <item id="first" href="chapters/one.xhtml" media-type="application/xhtml+xml"/>
         <item id="last" href="chapters/two.xhtml" media-type="application/xhtml+xml"/>
       </manifest><spine><itemref idref="first"/><itemref idref="last"/></spine></package>`),
-    'OPS/chapters/one.xhtml': strToU8(`<html><head><title>Chapter one</title><style>body { color: red; }</style></head>
+    'OPS/chapters/one.xhtml':
+      strToU8(`<html><head><title>Chapter one</title><style>body { color: red; }</style></head>
       <body><h1>The clearing</h1><p>Stars are <em>visible after dusk.</em></p>
       <a href="two.xhtml#clouds">Follow the clouds</a>
       <img src="../images/cover%20image.png" alt="Embedded image" />
+      <math display="block"><mfrac><mi>a</mi><mi>b</mi></mfrac><annotation-xml>Ignore annotation</annotation-xml></math>
+      <svg viewBox="0 0 100 40"><circle cx="50" cy="20" r="15" fill="#888" onclick="alert(1)" />
+      <foreignObject><iframe src="https://unwanted.invalid/"></iframe></foreignObject></svg>
       <img src="https://unwanted.invalid/example" onerror="document.title='external code executed'"/>
       <script>document.title='external code executed'</script>
       <iframe src="https://unwanted.invalid/example"></iframe>
@@ -23,7 +29,10 @@ export function epubFixture() {
     'OPS/chapters/two.xhtml': strToU8(`<html><body><h1>After dark</h1>
       ${'<p>Follow the movement of a single cloud above the horizon.</p>'.repeat(65)}
       <h2 id="clouds">Cumulus clouds</h2><p>Rain in the distance.</p></body></html>`),
-    'OPS/images/cover image.png': Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=', 'base64'),
+    'OPS/images/cover image.png': Buffer.from(
+      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=',
+      'base64',
+    ),
   }
   return { name: 'sample.epub', mimeType: 'application/epub+zip', buffer: Buffer.from(zipSync(entries)) }
 }
@@ -52,7 +61,7 @@ export function pdfFixture() {
   })
   const start = output.length
   output += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n`
-  output += offsets.map(off => String(off).padStart(10, '0') + ' 00000 n \n').join('')
+  output += offsets.map((off) => String(off).padStart(10, '0') + ' 00000 n \n').join('')
   output += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R /Info 10 0 R >>\nstartxref\n${start}\n%%EOF\n`
   return { name: 'sample.pdf', mimeType: 'application/pdf', buffer: Buffer.from(output, 'ascii') }
 }

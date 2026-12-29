@@ -3,59 +3,84 @@ import { expect, test } from './harness'
 import { epubFixture, pdfFixture } from '../reader/fixtures'
 
 test.describe.configure({ timeout: 60_000 })
-const button = (page: Page, name: string) => page.getByRole('button', {name, exact: true})
-const area = (page: Page) => page.getByRole('region', {name:'Reading area'})
+const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
+const area = (page: Page) => page.getByRole('region', { name: 'Reading area' })
 
 async function load(page: Page, file: ReturnType<typeof epubFixture>) {
   await page.goto('/#library')
   await button(page, 'Import book').click()
   await page.getByLabel('Import book file').setInputFiles(file)
-  await expect(area(page)).toBeVisible({timeout: 15000})
+  await expect(area(page)).toBeVisible({ timeout: 15000 })
 }
 
 async function select(locator: Locator) {
-  await locator.evaluate(node => {
+  await locator.evaluate((node) => {
     const range = document.createRange()
     range.selectNodeContents(node)
     const selection = window.getSelection()!
     selection.removeAllRanges()
     selection.addRange(range)
   })
-  await expect(locator.page().getByRole('group', {name:'Passage actions'})).toBeVisible()
+  await expect(locator.page().getByRole('group', { name: 'Passage actions' })).toBeVisible()
 }
 
 async function highlightText(page: Page, kind: string) {
-  return page.evaluate(type => [...CSS.highlights.get('reader-' + type) || []].map(range => range.toString()), kind)
+  return page.evaluate(
+    (type) => [...(CSS.highlights.get('reader-' + type) || [])].map((range) => range.toString()),
+    kind,
+  )
 }
 
-test('reader imports a real EPUB, follows local references and restores a long chapter', async ({page}) => {
+test('reader imports a real EPUB, follows local references and restores a long chapter', async ({
+  page,
+}) => {
   const requests: string[] = []
-  page.on('request', req => { if (req.url().includes('unwanted.invalid')) requests.push(req.url()) })
+  page.on('request', (req) => {
+    if (req.url().includes('unwanted.invalid')) requests.push(req.url())
+  })
   await load(page, epubFixture())
-  await expect(area(page).getByRole('heading',{name:'The clearing'})).toBeVisible()
-  await expect(page.getByText('Field Notes', {exact:true})).toBeVisible()
+  await expect(area(page).getByRole('heading', { name: 'The clearing' })).toBeVisible()
+  await expect(page.getByText('Field Notes', { exact: true })).toBeVisible()
   await expect(page.getByText('Lumen Test')).toBeVisible()
-  await expect.poll(() => page.getByAltText('Embedded image').evaluate((img:HTMLImageElement) => img.naturalWidth)).toBe(1)
-  await expect(area(page).locator('script, iframe, style, a[href], [onerror]')).toHaveCount(0)
+  await expect
+    .poll(() =>
+      page.getByAltText('Embedded image').evaluate((img: HTMLImageElement) => img.naturalWidth),
+    )
+    .toBe(1)
+  await expect(
+    area(page).locator(
+      'script, iframe, style, a[href], [onerror], [onclick], foreignObject, annotation-xml',
+    ),
+  ).toHaveCount(0)
+  await expect(area(page).locator('math mfrac')).toHaveText('ab')
+  await expect(area(page).locator('svg circle')).toHaveAttribute('fill', '#888')
   expect(requests).toEqual([])
   expect(await page.title()).not.toContain('external code executed')
   await button(page, 'Follow the clouds').click()
   await expect(page.getByText('Cumulus clouds')).toBeInViewport()
   await expect(page.getByLabel('Jump to section')).toHaveValue('2')
-  await expect(button(page,'Mark book as read')).toBeDisabled()
+  await expect(button(page, 'Mark book as read')).toBeDisabled()
   await page.reload()
   await expect(page.getByText('Cumulus clouds')).toBeInViewport()
   await page.keyboard.press('f')
   await page.getByRole('searchbox', { name: 'Find in book' }).fill('visible after dusk')
-  await expect(page.getByText('1 matching section')).toBeVisible()
+  await expect(page.getByText('1 match', { exact: true })).toBeVisible()
   await page.keyboard.press('Enter')
-  await expect(area(page).getByRole('heading',{name:'The clearing'})).toBeVisible()
+  await expect(area(page).getByRole('heading', { name: 'The clearing' })).toBeVisible()
   await expect.poll(() => highlightText(page, 'target')).toEqual(['visible after dusk'])
+  await page.getByRole('searchbox', { name: 'Find in book' }).fill('movement')
+  await expect(page.getByText('65 matches', { exact: true })).toBeVisible()
+  await page.keyboard.press('Shift+Enter')
+  await expect(page.getByText('65 of 65 matches')).toBeVisible()
+  await expect(area(page).getByText('Cumulus clouds')).toBeInViewport()
+  await page.keyboard.press('Enter')
+  await expect(page.getByText('1 of 65 matches')).toBeVisible()
+  await expect(area(page).getByRole('heading', { name: 'After dark' })).toBeInViewport()
   await page.keyboard.press('Escape')
   await expect(page.getByRole('searchbox')).toHaveCount(0)
 })
 
-test('EPUB selection supports in-context recall and source-linked notes and cards', async ({page}) => {
+test('EPUB selection supports in-context recall and source-linked notes and cards', async ({ page }) => {
   await load(page, epubFixture())
   const quote = 'Stars are visible after dusk.'
   const text = area(page).locator('p').first()
@@ -65,42 +90,44 @@ test('EPUB selection supports in-context recall and source-linked notes and card
   await expect.poll(() => highlightText(page, 'mint')).toEqual([quote])
   await page.keyboard.press('r')
   await expect.poll(() => highlightText(page, 'mask')).toEqual([quote])
-  await text.click({position:{x:10,y:12}})
+  await text.click({ position: { x: 10, y: 12 } })
   await expect.poll(() => highlightText(page, 'mint')).toEqual([quote])
-  await button(page,'Notebook').click()
-  await button(page,'Note').click()
+  await button(page, 'Notebook').click()
+  await button(page, 'Note').click()
   await expect(page.locator('.source-quote')).toHaveText(quote)
   await page.getByLabel('Note title').fill('Visibility and daylight')
-  await page.getByLabel('Note', {exact:true}).fill('At dusk, a darker sky reveals the stars.')
+  await page.getByLabel('Note', { exact: true }).fill('At dusk, a darker sky reveals the stars.')
   await page.keyboard.press('Control+Enter')
-  const note = page.locator('.reader-linked').filter({hasText:'Visibility and daylight'})
+  const note = page.locator('.reader-linked').filter({ hasText: 'Visibility and daylight' })
   await note.click()
   await page.locator('.source-quote button').click()
   await expect.poll(() => highlightText(page, 'target')).toEqual([quote])
   await select(text)
   await page.keyboard.press('c')
-  await expect(page.getByRole('textbox',{name:'Back',exact:true})).toHaveValue(quote)
-  await page.getByRole('textbox',{name:'Front',exact:true}).fill('When does the sky darken?')
-  await button(page,'Save card').click()
-  await expect(page.getByText('Add card', { exact:true })).toHaveCount(0)
-  await button(page,'Notebook').click()
-  await button(page,'Delete highlight').click()
-  await button(page,'Remove highlight').click()
+  await expect(page.getByRole('textbox', { name: 'Back', exact: true })).toHaveValue(quote)
+  await page.getByRole('textbox', { name: 'Front', exact: true }).fill('When does the sky darken?')
+  await button(page, 'Save card').click()
+  await expect(page.getByText('Add card', { exact: true })).toHaveCount(0)
+  await button(page, 'Notebook').click()
+  await button(page, 'Delete highlight').click()
+  await button(page, 'Remove highlight').click()
   await expect.poll(() => highlightText(page, 'mint')).toEqual([])
   await expect(note).toBeVisible()
 })
 
-test('reader imports a PDF, retains highlights across zoom and reload, handles scanned pages', async ({page}) => {
+test('reader imports a PDF, retains highlights across zoom and reload, handles scanned pages', async ({
+  page,
+}) => {
   await load(page, pdfFixture())
   const quote = 'First page with selectable text.'
-  await expect(page.getByText('Recall reader',{exact:true})).toBeVisible()
+  await expect(page.getByText('Recall reader', { exact: true })).toBeVisible()
   await expect(area(page).locator('canvas')).toBeVisible()
   const text = area(page).getByText(quote)
   await select(text)
   await page.keyboard.press('h')
   await expect.poll(() => highlightText(page, 'yellow')).toEqual([quote])
   await page.keyboard.press('a')
-  await button(page,'Zoom in').click()
+  await button(page, 'Zoom in').click()
   await expect(page.getByText('110%')).toBeVisible()
   await page.keyboard.press('Escape')
   await expect.poll(() => highlightText(page, 'yellow')).toEqual([quote])
@@ -110,76 +137,84 @@ test('reader imports a PDF, retains highlights across zoom and reload, handles s
   await expect(page.getByText(/no selectable text/)).toBeVisible()
   await page.reload()
   await expect(page.getByLabel('Jump to page')).toHaveValue('3')
-  await button(page,'Notebook').click()
+  await button(page, 'Notebook').click()
   await page.locator('.reader-passage').click()
   await expect(text).toBeVisible()
   await expect.poll(() => highlightText(page, 'yellow')).toEqual([quote])
-  await button(page,'Close panel').click()
+  await button(page, 'Close panel').click()
   await page.keyboard.press('r')
   await expect.poll(() => highlightText(page, 'mask')).toEqual([quote])
   await page.keyboard.press('Space')
-  await expect.poll(() => highlightText(page,'mask')).toEqual([])
+  await expect.poll(() => highlightText(page, 'mask')).toEqual([])
 })
 
-test('invalid files leave the import dialog usable', async ({page}) => {
+test('invalid files leave the import dialog usable', async ({ page }) => {
   await page.goto('/#library')
-  await button(page,'Import book').click()
+  await button(page, 'Import book').click()
   const input = page.getByLabel('Import book file')
-  await input.setInputFiles({name:'bad.epub', mimeType:'application/epub+zip', buffer:Buffer.from('not a book')})
+  await input.setInputFiles({
+    name: 'bad.epub',
+    mimeType: 'application/epub+zip',
+    buffer: Buffer.from('not a book'),
+  })
   await expect(page.getByText(/Could not open this EPUB/)).toBeVisible()
-  await input.setInputFiles({name:'bad.pdf', mimeType:'application/pdf', buffer:Buffer.from('not a PDF')})
+  await input.setInputFiles({
+    name: 'bad.pdf',
+    mimeType: 'application/pdf',
+    buffer: Buffer.from('not a PDF'),
+  })
   await expect(page.getByText(/Could not read this PDF/)).toBeVisible()
   await input.setInputFiles(epubFixture())
-  await expect(area(page).getByRole('heading',{name:'The clearing'})).toBeVisible()
+  await expect(area(page).getByRole('heading', { name: 'The clearing' })).toBeVisible()
 })
 
-test('narrow reader keeps selection tools and panels usable', async ({page}) => {
-  await page.setViewportSize({width:360,height:780})
+test('narrow reader keeps selection tools and panels usable', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 780 })
   await load(page, epubFixture())
   await select(area(page).locator('p').first())
-  await button(page,'Highlight').click()
-  await button(page,'Notebook').click()
+  await button(page, 'Highlight').click()
+  await button(page, 'Notebook').click()
   await expect(page.locator('.reader-passage')).toBeInViewport()
-  await button(page,'Close panel').click()
-  await button(page,'Reading preferences').click()
-  await button(page,'Night').click()
-  await button(page,'Larger text').click()
+  await button(page, 'Close panel').click()
+  await button(page, 'Reading preferences').click()
+  await button(page, 'Night').click()
+  await button(page, 'Larger text').click()
   await expect(page.getByText('21 px')).toBeVisible()
-  await button(page,'Close preferences').click()
-  await expect(page.locator('.reader')).toHaveAttribute('data-theme','night')
+  await button(page, 'Close preferences').click()
+  await expect(page.locator('.reader')).toHaveAttribute('data-theme', 'night')
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
 })
 
-test('reader focus and named bookmarks keep two positions within a single section', async ({page}) => {
+test('reader focus and named bookmarks keep two positions within a single section', async ({ page }) => {
   await load(page, epubFixture())
   await button(page, 'Focus reader').click()
-  await expect(page.getByRole('navigation', {name: 'Study modes'})).not.toBeVisible()
-  await expect(button(page,'Exit focus')).toBeVisible()
+  await expect(page.getByRole('navigation', { name: 'Study modes' })).not.toBeVisible()
+  await expect(button(page, 'Exit focus')).toBeVisible()
   await page.keyboard.press('Escape')
-  await expect(button(page,'Focus reader')).toBeVisible()
+  await expect(button(page, 'Focus reader')).toBeVisible()
   await page.keyboard.press('z')
-  await expect(button(page,'Exit focus')).toBeVisible()
+  await expect(button(page, 'Exit focus')).toBeVisible()
   await button(page, 'Next section').click()
-  await expect(area(page).getByRole('heading',{name:'After dark'})).toBeInViewport()
+  await expect(area(page).getByRole('heading', { name: 'After dark' })).toBeInViewport()
   await page.keyboard.press('b')
   await expect(button(page, 'Remove bookmark')).toBeVisible()
-  await area(page).evaluate(el=>el.scrollTop=el.scrollHeight)
+  await area(page).evaluate((el) => (el.scrollTop = el.scrollHeight))
   await expect(area(page).getByText('Cumulus clouds')).toBeInViewport()
   await expect(button(page, 'Add bookmark')).toBeVisible()
   await button(page, 'Add bookmark').click()
   await page.keyboard.press('Shift+b')
-  await expect(page.getByRole('heading',{name:'Bookmarks'})).toBeVisible()
-  await page.getByRole('button',{name:'Rename bookmark'}).nth(1).click()
-  await page.getByLabel('Bookmark name',{exact:true}).fill('Final observation')
+  await expect(page.getByRole('heading', { name: 'Bookmarks' })).toBeVisible()
+  await page.getByRole('button', { name: 'Rename bookmark' }).nth(1).click()
+  await page.getByLabel('Bookmark name', { exact: true }).fill('Final observation')
   await page.keyboard.press('Enter')
   await page.keyboard.press('1')
-  await expect(area(page).getByRole('heading',{name:'After dark'})).toBeInViewport()
+  await expect(area(page).getByRole('heading', { name: 'After dark' })).toBeInViewport()
   await page.reload()
-  await button(page,'Contents').click()
-  await button(page,'Bookmarks (2)').click()
+  await button(page, 'Contents').click()
+  await button(page, 'Bookmarks (2)').click()
   await page.getByText('Final observation').click()
   await expect(area(page).getByText('Cumulus clouds')).toBeInViewport()
-  await button(page,'Remove bookmark').click()
-  await button(page,'Contents').click()
-  await expect(button(page,'Bookmarks (1)')).toBeVisible()
+  await button(page, 'Remove bookmark').click()
+  await button(page, 'Contents').click()
+  await expect(button(page, 'Bookmarks (1)')).toBeVisible()
 })

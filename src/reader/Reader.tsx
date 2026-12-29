@@ -1,5 +1,19 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
-import { ArrowLeft, Bookmark as BookmarkIcon, BookOpen, Check, ChevronLeft, ChevronRight, Eye, EyeOff, List, Maximize2, Minimize2, NotebookPen, Search } from 'lucide-react'
+import {
+  ArrowLeft,
+  Bookmark as BookmarkIcon,
+  BookOpen,
+  Check,
+  ChevronLeft,
+  ChevronRight,
+  Eye,
+  EyeOff,
+  List,
+  Maximize2,
+  Minimize2,
+  NotebookPen,
+  Search,
+} from 'lucide-react'
 import type { ReaderProps, Source } from '../types'
 import { editable, uid } from '../utils'
 import { DisplayMenu, PagePicker, PassageActions, readDisplay, type Clip } from './Controls'
@@ -14,7 +28,8 @@ export default function Reader(props: ReaderProps) {
 }
 
 function OpenBook(props: ReaderProps) {
-  const { book, active, target, highlights, notes, onNote, onCard, onHighlight, onPosition, onClose } = props
+  const { book, active, target, highlights, notes, onNote, onCard, onHighlight, onPosition, onClose } =
+    props
   const pdf = book.format === 'pdf'
   const label = pdf ? 'Page' : 'Section'
   const initial = target?.bookId === book.id ? target : undefined
@@ -38,14 +53,30 @@ function OpenBook(props: ReaderProps) {
   const narrow = width < 880
   const { doc, problem } = useBook(props, attempt)
   const pages = doc?.pages || book.pages
-  const sectionWidth = pdf ? Math.round(Math.min(900, Math.max(1, windowWidth - (windowWidth < 520 ? 16 : 64))) * display.scale / 100) : 1
+  const sectionWidth = pdf
+    ? Math.round(
+        (Math.min(900, Math.max(1, windowWidth - (windowWidth < 520 ? 16 : 64))) * display.scale) / 100,
+      )
+    : 1
   const { loaded, error } = usePage(doc, surface, page, sectionWidth)
-  const marks = useMemo(() => highlights.filter(mark => mark.bookId === book.id), [book.id, highlights])
-  const pageMarks = useMemo(() => marks.filter(mark => mark.page === page), [marks, page])
-  const related = useMemo(() => notes.filter(note => note.source?.bookId === book.id), [book.id, notes])
+  const marks = useMemo(
+    () => highlights.filter((mark) => mark.bookId === book.id),
+    [book.id, highlights],
+  )
+  const pageMarks = useMemo(() => marks.filter((mark) => mark.page === page), [marks, page])
+  const related = useMemo(
+    () => notes.filter((note) => note.source?.bookId === book.id),
+    [book.id, notes],
+  )
   const { scroll, record } = usePosition({
-    loaded, location, marks: pageMarks, query: panel === 'search' ? query : '', viewport,
-    fraction: initial ? 0 : book.fraction, onPosition, hidden,
+    loaded,
+    location,
+    marks: pageMarks,
+    query: panel === 'search' ? query : '',
+    viewport,
+    fraction: initial ? 0 : book.fraction,
+    onPosition,
+    hidden,
   })
 
   useEffect(() => {
@@ -54,10 +85,18 @@ function OpenBook(props: ReaderProps) {
     return () => clearTimeout(timer)
   }, [notice])
 
+  function liveSelection(): Clip | undefined {
+    const selected = loaded && selectedText(loaded.content)
+    if (!selected) return
+    const { rect, ...passage } = selected
+    return { rect, source: { ...passage, bookId: book.id, page } }
+  }
+
   function clearClip() {
     setClip(undefined)
     const selection = window.getSelection()
-    if (selection?.anchorNode && surface.current?.contains(selection.anchorNode)) selection.removeAllRanges()
+    if (selection?.anchorNode && surface.current?.contains(selection.anchorNode))
+      selection.removeAllRanges()
   }
 
   function visit(next: number, focus?: Source, anchor?: string, fraction = 0) {
@@ -85,14 +124,8 @@ function OpenBook(props: ReaderProps) {
       return
     }
     function select() {
-      if (!loaded) return
-      const selection = selectedText(loaded.content)
-      if (!selection) {
-        setClip(previous => previous?.source.highlightId ? previous : undefined)
-        return
-      }
-      const { rect, ...passage } = selection
-      setClip({ rect, source: { ...passage, bookId: book.id, page } })
+      const selection = liveSelection()
+      setClip((previous) => selection || (previous?.source.highlightId ? previous : undefined))
     }
     function outside(e: PointerEvent) {
       if (!(e.target instanceof Element)) return
@@ -108,23 +141,26 @@ function OpenBook(props: ReaderProps) {
   }, [active, loaded, page, book.id])
 
   function highlight(color: MarkColor) {
-    if (!clip) return
-    const duplicate = pageMarks.find(mark => mark.start === clip.source.start && mark.end === clip.source.end && mark.quote === clip.source.quote)
-    if (!duplicate && !clip.source.highlightId) {
-      onHighlight({ ...clip.source, id: uid(), color })
+    const source = (clip || liveSelection())?.source
+    if (!source) return
+    const duplicate = pageMarks.find(
+      (mark) => mark.start === source.start && mark.end === source.end && mark.quote === source.quote,
+    )
+    if (!duplicate && !source.highlightId) {
+      onHighlight({ ...source, id: uid(), color })
       setNotice('Highlight saved to notebook')
     } else setNotice('Already highlighted')
     clearClip()
   }
 
   function create(kind: 'note' | 'card') {
-    const source = clip?.source || { bookId: book.id, page, quote: '' }
+    const source = (clip || liveSelection())?.source || { bookId: book.id, page, quote: '' }
     clearClip()
     if (kind === 'note') onNote(source)
     else onCard(source)
   }
 
-  function scrollBy(direction: number, amount = .82) {
+  function scrollBy(direction: number, amount = 0.82) {
     const box = viewport.current
     if (!box) return
     if (direction < 0 && box.scrollTop <= 1) visit(page - 1, undefined, undefined, 1)
@@ -133,17 +169,22 @@ function OpenBook(props: ReaderProps) {
   }
 
   const bookmarks = book.bookmarks || []
-  const current = bookmarkAt(bookmarks, page, page === book.page ? book.fraction : 0)
+  const fits = viewport.current && viewport.current.scrollHeight <= viewport.current.clientHeight
+  const current =
+    bookmarkAt(bookmarks, page, page === book.page ? book.fraction : 0) ||
+    (fits ? bookmarks.find((item) => item.page === page) : undefined)
   function toggleBookmark() {
     if (!loaded) return
-    const fraction = scrollFraction(viewport.current)
+    const box = viewport.current
+    const fraction =
+      box && box.scrollHeight <= box.clientHeight && current ? current.fraction : scrollFraction(box)
     const place = bookmarkAt(bookmarks, page, fraction)
     if (place) {
-      props.onBookmarks(bookmarks.filter(item => item !== place))
+      props.onBookmarks(bookmarks.filter((item) => item !== place))
       setNotice('Bookmark removed')
     } else {
       const name = describePlace(viewport.current, label + ' ' + page)
-      props.onBookmarks([...bookmarks, {page, fraction, label:name}].sort(byPosition))
+      props.onBookmarks([...bookmarks, { page, fraction, label: name }].sort(byPosition))
       setNotice('Bookmark saved · Shift+B to view')
     }
   }
@@ -157,7 +198,7 @@ function OpenBook(props: ReaderProps) {
     clearClip()
     setPreferences(false)
     setPanel(undefined)
-    setFocused(value => !value)
+    setFocused((value) => !value)
   }
 
   const canMask = !!pageMarks.length && 'highlights' in CSS && typeof Highlight === 'function'
@@ -171,7 +212,7 @@ function OpenBook(props: ReaderProps) {
       setHidden(new Set())
       setNotice('')
     } else {
-      setHidden(new Set(pageMarks.map(mark => mark.id)))
+      setHidden(new Set(pageMarks.map((mark) => mark.id)))
       setNotice('Tap a gap or press Space to reveal')
     }
   }
@@ -179,42 +220,45 @@ function OpenBook(props: ReaderProps) {
   function toggle(name: Panel) {
     setPreferences(false)
     if (hidden.size) setHidden(new Set())
-    setPanel(current => current === name ? undefined : name)
+    setPanel((current) => (current === name ? undefined : name))
   }
 
   useEffect(() => {
     function keydown(e: KeyboardEvent) {
       if (!active || e.defaultPrevented || e.isComposing || e.metaKey || e.ctrlKey || e.altKey) return
       if (editable(e.target) && !(e.key === 'Escape' && panel === 'search')) return
-      if (e.key === ' ' && e.target instanceof Element && e.target.closest('button,a')) return
+      if (!hidden.size && e.key === ' ' && e.target instanceof Element && e.target.closest('button,a'))
+        return
       const key = e.key.toLowerCase()
       const press = (fn: () => void) => {
         e.stopPropagation()
         e.preventDefault()
         if (!e.repeat || key === 'j' || key === 'k') fn()
       }
-      if (key === 'escape') press(() => {
-        if (clip) clearClip()
-        else if (preferences) setPreferences(false)
-        else if (panel) setPanel(undefined)
-        else if (hidden.size) recall()
-        else if (focused) focus()
-        else onClose()
-      })
-      else if (panel === 'bookmarks' && /^[1-9]$/.test(key)) press(() => {
-        const place = [...bookmarks].sort(byPosition)[Number(key) - 1]
-        if (place) jump(place)
-      })
-      else if (key === 'b') press(() => e.shiftKey ? toggle('bookmarks') : toggleBookmark())
+      if (key === 'escape')
+        press(() => {
+          if (clip) clearClip()
+          else if (preferences) setPreferences(false)
+          else if (panel) setPanel(undefined)
+          else if (hidden.size) recall()
+          else if (focused) focus()
+          else onClose()
+        })
+      else if (bookmarks.length && /^[1-9]$/.test(key))
+        press(() => {
+          const place = [...bookmarks].sort(byPosition)[Number(key) - 1]
+          if (place) jump(place)
+        })
+      else if (key === 'b') press(() => (e.shiftKey ? toggle('bookmarks') : toggleBookmark()))
       else if (key === 'z') press(focus)
       else if ((key === 'r' && canMask) || (key === ' ' && hidden.size)) press(recall)
-      else if (key === 'f') press(() => toggle('search'))
-      else if (key === 'a') press(() => setPreferences(prev => !prev))
+      else if (key === 'f' || key === '/') press(() => toggle('search'))
+      else if (key === 'a') press(() => setPreferences((prev) => !prev))
       else if (key === 'arrowleft' || key === '[') press(() => visit(page - 1))
       else if (key === 'arrowright' || key === ']') press(() => visit(page + 1))
-      else if (key === 'k' || key === 'j') press(() => scrollBy(key === 'k' ? -1 : 1, .26))
+      else if (key === 'k' || key === 'j') press(() => scrollBy(key === 'k' ? -1 : 1, 0.26))
       else if (key === ' ') press(() => scrollBy(e.shiftKey ? -1 : 1))
-      else if (key === 'h' && clip) press(() => highlight('yellow'))
+      else if (key === 'h' && (clip || liveSelection())) press(() => highlight('yellow'))
       else if (key === 'n' || key === 'c') press(() => create(key === 'n' ? 'note' : 'card'))
     }
     window.addEventListener('keydown', keydown)
@@ -223,81 +267,288 @@ function OpenBook(props: ReaderProps) {
 
   const issue = problem || error
   const completed = page === pages && book.fraction === 1 && book.page === page
-  return <div className="reader" ref={root} data-focus={focused} data-theme={display.theme} data-format={book.format}>
-    <div className="reader-toolbar">
-      <button aria-label="Close reader" title="Close reader (Esc)" className="icon-btn" onClick={onClose}><ArrowLeft size={18} /></button>
-      <div className="reader-name"><strong>{book.title}</strong><small>{book.author}</small></div>
-      <button aria-label={current ? 'Remove bookmark' : 'Add bookmark'} className="icon-btn reader-bookmark"
-        title={current ? 'Remove bookmark (B)' : 'Save bookmark (B)'} disabled={!loaded} aria-pressed={!!current} onClick={toggleBookmark}>
-        <BookmarkIcon size={17} fill={current ? 'currentColor' : 'none'} />
-      </button>
-      <button aria-label="Contents" className="icon-btn" title="Contents" aria-pressed={panel === 'contents' || panel === 'bookmarks'} onClick={() => toggle('contents')}><List size={19} /></button>
-      <button aria-label="Find in book" className="icon-btn" title="Find in book (F)" aria-pressed={panel === 'search'} onClick={() => toggle('search')}><Search size={18} /></button>
-      <div className="reader-prefs" ref={controls}>
-        <button aria-label="Reading preferences" className="icon-btn" title="Reading preferences (A)" aria-expanded={preferences} onClick={() => setPreferences(!preferences)}>Aa</button>
-        {preferences && <DisplayMenu pdf={pdf} settings={display} close={() => setPreferences(false)}
-          update={next => {
-            setDisplay(next)
-            try { localStorage.setItem('lumen.reader', JSON.stringify(next)) } catch { /* Private mode. */ }
-          }} />}
-      </div>
-      <button aria-label="Notebook" aria-pressed={panel === 'notebook'} className="btn reader-toggle" title="Notebook" onClick={() => toggle('notebook')}>
-        <NotebookPen size={16} /><span>Notebook</span>
-      </button>
-      <button className={focused ? 'btn reader-exit' : 'icon-btn reader-focus'} aria-label={focused ? 'Exit focus' : 'Focus reader'}
-        title={focused ? 'Exit focus (Z)' : 'Focus reader (Z)'} onClick={focus}>
-        {focused ? <><Minimize2 size={16}/><span>Exit focus</span></> : <Maximize2 size={17}/>}
-      </button>
-    </div>
-    <div className="reader-main">
-      <div className="reader-canvas" inert={!!panel && narrow}>
-        <div className="reader-scroll" ref={viewport} tabIndex={0} aria-label="Reading area" role="region"
-          onScroll={() => { scroll(); if (clip) setClip(undefined) }}>
-          <div className="reader-surface" ref={surface}
-            data-recall={!!hidden.size} data-serif={display.serif} style={{ '--reader-size': display.fontSize + 'px' } as CSSProperties}
-            onClick={event => {
-              const button = event.target instanceof Element && event.target.closest<HTMLElement>('.reader-ref')
-              if (button) return visit(Number(button.dataset.page), undefined, button.dataset.anchor)
-              if (!loaded || !window.getSelection()?.isCollapsed) return
-              const mark = loaded.index.hitTest(pageMarks, event.clientX, event.clientY)
-              if (mark && hidden.has(mark.id)) {
-                setHidden(new Set([...hidden].filter(id => id !== mark.id)))
-                setNotice('')
-                return
-              }
-              const rect = mark && loaded.index.locate(mark)?.getBoundingClientRect()
-              if (mark && rect) setClip({ source: { bookId: book.id, page, quote: mark.quote, start: mark.start, end: mark.end, highlightId: mark.id }, rect })
-            }} />
-          {issue ? <div className="reader-message" role="alert">
-            <BookOpen size={28} /><p>{issue}</p>
-            <button className="btn" onClick={() => setAttempt(attempt + 1)}>Try again</button>
-          </div> : !loaded ? <div className="reader-message" role="status">Opening {label.toLowerCase()}…</div> :
-            pdf && !loaded.index.text.trim() && <p className="reader-scanned">This page has no selectable text. Press N to add a page note.</p>}
+  return (
+    <div
+      className="reader"
+      ref={root}
+      data-focus={focused}
+      data-theme={display.theme}
+      data-format={book.format}
+    >
+      <div className="reader-toolbar">
+        <button
+          aria-label="Close reader"
+          title="Close reader (Esc)"
+          className="icon-btn"
+          onClick={onClose}
+        >
+          <ArrowLeft size={18} />
+        </button>
+        <div className="reader-name">
+          <strong>{book.title}</strong>
+          <small>{book.author}</small>
         </div>
-        <div className="reader-bottom">
-          <div className="reader-progress" aria-hidden="true">
-            <i style={{ width: Math.min(100, Math.max(0, (page - 1 + (page === book.page ? book.fraction : 0)) / pages * 100)) + '%' }} />
+        <button
+          aria-label={current ? 'Remove bookmark' : 'Add bookmark'}
+          className="icon-btn reader-bookmark"
+          title={current ? 'Remove bookmark (B)' : 'Save bookmark (B)'}
+          disabled={!loaded}
+          aria-pressed={!!current}
+          onClick={toggleBookmark}
+        >
+          <BookmarkIcon size={17} fill={current ? 'currentColor' : 'none'} />
+        </button>
+        <button
+          aria-label="Contents"
+          className="icon-btn"
+          title="Contents"
+          aria-pressed={panel === 'contents' || panel === 'bookmarks'}
+          onClick={() => toggle('contents')}
+        >
+          <List size={19} />
+        </button>
+        <button
+          aria-label="Find in book"
+          className="icon-btn"
+          title="Find in book (F)"
+          aria-pressed={panel === 'search'}
+          onClick={() => toggle('search')}
+        >
+          <Search size={18} />
+        </button>
+        <div className="reader-prefs" ref={controls}>
+          <button
+            aria-label="Reading preferences"
+            className="icon-btn"
+            title="Reading preferences (A)"
+            aria-expanded={preferences}
+            onClick={() => setPreferences(!preferences)}
+          >
+            Aa
+          </button>
+          {preferences && (
+            <DisplayMenu
+              pdf={pdf}
+              settings={display}
+              close={() => setPreferences(false)}
+              update={(next) => {
+                setDisplay(next)
+                try {
+                  localStorage.setItem('lumen.reader', JSON.stringify(next))
+                } catch {
+                  /* Private mode. */
+                }
+              }}
+            />
+          )}
+        </div>
+        <button
+          aria-label="Notebook"
+          aria-pressed={panel === 'notebook'}
+          className="btn reader-toggle"
+          title="Notebook"
+          onClick={() => toggle('notebook')}
+        >
+          <NotebookPen size={16} />
+          <span>Notebook</span>
+        </button>
+        <button
+          className={focused ? 'btn reader-exit' : 'icon-btn reader-focus'}
+          aria-label={focused ? 'Exit focus' : 'Focus reader'}
+          title={focused ? 'Exit focus (Z)' : 'Focus reader (Z)'}
+          onClick={focus}
+        >
+          {focused ? (
+            <>
+              <Minimize2 size={16} />
+              <span>Exit focus</span>
+            </>
+          ) : (
+            <Maximize2 size={17} />
+          )}
+        </button>
+      </div>
+      <div className="reader-main">
+        <div className="reader-canvas" inert={!!panel && narrow}>
+          <div
+            className="reader-scroll"
+            ref={viewport}
+            tabIndex={0}
+            aria-label="Reading area"
+            role="region"
+            onScroll={() => {
+              scroll()
+              if (!clip) return
+              const selection = liveSelection()
+              const box = viewport.current?.getBoundingClientRect()
+              setClip(
+                selection && box && selection.rect.top < box.bottom && selection.rect.bottom > box.top
+                  ? selection
+                  : undefined,
+              )
+            }}
+          >
+            <div
+              className="reader-surface"
+              ref={surface}
+              data-recall={!!hidden.size}
+              data-serif={display.serif}
+              style={{ '--reader-size': display.fontSize + 'px' } as CSSProperties}
+              onClick={(event) => {
+                const button =
+                  event.target instanceof Element && event.target.closest<HTMLElement>('.reader-ref')
+                if (button) return visit(Number(button.dataset.page), undefined, button.dataset.anchor)
+                if (!loaded || !window.getSelection()?.isCollapsed) return
+                const mark = loaded.index.hitTest(pageMarks, event.clientX, event.clientY)
+                if (mark && hidden.has(mark.id)) {
+                  setHidden(new Set([...hidden].filter((id) => id !== mark.id)))
+                  setNotice('')
+                  return
+                }
+                const rect = mark && loaded.index.locate(mark)?.getBoundingClientRect()
+                if (mark && rect)
+                  setClip({
+                    source: {
+                      bookId: book.id,
+                      page,
+                      quote: mark.quote,
+                      start: mark.start,
+                      end: mark.end,
+                      highlightId: mark.id,
+                    },
+                    rect,
+                  })
+              }}
+            />
+            {issue ? (
+              <div className="reader-message" role="alert">
+                <BookOpen size={28} />
+                <p>{issue}</p>
+                <button className="btn" onClick={() => setAttempt(attempt + 1)}>
+                  Try again
+                </button>
+              </div>
+            ) : !loaded ? (
+              <div className="reader-message" role="status">
+                Opening {label.toLowerCase()}…
+              </div>
+            ) : (
+              pdf &&
+              !loaded.index.text.trim() && (
+                <p className="reader-scanned">
+                  This page has no selectable text. Press N to add a page note.
+                </p>
+              )
+            )}
           </div>
-          {canMask && <button className="reader-mask" title={recallLabel + ' (R)'} aria-label={recallLabel}
-            aria-pressed={!!hidden.size} onClick={recall}>
-            {hidden.size ? <Eye size={16} /> : <EyeOff size={16} />} <span>{recallLabel}</span>
-          </button>}
-          <button className="icon-btn" aria-label={'Previous ' + label.toLowerCase()} title="Previous (←)" disabled={page <= 1} onClick={() => visit(page - 1)}><ChevronLeft size={18} /></button>
-          <PagePicker page={page} pages={pages} label={label} visit={visit} />
-          <button className="icon-btn" aria-label={'Next ' + label.toLowerCase()} title="Next (→)" disabled={page >= pages} onClick={() => visit(page + 1)}><ChevronRight size={18} /></button>
-          {page === pages && !issue && loaded && <button className="reader-finish" title="Mark book as read" aria-label="Mark book as read"
-            disabled={completed} onClick={() => { record(pages, 1, true); setNotice('Book marked as read') }}><Check size={15} /> {completed ? 'Read' : 'Finish'}</button>}
+          <div className="reader-bottom">
+            <div className="reader-progress" aria-hidden="true">
+              <i
+                style={{
+                  width:
+                    Math.min(
+                      100,
+                      Math.max(0, ((page - 1 + (page === book.page ? book.fraction : 0)) / pages) * 100),
+                    ) + '%',
+                }}
+              />
+            </div>
+            {canMask && (
+              <button
+                className="reader-mask"
+                title={recallLabel + ' (R)'}
+                aria-label={recallLabel}
+                aria-pressed={!!hidden.size}
+                onClick={recall}
+              >
+                {hidden.size ? <Eye size={16} /> : <EyeOff size={16} />} <span>{recallLabel}</span>
+              </button>
+            )}
+            <button
+              className="icon-btn"
+              aria-label={'Previous ' + label.toLowerCase()}
+              title="Previous (←)"
+              disabled={page <= 1}
+              onClick={() => visit(page - 1)}
+            >
+              <ChevronLeft size={18} />
+            </button>
+            <PagePicker page={page} pages={pages} label={label} visit={visit} />
+            <button
+              className="icon-btn"
+              aria-label={'Next ' + label.toLowerCase()}
+              title="Next (→)"
+              disabled={page >= pages}
+              onClick={() => visit(page + 1)}
+            >
+              <ChevronRight size={18} />
+            </button>
+            {page === pages && !issue && loaded && (
+              <button
+                className="reader-finish"
+                title="Mark book as read"
+                aria-label="Mark book as read"
+                disabled={completed}
+                onClick={() => {
+                  const box = viewport.current
+                  if (box) box.scrollTop = box.scrollHeight
+                  record(pages, 1, true)
+                  setNotice('Book marked as read')
+                }}
+              >
+                <Check size={15} /> {completed ? 'Read' : 'Finish'}
+              </button>
+            )}
+          </div>
         </div>
+        {panel && doc && (
+          <>
+            {narrow && (
+              <button
+                aria-label="Dismiss panel"
+                className="reader-scrim"
+                onClick={() => setPanel(undefined)}
+              />
+            )}
+            <ReaderPanel
+              {...props}
+              panel={panel}
+              doc={doc}
+              marks={marks}
+              related={related}
+              page={page}
+              onDeleteHighlight={(id) => {
+                if (location.focus?.highlightId === id) locate({ page })
+                props.onDeleteHighlight(id)
+              }}
+              current={current}
+              jump={jump}
+              toggleBookmark={toggleBookmark}
+              switchPanel={setPanel}
+              query={query}
+              onQuery={setQuery}
+              onVisit={visit}
+              onClose={() => setPanel(undefined)}
+            />
+          </>
+        )}
       </div>
-      {panel && doc && <>
-        {narrow && <button aria-label="Dismiss panel" className="reader-scrim" onClick={() => setPanel(undefined)} />}
-        <ReaderPanel {...props} panel={panel} doc={doc} marks={marks} related={related} page={page}
-          current={current} jump={jump} toggleBookmark={toggleBookmark} switchPanel={setPanel}
-          query={query} onQuery={setQuery} onVisit={visit} onClose={() => setPanel(undefined)} />
-      </>}
+      {clip && root.current && active && (
+        <PassageActions
+          clip={clip}
+          bounds={root.current.getBoundingClientRect()}
+          highlight={highlight}
+          note={() => create('note')}
+          card={() => create('card')}
+          close={clearClip}
+        />
+      )}
+      {notice && (
+        <span className="reader-notice" role="status">
+          <Check size={15} />
+          {notice}
+        </span>
+      )}
     </div>
-    {clip && root.current && active && <PassageActions clip={clip} bounds={root.current.getBoundingClientRect()}
-      highlight={highlight} note={() => create('note')} card={() => create('card')} close={clearClip} />}
-    {notice && <span className="reader-notice" role="status"><Check size={15} />{notice}</span>}
-  </div>
+  )
 }

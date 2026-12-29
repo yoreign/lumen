@@ -20,8 +20,27 @@ export interface ReadingDocument extends DocumentInfo {
 
 export async function loadDocument(blob: Blob, format: 'pdf' | 'epub'): Promise<ReadingDocument> {
   const bytes = await blob.arrayBuffer()
-  if (format === 'pdf') return (await import('./pdf')).openPdf(bytes)
-  return (await import('./epub')).openEpub(bytes)
+  const doc =
+    format === 'pdf'
+      ? await (await import('./pdf')).openPdf(bytes)
+      : await (await import('./epub')).openEpub(bytes)
+  // Reusing extracted text avoids decoding every PDF page on each search. Only
+  // keep a bounded cache in this reader, never a second copy in the library.
+  const cache = new Map<number, string>()
+  let cached = 0
+  return {
+    ...doc,
+    async text(page) {
+      const existing = cache.get(page)
+      if (existing !== undefined) return existing
+      const value = await doc.text(page)
+      if (cached + value.length <= 5_000_000 && !cache.has(page)) {
+        cached += value.length
+        cache.set(page, value)
+      }
+      return value
+    },
+  }
 }
 
 export function thumbnailOf(image: ImageBitmap) {
