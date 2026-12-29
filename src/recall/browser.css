@@ -185,17 +185,17 @@
   font-weight: 500;
   letter-spacing: -0.01em;
 }
-.lc-prompt-main svg {
+.lc-prompt-main > svg {
   color: var(--accent);
 }
-.lc-prompt-main span {
+.lc-prompt-main > span {
   display: -webkit-box;
   overflow: hidden;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow-wrap: anywhere;
 }
-.lc-prompt[aria-expanded='true'] .lc-prompt-main span {
+.lc-prompt[aria-expanded='true'] .lc-prompt-main > span {
   display: block;
   white-space: pre-wrap;
 }

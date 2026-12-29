@@ -2,6 +2,7 @@ import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
 import { ArrowDownUp, BookOpen, Brackets, ImagePlus, Undo2, X } from 'lucide-react'
 import { prepareFigure } from '../figures'
 import FigureEditor from './FigureEditor'
+import EquationField from './EquationField'
 import { createCard } from './scheduler'
 import type { CardFormProps } from './types'
 import './form.css'
@@ -226,8 +227,12 @@ export default function CardForm({
               </select>
             </label>
           </div>
-          <label>
-            Front
+          <EquationField
+            label="Front"
+            input={frontInput}
+            text={front}
+            change={(value) => updateSides(value, back)}
+          >
             <textarea
               ref={frontInput}
               aria-label="Front"
@@ -239,7 +244,7 @@ export default function CardForm({
               onSelect={(e) => rememberSelection('front', e.currentTarget)}
               placeholder="Ask one specific question…"
             />
-          </label>
+          </EquationField>
           <div className="lc-form-tools">
             {previous ? (
               <button type="button" onClick={() => updateSides(previous.front, previous.back)}>
@@ -280,8 +285,12 @@ export default function CardForm({
               {imageError}
             </p>
           )}
-          <label>
-            Back
+          <EquationField
+            label="Back"
+            input={backInput}
+            text={back}
+            change={(value) => updateSides(front, value)}
+          >
             <textarea
               ref={backInput}
               aria-label="Back"
@@ -291,7 +300,7 @@ export default function CardForm({
               onSelect={(e) => rememberSelection('back', e.currentTarget)}
               placeholder="Write the answer in your own words…"
             />
-          </label>
+          </EquationField>
           {source && (
             <div className="lc-form-source">
               <BookOpen size={16} />

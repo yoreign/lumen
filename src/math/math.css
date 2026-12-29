@@ -1,0 +1,51 @@
+.lm-equation {
+  display: inline-block;
+  vertical-align: middle;
+  max-width: 100%;
+  padding: 0.06em 0.02em;
+  overflow-x: auto;
+  line-height: 1.25;
+  white-space: normal;
+  letter-spacing: normal;
+  text-indent: 0;
+  text-wrap: wrap;
+  word-break: normal;
+  overflow-wrap: normal;
+  scrollbar-width: thin;
+  scrollbar-color: var(--muted) transparent;
+}
+.lm-equation .katex {
+  font-size: 1.13em;
+}
+.lm-equation.lm-block {
+  display: block;
+  width: 100%;
+  margin-block: 0.45em;
+}
+.lm-equation .katex-display {
+  margin: 0;
+  min-width: max-content;
+  padding-block: 0.12em;
+}
+/* A link or card-row button must remain a single focus target. Let KaTeX
+   break these previews at operators instead of nesting a scroll region. */
+:is(button, a) .lm-equation {
+  overflow: hidden;
+}
+:is(button, a) .lm-equation .katex-display {
+  min-width: 0;
+}
+:is(button, a) .lm-equation .katex-display > .katex {
+  white-space: normal;
+}
+.lm-source {
+  font:
+    0.92em/1.5 ui-monospace,
+    monospace;
+  overflow-wrap: anywhere;
+}
+.lm-raw {
+  text-decoration: underline dotted var(--muted);
+  text-underline-offset: 3px;
+  overflow-wrap: anywhere;
+}

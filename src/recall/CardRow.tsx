@@ -12,6 +12,7 @@ import { color } from '../context'
 import { intervalLabel, isDue, tomorrow } from './scheduler'
 import { References } from './shared'
 import FigureView from './FigureView'
+import { MathText } from '../math/MathText'
 import type { Flashcard, FlashcardsProps } from './types'
 
 interface CardRowProps extends FlashcardsProps {
@@ -51,7 +52,9 @@ export default function CardRow(props: CardRowProps) {
         <span className="lc-prompt-main">
           {card.flagged && <Flag size={14} aria-label="Flagged" fill="currentColor" />}
           {card.figure && <ImageIcon size={16} role="img" aria-label="Has image" />}
-          <span>{card.front}</span>
+          <span>
+            <MathText text={card.front} compact={!expanded} />
+          </span>
         </span>
         <span className={'lc-due-label' + (due ? ' is-due' : '')}>{status(card, now)}</span>
         <ChevronDown size={16} />
@@ -59,7 +62,9 @@ export default function CardRow(props: CardRowProps) {
       {expanded && (
         <div className="lc-expanded">
           {card.figure && <FigureView figure={card.figure} getBlob={props.getBlob} revealed />}
-          <p>{card.back}</p>
+          <p>
+            <MathText text={card.back} />
+          </p>
           <References {...props} card={card} />
           <div className="lc-row-meta">
             <span>

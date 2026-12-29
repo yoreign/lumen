@@ -6,6 +6,12 @@ Select text in a book and press **C** to make a card. The selected passage fills
 
 Write a question with a clear answer. To make a fill-in-the-blank card, select part of a sentence on the front or back, then choose **Hide selection**. Check the result and use **Undo blank** if needed. This produces a regular front and back that you can edit freely. **Ctrl/⌘ + Enter** saves the card. Edit a card later to change its text, deck or linked note while keeping its schedule. **Esc** keeps an unfinished draft in this tab. Choose **New → Resume card** to continue. **Cancel** discards the draft.
 
+## Practice equations
+
+Select a formula on either side of a card, then choose **Equation** or press **Alt + =**. With no selection, this inserts a selected `x^2` example you can replace. The preview updates as you write. For example, use `Differentiate \(x^2\)` on the front and `\[\frac{d}{dx}x^2 = 2x\]` on the back. **T** lets you type a formula during review. Reveal it alongside the answer, then grade yourself as usual.
+
+Equations work in Markdown notes too. The [equation guide](math.md) covers supported syntax, literal code, offline use and rendering limits.
+
 ## Study an image or diagram
 
 Choose **Add image** below the front, paste an image into the editor, or start with a crop from a PDF. A card can hold one PNG, JPEG or WebP image. The input limit is 32 MiB and 40 megapixels. Lumen makes a local study copy up to 2,048 pixels on its longest side. Keep the original separately if you need full resolution.

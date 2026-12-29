@@ -295,7 +295,7 @@ button.lc-mask:focus-visible {
   }
 }
 
-.lc-prompt-main svg {
+.lc-prompt-main > svg {
   flex-shrink: 0;
 }
 .lc-expanded .lc-figure {

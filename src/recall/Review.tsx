@@ -24,6 +24,7 @@ import {
 } from './scheduler'
 import { RatingCounts, ratings, References, useClock, useMotions } from './shared'
 import FigureView from './FigureView'
+import { MathText } from '../math/MathText'
 import type { Flashcard, Grade, ReviewLog, ReviewOptions, ReviewProps } from './types'
 import './review.css'
 
@@ -328,7 +329,7 @@ export default function Review(props: ReviewProps) {
           <div className="lc-question">
             <span className="lc-cue">{pass.practice ? 'Practice' : 'Question'}</span>
             <h1 id="recall-question" className={card.front.length > 160 ? 'lc-long' : ''}>
-              {card.front}
+              <MathText text={card.front} />
             </h1>
             {card.figure && (
               <FigureView figure={card.figure} getBlob={props.getBlob} revealed={reveal} />
@@ -360,12 +361,16 @@ export default function Review(props: ReviewProps) {
               {attempt.typing && attempt.answer.trim() && (
                 <div className="lc-response">
                   <span className="lc-cue">Your answer</span>
-                  <p>{attempt.answer}</p>
+                  <p>
+                    <MathText text={attempt.answer} />
+                  </p>
                 </div>
               )}
               <div className="lc-answer-copy">
                 <span className="lc-cue">Answer</span>
-                <p>{card.back}</p>
+                <p>
+                  <MathText text={card.back} />
+                </p>
               </div>
               <References {...props} card={card} />
             </div>
