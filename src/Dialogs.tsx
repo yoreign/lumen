@@ -728,6 +728,7 @@ function Help() {
       ['Reveal or rate Good', 'Space'],
       ['Again, Hard, Good, Easy', '1', '2', '3', '4'],
       ['Type answer or edit card', 'T', 'E'],
+      ['Enlarge or fit a card image', 'I'],
       ['Bury or flag', 'B', 'F'],
       ['Undo', 'Z'],
       ['End session', 'Esc'],

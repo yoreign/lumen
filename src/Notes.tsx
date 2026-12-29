@@ -382,7 +382,7 @@ function useSuggestions(note: Note, notes: Note[]) {
   return immediate ?? (later?.note === note && later.notes === notes ? later.items : [])
 }
 
-export function NoteDetail({ n }: { n: Note }) {
+export function NoteDetail({ n, toList }: { n: Note; toList: () => void }) {
   const { data, edit, openNote, card, write, show, go, review, toast } = useWorkspace()
   const index = indexNotes(data.notes)
   const forward = index.outgoing.get(n.id) ?? []
@@ -419,7 +419,7 @@ export function NoteDetail({ n }: { n: Note }) {
             className="icon-btn note-return"
             title="Notes list"
             aria-label="Notes list"
-            onClick={() => go('notes')}
+            onClick={toList}
           >
             <ArrowLeft size={18} />
           </button>
@@ -579,7 +579,9 @@ export default function Notes() {
     }
   }, [id])
   const { outgoing } = indexNotes(data.notes)
-  const [searching, setSearching] = useState(false)
+  const [browse, setBrowse] = useState<{ id: string; page: number }>()
+  const browsing = browse?.id === id
+  const compact = () => Boolean(document.querySelector<HTMLElement>('.note-return')?.offsetWidth)
   const ordered = useMemo(
     () =>
       data.notes
@@ -599,7 +601,7 @@ export default function Notes() {
     return rank.results()
   }, [ordered, query])
   function pick(next: string) {
-    setSearching(false)
+    setBrowse(undefined)
     openNote(next)
   }
   const focus = data.notes.find((n) => n.id === id)
@@ -609,9 +611,17 @@ export default function Notes() {
       setQuery('')
     }
   }, [id])
-  const current = focus && list.includes(focus) ? focus : list[0]
   const size = 100
-  const page = current ? Math.floor(list.indexOf(current) / size) : 0
+  const selected = focus ? list.indexOf(focus) : -1
+  const last = Math.max(0, Math.ceil(list.length / size) - 1)
+  const page = browsing ? Math.min(browse.page, last) : Math.max(0, Math.floor(selected / size))
+  const current = selected >= 0 && Math.floor(selected / size) === page ? focus : list[page * size]
+  const toList = () => setBrowse({ id, page })
+  function jump(next: number) {
+    if (matchMedia('(max-width:775px), (min-width:901px) and (max-width:978px)').matches)
+      setBrowse({ id, page: next })
+    else pick(list[next * size].id)
+  }
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
       if (!active || editable(e.target) || e.ctrlKey || e.metaKey || e.altKey) return
@@ -619,7 +629,7 @@ export default function Notes() {
         e.preventDefault()
         const input = document.querySelector<HTMLInputElement>('#notes-query')
         if (input && !input.clientHeight) {
-          setSearching(true)
+          toList()
           requestAnimationFrame(() => input.focus())
         } else input?.focus()
       }
@@ -635,7 +645,10 @@ export default function Notes() {
       } else if (e.key === 'c') {
         e.preventDefault()
         card(noteCard(current))
-      } else if (e.key === 'Escape' && id) go('notes')
+      } else if (e.key === 'Escape' && id) {
+        if (compact()) toList()
+        else go('notes')
+      }
     }
     window.addEventListener('keydown', key)
 
@@ -643,9 +656,9 @@ export default function Notes() {
   })
   useEffect(() => {
     document.querySelector('.notes-list [aria-current]')?.scrollIntoView({ block: 'nearest' })
-  }, [id])
+  }, [id, page, browsing])
   return (
-    <div className={'notebook ' + (focus && !searching ? 'note-open' : '')}>
+    <div className={'notebook ' + (focus && !browsing ? 'note-open' : '')}>
       <section className="notes-index">
         <div className="between">
           <h1 className="truncate">{tag || 'Notes'}</h1>
@@ -676,7 +689,7 @@ export default function Notes() {
               }
               if (e.key === 'Escape') {
                 setQuery('')
-                setSearching(false)
+                setBrowse(undefined)
                 e.currentTarget.blur()
               }
             }}
@@ -691,12 +704,7 @@ export default function Notes() {
             Clear topic
           </button>
         )}
-        <PageButtons
-          label="notes"
-          page={page}
-          total={Math.ceil(list.length / size)}
-          jump={(p) => pick(list[p * size].id)}
-        />
+        <PageButtons label="notes" page={page} total={Math.ceil(list.length / size)} jump={jump} />
         <div className="notes-list">
           {list.slice(page * size, (page + 1) * size).map((n) => (
             <button
@@ -730,7 +738,7 @@ export default function Notes() {
         </div>
       </section>
       {current ? (
-        <NoteDetail key={current.id} n={current} />
+        <NoteDetail key={current.id} n={current} toList={toList} />
       ) : (
         <div className="empty-state">
           <NotebookPen size={32} />
