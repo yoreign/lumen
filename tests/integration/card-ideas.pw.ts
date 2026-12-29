@@ -1,0 +1,180 @@
+import type { Page } from '@playwright/test'
+import { createNote, expect, test } from './harness'
+import { downloadBackup } from './download'
+
+const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
+const input = (page: Page, name: string) => page.getByRole('textbox', { name, exact: true })
+const preview = (page: Page) => page.getByRole('region', { name: 'Card ideas' })
+const quote = 'A delayed response can lead to overcorrection.'
+const question = 'What can a delayed response lead to?'
+
+async function start(page: Page) {
+  await page.keyboard.press('c')
+  const front = input(page, 'Front')
+  const back = input(page, 'Back')
+  await expect(front).toBeFocused()
+  await expect(preview(page)).toBeVisible()
+  return { front, back }
+}
+
+test('a selected EPUB sentence offers an editable question and a reversible gap without changing the selection', async ({
+  page,
+}) => {
+  await page.goto('/#reader/guide-1')
+  await expect(button(page, 'Select text')).toBeVisible()
+  await page.keyboard.press('s')
+  await expect(page.getByRole('group', { name: 'Passage actions' })).toBeVisible()
+  await page.keyboard.press('ArrowDown')
+  await expect.poll(() => page.evaluate(() => window.getSelection()?.toString().trim())).toBe(quote)
+  const { front, back } = await start(page)
+  await expect(front).toHaveValue('')
+  await expect(back).toHaveValue(quote)
+  await expect(preview(page)).toContainText(question)
+  await front.press('Tab')
+  await expect(back).toBeFocused()
+  await back.press('Control+Period')
+  const gap = 'A delayed response can lead to […].'
+  await expect(preview(page)).toContainText(gap)
+  await expect(front).toHaveValue('')
+  await expect(back).toHaveValue(quote)
+  await expect(back).toBeFocused()
+  await back.press('Control+Shift+Period')
+  await expect(front).toBeFocused()
+  await expect(front).toHaveValue(gap)
+  await expect(back).toHaveValue('overcorrection')
+  await button(page, 'Undo idea').click()
+  await expect(front).toBeFocused()
+  await expect(front).toHaveValue('')
+  await expect(back).toHaveValue(quote)
+  await button(page, 'Next idea').click()
+  await button(page, 'Use idea').click()
+  await expect(front).toBeFocused()
+  await expect(front).toHaveValue(question)
+  const revised = 'What can a delayed response in a feedback loop lead to?'
+  await front.fill(revised)
+  await front.press('Control+Enter')
+  await expect(button(page, 'Practice saved card')).toBeVisible()
+  await button(page, 'Settings').click()
+  const { data } = await downloadBackup(page)
+  const card = data.cards.find((c) => c.front === revised)
+  expect(card).toMatchObject({ back: 'overcorrection', source: { bookId: 'guide-1', page: 2, quote } })
+  expect(card?.schedule).toBeUndefined()
+  expect(data.logs).toEqual([])
+  expect(data.cards.some((c) => c.front === gap || c.front === question)).toBe(false)
+})
+
+test('a saved cue and note stay intact when switching between note and passage ideas', async ({
+  page,
+}) => {
+  await page.goto('/#notes/idea-6')
+  await button(page, 'Edit').click()
+  await button(page, 'Add question').click()
+  const cue = 'How can a delayed thermostat mislead us?'
+  await input(page, 'Recall question').fill(cue)
+  const original = await input(page, 'Note').inputValue()
+  await input(page, 'Recall question').press('Control+Enter')
+  await expect(page.getByText('Note saved', { exact: true })).toBeVisible()
+  const { front, back } = await start(page)
+  await expect(front).toHaveValue(cue)
+  await expect(back).toHaveValue(original)
+  const edited = 'My draft explanation'
+  await back.fill(edited)
+  await preview(page)
+    .getByRole('button', { name: /^From note/ })
+    .click()
+  await expect(preview(page)).toContainText(question)
+  await expect(front).toHaveValue(cue)
+  await expect(back).toHaveValue(edited)
+  await button(page, 'Use idea').click()
+  await expect(front).toBeFocused()
+  await expect(front).toHaveValue(question)
+  await expect(back).toHaveValue('overcorrection')
+  await preview(page)
+    .getByRole('button', { name: /^From quote/ })
+    .click()
+  await expect(front).toHaveValue(question)
+  await expect(page.getByRole('combobox', { name: 'Linked note' })).toHaveValue('idea-6')
+  await expect(page.getByLabel('Deck', { exact: true })).toHaveValue('Systems')
+  await expect(page.locator('.lc-form-source')).toContainText('Section 2')
+  await button(page, 'Undo idea').click()
+  await expect(front).toHaveValue(cue)
+  await expect(back).toHaveValue(edited)
+  await button(page, 'Cancel').click()
+})
+
+test('a definition reverses into a term prompt, and a saved card has no generator', async ({ page }) => {
+  await page.goto('/#notes')
+  const definition = 'the fraction of sunlight a surface reflects.'
+  const passage = 'Albedo is ' + definition
+  await createNote(page, 'Lake glossary', passage)
+  const { front, back } = await start(page)
+  await expect(preview(page)).toContainText('What does “Albedo” mean?')
+  await front.fill('An unfinished question')
+  await front.press('Meta+Period')
+  await expect(front).toBeFocused()
+  await expect(preview(page)).toContainText('Which term fits this description?')
+  await front.press('Meta+Shift+Period')
+  await expect(front).toHaveValue('Which term fits this description?\n' + definition)
+  await expect(back).toHaveValue('Albedo')
+  await button(page, 'Undo idea').click()
+  await expect(front).toHaveValue('An unfinished question')
+  await expect(back).toHaveValue(passage)
+  await button(page, 'Use idea').click()
+  await front.press('Control+Enter')
+  await expect(button(page, 'Practice saved card')).toBeVisible()
+  await page.goto('/#cards')
+  await input(page, 'Search cards').fill('Which term fits this description?')
+  const row = page.locator('.lc-prompt')
+  await expect(row).toHaveCount(1)
+  if ((await row.getAttribute('aria-expanded')) !== 'true') await row.click()
+  await button(page, 'Edit').click()
+  await expect(back).toHaveValue('Albedo')
+  await expect(preview(page)).toHaveCount(0)
+})
+
+test('a narrow night editor renders the formula and leaves the full expression on the back', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 620 })
+  await page.addInitScript(() => localStorage.setItem('lumen-appearance', 'night'))
+  await page.goto('/#notes')
+  const equation = String.raw`\[v = \frac{\Delta x}{\Delta t}\]`
+  await createNote(page, 'Kinematics', equation)
+  const { front, back } = await start(page)
+  await expect(preview(page).locator('.katex math')).toHaveCount(2)
+  await expect(back).toHaveValue(equation)
+  await button(page, 'Use idea').click()
+  await expect(front).toBeFocused()
+  await expect(front).toHaveValue('Kinematics\nWhat goes on the right-hand side?\n\\[v = ?\\]')
+  await expect(back).toHaveValue(equation)
+  const dialog = page.getByRole('dialog')
+  expect(await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBe(true)
+  await button(page, 'Undo idea').click()
+  await expect(front).toHaveValue('')
+  await expect(back).toHaveValue(equation)
+})
+
+test('a lone term asks for a meaning, and attaching an image removes text suggestions', async ({
+  page,
+}) => {
+  await page.goto('/#notes')
+  await createNote(page, 'Albedo', 'Albedo')
+  const { front, back } = await start(page)
+  await expect(preview(page)).toContainText('Add the meaning in your own words.')
+  await button(page, 'Use idea').click()
+  await expect(back).toBeFocused()
+  await expect(back).toHaveValue('')
+  await expect(front).toHaveValue('What does “Albedo” mean?')
+  await back.press('Control+Enter')
+  await expect(page.getByRole('alert')).toContainText('Write both a prompt and an answer')
+  await button(page, 'Undo idea').click()
+  await expect(front).toHaveValue('')
+  await expect(back).toHaveValue('Albedo')
+  const buffer = await preview(page).screenshot()
+  await page.getByLabel('Image file').setInputFiles({ name: 'Term.png', mimeType: 'image/png', buffer })
+  await expect(page.getByRole('region', { name: 'Card image' }).locator('img')).toBeVisible()
+  await expect(preview(page)).toHaveCount(0)
+  await front.press('Control+Shift+Period')
+  await expect(front).toHaveValue('')
+  await expect(back).toHaveValue('Albedo')
+})

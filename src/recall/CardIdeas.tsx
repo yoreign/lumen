@@ -1,0 +1,158 @@
+import { useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, type Ref } from 'react'
+import { ArrowLeftRight, ChevronRight, CornerDownRight, Lightbulb } from 'lucide-react'
+import { MathText } from '../math/MathText'
+import type { Note } from '../types'
+import { modifierKey } from '../utils'
+import { suggestCards, type SuggestionKind } from './suggestions'
+import './cardIdeas.css'
+
+export type IdeaControls = { next: () => void; apply: () => void }
+type Props = {
+  ref: Ref<IdeaControls>
+  note?: Note
+  quote?: string
+  front: string
+  back: string
+  onUse: (front: string, back: string) => void
+}
+
+const labels: Record<SuggestionKind, string> = {
+  question: 'Question',
+  definition: 'Definition',
+  reverse: 'Name the term',
+  equation: 'Equation',
+  gap: 'Fill the gap',
+  explain: 'Explain',
+  fallback: 'Complete the card',
+}
+
+export default function CardIdeas({ ref, note, quote, front, back, onUse }: Props) {
+  const body = note?.body.trim() ?? ''
+  const passage = quote?.trim() ?? ''
+  const both = !!(body && passage && body !== passage)
+  // The switch controls the preview only. Neither typing nor applying a suggestion
+  // should regenerate or silently advance the choices.
+  const [preferQuote, setQuote] = useState(() => both && back.trim() === passage)
+  const fromQuote = !body || (both && preferQuote)
+  const text = fromQuote ? passage : body
+  const context = fromQuote ? undefined : note
+  const choices = useMemo(() => {
+    const items = suggestCards({ text, title: context?.title, cue: context?.question }).filter(
+      (item) => item.front,
+    )
+    // A saved recall question normally occupies the editor already.
+    if (context?.question && items[0]?.front === context.question.trim() && items.length > 1)
+      return [...items.slice(1), items[0]]
+    return items
+  }, [text, context])
+  const [position, setPosition] = useState(0)
+  const index = position < choices.length ? position : 0
+  const current = choices[index]
+  const same = current && current.front === front && current.back === back
+  const panel = useRef<HTMLElement>(null)
+  const preview = useRef<HTMLDivElement>(null)
+  const [scrollable, setScrollable] = useState(false)
+
+  useLayoutEffect(() => {
+    const box = preview.current
+    if (!box || !box.firstElementChild) return
+    box.scrollTop = 0
+    const observer = new ResizeObserver(() => setScrollable(box.scrollHeight > box.clientHeight))
+    observer.observe(box)
+    observer.observe(box.firstElementChild)
+    return () => observer.disconnect()
+  }, [current])
+
+  function next() {
+    if (choices.length > 1) setPosition((index + 1) % choices.length)
+    requestAnimationFrame(() => panel.current?.scrollIntoView({ block: 'nearest' }))
+  }
+  function apply() {
+    if (current && !same) onUse(current.front, current.back)
+  }
+  useImperativeHandle(ref, () => ({ next, apply }))
+
+  return (
+    <section ref={panel} className="lc-ideas" aria-label="Card ideas">
+      <div className="lc-ideas-bar">
+        <strong>
+          <Lightbulb size={15} aria-hidden />
+          {current ? labels[current.kind] : 'Card idea'}
+        </strong>
+        {both && (
+          <button
+            type="button"
+            aria-label={
+              fromQuote ? 'From quote, switch ideas to note' : 'From note, switch ideas to quote'
+            }
+            onClick={() => {
+              setQuote(!fromQuote)
+              setPosition(0)
+            }}
+          >
+            {fromQuote ? 'From quote' : 'From note'}
+            <ArrowLeftRight size={13} aria-hidden />
+          </button>
+        )}
+        {current && (
+          <div className="lc-idea-actions">
+            {choices.length > 1 && (
+              <>
+                <span>
+                  {index + 1} / {choices.length}
+                </span>
+                <button
+                  type="button"
+                  aria-label="Next idea"
+                  aria-keyshortcuts="Control+. Meta+."
+                  onClick={next}
+                >
+                  Next <ChevronRight size={13} aria-hidden />
+                  <kbd aria-hidden>{modifierKey} .</kbd>
+                </button>
+              </>
+            )}
+            <button
+              type="button"
+              className="lc-idea-use"
+              aria-keyshortcuts="Control+Shift+. Meta+Shift+."
+              disabled={same}
+              onClick={apply}
+            >
+              {same ? 'In editor' : 'Use idea'}
+              {!same && <kbd aria-hidden>{modifierKey} ⇧ .</kbd>}
+            </button>
+          </div>
+        )}
+      </div>
+      <div
+        ref={preview}
+        className="lc-idea-preview"
+        aria-live="polite"
+        aria-atomic="true"
+        tabIndex={scrollable ? 0 : undefined}
+      >
+        {current ? (
+          <div>
+            <div dir="auto">
+              <span className="sr-only">{labels[current.kind]} suggestion. Front. </span>
+              <MathText text={current.front} />
+            </div>
+            {current.back && (
+              <div className="lc-idea-answer">
+                <CornerDownRight size={14} aria-hidden />
+                <span dir="auto">
+                  <span className="sr-only">Back. </span>
+                  <MathText text={current.back} />
+                </span>
+              </div>
+            )}
+            {current.hint && <small>{current.hint}</small>}
+          </div>
+        ) : (
+          <small>Write a question or select part of the answer and choose Hide selection.</small>
+        )}
+      </div>
+    </section>
+  )
+}

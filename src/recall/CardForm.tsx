@@ -5,6 +5,7 @@ import { uid } from '../utils'
 import { NoteSelect } from '../NoteSelect'
 import FigureEditor from './FigureEditor'
 import EquationField from './EquationField'
+import CardIdeas, { type IdeaControls } from './CardIdeas'
 import LinkedNoteComparison from './LinkedNoteComparison'
 import { plainCardText } from './linkedText'
 import { createCard } from './scheduler'
@@ -30,6 +31,7 @@ export default function CardForm({
   const backInput = useRef<HTMLTextAreaElement>(null)
   const imageInput = useRef<HTMLInputElement>(null)
   const imageButton = useRef<HTMLButtonElement>(null)
+  const ideas = useRef<IdeaControls>(null)
   const upload = useRef(0)
   const [figure, setFigure] = useState(draft.figure)
   const [imageData, setImageData] = useState(incoming)
@@ -44,7 +46,7 @@ export default function CardForm({
   const [openComparison, setOpenComparison] = useState(compareLinked)
   const [source, setSource] = useState(draft.source)
   const [selection, setSelection] = useState<Selection | null>(null)
-  const [previous, setPrevious] = useState<{ front: string; back: string } | null>(null)
+  const [previous, setPrevious] = useState<{ front: string; back: string; idea?: boolean } | null>(null)
   const [error, setError] = useState('')
   const decks = useMemo(() => [...new Set(cards.map((card) => card.deck))].sort(), [cards])
   const linkedNote = useMemo(() => notes.find((note) => note.id === noteId), [notes, noteId])
@@ -206,6 +208,16 @@ export default function CardForm({
     requestAnimationFrame(() => input.current?.focus())
   }
 
+  function applyIdea(nextFront: string, nextBack: string) {
+    updateSides(nextFront, nextBack)
+    setPrevious({ front, back, idea: true })
+    const input = nextBack ? frontInput : backInput
+    requestAnimationFrame(() => {
+      input.current?.focus()
+      input.current?.scrollIntoView({ block: 'nearest' })
+    })
+  }
+
   function hideSelection() {
     if (!selection) return
     const { side, start, end } = selection
@@ -237,14 +249,22 @@ export default function CardForm({
         save()
       }}
       onKeyDown={(event) => {
-        if (
-          (event.metaKey || event.ctrlKey) &&
-          event.key === 'Enter' &&
-          !event.nativeEvent.isComposing
-        ) {
+        if (event.defaultPrevented || event.nativeEvent.isComposing || !(event.metaKey || event.ctrlKey))
+          return
+        if (event.key === 'Enter') {
           event.preventDefault()
           event.stopPropagation()
           if (!event.repeat) save()
+        } else if (
+          ideas.current &&
+          !event.altKey &&
+          (event.code === 'Period' || event.key === '.' || (event.shiftKey && event.key === '>'))
+        ) {
+          event.preventDefault()
+          event.stopPropagation()
+          if (event.repeat) return
+          if (event.shiftKey) ideas.current.apply()
+          else ideas.current.next()
         }
       }}
     >
@@ -361,9 +381,15 @@ export default function CardForm({
           )}
           <div className="lc-form-tools">
             {previous ? (
-              <button type="button" onClick={() => updateSides(previous.front, previous.back)}>
+              <button
+                type="button"
+                onClick={() => {
+                  updateSides(previous.front, previous.back)
+                  frontInput.current?.focus()
+                }}
+              >
                 <Undo2 size={14} />
-                Undo blank
+                {previous.idea ? 'Undo idea' : 'Undo blank'}
               </button>
             ) : (
               <button
@@ -393,6 +419,17 @@ export default function CardForm({
               </button>
             )}
           </div>
+          {!draft.id && !figure && !preparing && (own || quote?.trim()) && (
+            <CardIdeas
+              key={noteId + '/' + (source?.bookId ?? '')}
+              ref={ideas}
+              note={linkedNote}
+              quote={quote}
+              front={front}
+              back={back}
+              onUse={applyIdea}
+            />
+          )}
           {preparing && <p role="status">Preparing image…</p>}
           {reattach && (
             <p role="alert" className="lc-form-error">
