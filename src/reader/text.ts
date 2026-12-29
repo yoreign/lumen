@@ -1,0 +1,89 @@
+import type { Highlight as SavedHighlight, Source } from '../types'
+
+export const colors = ['yellow', 'mint', 'rose'] as const
+export type MarkColor = typeof colors[number]
+export type Passage = Pick<Source, 'quote' | 'start' | 'end'>
+
+export function selectedText(root: HTMLElement) {
+  const selection = window.getSelection()
+  if (!selection?.rangeCount || selection.isCollapsed) return
+  const range = selection.getRangeAt(0)
+  if (!root.contains(range.commonAncestorContainer)) return
+  const quote = selection.toString().replace(/\s+/g, ' ').trim()
+  if (!quote) return
+  const prefix = document.createRange()
+  prefix.selectNodeContents(root)
+  prefix.setEnd(range.startContainer, range.startOffset)
+  // Store offsets in the raw text, not the whitespace-normalized citation.
+  const start = prefix.toString().length
+  return { quote, start, end: start + range.toString().length, rect: range.getBoundingClientRect() }
+}
+
+export function findText(text: string, query: string, max = 200) {
+  const terms = query.trim().split(/\s+/).map(term => term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
+  if (!terms[0]) return []
+  // Adjacent PDF text spans can represent a wrapped line without an actual space.
+  const pattern = new RegExp(terms.join('\\s*'), 'giu')
+  const found: {start: number; end: number}[] = []
+  for (const match of text.matchAll(pattern)) {
+    found.push({ start: match.index, end: match.index + match[0].length })
+    if (found.length >= max) break
+  }
+  return found
+}
+
+export function textIndex(root: HTMLElement) {
+  const walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT)
+  const nodes: { node: Text; start: number; end: number }[] = []
+  let text = ''
+  for (let node = walk.nextNode() as Text | null; node; node = walk.nextNode() as Text | null) {
+    if (!node.length) continue
+    nodes.push({ node, start: text.length, end: text.length + node.length })
+    text += node.data
+  }
+  function rangeAt(start: number, end: number) {
+    const from = nodes.find(n => start >= n.start && start < n.end)
+    const to = nodes.find(n => end > n.start && end <= n.end)
+    if (!from || !to || start >= end) return
+    const range = document.createRange()
+    range.setStart(from.node, start - from.start)
+    range.setEnd(to.node, end - to.start)
+    return range
+  }
+  function locate({ quote, start, end }: Passage) {
+    const compact = (s: string) => s.replace(/\s/g, '')
+    if (start != null && end != null && compact(text.slice(start, end)) === compact(quote)) {
+      return rangeAt(start, end)
+    }
+    const found = findText(text, quote.slice(0, 512), 1)[0]
+    return found && rangeAt(found.start, found.end)
+  }
+  function hitTest(marks: SavedHighlight[], x: number, y: number) {
+    return marks.find(mark => {
+      const rects = locate(mark)?.getClientRects()
+      return rects && Array.from(rects).some(r => x >= r.left && x <= r.right && y >= r.top && y <= r.bottom)
+    })
+  }
+  return { locate, rangeAt, hitTest, text }
+}
+
+export type TextIndex = ReturnType<typeof textIndex>
+
+/** Highlight without wrapping, splitting or otherwise mutating a PDF text layer. */
+export function paintRanges(index: TextIndex, marks: SavedHighlight[], search: string, focus?: Passage) {
+  if (!('highlights' in CSS) || typeof Highlight !== 'function') return
+  const groups = new Map<string, Highlight>()
+  function add(name: string, range: Range | undefined) {
+    if (!range) return
+    const key = 'reader-' + name
+    if (!groups.has(key)) groups.set(key, new Highlight())
+    groups.get(key)!.add(range)
+  }
+  for (const mark of marks) {
+    add(colors.find(color => color === mark.color) || 'yellow', index.locate(mark))
+  }
+  for (const match of findText(index.text, search)) add('search', index.rangeAt(match.start, match.end))
+  if (focus) add('target', index.locate(focus))
+  for (const [name, highlight] of groups) CSS.highlights.set(name, highlight)
+  return () => { for (const name of groups.keys()) CSS.highlights.delete(name) }
+}

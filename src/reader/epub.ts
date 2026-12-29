@@ -1,0 +1,226 @@
+import { unzip, type Unzipped } from 'fflate'
+import { thumbnailOf, type ReadingDocument } from './document'
+
+const MiB = 1024 * 1024
+
+function unpack(bytes: ArrayBuffer) {
+  let total = 0
+  let count = 0
+  return new Promise<Unzipped>((resolve, reject) => {
+    unzip(new Uint8Array(bytes), {
+      filter(file) {
+        // Ignore fonts, video and scripts. Archive paths never touch the filesystem.
+        if (!/\.(?:html?|xhtml?|xml|ncx|opf|jpe?g|png|webp|gif|avif|svg)$/i.test(file.name)) return false
+        total += file.originalSize
+        if (++count > 10_000 || total > 192 * MiB || file.originalSize > 32 * MiB) {
+          throw new Error('This EPUB is too large to unpack safely.')
+        }
+        return !file.name.split('/').some(segment => segment === '..' || segment === '__proto__')
+      },
+    }, (error, entries) => {
+      if (error) reject(new Error('Could not open this EPUB. Try an unencrypted copy.'))
+      else resolve(entries)
+    })
+  })
+}
+
+const decode = (encoded: string) => {
+  try { return decodeURIComponent(encoded) }
+  catch { return encoded }
+}
+
+/** Resolve an EPUB-relative reference without ever requesting its URL. */
+export function localFile(from: string, href: string) {
+  if (!href || /^[a-z][\w+.-]*:|^\/\//i.test(href.trim())) return ''
+  const segments = href.startsWith('/') ? [] : from.split('/').slice(0, -1)
+  const part = decode(href.split(/[?#]/)[0])
+  if (!part) return from
+  for (const name of part.split('/')) {
+    if (!name || name === '.') continue
+    if (name === '..') {
+      if (!segments.pop()) return ''
+    } else segments.push(name)
+  }
+  return segments.join('/')
+}
+
+function xml(text: string) {
+  if (text.length > 8 * MiB || /<!ENTITY/i.test(text)) throw new Error('Unsupported EPUB metadata.')
+  const doc = new DOMParser().parseFromString(text, 'application/xml')
+  if (doc.getElementsByTagName('parsererror').length) throw new Error('This EPUB has invalid metadata.')
+  return doc
+}
+
+function markup(text: string) {
+  // The content of a <template> is inert. We never insert the template or its
+  // nodes. Rebuild only the small vocabulary of safe elements below.
+  const template = document.createElement('template')
+  template.innerHTML = text
+  return template.content
+}
+
+const tags = new Set(('p div section article header footer aside nav h1 h2 h3 h4 h5 h6 ' +
+  'strong em b i small blockquote cite q code pre kbd sup sub s span ruby rt rp abbr dfn ' +
+  'ul ol li dl dt dd table thead tbody tfoot caption tr th td hr br figure figcaption').split(' '))
+const drop = new Set('script style iframe frame object embed audio video canvas template head title link meta noscript'.split(' '))
+const clean = (text?: string | null) => text?.replace(/\s+/g, ' ').trim() || ''
+const elements = (root: Document | Element, name: string) => Array.from(root.getElementsByTagNameNS('*', name))
+
+function raster(data: Uint8Array | undefined) {
+  if (!data?.length) return
+  const signature = String.fromCharCode(...data.subarray(0, 12))
+  const mime = signature.startsWith('\xff\xd8\xff') ? 'image/jpeg'
+    : signature.startsWith('\x89PNG\r\n\x1a\n') ? 'image/png'
+    : signature.startsWith('GIF8') ? 'image/gif'
+    : signature.slice(8) === 'WEBP' ? 'image/webp'
+    : signature.slice(4) === 'ftypavif' ? 'image/avif' : ''
+  if (mime) return new Blob([data.slice().buffer], { type: mime })
+}
+
+export async function openEpub(bytes: ArrayBuffer): Promise<ReadingDocument> {
+  const files = await unpack(bytes)
+  const decoder = new TextDecoder()
+  const read = (ref: string) => decoder.decode(files[ref])
+  if (!files['META-INF/container.xml']) throw new Error('This file is not a valid EPUB.')
+  const container = xml(read('META-INF/container.xml'))
+  const opf = decode(elements(container, 'rootfile')[0]?.getAttribute('full-path') || '')
+  if (!files[opf]) throw new Error('This EPUB is missing its contents list.')
+  const pkg = xml(read(opf))
+  const manifest = new Map<string, string>()
+  let nav = ''
+  let ncx = ''
+  let cover = ''
+  for (const item of elements(pkg, 'item')) {
+    const path = localFile(opf, item.getAttribute('href') || '')
+    const id = item.getAttribute('id')
+    if (!files[path] || !id) continue
+    manifest.set(id, path)
+    const properties = item.getAttribute('properties')?.split(/\s+/)
+    if (properties?.includes('nav')) nav = path
+    if (properties?.includes('cover-image')) cover = path
+    if (item.getAttribute('media-type') === 'application/x-dtbncx+xml') ncx = path
+  }
+  const coverId = elements(pkg, 'meta').find(el => el.getAttribute('name') === 'cover')?.getAttribute('content')
+  cover ||= manifest.get(coverId || 'cover') || ''
+  const spine = elements(pkg, 'itemref').map(item => manifest.get(item.getAttribute('idref') || ''))
+    .filter((item): item is string => !!item)
+  if (!spine.length) throw new Error('No readable chapters were found in this EPUB.')
+  if (spine.length > 10_000) throw new Error('This EPUB has too many chapters.')
+  const title = clean(elements(pkg, 'title')[0]?.textContent)
+  const author = elements(pkg, 'creator').map(el => clean(el.textContent)).filter(Boolean).join(', ')
+  const labels = new Map<string, string>()
+  if (nav) {
+    const contents = markup(read(nav))
+    const toc = Array.from(contents.querySelectorAll('nav')).find(n => n.getAttribute('epub:type') === 'toc')
+    for (const link of (toc || contents).querySelectorAll('a[href]')) {
+      const path = localFile(nav, link.getAttribute('href') || '')
+      if (!labels.has(path)) labels.set(path, clean(link.textContent))
+    }
+  }
+  if (ncx) {
+    const contents = markup(read(ncx))
+    for (const point of contents.querySelectorAll('navpoint')) {
+      const path = localFile(ncx, point.querySelector('content')?.getAttribute('src') || '')
+      if (!labels.has(path)) labels.set(path, clean(point.querySelector('navlabel')?.textContent))
+    }
+  }
+  const source = (path: string) => {
+    if (!files[path] || files[path].length > 8 * MiB) throw new Error('This chapter cannot be displayed.')
+    return markup(read(path))
+  }
+  function chapter(path: string, signal?: AbortSignal) {
+    const input = source(path)
+    const content = document.createDocumentFragment()
+    let count = 0
+    function copy(node: Node, parent: Node, depth: number) {
+      if (depth > 96 || ++count > 150_000) throw new Error('This chapter is too large to display.')
+      if (node.nodeType === Node.TEXT_NODE) {
+        parent.appendChild(document.createTextNode(node.textContent || ''))
+        return
+      }
+      if (node.nodeType !== Node.ELEMENT_NODE) return
+      const original = node as Element
+      const tag = original.localName.toLowerCase()
+      if (drop.has(tag) || original.hasAttribute('hidden')) return
+      if (tag === 'img' || tag === 'image') {
+        if (!signal) return
+        const src = original.getAttribute('src') || original.getAttribute('href') || original.getAttribute('xlink:href') || ''
+        const image = raster(files[localFile(path, src)])
+        if (!image) return
+        const element = document.createElement('img')
+        const url = URL.createObjectURL(image)
+        signal.addEventListener('abort', () => URL.revokeObjectURL(url), { once: true })
+        element.src = url
+        element.alt = original.getAttribute('alt') || ''
+        parent.appendChild(element)
+        return
+      }
+      let element: HTMLElement | undefined
+      if (tags.has(tag)) element = document.createElement(tag)
+      if (tag === 'a') {
+        const href = original.getAttribute('href') || ''
+        const target = spine.indexOf(localFile(path, href))
+        if (target >= 0) {
+          element = document.createElement('button')
+          element.className = 'reader-ref'
+          element.dataset.page = String(target + 1)
+          element.dataset.anchor = decode(href.split('#')[1] || '')
+        }
+      }
+      const id = original.getAttribute('id') || original.getAttribute('name')
+      if (id) {
+        element ||= document.createElement('span')
+        element.dataset.anchorId = id
+      }
+      if (element) {
+        const dir = original.getAttribute('dir')
+        if (dir === 'ltr' || dir === 'rtl') element.dir = dir
+        parent.appendChild(element)
+      }
+      for (const child of node.childNodes) copy(child, element || parent, depth + 1)
+    }
+    for (const child of input.childNodes) copy(child, content, 0)
+    return content
+  }
+  return {
+    title, author, pages: spine.length,
+    async thumbnail() {
+      if (!cover) {
+        const img = source(spine[0]).querySelector('img, image')
+        cover = localFile(spine[0], img?.getAttribute('src') || img?.getAttribute('xlink:href') || '')
+      }
+      const blob = raster(files[cover])
+      if (!blob) return
+      const image = await createImageBitmap(blob)
+      try { return thumbnailOf(image) } finally { image.close() }
+    },
+    async outline() {
+      return spine.map((path, index) => {
+        let label = labels.get(path)
+        if (!label) {
+          try {
+            const fragment = source(path)
+            label = clean((fragment.querySelector('h1,h2,h3') || fragment.querySelector('title'))?.textContent)
+          } catch {
+            // The rest of the book may still be readable.
+          }
+        }
+        return { page: index + 1, title: label?.slice(0, 150) || 'Section ' + (index + 1) }
+      })
+    },
+    async render(host, page, _width, signal) {
+      const fragment = chapter(spine[page - 1], signal)
+      if (!fragment.textContent?.trim() && !fragment.querySelector('img')) {
+        throw new Error('This chapter has no readable text or images. Try the next section.')
+      }
+      host.append(fragment)
+      return host
+    },
+    async text(page) {
+      const fragment = chapter(spine[page - 1])
+      for (const block of fragment.querySelectorAll('p,h1,h2,h3,h4,h5,h6,li,div,br,td,section')) block.after(' ')
+      return fragment.textContent || ''
+    },
+    destroy() { /* Object URLs belong to the render signal. */ },
+  }
+}

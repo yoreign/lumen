@@ -1,0 +1,115 @@
+import {
+  getDocument, GlobalWorkerOptions, PasswordException, TextLayer, VerbosityLevel,
+  type PDFDocumentProxy, type PDFPageProxy,
+} from 'pdfjs-dist'
+import worker from 'pdfjs-dist/build/pdf.worker.min.mjs?url'
+import 'react-pdf/dist/Page/TextLayer.css'
+import type { ReadingDocument, Section } from './document'
+
+GlobalWorkerOptions.workerSrc = worker
+
+async function outline(pdf: PDFDocumentProxy): Promise<Section[]> {
+  const items = [...(await pdf.getOutline() || [])]
+  const sections: Section[] = []
+  // Resolve internal destinations only. No navigation to URLs supplied by a PDF.
+  for (let inspected = 0; items.length && inspected < 2000; inspected++) {
+    const item = items.shift()!
+    if (item.items?.length) items.unshift(...item.items.slice(0, 2000))
+    if (!item.dest) continue
+    try {
+      const dest = typeof item.dest === 'string' ? await pdf.getDestination(item.dest) : item.dest
+      if (!dest || !dest.length) continue
+      const index = typeof dest[0] === 'number' ? dest[0] : await pdf.getPageIndex(dest[0])
+      if (index >= 0 && index < pdf.numPages) sections.push({ page: index + 1, title: item.title })
+    } catch {
+      // A broken bookmark should not hide the remaining table of contents.
+    }
+  }
+  return sections
+}
+
+function paint(page: PDFPageProxy, width: number, thumbnail = false) {
+  const viewport = page.getViewport({ scale: width / page.getViewport({scale: 1}).width })
+  const canvas = document.createElement('canvas')
+  // Bound the pixel buffer independently of display zoom, including on HiDPI phones.
+  const ratio = Math.min(thumbnail ? 1 : window.devicePixelRatio || 1,
+    Math.sqrt(12_000_000 / (viewport.width * viewport.height)),
+    8192 / Math.max(viewport.width, viewport.height))
+  canvas.width = Math.max(1, Math.round(viewport.width * ratio))
+  canvas.height = Math.max(1, Math.round(viewport.height * ratio))
+  canvas.style.width = viewport.width + 'px'
+  canvas.style.height = viewport.height + 'px'
+  canvas.setAttribute('aria-hidden', 'true')
+  const task = page.render({ canvas, viewport, transform: [ratio, 0, 0, ratio, 0, 0] })
+  return { canvas, viewport, task }
+}
+
+export async function openPdf(data: ArrayBuffer): Promise<ReadingDocument> {
+  const assets = new URL(import.meta.env.BASE_URL + 'pdfjs/', document.baseURI).href
+  const loader = getDocument({
+    data,
+    cMapUrl: assets + 'cmaps/',
+    cMapPacked: true,
+    standardFontDataUrl: assets + 'standard_fonts/',
+    wasmUrl: assets + 'wasm/',
+    iccUrl: assets + 'iccs/',
+    maxImageSize: 50_000_000,
+    enableXfa: false,
+    verbosity: VerbosityLevel.ERRORS,
+  })
+  const destroy = () => { void loader.destroy().catch(() => {}) }
+  try {
+    const pdf = await loader.promise
+    if (!pdf.numPages) throw new Error()
+    const info = await pdf.getMetadata().then(meta => meta.info as Record<string, unknown>, () => ({} as Record<string, unknown>))
+    return {
+      title: typeof info.Title === 'string' && !/^untitled$/i.test(info.Title) ? info.Title : '',
+      author: typeof info.Author === 'string' && !/^anonymous$/i.test(info.Author) ? info.Author : '',
+      pages: pdf.numPages,
+      async thumbnail() {
+        const page = await pdf.getPage(1)
+        const { width, height } = page.getViewport({ scale: 1 })
+        const { canvas, task } = paint(page, Math.min(240, width * 360 / height), true)
+        await task.promise
+        return canvas.toDataURL('image/jpeg', 0.82)
+      },
+      outline: () => outline(pdf),
+      async render(host, index, width, signal) {
+        const page = await pdf.getPage(index)
+        signal.throwIfAborted()
+        const { canvas, viewport, task } = paint(page, width)
+        const layer = document.createElement('div')
+        layer.className = 'textLayer'
+        host.style.width = viewport.width + 'px'
+        host.style.setProperty('--total-scale-factor', String(viewport.scale * page.userUnit))
+        host.style.setProperty('--scale-round-x', '1px')
+        host.style.setProperty('--scale-round-y', '1px')
+        host.append(canvas, layer)
+        const text = new TextLayer({ textContentSource: page.streamTextContent(), container: layer, viewport })
+        const cancel = () => {
+          task.cancel()
+          text.cancel()
+        }
+        signal.addEventListener('abort', cancel, { once: true })
+        try {
+          // Damaged or scanned text layers can still have a perfectly readable image.
+          await Promise.all([task.promise, text.render().catch(() => {})])
+          signal.throwIfAborted()
+        } finally {
+          signal.removeEventListener('abort', cancel)
+        }
+        return layer
+      },
+      async text(index) {
+        const page = await pdf.getPage(index)
+        const content = await page.getTextContent()
+        return content.items.map(i => 'str' in i ? i.str + (i.hasEOL ? ' ' : '') : '').join('')
+      },
+      destroy,
+    }
+  } catch (error) {
+    destroy()
+    if (error instanceof PasswordException) throw new Error('This PDF is password-protected. Choose an unlocked copy.')
+    throw new Error('Could not read this PDF. Try a different copy.')
+  }
+}

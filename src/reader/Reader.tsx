@@ -1,0 +1,227 @@
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
+import { ArrowLeft, BookOpen, Check, ChevronLeft, ChevronRight, List, NotebookPen, Search } from 'lucide-react'
+import type { ReaderProps, Source } from '../types'
+import { editable, uid } from '../utils'
+import { DisplayMenu, PagePicker, PassageActions, readDisplay, type Clip } from './Controls'
+import ReaderPanel, { type Panel } from './Panel'
+import { selectedText, type MarkColor } from './text'
+import { useBook, usePage, usePosition, useWidth, type Location } from './useDocument'
+import './reader.css'
+
+export default function Reader(props: ReaderProps) {
+  return <OpenBook key={props.book.id} {...props} />
+}
+
+function OpenBook(props: ReaderProps) {
+  const { book, active, target, highlights, notes, onNote, onCard, onHighlight, onPosition, onClose } = props
+  const pdf = book.format === 'pdf'
+  const label = pdf ? 'Page' : 'Section'
+  const initial = target?.bookId === book.id ? target : undefined
+  const [location, locate] = useState<Location>({ page: initial?.page || book.page, focus: initial })
+  const { page } = location
+  const [attempt, setAttempt] = useState(0)
+  const [panel, setPanel] = useState<Panel>()
+  const [preferences, setPreferences] = useState(false)
+  const [display, setDisplay] = useState(readDisplay)
+  const [clip, setClip] = useState<Clip>()
+  const [query, setQuery] = useState('')
+  const [notice, setNotice] = useState('')
+  const root = useRef<HTMLDivElement>(null)
+  const viewport = useRef<HTMLDivElement>(null)
+  const controls = useRef<HTMLDivElement>(null)
+  const surface = useRef<HTMLDivElement>(null)
+  const width = useWidth(root)
+  const windowWidth = useWidth(viewport)
+  const narrow = width < 880
+  const { doc, problem } = useBook(props, attempt)
+  const pages = doc?.pages || book.pages
+  const sectionWidth = pdf ? Math.round(Math.min(900, Math.max(1, windowWidth - (windowWidth < 520 ? 16 : 64))) * display.scale / 100) : 1
+  const { loaded, error } = usePage(doc, surface, page, sectionWidth)
+  const marks = useMemo(() => highlights.filter(mark => mark.bookId === book.id), [book.id, highlights])
+  const pageMarks = useMemo(() => marks.filter(mark => mark.page === page), [marks, page])
+  const related = useMemo(() => notes.filter(note => note.source?.bookId === book.id), [book.id, notes])
+  const { scroll, record } = usePosition({
+    loaded, location, marks: pageMarks, query: panel === 'search' ? query : '', viewport,
+    fraction: initial ? 0 : book.fraction, onPosition,
+  })
+
+  useEffect(() => {
+    if (!notice) return
+    const timer = setTimeout(() => setNotice(''), 2200)
+    return () => clearTimeout(timer)
+  }, [notice])
+
+  function clearClip() {
+    setClip(undefined)
+    const selection = window.getSelection()
+    if (selection?.anchorNode && surface.current?.contains(selection.anchorNode)) selection.removeAllRanges()
+  }
+
+  function visit(next: number, focus?: Source, anchor?: string, fraction = 0) {
+    if (next < 1 || next > pages) return
+    clearClip()
+    if (narrow) setPanel(undefined)
+    setPreferences(false)
+    locate({ page: next, focus, anchor })
+    record(next, fraction, true)
+  }
+
+  // A source can be opened while already reading the same book.
+  const sourceKey = JSON.stringify(initial)
+  const lastSource = useRef(sourceKey)
+  useEffect(() => {
+    if (sourceKey === lastSource.current) return
+    lastSource.current = sourceKey
+    if (initial) visit(initial.page, initial)
+  }, [sourceKey])
+
+  useEffect(() => {
+    if (!active || !loaded) {
+      setClip(undefined)
+      return
+    }
+    function select() {
+      if (!loaded) return
+      const selection = selectedText(loaded.content)
+      if (!selection) {
+        setClip(previous => previous?.source.highlightId ? previous : undefined)
+        return
+      }
+      const { rect, ...passage } = selection
+      setClip({ rect, source: { ...passage, bookId: book.id, page } })
+    }
+    function outside(e: PointerEvent) {
+      if (!(e.target instanceof Element)) return
+      if (!e.target.closest('.reader-actions')) setClip(undefined)
+      if (!controls.current?.contains(e.target)) setPreferences(false)
+    }
+    document.addEventListener('selectionchange', select)
+    document.addEventListener('pointerdown', outside)
+    return () => {
+      document.removeEventListener('selectionchange', select)
+      document.removeEventListener('pointerdown', outside)
+    }
+  }, [active, loaded, page, book.id])
+
+  function highlight(color: MarkColor) {
+    if (!clip) return
+    const duplicate = pageMarks.find(mark => mark.start === clip.source.start && mark.end === clip.source.end && mark.quote === clip.source.quote)
+    if (!duplicate && !clip.source.highlightId) {
+      onHighlight({ ...clip.source, id: uid(), color })
+      setNotice('Highlight saved to notebook')
+    } else setNotice('Already highlighted')
+    clearClip()
+  }
+
+  function create(kind: 'note' | 'card') {
+    const source = clip?.source || { bookId: book.id, page, quote: '' }
+    clearClip()
+    if (kind === 'note') onNote(source)
+    else onCard(source)
+  }
+
+  function scrollBy(direction: number, amount = .82) {
+    const box = viewport.current
+    if (!box) return
+    if (direction < 0 && box.scrollTop <= 1) visit(page - 1, undefined, undefined, 1)
+    else if (direction > 0 && box.scrollTop + box.clientHeight >= box.scrollHeight - 1) visit(page + 1)
+    else box.scrollBy({ top: direction * Math.max(75, box.clientHeight * amount) })
+  }
+
+  function toggle(name: Panel) {
+    setPreferences(false)
+    setPanel(current => current === name ? undefined : name)
+  }
+
+  useEffect(() => {
+    function keydown(e: KeyboardEvent) {
+      if (!active || e.defaultPrevented || e.isComposing || e.metaKey || e.ctrlKey || e.altKey) return
+      if (editable(e.target) && !(e.key === 'Escape' && panel === 'search')) return
+      if (e.key === ' ' && e.target instanceof Element && e.target.closest('button,a')) return
+      const key = e.key.toLowerCase()
+      const press = (fn: () => void) => {
+        e.stopPropagation()
+        e.preventDefault()
+        if (!e.repeat || key === 'j' || key === 'k') fn()
+      }
+      if (key === 'escape') press(() => {
+        if (clip) clearClip()
+        else if (preferences) setPreferences(false)
+        else if (panel) setPanel(undefined)
+        else onClose()
+      })
+      else if (key === 'f') press(() => toggle('search'))
+      else if (key === 'a') press(() => setPreferences(prev => !prev))
+      else if (key === 'arrowleft' || key === '[') press(() => visit(page - 1))
+      else if (key === 'arrowright' || key === ']') press(() => visit(page + 1))
+      else if (key === 'k' || key === 'j') press(() => scrollBy(key === 'k' ? -1 : 1, .26))
+      else if (key === ' ') press(() => scrollBy(e.shiftKey ? -1 : 1))
+      else if (key === 'h' && clip) press(() => highlight('yellow'))
+      else if (key === 'n' || key === 'c') press(() => create(key === 'n' ? 'note' : 'card'))
+    }
+    window.addEventListener('keydown', keydown)
+    return () => window.removeEventListener('keydown', keydown)
+  })
+
+  const issue = problem || error
+  const completed = page === pages && book.fraction === 1 && book.page === page
+  return <div className="reader" ref={root} data-theme={display.theme} data-format={book.format}>
+    <div className="reader-toolbar">
+      <button aria-label="Close reader" title="Close reader (Esc)" className="icon-btn" onClick={onClose}><ArrowLeft size={18} /></button>
+      <div className="reader-name"><strong>{book.title}</strong><small>{book.author}</small></div>
+      <button aria-label="Contents" className="icon-btn" title="Contents" aria-pressed={panel === 'contents'} onClick={() => toggle('contents')}><List size={19} /></button>
+      <button aria-label="Find in book" className="icon-btn" title="Find in book (F)" aria-pressed={panel === 'search'} onClick={() => toggle('search')}><Search size={18} /></button>
+      <div className="reader-prefs" ref={controls}>
+        <button aria-label="Reading preferences" className="icon-btn" title="Reading preferences (A)" aria-expanded={preferences} onClick={() => setPreferences(!preferences)}>Aa</button>
+        {preferences && <DisplayMenu pdf={pdf} settings={display} close={() => setPreferences(false)}
+          update={next => {
+            setDisplay(next)
+            try { localStorage.setItem('lumen.reader', JSON.stringify(next)) } catch { /* Private mode. */ }
+          }} />}
+      </div>
+      <button aria-label="Notebook" aria-pressed={panel === 'notebook'} className="btn reader-toggle" title="Notebook" onClick={() => toggle('notebook')}>
+        <NotebookPen size={16} /><span>Notebook</span>
+      </button>
+    </div>
+    <div className="reader-main">
+      <div className="reader-canvas" inert={!!panel && narrow}>
+        <div className="reader-scroll" ref={viewport} tabIndex={0} aria-label="Reading area" role="region"
+          onScroll={() => { scroll(); if (clip) setClip(undefined) }}>
+          <div className="reader-surface" ref={surface}
+            data-serif={display.serif} style={{ '--reader-size': display.fontSize + 'px' } as CSSProperties}
+            onClick={event => {
+              const button = event.target instanceof Element && event.target.closest<HTMLElement>('.reader-ref')
+              if (button) return visit(Number(button.dataset.page), undefined, button.dataset.anchor)
+              if (!loaded || !window.getSelection()?.isCollapsed) return
+              const mark = loaded.index.hitTest(pageMarks, event.clientX, event.clientY)
+              const rect = mark && loaded.index.locate(mark)?.getBoundingClientRect()
+              if (mark && rect) setClip({ source: { bookId: book.id, page, quote: mark.quote, start: mark.start, end: mark.end, highlightId: mark.id }, rect })
+            }} />
+          {issue ? <div className="reader-message" role="alert">
+            <BookOpen size={28} /><p>{issue}</p>
+            <button className="btn" onClick={() => setAttempt(attempt + 1)}>Try again</button>
+          </div> : !loaded ? <div className="reader-message" role="status">Opening {label.toLowerCase()}…</div> :
+            pdf && !loaded.index.text.trim() && <p className="reader-scanned">This page has no selectable text. Press N to add a page note.</p>}
+        </div>
+        <div className="reader-bottom">
+          <div className="reader-progress" aria-hidden="true">
+            <i style={{ width: Math.min(100, Math.max(0, (page - 1 + (page === book.page ? book.fraction : 0)) / pages * 100)) + '%' }} />
+          </div>
+          <button className="icon-btn" aria-label={'Previous ' + label.toLowerCase()} title="Previous (←)" disabled={page <= 1} onClick={() => visit(page - 1)}><ChevronLeft size={18} /></button>
+          <PagePicker page={page} pages={pages} label={label} visit={visit} />
+          <button className="icon-btn" aria-label={'Next ' + label.toLowerCase()} title="Next (→)" disabled={page >= pages} onClick={() => visit(page + 1)}><ChevronRight size={18} /></button>
+          {page === pages && !issue && loaded && <button className="reader-finish" title="Mark book as read" aria-label="Mark book as read"
+            disabled={completed} onClick={() => { record(pages, 1, true); setNotice('Book marked as read') }}><Check size={15} /> {completed ? 'Read' : 'Finish'}</button>}
+        </div>
+      </div>
+      {panel && doc && <>
+        {narrow && <button aria-label="Dismiss panel" className="reader-scrim" onClick={() => setPanel(undefined)} />}
+        <ReaderPanel {...props} panel={panel} doc={doc} marks={marks} related={related} page={page}
+          query={query} onQuery={setQuery} onVisit={visit} onClose={() => setPanel(undefined)} />
+      </>}
+    </div>
+    {clip && root.current && active && <PassageActions clip={clip} bounds={root.current.getBoundingClientRect()}
+      highlight={highlight} note={() => create('note')} card={() => create('card')} close={clearClip} />}
+    {notice && <span className="reader-notice" role="status"><Check size={15} />{notice}</span>}
+  </div>
+}
