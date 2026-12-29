@@ -21,6 +21,10 @@ export interface Book {
   fraction: number
   updated: number
   cover?: string
+  shelves?: string[]
+  pinned?: boolean
+  finished?: boolean
+  opened?: number
   bookmarks?: { page: number; fraction: number; label: string }[]
 }
 export interface LinkDescription {

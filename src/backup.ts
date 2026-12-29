@@ -29,6 +29,10 @@ const book = z.object({
   page,
   fraction,
   updated: time,
+  shelves: z.array(z.string().min(1).max(120)).optional(),
+  pinned: z.boolean().optional(),
+  finished: z.boolean().optional(),
+  opened: time.optional(),
   bookmarks: z.array(z.object({ page, fraction, label: z.string() })).optional(),
   cover: z
     .string()

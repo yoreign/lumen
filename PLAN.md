@@ -120,3 +120,15 @@ A passage that became a note should still be discoverable when rereading the boo
 ## Commit a restore before returning to the library
 
 The integration suite reloaded immediately after seeing the restored card count. Chromium reopened the prior library before the new transaction had completed. Treat a library replacement differently from an ordinary edit. Keep the prior snapshot authoritative until the write commits, show progress and preserve drafts on failure. The independent reviewer will probe this path with deliberately delayed transactions. Retest the original browser case, interrupted loads and cross-tab conflicts.
+
+## A library that can hold a course
+
+The restore fix, timer, improved trial and passage markers are now on the private preview. The interrupted restore tests rejected the earlier build and passed on the updated one. The combined check covered 21 scenarios including an immediate reload and the previous database format.
+
+A visiting reader may have a folder of papers, several courses in progress and a few books they want to keep close. Let them select a mix of PDFs and EPUBs, inspect the proposed changes locally and make one deliberate addition. The reader specialist owns staged imports, per-file feedback and exact duplicate checks. Preserve the quick route for one book.
+
+Make named shelves for overlapping interests without moving files. Preserve positions and annotations when organizing. Offer a way to keep up to three reads on Desk and mark a book finished. Make scoped study reachable from the filtered results. Keep scheduled work within the daily allowance and allow ungraded practice separately. Test imports, filtering, multi-book practice, keyboard and touch navigation, restoring a backup and old libraries.
+
+## From a quotation to a durable idea
+
+Follow a passage beyond its book. Make it easier to take one insight out of a longer note, explain it in new words, preserve the citation and connect the pieces. Verify link behavior, undo and recovery before using this on a reading notebook. Review how well longer-term feedback separates an immediately successful repetition from recall after time has passed.

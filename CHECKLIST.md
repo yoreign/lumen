@@ -181,7 +181,7 @@
 - [x] Open Atlas on the selected neighborhood at 390 × 720, hide markup and preserve Fit for an overview
 - [x] Reproduce a touch selecting a newly appeared button and fix it without intercepting keyboard activation
 - [x] Keep the card editor button in view on a 940 × 660 screen
-- [ ] Surface saved note locations inside PDF and EPUB text when the anchor can be verified
+- [x] Surface saved note locations inside PDF and EPUB text when the anchor can be verified
 - [ ] Retest touch, mouse, pen-like drag and keyboard gestures across engines
 
 ### Restore timing
@@ -189,3 +189,17 @@
 - [x] Hold the previous library and its drafts until the replacement commits on disk
 - [x] Show clear progress, keep the previous library on failure and prevent a stale restore
 - [x] Verify a delayed restore, failed restore and immediate reload in fresh browser profiles
+
+### Personal library
+- [x] Update the private preview with the verified restore fix and passage markers
+- [ ] Inspect a batch before adding, distinguish bad files from duplicates, support cancellation and retain the one-book route
+- [ ] Organize books across overlapping shelves and keep active reading on Desk
+- [ ] Sort and filter a library, return to filtered results and use it by keyboard
+- [ ] Rehearse across source books with a clear distinction between scheduled review and ungraded practice
+- [ ] Verify metadata survives a backup, old libraries still load and removing a shelf does not delete material
+- [ ] Check compact screens, a large library and dark mode
+
+### Connected learning
+- [ ] Turn a selection in a long note into a linked idea while preserving source context
+- [ ] Exercise link, cancel and recovery paths
+- [ ] Investigate what the learner can tell about later recall after one or more study days
