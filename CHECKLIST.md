@@ -352,3 +352,13 @@
 - [ ] Make later recall cues distinct for two different reflections from the same section
 - [x] Keep the active topic for every blank note after browsing, searching and opening a second note
 - [x] Check that the saved note still appears in that topic and gives a linked card its default deck
+
+### Rechecking editor handoffs
+- [x] Reproduce the loss of a question-only margin draft while rewriting its body
+- [x] Reproduce a cleared topic filter after opening the same note through search
+- [x] Reproduce the wiki picker intercepting an active composition
+- [x] Verify a margin question through disk save, reload and card creation
+- [x] Verify repeated topic search, composition, regular wiki completion and branch linking
+- [ ] Check Highlights editing during slow writes and retry after a rejected write
+- [ ] Ensure closing Flow and switching sources protect a first attempt without a revision
+- [ ] Round trip a custom cue and verify older versions refuse incompatible backups

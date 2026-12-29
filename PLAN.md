@@ -231,3 +231,9 @@ Next, focus on material imported from real reading workflows. An independent rea
 For someone bringing existing notes, a saved highlight needs a path into an uncited idea. Start with one explicitly chosen note, preserve the note identity and history and verify the citation in the book notebook. For the learner revisiting two reflections from the same section, let them give each question a usable cue before saving it. Keep the current stages and avoid extra setup for short sessions.
 
 The keyboard review reproduced a blank topic after **J** then **N** inside the Memory topic. Notes now shares its current filter with the blank editor action used by the keyboard, New menu and in-page buttons. New notes can drop an unmatched search without clearing a valid topic. A browser test exercises all four entry points and checks the deck of the resulting card.
+
+## Review of the 1.2 candidate
+
+The first build passed 308 unit tests and all 24 Atlas gesture runs. A separate review found several handoffs with incomplete information. The second pass follows a margin question through a rewrite, disk commit, reload and the front of a new card. It also checks a repeated workspace search inside a topic, the input method editor’s control of wiki completions and the card opened from a highlight while an earlier edit is saving. Test the old failure before accepting each fix. A Firefox map assertion used the former label of an unlink action. Check the accessible action and its visible note name together.
+
+For Flow, confirm before leaving if the first answer still exists after the revision field is cleared. The next version of the export must preserve custom questions for unfinished sessions and make older readers decline an unsupported file.

@@ -133,5 +133,7 @@ test('spatial keys follow the displayed map and a connected idea can branch in p
   await expect(title).not.toHaveText(current)
   const name = await title.innerText()
   await page.keyboard.press('b')
-  await expect(page.getByRole('dialog').getByRole('button', { name, exact: true })).toBeVisible()
+  const link = page.getByRole('dialog').getByRole('button', { name: 'Unlink ' + name, exact: true })
+  await expect(link).toBeVisible()
+  await expect(link).toHaveText(name)
 })

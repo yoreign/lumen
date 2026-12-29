@@ -217,7 +217,7 @@ export default function NoteForm({
               setIdx(0)
             }}
             onKeyDown={(e) => {
-              if (!choices.length || e.metaKey || e.ctrlKey) return
+              if (!choices.length || e.nativeEvent.isComposing || e.metaKey || e.ctrlKey) return
               if (['ArrowUp', 'ArrowDown', 'Enter', 'Escape'].includes(e.key)) {
                 e.preventDefault()
                 e.stopPropagation()

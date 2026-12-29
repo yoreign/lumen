@@ -2,7 +2,7 @@ import { useStudyKeys } from './navigation/useStudyKeys'
 import { LinkLabel, DescribeButton } from './LinkLabel'
 import { searchDescriptions } from './descriptions'
 import { ArrowLeftRight } from 'lucide-react'
-import { useEffect, useMemo, useState, useId } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useState, useId } from 'react'
 import Markdown from 'react-markdown'
 import gfm from 'remark-gfm'
 import { remarkStudyMath, mathComponents } from './math/markdown'
@@ -379,7 +379,7 @@ export function NoteDetail({ n, toList }: { n: Note; toList: () => void }) {
   )
 }
 
-export default function Notes() {
+export default function Notes({ reopened }: { reopened: number }) {
   const { data, id, edit, openNote, go, active, card, show } = useWorkspace()
   const [query, setQuery] = useState('')
   const [filter, setFilter] = useState('')
@@ -392,6 +392,12 @@ export default function Notes() {
   }, [id])
   const { outgoing } = indexNotes(data.notes)
   const [browse, setBrowse] = useState<{ id: string; page: number }>()
+  // Cmd/Ctrl K can reopen the current URL while another search result is
+  // displayed. Reveal that note without losing its enclosing topic.
+  useLayoutEffect(() => {
+    setBrowse(undefined)
+    setQuery('')
+  }, [reopened])
   const browsing = browse?.id === id
   const compact = () => Boolean(document.querySelector<HTMLElement>('.note-return')?.offsetWidth)
   const ordered = useMemo(

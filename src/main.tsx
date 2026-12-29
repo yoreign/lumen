@@ -526,7 +526,7 @@ function App({ store }: { store: Store }) {
       case 'library':
         return <LibraryView />
       case 'notes':
-        return <Notes />
+        return <Notes reopened={reopened} />
       case 'cards':
         return (
           <Flashcards
@@ -625,7 +625,7 @@ function App({ store }: { store: Store }) {
     <Context.Provider value={ctx}>
       <TimerProvider>
         <Shell>
-          <Boundary key={reopened + ':' + (page === 'notes' ? page : page + id)}>
+          <Boundary key={page === 'notes' ? page : reopened + ':' + page + id}>
             <Suspense fallback={<div className="empty-state">Opening…</div>}>{content()}</Suspense>
           </Boundary>
         </Shell>

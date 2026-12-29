@@ -29,7 +29,8 @@ export function MarginNote({ book, page, pageSource, visit, request, onHandled }
   const label = (book.format === 'pdf' ? 'Page ' : 'Section ') + source.page
   const input = useRef<HTMLTextAreaElement>(null)
   const writing = !!draft.id && store.snapshot().status === 'saving'
-  const empty = !title.trim() && !body.trim()
+  const question = draft.question?.trim() || undefined
+  const empty = !title.trim() && !body.trim() && !question
   const names = useMemo(
     () =>
       new Set(data.notes.filter((note) => note.id !== draft.id).map((note) => normalize(note.title))),
@@ -48,6 +49,7 @@ export function MarginNote({ book, page, pageSource, visit, request, onHandled }
     if (
       !next.title &&
       !next.body &&
+      !next.question?.trim() &&
       !next.source.quote &&
       !next.links?.length &&
       !next.tags?.some(Boolean)
@@ -76,8 +78,7 @@ export function MarginNote({ book, page, pageSource, visit, request, onHandled }
     if (empty || writing || error) return
     const old = data.notes.find((note) => note.id === draft.id)
     // Leave wiki markup untouched in the body while making the auto-title linkable.
-    const firstLine = body
-      .trim()
+    const firstLine = (body.trim() || question || '')
       .split('\n', 1)[0]
       .replace(/^#+\s*/, '')
       .replace(/[\[\]]/g, '')
@@ -90,6 +91,7 @@ export function MarginNote({ book, page, pageSource, visit, request, onHandled }
       id: old?.id ?? uid(),
       title: name,
       body: body.trim(),
+      question,
       source,
       tags: [...new Set((draft.tags || []).map((t) => t.trim().replace(/^#/, '')).filter(Boolean))],
       links: (draft.links || []).filter((id) => data.notes.some((n) => n.id === id)),
@@ -177,6 +179,11 @@ export function MarginNote({ book, page, pageSource, visit, request, onHandled }
         placeholder="Title (optional)"
         onChange={(e) => change({ title: e.target.value })}
       />
+      {question && (
+        <small className="reader-margin-question" title={question}>
+          <strong>Recall question</strong> · {question}
+        </small>
+      )}
       <textarea
         ref={input}
         rows={4}
