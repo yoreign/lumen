@@ -330,7 +330,12 @@ function App({ store, recovered }: { store: Store; recovered: Recovered[] }) {
       }
       if (estimate.pressure >= 0.75) warning = ' · Near a backup limit. Check storage in Settings.'
     }
-    const outcome = await store.restore(data, next.data, next.files)
+    const outcome = await store.restore(
+      data,
+      next.data,
+      next.files,
+      kind === 'backup' ? 'replace' : 'update',
+    )
     setOperation(undefined)
     if (outcome !== 'saved') {
       show({ kind: 'restoreFailure', operation: kind, changed: outcome === 'changed' })

@@ -179,6 +179,9 @@ async function loadLibrary(conn: Awaited<ReturnType<typeof db>>) {
       : seed()
   const initialFiles = starter ? await encodeFiles(starter.files, native) : {}
   const tx = conn.transaction(stores, 'readwrite')
+  // A request can reject before execution reaches the normal await of
+  // tx.done. Observe that second rejection without suppressing either error.
+  void tx.done.catch(() => {})
   const meta = tx.objectStore('revision')
   const parts = tx.objectStore('parts')
   const working = tx.objectStore('working')
@@ -256,13 +259,14 @@ export async function openLibrary(onBlocked?: () => void) {
       /* Other tabs also check on focus. */
     }
   }
-  async function commit(target: Library, files: Record<string, Blob>, replacing = false) {
+  async function commit(target: Library, files: Record<string, Blob>, operation?: 'update' | 'replace') {
     const encoded = await encodeFiles(files, native)
     const batch = conn.transaction(
       ['revision', 'parts', 'working', 'books'],
       'readwrite',
-      replacing ? { durability: 'strict' } : undefined,
+      operation ? { durability: 'strict' } : undefined,
     )
+    void batch.done.catch(() => {})
     const table = batch.objectStore('revision')
     if ((await table.get('main')) !== revision) {
       await batch.done
@@ -270,6 +274,10 @@ export async function openLibrary(onBlocked?: () => void) {
     }
     await writeBatch(batch, (add) => {
       add(table.put(revision + 1, 'main'))
+      if (operation === 'replace') {
+        add(table.delete('checkedRevision'))
+        add(table.delete('checkedAt'))
+      }
       changedBlocks(add, batch.objectStore('parts'), committed, target)
       const working = batch.objectStore('working')
       for (const key of fields) {
@@ -298,12 +306,13 @@ export async function openLibrary(onBlocked?: () => void) {
     source: Library,
     target: Library,
     files: Record<string, Blob>,
+    operation: 'update' | 'replace' = 'update',
   ): Promise<'saved' | 'changed' | 'failed'> {
     if (source !== data || status !== 'saved' || writing) return 'changed'
     writing = true
     notify('restoring')
     try {
-      if (!(await commit(target, files, true))) return 'changed'
+      if (!(await commit(target, files, operation))) return 'changed'
       data = target
       announce()
       return 'saved'
@@ -390,6 +399,48 @@ export async function openLibrary(onBlocked?: () => void) {
     const result = await build()
     if ((await conn.get('revision', 'main')) === before && snapshot === start) return result
   }
+  // The learner can remember the date of a full comparison. Keep only
+  // local metadata, separate from the library bytes that were compared.
+  async function rememberBackupCheck(source: Library, at: number) {
+    if (source !== data || status !== 'saved' || writing) return false
+    const start = snapshot
+    const tx = conn.transaction('revision', 'readwrite')
+    void tx.done.catch(() => {})
+    const [current, previous, time] = await Promise.all([
+      tx.store.get('main'),
+      tx.store.get('checkedRevision'),
+      tx.store.get('checkedAt'),
+    ])
+    if (current !== revision || start !== snapshot) {
+      await tx.done
+      return false
+    }
+    // An older comparison can be confirmed after a newer one in another tab.
+    await writeBatch(tx, (add) => {
+      add(tx.store.put(revision, 'checkedRevision'))
+      add(tx.store.put(previous === revision && time && time > at ? time : at, 'checkedAt'))
+    })
+    return true
+  }
+  async function lastBackupCheck() {
+    const tx = conn.transaction('revision', 'readonly')
+    const [current, checked, at] = await Promise.all([
+      tx.store.get('main'),
+      tx.store.get('checkedRevision'),
+      tx.store.get('checkedAt'),
+      tx.done,
+    ])
+    if (
+      !current ||
+      !checked ||
+      checked > current ||
+      checked > revision ||
+      !at ||
+      !Number.isFinite(new Date(at).getTime())
+    )
+      return
+    return { at, changed: checked < current }
+  }
   // Synchronize idle workspaces. An editor or active review detaches the
   // observer; a write that raced with another tab still faces the revision
   // check in the transaction above. Messages contain only the revision.
@@ -400,6 +451,7 @@ export async function openLibrary(onBlocked?: () => void) {
     async function pull() {
       if (!available()) return
       const tx = conn.transaction(stores, 'readonly')
+      void tx.done.catch(() => {})
       const latest = await tx.objectStore('revision').get('main')
       if (!latest || latest <= revision) return
       const next = await readLibrary(tx)
@@ -432,6 +484,8 @@ export async function openLibrary(onBlocked?: () => void) {
     write,
     restore,
     prepareBackup,
+    rememberBackupCheck,
+    lastBackupCheck,
     followChanges,
     nativeBookFiles: native,
     retry: () => {

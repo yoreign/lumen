@@ -1,16 +1,18 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, useMemo } from 'react'
 import { ArrowLeft, CircleCheck, FolderOpen, HardDrive, ShieldCheck } from 'lucide-react'
 import { useWorkspace } from '../context'
+import type { Library } from '../types'
 import { estimateBackup, type BackupEstimate } from '../backup'
-import { compareBackup, inspectBackup, inventory, type Match } from './verify'
+import { compareBackup, inspectBackup, type Match } from './verify'
 import { fileSize } from './files'
-import './storage.css'
+import { inventory } from './inventory'
+import { BackupTable } from './BackupTable'
 
 const results: Record<Match, string> = {
   identical: 'Exact match. This file is byte for byte the same as a new backup of this library.',
   different: 'The files differ. Content, record order, or backup format may have changed since export.',
   changed:
-    'The library changed or is still saving. Finish your edits and reopen this panel before comparing.',
+    'The library changed or is still saving. Finish your edits. If another tab saved changes, reload this tab before comparing again.',
 }
 
 function LocalStorage() {
@@ -117,7 +119,21 @@ export default function StoragePanel() {
   const [progress, update] = useState('')
   const [error, setError] = useState('')
   const [verified, setVerified] = useState<{ file: File; info: Report }>()
-  const [match, setMatch] = useState<Match>()
+  const [match, setMatch] = useState<{ result: Match; source: Library; at: number }>()
+  const [remembered, remember] = useState<'saving' | 'recorded' | 'unavailable'>()
+  async function record() {
+    if (match?.result !== 'identical' || remembered) return
+    remember('saving')
+    try {
+      if (await store.rememberBackupCheck(match.source, match.at)) remember('recorded')
+      else {
+        setMatch({ ...match, result: 'changed' })
+        remember(undefined)
+      }
+    } catch {
+      remember('unavailable')
+    }
+  }
   useEffect(() => () => task.current?.abort(), [])
   async function run(file: File, compare = false) {
     task.current?.abort()
@@ -127,6 +143,7 @@ export default function StoragePanel() {
     const message = compare ? 'Building a comparison' : 'Checking the backup'
     setError('')
     setMatch(undefined)
+    remember(undefined)
     if (!compare) setVerified(undefined)
     update(message + '…')
     function progress(n: number) {
@@ -142,7 +159,7 @@ export default function StoragePanel() {
     try {
       if (compare) {
         const result = await compareBackup(file, data, store, signal, progress)
-        if (!signal.aborted) setMatch(result)
+        if (!signal.aborted) setMatch({ result, source: data, at: Date.now() })
       } else {
         const info = await inspectBackup(file, progress)
         if (!signal.aborted) setVerified({ file, info })
@@ -159,7 +176,7 @@ export default function StoragePanel() {
       }
     }
   }
-  const local = inventory(data)
+  const local = useMemo(() => inventory(data), [data])
   return (
     <div className="storage-panel stack">
       <button className="inline-action" onClick={() => show({ kind: 'settings' })}>
@@ -186,7 +203,7 @@ export default function StoragePanel() {
         <button
           className="btn primary"
           data-initial-focus
-          disabled={!!progress}
+          disabled={remembered === 'saving' || !!progress}
           onClick={() => input.current?.click()}
         >
           <FolderOpen size={16} />
@@ -222,24 +239,7 @@ export default function StoragePanel() {
               ? 'This format has no checksum.'
               : 'File checksum and library structure verified.'}
           </p>
-          <table aria-label="Library and backup contents">
-            <thead>
-              <tr>
-                <th scope="col">Records</th>
-                <th scope="col">This tab</th>
-                <th scope="col">Backup</th>
-              </tr>
-            </thead>
-            <tbody>
-              {(Object.keys(local) as (keyof typeof local)[]).map((label) => (
-                <tr key={label}>
-                  <th scope="row">{label}</th>
-                  <td>{local[label]}</td>
-                  <td>{verified.info.counts[label]}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <BackupTable local={local} file={verified.info.counts} />
           {(verified.info.forecast || verified.info.comparison) && (
             <small>
               Also includes{' '}
@@ -254,13 +254,28 @@ export default function StoragePanel() {
           )}
           <button
             className="btn"
-            disabled={!!progress || store.snapshot().status !== 'saved'}
+            disabled={remembered === 'saving' || !!progress || store.snapshot().status !== 'saved'}
             onClick={() => void run(verified.file, true)}
           >
             Compare with library
           </button>
           {match ? (
-            <p role="status">{results[match]}</p>
+            <>
+              <p role="status">{results[match.result]}</p>
+              {match.result === 'identical' &&
+                (remembered === 'recorded' ? (
+                  <p role="status">Check date saved on this device.</p>
+                ) : remembered === 'unavailable' ? (
+                  <p role="alert">The date could not be saved. Keep your backup somewhere safe.</p>
+                ) : (
+                  <div className="remember-check stack">
+                    <button className="inline-action" disabled={!!remembered} onClick={record}>
+                      Remember check date
+                    </button>
+                    <small>Save only the time and library revision on this device.</small>
+                  </div>
+                ))}
+            </>
           ) : (
             <small>Equal counts can hide edits. Compare all bytes, including books and diagrams.</small>
           )}

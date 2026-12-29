@@ -2,16 +2,7 @@ import { exportBackup, parseBackup } from '../backup'
 import type { Library } from '../types'
 import type { Store } from '../store'
 import { sameFile } from './files'
-
-export const inventory = (data: Library) => ({
-  Books: data.books.length,
-  Notes: data.notes.length,
-  Highlights: data.highlights.length,
-  Flashcards: data.cards.length,
-  Reviews: data.logs.length,
-  Boards: data.boards?.length ?? 0,
-  'Note versions': data.noteHistory?.length ?? 0,
-})
+import { inventory } from './inventory'
 
 // Only retain counts after validation. The user's current library is
 // never replaced, even transiently, and no attachment goes into IndexedDB.

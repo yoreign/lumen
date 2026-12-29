@@ -1,3 +1,4 @@
+import { RestorePreview, type Replacement } from './storage/RestorePreview'
 import { Opening } from './navigation/Opening'
 import ForecastDialog from './forecast/ForecastDialog'
 import { TimerPanel } from './FocusClock'
@@ -72,6 +73,35 @@ function AppearanceSetting() {
   )
 }
 
+function LastBackupCheck() {
+  const { store } = useWorkspace()
+  const [check, setCheck] = useState<{ at: number; changed: boolean }>()
+  useEffect(() => {
+    let request = 0
+    async function refresh() {
+      const id = ++request
+      const latest = await store.lastBackupCheck().catch(() => undefined)
+      if (request === id) setCheck(latest)
+    }
+    void refresh()
+    window.addEventListener('focus', refresh)
+    return () => {
+      request++
+      window.removeEventListener('focus', refresh)
+    }
+  }, [store])
+  if (!check) return null
+  return (
+    <p className="last-check">
+      <ShieldCheck size={16} aria-hidden="true" />
+      <span>
+        Last exact backup match · {new Date(check.at).toLocaleString()}
+        {check.changed && <strong> Library changed since this check.</strong>}
+      </span>
+    </p>
+  )
+}
+
 function Settings() {
   const { data, updateExamples, show, store, restoreBackup } = useWorkspace()
   const [status, setStatus] = useState('')
@@ -84,6 +114,7 @@ function Settings() {
     },
     [],
   )
+  const [proposal, setProposal] = useState<Replacement>()
   const [recover, setRecover] = useState(false)
   const saveState = store.snapshot().status
   const unsaved = saveState === 'conflict' || saveState === 'failed'
@@ -119,20 +150,20 @@ function Settings() {
       }
       if (memoryOnly) {
         download(file, 'Lumen-tab-recovery.lumen')
-        setStatus('Recovered this tab’s work. Books and diagrams stored only on disk were left out.')
+        setStatus('Recovery copy prepared. Books and diagrams stored only on disk were left out.')
         return
       }
       const name = recovery ? 'recovery' : new Date().toISOString().slice(0, 10)
-      download(file, 'Lumen-' + name + '.lumen')
+      download(file, 'Lumen-' + name + (proposal && !recovery ? '-before-restore' : '') + '.lumen')
       setStatus(
         recovery
           ? 'Recovery copy prepared. Unavailable files were left out.'
-          : 'Backup prepared. Keep the downloaded file somewhere safe.',
+          : 'Backup prepared. Check that the file finished downloading and keep it somewhere safe.',
       )
     } catch (e) {
       if (recovery) {
         download(new Blob([JSON.stringify(data)], { type: 'application/json' }), 'Lumen-raw-data.json')
-        setStatus('Downloaded raw JSON for manual recovery. This is not a restorable backup.')
+        setStatus('Raw JSON prepared for manual recovery. Only .lumen files can be restored here.')
         return
       }
       setRecover(true)
@@ -151,33 +182,16 @@ function Settings() {
         setStatus('Checking backup · ' + Math.floor(100 * fraction) + '%'),
       )
       if (!live.current) return
-      show({
-        kind: 'confirm',
-        title: 'Restore backup?',
-        description:
-          'Replace the library in this browser with ' +
-          next.data.books.length +
-          ' books, ' +
-          next.data.notes.length +
-          ' notes and ' +
-          next.data.cards.length +
-          ' cards from this backup?' +
-          (next.data.comparison
-            ? ' This also restores the saved study comparison.'
-            : data.comparison
-              ? ' This backup has no study comparison, so your current comparison will be removed.'
-              : '') +
-          (next.data.forecast
-            ? ' This also restores your one-day check data.'
-            : data.forecast
-              ? ' Your current one-day check and its scores will be removed.'
-              : '') +
-          ' Export your current library first if you want to keep it. Unfinished note and card edits will remain as separate drafts in this tab.' +
-          (!store.nativeBookFiles && file.size > 128 * 1024 ** 2
-            ? ' This browser needs extra memory to restore a large collection. For best results, use a regular browser window with enough free storage.'
-            : ''),
-        label: 'Restore backup',
-        action: () => restoreBackup(next),
+      // Pin the exact revision shown here. A second window can change
+      // storage between selecting a file and confirming the replacement.
+      setStatus('')
+      setRecover(false)
+      setProposal({
+        name: file.name,
+        bytes: file.size,
+        before: data,
+        incoming: next.data,
+        apply: () => restoreBackup(next),
       })
     } catch (err) {
       setStatus(err instanceof Error ? err.message : 'Restore failed.')
@@ -185,6 +199,17 @@ function Settings() {
       if (input.current) input.current.value = ''
       setBusy(false)
     }
+  }
+  if (proposal) {
+    return (
+      <RestorePreview
+        proposal={proposal}
+        busy={busy}
+        status={status}
+        recover={recover}
+        backup={backup}
+      />
+    )
   }
   const samples = hasExamples(data)
   function sampleChange() {
@@ -219,6 +244,7 @@ function Settings() {
           {data.books.length} books · {data.notes.length} notes · {data.cards.length} cards ·{' '}
           {data.logs.length} reviews
         </p>
+        {saveState === 'saved' && <LastBackupCheck />}
         {unsaved ? (
           <p className="danger-text">
             This copy includes unsaved work from this tab. Another tab may have replaced books or
@@ -226,8 +252,12 @@ function Settings() {
           </p>
         ) : (
           <p className="muted">
-            Saved in this browser on this site. Clearing site data or changing devices can leave your
-            library behind. Export regularly to keep a copy of your books and study history.
+            Saved in this browser profile at{' '}
+            <strong>
+              <bdi>{location.origin}</bdi>
+            </strong>
+            . Changing addresses or clearing site data can leave your library behind. Export a backup
+            before moving between a preview and your computer.
           </p>
         )}
         <p className="muted">
@@ -415,16 +445,16 @@ export default function Dialogs({ overlay: o }: { overlay: Overlay }) {
             <h2>Backup was not restored</h2>
             <p role="alert">
               {o.changed
-                ? 'The library changed while this backup was open. Check the latest changes before restoring again.'
+                ? 'The library changed while this backup was open. Save or copy unfinished work, then reload this tab before choosing the file again.'
                 : 'The browser could not save the replacement. Your previous library and drafts are unchanged. Check available storage and try again.'}
             </p>
             <div className="modal-actions">
               <button
                 data-initial-focus
                 className="btn primary"
-                onClick={() => show({ kind: 'settings' })}
+                onClick={o.changed ? close : () => show({ kind: 'settings' })}
               >
-                Back to settings
+                {o.changed ? 'Close message' : 'Back to settings'}
               </button>
             </div>
           </div>

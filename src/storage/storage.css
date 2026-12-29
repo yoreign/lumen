@@ -35,21 +35,21 @@
 .inspected-file h3 svg {
   flex-shrink: 0;
 }
-.inspected-file table {
+.backup-table {
   width: 100%;
   border-collapse: collapse;
   font-variant-numeric: tabular-nums;
 }
-.inspected-file th,
-.inspected-file td {
+.backup-table th,
+.backup-table td {
   text-align: right;
   padding: 5px 0;
   border-bottom: 1px solid light-dark(#d1e0d4, #3b534d);
 }
-.inspected-file th:first-child {
+.backup-table th:first-child {
   text-align: left;
 }
-.inspected-file tbody th {
+.backup-table tbody th {
   font-weight: 500;
 }
 .inspected-file small,
@@ -63,7 +63,85 @@
   .inspected-file {
     padding: 12px;
   }
-  .inspected-file table {
+  .backup-table {
     font-size: 12px;
   }
+}
+
+.restore-preview {
+  font-size: 13px;
+  line-height: 1.5;
+  gap: 12px;
+}
+.restore-preview h2:focus {
+  outline: 0;
+}
+.restore-preview .backup-table {
+  table-layout: fixed;
+}
+.restore-preview .backup-table th:first-child {
+  width: 42%;
+}
+.restore-preview .backup-table td,
+.restore-preview .backup-table th {
+  border-color: var(--line);
+  padding: 4px 0;
+}
+.restore-preview .backup-table .fewer {
+  color: light-dark(#923a1c, #ffb089);
+  font-weight: 600;
+}
+.restore-preview .fewer svg {
+  vertical-align: -2px;
+  margin-right: 3px;
+}
+.restore-name {
+  padding: 11px 13px;
+  background: var(--soft);
+  border-radius: 10px;
+}
+.restore-name strong {
+  overflow-wrap: anywhere;
+}
+.restore-name span {
+  font-size: 12px;
+}
+.restore-advice p + p {
+  margin-top: 6px;
+}
+.restore-export {
+  align-self: flex-start;
+}
+.restore-preview .modal-actions {
+  margin-top: 3px;
+  border-top: 1px solid var(--line);
+  padding-top: 15px;
+}
+@media (max-width: 380px) {
+  .restore-preview .modal-actions .btn {
+    font-size: 12px;
+    padding-inline: 11px;
+  }
+}
+
+.remember-check {
+  align-items: flex-start;
+  gap: 4px;
+}
+.remember-check .inline-action {
+  min-height: 32px;
+  color: light-dark(#1b684c, #a7e8d5);
+}
+.last-check {
+  display: flex;
+  gap: 7px;
+  align-items: flex-start;
+}
+.last-check svg {
+  margin-top: 2px;
+  flex-shrink: 0;
+}
+.last-check strong {
+  display: block;
+  font-weight: 600;
 }
