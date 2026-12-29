@@ -127,7 +127,7 @@ it('blocks an export when this tab updates its own snapshot', async () => {
 it('limits recovery after a database upgrade to the disconnected tab and its pending files', async () => {
   const source = await tab()
   const old = source.snapshot().data
-  const upgrade = await openDB('lumen-library', 4)
+  const upgrade = await openDB('lumen-library', 5)
   upgrade.close()
   const { files } = seed()
   const pending = { ...old.books[0], id: 'pending', title: 'A new book in this tab' }

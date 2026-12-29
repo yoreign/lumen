@@ -143,20 +143,21 @@ try {
       .getByText(/musician/i)
       .first(),
   ).toBeVisible({ timeout: 30000 })
-  assert.equal(
-    await next.evaluate(
-      () =>
+  for (const version of [2, 3]) {
+    const result = await next.evaluate(
+      (version) =>
         new Promise((resolve) => {
-          const opening = indexedDB.open('lumen-library', 2)
+          const opening = indexedDB.open('lumen-library', version)
           opening.onerror = () => resolve(opening.error?.name)
           opening.onsuccess = () => {
             opening.result.close()
             resolve('opened')
           }
         }),
-    ),
-    'VersionError',
-  )
+      version,
+    )
+    assert.equal(result, 'VersionError', 'An earlier database writer could open v' + version)
+  }
   assert.deepEqual(errors, [])
   console.log(
     'Offline update passed',

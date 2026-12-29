@@ -14,10 +14,10 @@ interface Database extends DBSchema {
   books: { key: string; value: Blob | { bytes: ArrayBuffer; type: string } }
 }
 const stores = ['library', 'revision', 'parts', 'working', 'books'] as const
-// An older writer can silently discard new fields even when the layout is
-// unchanged. Version 3 deliberately leaves every version 2 record in place.
+// Earlier writers can drop a custom question from unfinished Flow work.
+// Version 4 protects those edits without rewriting any v2 or v3 records.
 const db = (blocked: (() => void) | undefined, disconnect: () => void) =>
-  openDB<Database>('lumen-library', 3, {
+  openDB<Database>('lumen-library', 4, {
     blocked,
     upgrade(db, version, _, transaction) {
       // The open request reports upgrade failures to the caller. idb also

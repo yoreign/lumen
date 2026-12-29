@@ -1,13 +1,19 @@
 import { readFileSync } from 'node:fs'
+import type { Page } from '@playwright/test'
 import { seed } from '../../src/seed'
 import { downloadBackup } from './download'
 import { createNote, expect, test } from './harness'
 
-test('waits for an older writer and opens its complete v2 library at the same address', async ({
-  page,
-  context,
-  browserName,
-}) => {
+for (const version of [2, 3]) {
+  test(`waits for a held v${version} writer and opens its complete library at the same address`, async ({
+    page,
+    browserName,
+  }) => {
+    await checkHeldWriter(page, version, browserName === 'webkit')
+  })
+}
+
+async function checkHeldWriter(page: Page, version: number, webkit: boolean) {
   const { data, files } = seed()
   data.notes[0].title = 'Existing field notes'
   data.notes[0].tags = ['Reading', 'Behavior']
@@ -39,13 +45,13 @@ test('waits for an older writer and opens its complete v2 library at the same ad
   )
   // The old writer deliberately holds its connection until the user closes
   // it. Using a static page keeps the current build out of that tab.
-  const old = await context.newPage()
+  const old = await page.context().newPage()
   await old.goto('/sun.svg')
   await old.evaluate(
-    async ({ data, attachments, webkit }) => {
+    async ({ data, attachments, webkit, version }) => {
       const stores = ['library', 'books', 'revision', 'working', 'parts']
       const db = await new Promise<IDBDatabase>((resolve, reject) => {
-        const request = indexedDB.open('lumen-library', 2)
+        const request = indexedDB.open('lumen-library', version)
         request.onupgradeneeded = () => {
           for (const store of stores) request.result.createObjectStore(store)
         }
@@ -76,7 +82,7 @@ test('waits for an older writer and opens its complete v2 library at the same ad
         tx.onabort = () => reject(tx.error)
       })
     },
-    { data, attachments, webkit: browserName === 'webkit' },
+    { data, attachments, webkit, version },
   )
 
   await page.goto('/#notes/idea-0')
@@ -95,18 +101,19 @@ test('waits for an older writer and opens its complete v2 library at the same ad
   await page.reload()
   await expect(page.getByRole('heading', { name: 'After the upgrade' })).toBeVisible()
   const olderWriter = await page.evaluate(
-    () =>
+    (version) =>
       new Promise<string>((resolve) => {
-        const request = indexedDB.open('lumen-library', 2)
+        const request = indexedDB.open('lumen-library', version)
         request.onsuccess = () => {
           request.result.close()
           resolve('opened')
         }
         request.onerror = () => resolve(request.error!.name)
       }),
+    version,
   )
   expect(olderWriter).toBe('VersionError')
-})
+}
 
 test('a future writer disconnects the current tab and blocks new opens without resetting data', async ({
   page,
@@ -116,7 +123,7 @@ test('a future writer disconnects the current tab and blocks new opens without r
   await page.evaluate(
     () =>
       new Promise<void>((resolve, reject) => {
-        const request = indexedDB.open('lumen-library', 4)
+        const request = indexedDB.open('lumen-library', 5)
         request.onupgradeneeded = () =>
           request.result.createObjectStore('future').put('untouched', 'data')
         request.onsuccess = () => {
@@ -149,5 +156,5 @@ test('a future writer disconnects the current tab and blocks new opens without r
         }
       }),
   )
-  expect(preserved).toEqual([4, 'untouched'])
+  expect(preserved).toEqual([5, 'untouched'])
 })

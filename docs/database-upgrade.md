@@ -18,7 +18,9 @@ Opening this release upgrades the browser library in place. **Keep using the sam
 
 ## Compatibility details
 
-IndexedDB version 3 keeps version 2's stores, block keys, revision and attachment bytes. The version change prevents released clients requesting versions 1 or 2 from writing newer records. The browser rejects those opens with `VersionError`. The version number of an exported `.lumen` file is independent.
+IndexedDB version 4 keeps the stores, block keys, revision and attachment bytes from versions 2 and 3 in place. Older releases could lose a custom question when finishing or backing up an unfinished Flow response. Once the upgrade completes, the browser rejects attempts to open versions 1, 2 or 3 with `VersionError`.
+
+Backup versions are independent. An unfinished Flow response with a custom question uses `.lumen` version 7 so earlier releases decline the file. Use the current release when moving your library between addresses or browser profiles.
 
 An upgrade adds the missing stores for version 1. The first successful load converts its manifest and removes the old row in a single transaction. An interrupted conversion leaves the original manifest for a retry. An incomplete schema aborts the upgrade. A missing revision alongside surviving data stops initialization.
 

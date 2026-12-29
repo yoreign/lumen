@@ -19,7 +19,7 @@ afterEach(() => {
 })
 
 // Encode the historical layouts independently of the current writer.
-function historical(version: 1 | 2, names = version === 1 ? stores.slice(0, 2) : stores) {
+function historical(version: 1 | 2 | 3, names = version === 1 ? stores.slice(0, 2) : stores) {
   return openDB(name, version, {
     upgrade(db) {
       for (const store of names) db.createObjectStore(store)
@@ -27,7 +27,7 @@ function historical(version: 1 | 2, names = version === 1 ? stores.slice(0, 2) :
   })
 }
 
-async function versionTwo() {
+async function blockLibrary(version: 2 | 3) {
   const { data, files } = seed()
   const diagram = 'fig-recall'
   files[diagram] = new Blob([new Uint8Array(readFileSync('public/icon-192.png'))], { type: 'image/png' })
@@ -65,7 +65,7 @@ async function versionTwo() {
   data.noteHistory = [{ id: 'last-edit', kind: 'edit', at: 1000, note: data.notes[0] }]
   data.comparison = newComparison()
 
-  const db = await historical(2)
+  const db = await historical(version)
   const bytes = await files[diagram].arrayBuffer()
   const tx = db.transaction(stores, 'readwrite')
   const writes = [tx.objectStore('revision').put(42, 'main')]
@@ -83,16 +83,20 @@ async function versionTwo() {
   return { db, data, files }
 }
 
-it('protects a v2 library in place and refuses older writers after the first v3 edit', async () => {
-  const { db, data, files } = await versionTwo()
+const prior = [2, 3] as const
+it.each(prior)('protects v%i records in place and refuses earlier writers', async (version) => {
+  const { db, data, files } = await blockLibrary(version)
   const before = await db.getAllKeys('parts')
-  // Released v2 tabs close automatically on versionchange.
+  // Released tabs close automatically on versionchange.
   db.addEventListener('versionchange', () => db.close())
   const create = vi.spyOn(IDBDatabase.prototype, 'createObjectStore')
   const remove = vi.spyOn(IDBDatabase.prototype, 'deleteObjectStore')
+  const put = vi.spyOn(IDBObjectStore.prototype, 'put')
   const app = await openLibrary()
   expect(create).not.toHaveBeenCalled()
   expect(remove).not.toHaveBeenCalled()
+  // Opening probes browser Blob support but never rewrites library records.
+  expect(put.mock.calls.every(([, key]) => key === '$probe')).toBe(true)
   expect(app.snapshot()).toEqual({ data, status: 'saved', disconnected: false })
   for (const [id, file] of Object.entries(files)) {
     const saved = await app.getBlob(id)
@@ -100,26 +104,27 @@ it('protects a v2 library in place and refuses older writers after the first v3 
     expect(await saved.arrayBuffer()).toEqual(await file.arrayBuffer())
   }
   const disk = await openDB(name)
-  expect(disk.version).toBe(3)
+  expect(disk.version).toBe(4)
   expect(await disk.get('revision', 'main')).toBe(42)
   expect(await disk.getAllKeys('parts')).toEqual(before)
   const notes = data.notes.map((note, i) =>
     i === 128 ? { ...note, question: 'What did I learn?' } : note,
   )
-  app.write((current) => ({ ...current, notes }))
+  const flow = { ...data.flow!, laterQuestion: 'Where would I use this?' }
+  app.write((current) => ({ ...current, notes, flow }))
   await expect.poll(() => app.snapshot().status).toBe('saved')
   expect(await disk.get('revision', 'main')).toBe(43)
   disk.close()
   app.close()
-  for (const writer of [1, 2])
+  for (const writer of [1, 2, 3])
     await expect(openDB(name, writer)).rejects.toMatchObject({ name: 'VersionError' })
   const again = await openLibrary()
-  expect(again.snapshot().data).toEqual({ ...data, notes })
+  expect(again.snapshot().data).toEqual({ ...data, notes, flow })
   again.close()
 })
 
-it('waits for a held v2 connection and reads its final committed changes', async () => {
-  const { db, data } = await versionTwo()
+it.each(prior)('waits for a held v%i writer and reads its last commit', async (version) => {
+  const { db, data } = await blockLibrary(version)
   const blocked = vi.fn()
   const waiting = openLibrary(blocked)
   try {
@@ -175,15 +180,15 @@ it('keeps the v1 manifest and files intact after an aborted conversion and retri
   migrated.close()
 })
 
-it('aborts an incomplete v2 schema without changing the version or creating empty stores', async () => {
+it.each(prior)('leaves an incomplete v%i schema and its version intact', async (version) => {
   const db = await historical(
-    2,
+    version,
     stores.filter((s) => s !== 'working'),
   )
   await db.put('revision', 19, 'main')
   db.close()
   await expect(openLibrary()).rejects.toMatchObject({ name: 'AbortError' })
-  const original = await openDB(name, 2)
+  const original = await openDB(name, version)
   expect(original.objectStoreNames.contains('working')).toBe(false)
   expect(await original.get('revision', 'main')).toBe(19)
   original.close()
@@ -201,8 +206,8 @@ it('preserves a partial v1 manifest instead of converting it to an empty library
   untouched.close()
 })
 
-it('does not seed over surviving blocks if the v2 revision is missing', async () => {
-  const { db, data } = await versionTwo()
+it.each(prior)('never seeds over surviving v%i blocks with no revision', async (version) => {
+  const { db, data } = await blockLibrary(version)
   await db.delete('revision', 'main')
   db.close()
   await expect(openLibrary()).rejects.toThrow(/Missing library revision/)
@@ -214,7 +219,7 @@ it('does not seed over surviving blocks if the v2 revision is missing', async ()
 
 it('keeps disconnected tabs marked unsaved even after a queued transaction completes', async () => {
   const app = await openLibrary()
-  const held = await openDB(name, 3)
+  const held = await openDB(name, 4)
   const reader = held.transaction('revision')
   let hold = true
   function read() {
@@ -222,9 +227,9 @@ it('keeps disconnected tabs marked unsaved even after a queued transaction compl
   }
   read()
   app.write((data) => ({ ...data, dailyNew: 11 }))
-  // Drain the first write into the existing connection before requesting v4.
+  // Drain the first write into the existing connection before requesting v5.
   await Promise.resolve()
-  const upgrading = openDB(name, 4)
+  const upgrading = openDB(name, 5)
   try {
     await expect.poll(() => app.snapshot().disconnected).toBe(true)
   } finally {
@@ -250,7 +255,7 @@ it('keeps disconnected tabs marked unsaved even after a queued transaction compl
 it('requires a fresh connection after a future upgrade is canceled', async () => {
   const tab = await openLibrary()
   const saved = tab.snapshot().data
-  const canceled = openDB(name, 4, {
+  const canceled = openDB(name, 5, {
     upgrade(_db, _from, _to, tx) {
       void tx.done.catch(() => {})
       tx.abort()
