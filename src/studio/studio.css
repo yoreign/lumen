@@ -1,5 +1,5 @@
 .view-studio {
-  container: studio / inline-size;
+  container: studio / size;
   --studio-bg: light-dark(#faf9f5, #151e21);
   background: var(--studio-bg);
 }
@@ -404,9 +404,16 @@
   .studio-space[data-hidden='false'] textarea {
     height: clamp(124px, 32dvh, 217px);
   }
+  .studio-space[data-hidden='true'] .studio-paper {
+    /* Entering from the bottom of a long board can leave the controls
+       above the viewport even when the whole exercise fits. */
+    scroll-margin-block: 66px 8px;
+  }
   .studio-space[data-hidden='true'] .studio-paper textarea {
-    height: clamp(124px, 39dvh, 310px);
-    scroll-margin-block: min(22dvh, 125px);
+    /* Reserve the controls, two lines of question and the check action
+       within the room left below the app bar and optional guide. */
+    height: clamp(124px, 100cqh - 320px, min(39dvh, 310px));
+    scroll-margin-block: min(24cqh, 125px);
   }
   .studio-space {
     display: flex;
@@ -524,6 +531,12 @@
   .studio-heading .icon-btn {
     width: 36px;
     height: 33px;
+  }
+}
+@container studio (width < 1010px) and (height < 470px) {
+  .studio-space[data-hidden='true'] .studio-paper {
+    gap: 10px;
+    padding-block: 14px;
   }
 }
 @container studio (width < 440px) {

@@ -434,7 +434,17 @@
 - [x] Review and package a two-page printable route and keyboard guide
 
 ### Beyond the first visit
-- [ ] Explain the WebKit PDF bookmark result and verify the saved place and control together
-- [ ] Keep the top Studio toolbar visible on short phone screens when possible
-- [ ] Trace what deleting or restoring an idea changes in cards, links, history and research boards
-- [ ] Compare returning to an older book with recovering isolated notes, using a real keyboard journey
+- [x] Explain the WebKit PDF bookmark result and verify the saved place and control together
+- [x] Keep the top Studio toolbar visible on short phone screens when possible
+- [x] Trace what deleting or restoring an idea changes in cards, links, history and research boards
+- [x] Compare designs for returning to an older book and recovering isolated notes
+
+### Note continuity and recall from a book
+- [ ] Preview the effect of deletion on links, cards, sessions and boards
+- [ ] Offer a reversible manual link from Notes and the deletion review
+- [ ] Check restoration after reuse of the name at deletion and equal titles in legacy backups
+- [ ] Verify a published board still reaches the exact notes it cited
+- [ ] Offer a closed-book explanation before showing notes or highlights
+- [ ] Preview a selected source, return to the attempt, write a correction and find it in the book
+- [ ] Confirm ordinary reading progress, unfinished sessions, grades and due dates stay intact
+- [ ] Compare the phone, desktop, keyboard and backup journeys with an independent learner

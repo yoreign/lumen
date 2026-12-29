@@ -107,6 +107,8 @@ test('Studio in a narrow window separates prior writing and recall, publishes a 
     await expect(page.locator('.studio-words')).toContainText('Saving…')
   })
   await expect(savedHere).toBeVisible()
+  for (const label of ['Show sources', 'Write', 'Check against sources'])
+    await expect(button(page, label)).toBeInViewport({ ratio: 0.99 })
   await page.reload()
   await expect(writer(page)).toHaveValue(attempt)
   await writer(page).press('Control+Enter')

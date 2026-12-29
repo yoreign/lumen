@@ -303,3 +303,15 @@ The 340-case browser suites started on the same application and test snapshot at
 The two-sided guide traces one idea across four workspaces, then gives a compact keyboard reference. Both pages were rendered and checked. All three fonts are embedded. The six-page field guide remained byte-identical after sharing font code. The launcher and archive fixtures now cover both guides. Include them in clean releases.
 
 Keep the production snapshot separate from exploratory work. Check the Studio toolbar on a short phone screen. Have an independent reviewer assess what happens to relationships and citations when ideas are retired or their titles reused. Explore how a learner returning to a book after a long break can reconstruct a claim before seeing its answer. Give priority to continuity within the current four modes.
+
+## Bookmark and short-screen corrections
+
+The WebKit miss arose when a narrower PDF admitted fewer whole pixels of scroll. A position can be less than a pixel off yet outside the prior fraction tolerance. A single matcher now checks the nearest unambiguous location for the button and the shortcut. Four unit cases cover short, long, tied and non-scrolling ranges. Each browser engine passed a stricter workflow with two jumps, less than a pixel of error and removal without a duplicate.
+
+When the writer opened from the bottom of a board, shrinking its field left controls clipped in two engines. The writer now reserves space relative to the height remaining under the app bar and guide, and keeps space for controls when it scrolls into view. All three engines passed the full 320 × 568 exercise including visible controls, comparison and publication. Rebuild from this point for the 1.3 handoff while the full suites complete.
+
+## Learning in an established library
+
+An independent review found two title collisions. A rename could take another note’s references, and a returned note could have the right board pin while an outline reached its namesake. Keep one route for intentional repair. Preview the consequences of deleting a note, let the learner keep both ideas and explain their connection, and guard the same identities through recovery. An automatic merge could discard a citation, a schedule or an opposing board role.
+
+Two learning design passes converged on a closed-book exercise. In Library, choose a book, write a fresh example, then check it against one saved note or highlight. Preview the original passage without changing reading progress. Let the learner make a correction with that citation or simply leave. The comparison is for reflection, with no automatic grades or invented answers. Exercise an unfamiliar book, a saved passage and the starter thermostat example before adoption.
