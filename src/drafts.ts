@@ -133,10 +133,10 @@ export function detachChangedEdits(next: Library) {
   return detached
 }
 
-export function afterSave(library: Store, callback: () => void) {
+export function afterSave(library: Store, callback: () => void, waitForRetry = false) {
   const done = () => {
     const { status } = library.snapshot()
-    if (status === 'saving') return
+    if (status === 'saving' || (status === 'failed' && waitForRetry)) return
     unsubscribe()
     if (status === 'saved') callback()
   }
@@ -145,8 +145,15 @@ export function afterSave(library: Store, callback: () => void) {
 }
 export function finishDraft(library: Store, key: string, notify: () => void) {
   const before = JSON.stringify(drafts().find((d) => d.key === key))
-  afterSave(library, () => {
-    if (before && before === JSON.stringify(drafts().find((d) => d.key === key))) discard(key)
-    notify()
-  })
+  // Retry flushes the same in-memory changes. Clear their draft only when
+  // committed, and leave any writing made since the original attempt alone.
+  afterSave(
+    library,
+    () => {
+      if (before && before !== JSON.stringify(drafts().find((d) => d.key === key))) return
+      if (before) discard(key)
+      notify()
+    },
+    true,
+  )
 }
