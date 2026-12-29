@@ -13,12 +13,14 @@ export type CardSuggestion = {
 const fold = (s: string) => s.normalize('NFKC').toLowerCase().replace(/\s+/g, ' ').trim()
 const question = /[?？؟]$/u
 const markup = /[\x60\\$={}<>]|~~~|\[(?:…|\.{3})\]|\]\(|https?:\/\//i
-const label = /^[\p{L}\p{N}][\p{L}\p{M}\p{N} '\u2019()/-]{0,68}$/u
+const label = /^[\p{L}\p{N}][\p{L}\p{M}\p{N} '\u2019()/\p{Pd}]{0,68}$/u
+const initials = /^(?:\p{Lu}\.?){2,10}$/u
 const generic =
   /^(?:it|this|that|these|those|we|they|i|you|he|she|there|here|note|example|warning|tip|figure|chapter|section|answer|question|step|q|a)\b/i
 const close: Record<string, string> = { '(': ')', '[': ']', '{': '}' }
 // Keep dotted abbreviations such as U.S. imports and i.e. with their continuation.
-const sentenceBreak = /(?<=[.!?؟])(?<!\p{L}\.\p{L}\.)(?<!\b(?:Dr|Mr|Ms|Mrs|Prof|St)\.)\s+|(?<=[。！？])/u
+const sentenceBreak =
+  /(?<=[.!?؟])(?<!\p{L}\.\p{L}\.)(?<!\b(?:Dr|Mr|Ms|Mrs|Prof|St)\.)\s+|(?<=\p{Lu}\.\p{Lu}\.)\s+(?=(?:The|This|That|They|It|However|These|Those)\b)|(?<=[。！？])/u
 
 // A sum can contain an index such as i=1. Only split at a single outer equality.
 function leftSide(expression: string) {
@@ -48,7 +50,10 @@ function leftSide(expression: string) {
 function equation(text: string, title: string): CardSuggestion | undefined {
   if (!text.includes('=')) return
   const found = formulas(text)
-  const line = text.split('\n', 1)[0].trim().replace(/[.]$/, '')
+  const first = text.split('\n', 1)[0].trim().replace(/[.]$/, '')
+  const named = /^([^:：]{3,69})[:：]\s*(.+?=.+)$/u.exec(first)
+  const labeled = named && label.test(named[1]) && !generic.test(named[1]) ? named : undefined
+  const line = labeled?.[2] ?? first
   if (!found.length) {
     // Only infer plain equations from short symbolic lines, never code or prose.
     if (
@@ -65,7 +70,8 @@ function equation(text: string, title: string): CardSuggestion | undefined {
     if (!parts) continue
     const prompt = parts.left + ' = ?'
     const visible = block ? source.slice(0, 2) + prompt + source.slice(-2) : prompt
-    const topic = title && !fold(title).includes(fold(parts.right)) ? title + '\n' : ''
+    const name = labeled && (!block || labeled[2].includes(source)) ? labeled[1] : title
+    const topic = name && !fold(name).includes(fold(parts.right)) ? name + '\n' : ''
     return {
       kind: 'equation',
       front: topic + 'What goes on the right-hand side?\n' + visible,
@@ -75,27 +81,50 @@ function equation(text: string, title: string): CardSuggestion | undefined {
   }
 }
 
+// Parentheses alone need not signal an abbreviation. Only infer an expansion
+// if the supplied words spell out the initials, in either order.
+function expansion(term: string, meaning: string) {
+  if (!initials.test(term)) return false
+  const words = meaning.match(/\p{L}[\p{L}\p{M}]*/gu) ?? []
+  const letters = (items: string[]) =>
+    items
+      .map((word) => word[0])
+      .join('')
+      .toUpperCase()
+  const code = term.replaceAll('.', '')
+  return code === letters(words) || code === letters(words.filter((w) => !/^(and|of|the|for)$/i.test(w)))
+}
+
 function definition(sentence: string): CardSuggestion[] {
+  if (sentence.length > 360 || markup.test(sentence)) return []
   const pair =
-    /^(.{1,69}?)(\s+(?:is defined as|refers to|means|stands for|is|are)\s+|\s*[:：—]\s*|\s+[-–]\s+)(.+)$/iu.exec(
+    /^(.{1,69}?)(\s+(?:is defined as|refers to|means|stands for|is|are)\s+|\s*[:：—]\s*|\s+[-–]\s+|\t+)(.+)$/iu.exec(
       sentence,
     )
-  if (!pair) return []
-  const [, term, separator, meaning] = pair
-  const link = separator.trim().toLowerCase()
+  let term = pair?.[1].trim()
+  let meaning = pair?.[3].trim()
+  const link = pair?.[2].trim().toLowerCase()
+  if (!term || !meaning) {
+    const parts = /^([^()]+?)\s*\(([^()]+)\)[.]?$/u.exec(sentence)
+    if (!parts) return []
+    term = parts[1].trim()
+    meaning = parts[2].trim()
+    if (expansion(meaning, term)) [term, meaning] = [meaning, term]
+    else if (!expansion(term, meaning)) return []
+  }
+  const abbreviation = link === 'stands for' || expansion(term, meaning)
   const bare = term.replace(/^(?:a|an|the) /i, '')
   if (
-    !label.test(term) ||
+    (!label.test(term) && !initials.test(term)) ||
     !/\p{L}/u.test(term) ||
-    generic.test(bare) ||
+    (generic.test(bare) && !(abbreviation && initials.test(term))) ||
     bare.split(' ').length > 6 ||
-    meaning.length < 2 ||
+    !/[\p{L}\p{N}]/u.test(meaning) ||
     meaning.length > 240 ||
     /^(?:not|never)\b/i.test(meaning) ||
     ((link === 'is' || link === 'are') && !/^(?:a|an|the) .+/i.test(meaning))
   )
     return []
-  const abbreviation = link === 'stands for'
   const front = abbreviation ? 'What does ' + term + ' stand for?' : 'What does “' + term + '” mean?'
   const result: CardSuggestion[] = [{ kind: 'definition', front, back: meaning }]
   if (!fold(meaning).includes(fold(bare)) && meaning.length <= 160) {
@@ -133,12 +162,25 @@ function fact(sentence: string): CardSuggestion | undefined {
   if (!fold(front).includes(fold(back))) return { kind: 'question', front, back }
 }
 
+// Read the whole number before checking its neighbors. A trailing lookahead
+// on a decimal regex can backtrack from "1.2e-5" all the way to "1".
+function quantity(sentence: string) {
+  const numbers =
+    /[+−-]?(?:\p{Nd}+(?: \p{Nd}{3})*(?:[.,/٫٬]\p{Nd}+)*|[.,٫]\p{Nd}+)(?:[eE][+−-]?\p{Nd}+|(?: *[×·*x] *10)?(?:\^[+−-]?\p{Nd}+|[⁺⁻]?[⁰¹²³⁴⁵⁶⁷⁸⁹]+))?/gu
+  for (const match of sentence.matchAll(numbers)) {
+    const before = sentence.slice(0, match.index)
+    const after = sentence.slice(match.index + match[0].length)
+    if (/[\p{L}\p{M}\p{N}\p{Pd}._/^+−]$/u.test(before) || /^[\p{L}\p{M}\p{N}\p{Pd}_/^+−]/u.test(after))
+      continue
+    return match[0]
+  }
+}
+
 // Keep the original sentence around one literal answer. Prefer explicit
 // emphasis, a quantity or a short result over an arbitrary long word.
 function gap(sentence: string, marked?: string): CardSuggestion | undefined {
   const words = sentence.match(/[\p{L}][\p{L}\p{M}\p{N}]*(?:['’‑-][\p{L}\p{M}]+)*/gu) ?? []
   if (words.length < 4 || /[?？؟]/.test(sentence)) return
-  const quantity = sentence.match(/(?<![\p{L}\p{N}])[-−+]?\d+(?:[.,/]\d+)*(?![\p{L}\p{N}])/u)?.[0]
   const result = sentence.match(
     /\b(?:leads? to|causes?|results? in|depends? on|is called|known as|improves?|absorbs?|remains?|becomes?|is|are) ([^,.;:!?]{2,55}?)(?= (?:while|compared|when|if|unless|because|under)\b|[.!]?$)/i,
   )?.[1]
@@ -153,7 +195,7 @@ function gap(sentence: string, marked?: string): CardSuggestion | undefined {
       ),
   )
   const ranked = content.sort((a, b) => b.length - a.length)
-  for (const answer of [marked, quantity, value, setting, ...ranked]) {
+  for (const answer of [marked, quantity(sentence), value, setting, ...ranked]) {
     if (!answer || answer.length > 60) continue
     const i = sentence.indexOf(answer)
     if (i < 0) continue
@@ -193,13 +235,32 @@ export function suggestCards({ text, title = '', cue = '' }: SuggestionInput): C
     add(math)
     return options
   }
-  const paragraph = excerpt
+  const block = excerpt
     .replace(/^#{1,6}[ \t]+[^\n]{1,120}\n+\s*/, '')
     .split(/\n\s*\n/, 1)[0]
-    .replace(/\s+/g, ' ')
     .trim()
+  const unmark = (s: string) => s.replace(/\*\*([^*]+)\*\*|\[\[([^\[\]]+)\]\]/g, '$1$2')
+  // Separate adjacent glossary rows before joining ordinary wrapped prose.
+  // Never turn the second term and its meaning into part of the first answer.
+  const [first, second] = block.split(/\r?\n/, 2)
+  if (second || first.includes('\t')) {
+    const row = (s: string) => definition(unmark(s.trim().replace(/^[-*•] +/u, '')))
+    const pair = row(first)
+    if (pair.length && (first.includes('\t') || row(second).length)) {
+      pair.forEach((item) => add(second ? { ...item, hint: 'This card uses the first pair.' } : item))
+      return options
+    }
+  }
+  const paragraph = block.replace(/\s+/g, ' ')
+  // A short term under a general note title supplies no definition by itself.
+  const term =
+    (label.test(raw) || initials.test(raw)) &&
+    /\p{L}/u.test(raw) &&
+    raw.split(/\s+/).length <= 4 &&
+    !generic.test(raw) &&
+    !/\b(?:is|are|was|has|can)\b/i.test(raw)
   const marked = paragraph.match(/\*\*([^*]+)\*\*|\[\[([^\[\]]+)\]\]/)
-  const plain = paragraph.replace(/\*\*([^*]+)\*\*|\[\[([^\[\]]+)\]\]/g, '$1$2')
+  const plain = unmark(paragraph)
   const [sentence, next] = plain.split(sentenceBreak, 2)
   if (sentence && sentence.length <= 360 && !markup.test(sentence)) {
     if (question.test(sentence)) {
@@ -213,7 +274,12 @@ export function suggestCards({ text, title = '', cue = '' }: SuggestionInput): C
       const pair = definition(sentence)
       pair.forEach(add)
       if (!pair.length && !supplied) add(fact(sentence))
-      if (!options.length && topic && !fold(topic).includes(fold(sentence).replace(/[.!。]$/, ''))) {
+      if (
+        !options.length &&
+        !term &&
+        topic &&
+        !fold(topic).includes(fold(sentence).replace(/[.!。]$/, ''))
+      ) {
         add({
           kind: 'explain',
           front: 'How would you explain “' + topic + '” in your own words?',
@@ -227,13 +293,7 @@ export function suggestCards({ text, title = '', cue = '' }: SuggestionInput): C
   if (raw.length > 4096) return []
   if (question.test(raw) && raw.length <= 240 && !markup.test(raw))
     return [{ kind: 'fallback', front: raw, back: '', hint: 'Add a checkable answer before saving.' }]
-  if (
-    label.test(raw) &&
-    /\p{L}/u.test(raw) &&
-    raw.split(/\s+/).length <= 4 &&
-    !generic.test(raw) &&
-    !/\b(?:is|are|was|has|can)\b/i.test(raw)
-  )
+  if (term)
     return [
       {
         kind: 'fallback',

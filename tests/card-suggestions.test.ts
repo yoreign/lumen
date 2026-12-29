@@ -85,6 +85,12 @@ describe('prompts from readings and notes', () => {
       'Dr. Chen.',
     )
     expect(candidate('Changes may affect the U.S.', 'question')?.back).toBe('the U.S.')
+    expect(
+      candidate('Changes may affect the U.S. The central bank met yesterday.', 'question')?.back,
+    ).toBe('the U.S.')
+    expect(candidate('Changes may affect U.S. Treasury bills.', 'question')?.back).toBe(
+      'U.S. Treasury bills',
+    )
     for (const text of [claim, definition]) {
       const gap = candidate(text, 'gap')!
       expect(gap.front.replace('[…]', gap.back)).toBe(text)
@@ -139,6 +145,56 @@ describe('prompts from readings and notes', () => {
   })
 
   it.each([
+    ['la maison — the house\nle livre — the book', 'la maison', 'the house'],
+    ['# Glossary\n• **nieve**: snow\r\n• hielo: ice', 'nieve', 'snow'],
+    ['mañana\ttomorrow\nayer\tyesterday', 'mañana', 'tomorrow'],
+    ['eau — 水\nfeu — 火', 'eau', '水'],
+    ['ثلج: snow\nمطر: rain', 'ثلج', 'snow'],
+    [
+      '光合作用：植物利用光能合成有机物的过程\n呼吸：吸入气体和呼出气体',
+      '光合作用',
+      '植物利用光能合成有机物的过程',
+    ],
+  ])('keeps a single pair together in %s', (text, term, meaning) => {
+    const [one, two] = suggestCards({ text })
+    expect(one).toMatchObject({ kind: 'definition', back: meaning })
+    expect(one.front).toContain(term)
+    expect(two).toMatchObject({ kind: 'reverse', back: term })
+    expect(two.front).toContain(meaning)
+    expect(one.hint).toContain('first pair')
+    expect(suggestCards({ text, cue: 'My original prompt' })[0].back).toBe(text)
+  })
+
+  it('still joins soft wraps inside one definition', () => {
+    const text = 'Albedo is the fraction of sunlight\na surface reflects.'
+    expect(candidate(text, 'definition')?.back).toBe('the fraction of sunlight a surface reflects.')
+  })
+
+  it.each([
+    ['CPU (central processing unit)', 'CPU', 'central processing unit'],
+    ['World Health Organization (WHO).', 'WHO', 'World Health Organization'],
+    [
+      'NASA: National Aeronautics and Space Administration',
+      'NASA',
+      'National Aeronautics and Space Administration',
+    ],
+    ['IT stands for information technology.', 'IT', 'information technology.'],
+    ['U.S. stands for United States.', 'U.S.', 'United States.'],
+  ])('uses an explicitly supplied expansion in %s', (text, code, meaning) => {
+    expect(candidate(text, 'definition')).toMatchObject({
+      front: 'What does ' + code + ' stand for?',
+      back: meaning,
+    })
+    expect(candidate(text, 'reverse')?.back).toBe(code)
+  })
+
+  it('does not guess the meaning of an arbitrary parenthesis or a descriptive gloss', () => {
+    expect(candidate('CPU (an electronic component)', 'definition')).toBeUndefined()
+    expect(candidate('World Health Organization (ABC)', 'definition')).toBeUndefined()
+    expect(candidate('CPU: an electronic component', 'definition')?.front).not.toContain('stand for')
+  })
+
+  it.each([
     'This is a useful example.',
     'Note: the sample was small.',
     'Water is cold.',
@@ -186,6 +242,35 @@ describe('a single recoverable gap', () => {
     expect(candidate(text, 'gap')).toMatchObject({ front: text.replace('120', '[…]'), back: '120' })
   })
 
+  it.each([
+    '1.2e-5',
+    '2.50E+6',
+    '−4.5e−7',
+    '3 × 10^8',
+    '1.0 × 10⁻³',
+    '10^-5',
+    '−.25',
+    '1,234.50',
+    '1 234 567,90',
+    '−0,05',
+    '+1/3',
+    '١٫٢e−٥',
+  ])('masks the entire measurement %s and leaves its units intact', (value) => {
+    const text = 'At equilibrium the concentration is ' + value + ' mol/L.'
+    expect(candidate(text, 'gap')).toMatchObject({
+      front: 'At equilibrium the concentration is […] mol/L.',
+      back: value,
+    })
+  })
+
+  it('does not cut out digits from inside a larger token', () => {
+    for (const token of ['1.2e-5kg', 'B12', '12–19', 'p53', '10^-4M', '2.3e']) {
+      const text = 'The reading reached ' + token + ' before the test.'
+      const gap = candidate(text, 'gap')
+      if (gap) expect(gap.front).toContain(token)
+    }
+  })
+
   it('prefers an explicitly marked phrase and preserves its original accents', () => {
     const text = 'The traveler orders [[cafe\u0301 au lait]] every morning.'
     expect(candidate(text, 'gap')).toEqual({
@@ -213,6 +298,16 @@ describe('a single recoverable gap', () => {
 })
 
 describe('equations', () => {
+  it.each([
+    ['Mass–energy equivalence', 'E = mc²'],
+    ['Voltage', 'V = I × R'],
+    ['Density', String.raw`\(\rho = \frac{m}{V}\)`],
+  ])('retains an explicit topic before a formula for %s', (title, formula) => {
+    const item = candidate(title + ': ' + formula, 'equation')
+    expect(item?.front).toContain(title)
+    expect(item?.back).toBe(formula)
+  })
+
   it('declines unanswered equations and can still extract a later complete equation', () => {
     for (const text of [
       String.raw`\(E = ?\)`,
@@ -286,6 +381,16 @@ describe('conservative fallbacks', () => {
     expect(suggestCards({ text: input })).toEqual([
       expect.objectContaining({ kind: 'fallback', front: '', back: input }),
     ])
+  })
+
+  it('never treats a bare term as a complete explanation of a general note title', () => {
+    const [item] = suggestCards({ title: 'Science', text: 'Albedo' })
+    expect(item).toMatchObject({ kind: 'fallback', front: 'What does “Albedo” mean?', back: '' })
+    expect(suggestCards({ title: 'Science', text: 'Albedo', cue: 'Which property?' })[0]).toMatchObject({
+      kind: 'question',
+      front: 'Which property?',
+      back: 'Albedo',
+    })
   })
 
   it('limits analysis to a complete early example and never returns a truncated fragment', () => {
