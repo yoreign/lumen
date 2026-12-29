@@ -11,7 +11,7 @@
   line-height: 1.65;
 }
 .lc-transfer p[role='alert'] {
-  color: #ae341e;
+  color: light-dark(#ae341e, #ff9881);
 }
 .lc-transfer details summary {
   font-size: 13px;

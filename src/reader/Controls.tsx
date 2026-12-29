@@ -22,7 +22,12 @@ export type Display = {
 }
 
 export function readDisplay(): Display {
-  const defaults: Display = { theme: 'paper', serif: true, fontSize: 20, scale: 100 }
+  const defaults: Display = {
+    theme: document.documentElement.dataset.appearance === 'night' ? 'night' : 'paper',
+    serif: true,
+    fontSize: 20,
+    scale: 100,
+  }
   try {
     const stored = JSON.parse(localStorage.getItem('lumen.reader') || '{}')
     if (themes.includes(stored.theme)) defaults.theme = stored.theme

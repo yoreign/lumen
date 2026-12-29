@@ -54,6 +54,6 @@
 - [ ] Recheck the trial with compact screen widths and keyboard-only controls
 
 ### Appearance and accessibility
-- [ ] Apply day, night and system appearance across each workspace
-- [ ] Verify reader color choices independently
+- [x] Apply day, night and system appearance across each workspace
+- [x] Verify reader color choices independently
 - [ ] Check desktop and phone contrast, controls and reduced motion

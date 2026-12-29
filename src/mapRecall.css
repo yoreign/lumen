@@ -6,7 +6,7 @@ dialog.modal-recallMap::backdrop {
   backdrop-filter: blur(13px);
 }
 .recall-map .eyebrow {
-  color: #9b431c;
+  color: light-dark(#9b431c, #ffbd9a);
 }
 .recall-map h2 {
   font: 510 28px/1.14 var(--serif);
@@ -22,7 +22,8 @@ dialog.modal-recallMap::backdrop {
   --row-height: 87px;
   display: grid;
   position: relative;
-  background: #f8f7f2 radial-gradient(#89867745 0.9px, transparent 1px) center/18px 18px;
+  background: light-dark(#f8f7f2, #141d23)
+    radial-gradient(light-dark(#89867745, #b4c7cf45) 0.9px, transparent 1px) center/18px 18px;
   border-radius: 15px;
   min-height: calc(var(--row-height) * var(--rows));
   border: 1px solid var(--line);
@@ -53,12 +54,12 @@ dialog.modal-recallMap::backdrop {
   min-height: 52px;
 }
 .recall-origin {
-  background: #272b26;
+  background: light-dark(#272b26, #ffe3b1);
   box-shadow: 0 0 0 4px #ea95544f;
   display: grid;
   place-items: center;
   justify-content: center;
-  color: white;
+  color: var(--paper);
   text-align: center;
   font-family: var(--display);
   font-size: 15px;
@@ -72,32 +73,32 @@ dialog.modal-recallMap::backdrop {
   overflow-wrap: anywhere;
 }
 .recall-branch {
-  background: #fff;
-  border: 1px solid #dad9d4;
+  background: var(--paper);
+  border: 1px solid light-dark(#dad9d4, #56666d);
   box-shadow: 0 2px 4px #3026190d;
 }
 .recall-branch kbd {
   margin-left: auto;
 }
 .recall-branch:hover {
-  border-color: #a69d92;
+  border-color: light-dark(#a69d92, #abb9bc);
 }
 .recall-branch[aria-pressed='true'] {
-  background: #e0f2e8;
-  color: #225c40;
-  border-color: #6aa28b;
+  background: light-dark(#e0f2e8, #20443a);
+  color: light-dark(#225c40, #abf4d1);
+  border-color: light-dark(#6aa28b, #71b896);
 }
 .recall-missing {
   display: flex;
   justify-content: center;
   align-items: center;
   color: var(--muted);
-  background: #fefdfa;
-  border: 1px dashed #aba9a1;
+  background: light-dark(#fefdfa, #2b373e);
+  border: 1px dashed light-dark(#aba9a1, #697880);
 }
 .recall-missing i {
   height: 7px;
-  background: #efede4;
+  background: light-dark(#efede4, #50616b);
   width: 55%;
   border-radius: 10px;
 }

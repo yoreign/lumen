@@ -2,6 +2,8 @@
 
 Open the three modes in the same browser profile. Your reading position, notes, links and review history follow you. The example library contains three short original field guides, 15 notes and 12 cards. Initial progress markers and note times are illustrative. Your actual review history starts empty.
 
+Choose **Day**, **Night** or **System** in Settings. In the reader, press **A** to pick a page color independently.
+
 ## 1. Desk • two minutes
 
 Press **Space** to begin. Try answering before you press **Space** again. Compare your answer with the reference. Press **1** for Again, **2** for Hard, **3** for Good or **4** for Easy. If you graded by mistake, press **Z**. Try **T** for written recall, then **Enter** to reveal. End the session with **Esc**. A partial session keeps the grades you gave.

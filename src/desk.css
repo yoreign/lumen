@@ -33,7 +33,7 @@
   z-index: -1;
 }
 .hero .eyebrow {
-  color: #9f3c16;
+  color: light-dark(#9f3c16, #ffcf94);
   font-size: 11px;
 }
 .hero h2 {
@@ -43,7 +43,7 @@
 }
 .hero p {
   font-size: 14px;
-  color: #58564d;
+  color: light-dark(#58564d, #d1dfe1);
   display: flex;
   gap: 10px;
   align-items: center;
@@ -52,7 +52,7 @@
 .hero p i {
   width: 3px;
   height: 3px;
-  background: #797565;
+  background: light-dark(#797565, #babbb0);
   border-radius: 50%;
 }
 .hero .btn {
@@ -93,7 +93,7 @@
 .library-book:hover {
   transform: translateY(-2px);
   box-shadow: 0 4px 14px #3322070d;
-  border-color: #d8d6cd;
+  border-color: light-dark(#d8d6cd, #5c6c72);
 }
 .book-cover {
   width: clamp(60px, 5.3vw, 79px);
@@ -159,7 +159,7 @@
 }
 .read-progress {
   height: 4px;
-  background: #eeede8;
+  background: light-dark(#eeede8, #37444a);
   border-radius: 10px;
   display: block;
   overflow: hidden;
@@ -167,7 +167,7 @@
 }
 .read-progress span {
   height: 100%;
-  background: #d5764e;
+  background: light-dark(#d5764e, #ffa375);
   border-radius: 10px;
   display: block;
 }
@@ -182,7 +182,7 @@
   letter-spacing: 0.035em;
 }
 .import-tile {
-  border: 1px dashed #c8c4bc;
+  border: 1px dashed light-dark(#c8c4bc, #65747b);
   border-radius: 14px;
   color: var(--muted);
   min-height: 126px;
@@ -213,10 +213,10 @@
   letter-spacing: -0.012em;
 }
 .note-row + .note-row {
-  border-top: 1px solid #eeede8;
+  border-top: 1px solid light-dark(#eeede8, #37444a);
 }
 .note-row svg {
-  color: #7e8279;
+  color: light-dark(#7e8279, #a9b6ba);
 }
 .note-row:hover,
 .note-row:hover svg {
@@ -243,7 +243,8 @@
   overflow: hidden;
   display: block;
   position: relative;
-  background: #fffefa radial-gradient(#9e9d932e 0.8px, transparent 1px) 0 0/14px 14px;
+  background: light-dark(#fffefa, #1e292e)
+    radial-gradient(light-dark(#9e9d932e, #cad9de26) 0.8px, transparent 1px) 0 0/14px 14px;
 }
 .map-preview > svg {
   width: 100%;
@@ -468,5 +469,30 @@
   .today-line > span {
     font-size: 11px;
     gap: 6px;
+  }
+}
+:root[data-appearance='night'] .hero {
+  color: #fff5e1;
+  background: #0d2c3c;
+}
+:root[data-appearance='night'] .hero:before {
+  background:
+    linear-gradient(90deg, #061a2975, transparent 65%),
+    url(/night.webp) center 50% / cover no-repeat;
+  mask-image: none;
+}
+:root[data-appearance='night'] .hero .btn.primary {
+  background: #ffe1a9;
+  border-color: #ffe1a9;
+  color: #192334;
+}
+:root[data-appearance='night'] .hero .btn.primary:hover {
+  background: #ffefcf;
+}
+@media (max-width: 640px) {
+  :root[data-appearance='night'] .hero:before {
+    background:
+      linear-gradient(90deg, #061a299c, #061a295e 55%, transparent 81%),
+      url(/night.webp) 61% center/cover no-repeat;
   }
 }

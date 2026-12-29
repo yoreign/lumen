@@ -104,39 +104,50 @@ for (const [width, height] of [
   })
 }
 
-test('critical study paths have no serious automated accessibility violations', async ({ page }) => {
-  test.setTimeout(120_000)
-  for (const [path, locator] of [
-    ['desk', 'Today'],
-    ['notes', 'Notes'],
-    ['library', 'Library'],
-    ['cards', 'Flashcards'],
-    ['review', 'Show answer'],
-    ['atlas', 'Connected notes'],
-    ['flow', 'Starting note'],
-    ['reader/guide-0', 'Fluency and familiarity'],
-  ]) {
-    await page.goto('/#' + path)
-    await expect(
-      page
-        .getByRole('main')
-        .getByText(locator, { exact: path !== 'review' })
-        .first(),
-    ).toBeVisible()
-    if (path === 'review') {
-      await page.getByRole('button', { name: 'Show answer' }).click()
-      await expect(page.getByRole('button', { name: /^Good/ })).toBeVisible()
-    }
-    await page.evaluate(() => document.fonts.ready)
-    const report = await new AxeBuilder({ page })
-      .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
-      .analyze()
-    const serious = report.violations
-      .filter((item) => item.impact === 'critical' || item.impact === 'serious')
-      .map((item) => ({
-        rule: item.id,
-        examples: item.nodes.slice(0, 4).map((n) => [n.target, n.failureSummary]),
-      }))
-    expect.soft(serious, 'Accessibility issues on ' + path).toEqual([])
-  }
-})
+for (const theme of ['day', 'night'])
+  test(
+    'critical study paths have no serious automated accessibility violations in ' + theme + ' mode',
+    async ({ page }) => {
+      test.setTimeout(180_000)
+      if (theme === 'night') {
+        await goToDesk(page)
+        await page.getByRole('button', { name: 'Settings', exact: true }).click()
+        await page.getByRole('button', { name: 'Night', exact: true }).click()
+        await page.keyboard.press('Escape')
+        await expect(page.locator('html')).toHaveAttribute('data-appearance', 'night')
+      }
+      for (const [path, locator] of [
+        ['desk', 'Today'],
+        ['notes', 'Notes'],
+        ['library', 'Library'],
+        ['cards', 'Flashcards'],
+        ['review', 'Show answer'],
+        ['atlas', 'Connected notes'],
+        ['flow', 'Starting note'],
+        ['reader/guide-0', 'Fluency and familiarity'],
+      ]) {
+        await page.goto('/#' + path)
+        await expect(
+          page
+            .getByRole('main')
+            .getByText(locator, { exact: path !== 'review' })
+            .first(),
+        ).toBeVisible()
+        if (path === 'review') {
+          await page.getByRole('button', { name: 'Show answer' }).click()
+          await expect(page.getByRole('button', { name: /^Good/ })).toBeVisible()
+        }
+        await page.evaluate(() => document.fonts.ready)
+        const report = await new AxeBuilder({ page })
+          .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+          .analyze()
+        const serious = report.violations
+          .filter((item) => item.impact === 'critical' || item.impact === 'serious')
+          .map((item) => ({
+            rule: item.id,
+            examples: item.nodes.slice(0, 4).map((n) => [n.target, n.failureSummary]),
+          }))
+        expect.soft(serious, 'Accessibility issues on ' + path).toEqual([])
+      }
+    },
+  )

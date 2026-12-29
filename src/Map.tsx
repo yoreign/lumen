@@ -407,7 +407,13 @@ export default function Atlas() {
                     key={a + b}
                     fill="none"
                     d={`M${s.x} ${s.y} C${mid} ${s.y} ${mid} ${t.y} ${t.x} ${t.y}`}
-                    stroke={tree ? colors.get(b) : emph ? '#c0714c' : '#c9c9c2'}
+                    stroke={
+                      tree
+                        ? colors.get(b)
+                        : emph
+                          ? 'light-dark(#c0714c,#ffbb90)'
+                          : 'light-dark(#c9c9c2,#5a6a72)'
+                    }
                     strokeWidth={tree ? 3 : emph ? 2.5 : 1.5}
                   />
                 )
@@ -421,7 +427,9 @@ export default function Atlas() {
                 data-node={n.id}
                 style={{
                   background:
-                    current !== n ? 'color-mix(in srgb,' + colors.get(n.id) + ' 9%,white)' : undefined,
+                    current !== n
+                      ? 'color-mix(in srgb,' + colors.get(n.id) + ' 12%,var(--paper))'
+                      : undefined,
                   borderColor: current !== n ? colors.get(n.id) + '77' : undefined,
                   left: points[n.id].x,
                   top: points[n.id].y,
@@ -486,12 +494,12 @@ export default function Atlas() {
                 <button
                   className="btn map-recall-launch"
                   title="Recall map (Q)"
-                  aria-label="Recall map Q" aria-keyshortcuts="Q"
+                  aria-keyshortcuts="Q"
                   onClick={() => show({ kind: 'recallMap', id: current.id })}
                 >
                   <Brain size={17} />
                   <span>Recall map</span>
-                  <kbd aria-hidden="true">Q</kbd>
+                  <kbd>Q</kbd>
                 </button>
               )}
               <button

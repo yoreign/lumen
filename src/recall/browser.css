@@ -25,7 +25,7 @@
   min-height: 39px;
   background: var(--paper);
   border-radius: 10px;
-  border: 1px solid #deded7;
+  border: 1px solid light-dark(#deded7, #4a595f);
   padding: 7px 10px 7px 12px;
   color: var(--muted);
 }
@@ -166,7 +166,7 @@
 }
 .lc-prompt:hover .lc-prompt-main,
 .lc-prompt[aria-expanded='true'] .lc-prompt-main {
-  color: #ad431f;
+  color: light-dark(#ad431f, #ffae8a);
 }
 .lc-prompt-deck,
 .lc-prompt-main {
@@ -213,10 +213,10 @@
 }
 .lc-due-label.is-due {
   font-weight: 550;
-  color: #406755;
+  color: light-dark(#406755, #acf4d3);
   padding: 3px 8px;
   border-radius: 6px;
-  background: #eaf2eb;
+  background: light-dark(#eaf2eb, #244037);
 }
 .lc-expanded {
   padding: 0 24px 22px calc(15% + 22px);
@@ -466,9 +466,9 @@
   min-height: 39px;
 }
 .lc-short-toggle[aria-expanded='true'] {
-  color: #9c3d1b;
-  border-color: #e9c2ab;
-  background: #fff6ef;
+  color: light-dark(#9c3d1b, #ffbb96);
+  border-color: light-dark(#e9c2ab, #855f4f);
+  background: light-dark(#fff6ef, #3f332f);
 }
 .lc-short {
   margin-bottom: 20px;

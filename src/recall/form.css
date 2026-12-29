@@ -99,7 +99,7 @@
   line-height: 1.55;
 }
 .lc-form p.lc-form-error {
-  color: #b63927;
+  color: light-dark(#b63927, #ff9881);
 }
 .lc-form-actions {
   justify-content: end;

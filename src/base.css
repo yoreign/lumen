@@ -2,6 +2,7 @@
 @import '@fontsource-variable/source-serif-4';
 @import '@fontsource-variable/manrope';
 :root {
+  color-scheme: light;
   --ink: #222522;
   --muted: #676963;
   --line: #e6e5df;
@@ -22,6 +23,19 @@
   background: var(--bg);
   font-synthesis: none;
   -webkit-font-smoothing: antialiased;
+}
+:root[data-appearance='night'] {
+  color-scheme: dark;
+  --ink: #f6f1e8;
+  --muted: #b2bec3;
+  --line: #354347;
+  --paper: #202b30;
+  --bg: #151d21;
+  --accent: #ffa77f;
+  --soft: #2b383e;
+  --peach: #44342e;
+  --ring: #ffb98f;
+  --shadow: 0 2px 6px #00000014;
 }
 * {
   box-sizing: border-box;
@@ -94,21 +108,21 @@ h3 {
   font-size: 16px;
 }
 a {
-  color: #a84622;
+  color: light-dark(#a84622, #ffb28e);
   text-underline-offset: 3px;
 }
 input:not([type='checkbox'], [type='radio'], [type='range'], [type='file'], [type='color']),
 textarea,
 select {
   background: var(--paper);
-  border: 1px solid #d9d8d3;
+  border: 1px solid light-dark(#d9d8d3, #465255);
   border-radius: 9px;
   min-width: 0;
   padding: 10px 12px;
 }
 input::placeholder,
 textarea::placeholder {
-  color: #777a75;
+  color: light-dark(#777a75, #9eaeb5);
 }
 textarea {
   resize: vertical;
@@ -130,9 +144,9 @@ kbd {
   align-items: center;
   justify-content: center;
   padding: 4px 5px;
-  border: 1px solid #dfded8;
+  border: 1px solid light-dark(#dfded8, #475255);
   border-radius: 5px;
-  color: #70716c;
+  color: light-dark(#70716c, #acb9be);
   background: var(--paper);
   white-space: nowrap;
   box-shadow: 0 1px 1px #1416090a;
@@ -148,21 +162,21 @@ kbd {
 }
 .btn {
   background: var(--paper);
-  border: 1px solid #deded7;
+  border: 1px solid light-dark(#deded7, #465255);
   box-shadow: var(--shadow);
 }
 .btn:hover:not(:disabled) {
-  background: #f6f5ef;
-  border-color: #c9c8c0;
+  background: light-dark(#f6f5ef, #344044);
+  border-color: light-dark(#c9c8c0, #626e72);
 }
 .btn.primary {
-  color: white;
+  color: var(--paper);
   background: var(--ink);
   border-color: var(--ink);
 }
 .btn.primary:hover:not(:disabled) {
-  background: #383b35;
-  border-color: #383b35;
+  background: light-dark(#383b35, #ffdeae);
+  border-color: light-dark(#383b35, #ffdeae);
 }
 .btn.danger {
   background: #b13822;
@@ -198,12 +212,12 @@ kbd {
   color: var(--accent);
 }
 .danger-text {
-  color: #b03d1b;
+  color: light-dark(#b03d1b, #ff9c88);
 }
 .primary kbd {
   background: transparent;
-  color: #e7e7df;
-  border-color: #ffffff48;
+  color: light-dark(#e7e7df, #364349);
+  border-color: light-dark(#ffffff48, #22313559);
   box-shadow: none;
   font-weight: 400;
   margin-left: 12px;
@@ -310,7 +324,7 @@ kbd {
   border-left: 3px solid #dfa67e;
   margin: 14px 0;
   padding: 10px 16px;
-  background: #faf6ee;
+  background: light-dark(#faf6ee, #31312e);
   border-radius: 0 8px 8px 0;
   overflow-wrap: anywhere;
 }

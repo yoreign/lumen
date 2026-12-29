@@ -96,7 +96,7 @@
   background: var(--soft);
 }
 .palette-row.selected {
-  background: #fbefe6;
+  background: light-dark(#fbefe6, #41342e);
 }
 .palette-row.selected svg {
   color: var(--accent);
@@ -104,7 +104,7 @@
 .drop-target {
   min-height: 170px;
   flex-direction: column;
-  border: 1px dashed #c5b9ab;
+  border: 1px dashed light-dark(#c5b9ab, #63757e);
   border-radius: 14px;
   background: var(--bg);
   padding: 18px;
@@ -145,8 +145,8 @@
   left: 50%;
   transform: translateX(-50%);
   padding: 12px 21px;
-  background: #242922;
-  color: white;
+  background: light-dark(#242922, #e5eee8);
+  color: light-dark(white, #192321);
   border-radius: 11px;
   z-index: 30;
   box-shadow: 0 6px 22px #29231620;
@@ -184,7 +184,7 @@
   }
 }
 .connection .eyebrow {
-  color: #9b431c;
+  color: light-dark(#9b431c, #ffbb9b);
 }
 .connection h2 {
   font: 520 27px/1.2 var(--serif);
@@ -226,7 +226,7 @@
   margin-top: 10px;
 }
 .comparison > .row {
-  color: #964016;
+  color: light-dark(#964016, #ffbb9b);
 }
 
 .resume-message {
@@ -285,4 +285,28 @@
   .search-books {
     padding: 10px 15px;
   }
+}
+.appearance-control {
+  display: flex;
+  width: 100%;
+  gap: 4px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--soft);
+  padding: 4px;
+}
+.appearance-control button {
+  flex: 1;
+  height: 36px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--muted);
+}
+.appearance-control button:is(:hover, [aria-pressed='true']) {
+  color: var(--ink);
+}
+.appearance-control button[aria-pressed='true'] {
+  background: var(--paper);
+  box-shadow: var(--shadow);
 }

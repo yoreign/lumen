@@ -1,14 +1,14 @@
 .lc-grade-1 {
-  --grade: #be4d3d;
+  --grade: light-dark(#be4d3d, #ff9684);
 }
 .lc-grade-2 {
-  --grade: #a86c1f;
+  --grade: light-dark(#a86c1f, #fbc471);
 }
 .lc-grade-3 {
-  --grade: #297054;
+  --grade: light-dark(#297054, #71d3a2);
 }
 .lc-grade-4 {
-  --grade: #3f69a6;
+  --grade: light-dark(#3f69a6, #86bcff);
 }
 .lc-references {
   display: flex;

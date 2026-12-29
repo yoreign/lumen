@@ -8,7 +8,8 @@
   position: relative;
   min-width: 0;
   overflow: hidden;
-  background: #f8f7f2 radial-gradient(#89867745 0.9px, transparent 1px) center / 19px 19px;
+  background: light-dark(#f8f7f2, #121c21)
+    radial-gradient(light-dark(#89867745, #a0b1bc40) 0.9px, transparent 1px) center / 19px 19px;
   touch-action: none;
   cursor: grab;
   user-select: none;
@@ -26,12 +27,12 @@
 .atlas-node {
   position: absolute;
   transform: translate(-50%, -50%);
-  background: white;
+  background: var(--paper);
   border-radius: 15px;
   padding: 13px;
-  border: 1.5px solid #dedbd0;
+  border: 1.5px solid light-dark(#dedbd0, #48565c);
   box-shadow: 0 4px 10px #553a1010;
-  color: #2a2c26;
+  color: light-dark(#2a2c26, #f9f6ec);
   font-weight: 550;
   font-size: 14px;
   width: 152px;
@@ -48,17 +49,17 @@
   overflow-wrap: anywhere;
 }
 .atlas-node:hover {
-  border-color: #8b877d;
+  border-color: light-dark(#8b877d, #c1cfcd);
   z-index: 2;
 }
 .atlas-node[aria-pressed='true'] {
-  background: #262a25;
-  color: white;
+  background: light-dark(#262a25, #ffe1a9);
+  color: var(--paper);
   z-index: 3;
   box-shadow:
     0 0 0 4px #ea95544f,
     0 6px 24px #3219061c;
-  border-color: #262a25;
+  border-color: light-dark(#262a25, #ffe1a9);
 }
 .atlas-node.on-path {
   border-color: var(--accent);
@@ -140,7 +141,7 @@
   width: clamp(260px, 23vw, 355px);
   flex: none;
   overflow: auto;
-  background: #fffefa;
+  background: light-dark(#fffefa, #1b2529);
   border-left: 1px solid var(--line);
   padding: 22px 23px;
   overflow-wrap: anywhere;
@@ -154,7 +155,7 @@
 .atlas-panel > p {
   font-size: 14px;
   line-height: 1.7;
-  color: #52554f;
+  color: light-dark(#52554f, #c1cece);
   display: -webkit-box;
   -webkit-line-clamp: 7;
   -webkit-box-orient: vertical;
@@ -163,7 +164,7 @@
 }
 .atlas-panel > .inline-action {
   align-self: flex-start;
-  color: #a03d19;
+  color: light-dark(#a03d19, #ffb492);
 }
 .atlas-actions {
   display: grid;
@@ -246,7 +247,7 @@
 .map-layout[aria-pressed='true'],
 .map-layout[aria-pressed='true']:hover:not(:disabled) {
   background: var(--ink);
-  color: white;
+  color: var(--paper);
 }
 @media (max-width: 1130px) {
   .map-layout span {
@@ -293,15 +294,15 @@
   justify-content: flex-start;
   border-radius: 11px;
   padding: 13px 12px;
-  color: #874023;
-  background: #faeddd;
+  color: light-dark(#874023, #ffbd93);
+  background: light-dark(#faeddd, #483831);
   font-weight: 550;
 }
 .atlas-challenge kbd {
   margin-left: auto;
 }
 .atlas-challenge:hover {
-  background: #f9e2c9;
+  background: light-dark(#f9e2c9, #574234);
 }
 .atlas-bottom-actions {
   gap: 8px;

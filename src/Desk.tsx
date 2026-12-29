@@ -62,8 +62,8 @@ export function Tag({ name }: { name: string }) {
     <span
       className="topic-badge truncate"
       style={{
-        background: color(name) + '1a',
-        color: 'color-mix(in srgb,' + color(name) + ' 66%,black)',
+        background: 'color-mix(in srgb,' + color(name) + ' 10%, var(--paper))',
+        color: 'color-mix(in srgb,' + color(name) + ' 66%,light-dark(black,white))',
       }}
     >
       {name}

@@ -1,4 +1,5 @@
 import MapRecall from './MapRecall'
+import { chooseAppearance, getAppearance, watchAppearance } from './appearance'
 import { Connection } from './Connection'
 import {
   drafts,
@@ -16,6 +17,7 @@ import { useBookSearch, type PassageHit } from './bookSearch'
 import { Offline } from './Offline'
 import {
   useMemo,
+  useSyncExternalStore,
   useCallback,
   useState,
   useEffect,
@@ -37,6 +39,8 @@ import {
   RotateCcw,
   Waypoints,
   Moon,
+  Sun,
+  Monitor,
   Keyboard,
   Lightbulb,
   Plus,
@@ -163,6 +167,18 @@ function Palette({ create = false }: { create?: boolean }) {
       detail: 'Try all three workspaces',
       icon: BookOpen,
       run: () => show({ kind: 'guide' }),
+    },
+    {
+      label:
+        document.documentElement.dataset.appearance === 'night'
+          ? 'Switch to day mode'
+          : 'Switch to night mode',
+      icon: document.documentElement.dataset.appearance === 'night' ? Sun : Moon,
+      detail: 'Appearance',
+      run: () => {
+        chooseAppearance(document.documentElement.dataset.appearance === 'night' ? 'day' : 'night')
+        show(null)
+      },
     },
     { label: 'Learning science', icon: Lightbulb, run: () => show({ kind: 'science' }) },
     { label: 'Markdown import and export', icon: FileText, run: () => show({ kind: 'markdown' }) },
@@ -386,6 +402,35 @@ function ImportBook() {
   )
 }
 
+function AppearanceSetting() {
+  const current = useSyncExternalStore(watchAppearance, getAppearance)
+  return (
+    <section className="stack">
+      <h3>Appearance</h3>
+      <div className="appearance-control" role="group" aria-label="Appearance">
+        {(
+          [
+            ['day', 'Day', Sun],
+            ['night', 'Night', Moon],
+            ['system', 'System', Monitor],
+          ] as const
+        ).map(([value, name, Icon]) => (
+          <button
+            key={value}
+            type="button"
+            onClick={() => chooseAppearance(value)}
+            aria-pressed={value === current}
+          >
+            <Icon size={16} />
+            {name}
+          </button>
+        ))}
+      </div>
+      <small className="muted">Change the page color separately in the reader’s display settings.</small>
+    </section>
+  )
+}
+
 function Settings() {
   const { data, go, show, write, store, toast } = useWorkspace()
   const [status, setStatus] = useState('')
@@ -513,6 +558,7 @@ function Settings() {
   return (
     <div className="settings stack">
       <h2>Settings</h2>
+      <AppearanceSetting />
       <div className="stack">
         <h3 className="row">
           <HardDrive size={18} />

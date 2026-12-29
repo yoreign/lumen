@@ -12,6 +12,7 @@ import {
 } from 'react'
 import { createRoot } from 'react-dom/client'
 import './base.css'
+import './appearance'
 import { openLibrary, type Store } from './store'
 import { Context, replace, type Page, type Overlay, type Workspace } from './context'
 import type { Source } from './types'

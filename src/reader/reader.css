@@ -1,6 +1,6 @@
 .reader {
   --page-color: #292921;
-  --page-bg: var(--paper);
+  --page-bg: #fff;
   --reader-muted: #74756f;
   position: relative;
   container: reading / inline-size;
@@ -576,7 +576,7 @@
 .reader-linked:hover strong,
 .reader-quote-options button:hover,
 .reader-find > button:hover {
-  color: #ac401c;
+  color: light-dark(#ac401c, #ffae8a);
 }
 .reader-quote {
   margin: 14px 0;
@@ -654,7 +654,7 @@
 }
 .reader-chapters button[aria-current] {
   background: var(--peach);
-  color: #8a381a;
+  color: light-dark(#8a381a, #ffb693);
   font-weight: 550;
 }
 .reader-chapters button[aria-current] small {

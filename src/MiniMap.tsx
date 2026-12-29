@@ -39,7 +39,7 @@ export function MiniMap({ notes }: { notes: Note[] }) {
       {edges.map(([a, b]) => (
         <line
           key={a + b}
-          stroke="#c9c9bf"
+          stroke="light-dark(#c9c9bf,#5b696e)"
           strokeWidth="1.1"
           x1={nodes[a].x}
           y1={nodes[a].y}
@@ -52,15 +52,15 @@ export function MiniMap({ notes }: { notes: Note[] }) {
         return (
           <g transform={`translate(${x} ${y})`} key={n.id}>
             {main && <circle r="17" fill={c} opacity=".17" />}
-            <circle r={main ? 10 : 5} fill={c} stroke="#fff" strokeWidth="1.5" />
+            <circle r={main ? 10 : 5} fill={c} stroke="var(--paper)" strokeWidth="1.5" />
             {main && (
               <text
                 fontSize="12"
                 fontWeight="600"
                 textAnchor="middle"
                 y="-21"
-                fill="#41453e"
-                stroke="#fffefa"
+                fill="light-dark(#41453e,#d6dadb)"
+                stroke="var(--paper)"
                 strokeWidth="4"
                 paintOrder="stroke"
               >

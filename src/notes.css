@@ -41,7 +41,7 @@
   background: var(--soft);
 }
 .notes-list > button[aria-current] {
-  background: #f5ede4;
+  background: light-dark(#f5ede4, #354046);
 }
 .notes-list > button > span:not(:first-child) {
   font-size: 12px;
@@ -89,7 +89,7 @@
     500 12px/1.4 'Inter Variable',
     sans-serif;
   max-width: 100%;
-  color: #845029;
+  color: light-dark(#845029, #ffbd8a);
   margin-top: 11px;
 }
 .source-quote .inline-action:hover,
@@ -100,7 +100,7 @@
   white-space: pre-line;
 }
 .wiki-link {
-  color: #a64421;
+  color: light-dark(#a64421, #ffab80);
   text-decoration: underline;
   text-underline-offset: 4px;
   display: inline;
