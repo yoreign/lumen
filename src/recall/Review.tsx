@@ -226,6 +226,11 @@ export default function Review(props: ReviewProps) {
 
   return (
     <section className="lc-review" aria-label={pass.practice ? 'Practice' : 'Review'}>
+      <span className="sr-only" aria-live="polite" aria-atomic="true">
+        {reveal
+          ? 'Answer. ' + card.back
+          : 'Question ' + (completed + 1) + ' of ' + total + '. ' + card.front}
+      </span>
       <div className="lc-review-top">
         <button className="lc-exit" title="End session (Esc)" onClick={onClose}>
           <ArrowLeft size={17} />
@@ -241,7 +246,7 @@ export default function Review(props: ReviewProps) {
         >
           <span style={{ width: (completed / total) * 100 + '%' }} />
         </div>
-        <span className="lc-progress-label" aria-live="polite">
+        <span className="lc-progress-label">
           {completed + 1} / {total}
         </span>
         <button className="lc-undo" title="Undo (Z)" onClick={undo} disabled={!canUndo}>
@@ -286,11 +291,14 @@ export default function Review(props: ReviewProps) {
           </header>
           <div className="lc-question">
             <span className="lc-cue">{pass.practice ? 'Practice' : 'Question'}</span>
-            <h1 className={card.front.length > 160 ? 'lc-long' : ''}>{card.front}</h1>
+            <h1 id="recall-question" className={card.front.length > 160 ? 'lc-long' : ''}>
+              {card.front}
+            </h1>
             {!reveal && attempt.typing && (
               <textarea
                 autoFocus
                 aria-label="Your answer"
+                aria-describedby="recall-question"
                 placeholder="Try from memory. Press Enter to reveal."
                 value={attempt.answer}
                 onChange={(e) => setAttempt({ ...attempt, answer: e.currentTarget.value })}
@@ -309,7 +317,7 @@ export default function Review(props: ReviewProps) {
             )}
           </div>
           {reveal && (
-            <div className="lc-solution" ref={answer} aria-live="polite">
+            <div className="lc-solution" ref={answer}>
               {attempt.typing && attempt.answer.trim() && (
                 <div className="lc-response">
                   <span className="lc-cue">Your answer</span>

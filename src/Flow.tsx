@@ -1,3 +1,4 @@
+import { modifierKey } from './utils'
 import { useMemo, useEffect, useState, useRef } from 'react'
 import {
   ArrowLeft,
@@ -17,6 +18,7 @@ import {
 } from 'lucide-react'
 import { byDate, useWorkspace, noteCard } from './context'
 import { related, normalize } from './links'
+import { canPractice } from './recall/scheduler'
 import { Body } from './Notes'
 import { editable, uid } from './utils'
 import type { Note, Library } from './types'
@@ -25,7 +27,8 @@ import './flow.css'
 const steps = ['Read', 'Recall', 'Check', 'Connect']
 type Session = NonNullable<Library['flow']>
 export default function Flow() {
-  const { data, write, active, edit, openNote, openSource, card, go, id, review, show } = useWorkspace()
+  const { data, write, active, edit, openNote, openSource, card, go, id, review, show, now } =
+    useWorkspace()
   const session = data.flow
   const items = useMemo(() => data.notes.slice().sort(byDate), [data.notes])
   const [selected, setSelected] = useState(id || items[0]?.id)
@@ -36,7 +39,10 @@ export default function Flow() {
   const current =
     items.find((n) => n.id === session?.noteId) ?? items.find((n) => n.id === selected) ?? items[0]
   const result = items.find((n) => n.id === session?.resultId)
-  const cue = useMemo(() => data.cards.find((c) => c.noteId === current?.id), [data.cards, current])
+  const cue = useMemo(
+    () => data.cards.find((c) => c.noteId === current?.id && canPractice(c, now)),
+    [data.cards, current, now],
+  )
   const near = useMemo(() => (current ? related(current, items) : []), [current, items])
   const links = useMemo(
     () => [...near, ...items.filter((n) => n.id !== current?.id && !near.includes(n))],
@@ -416,7 +422,7 @@ export default function Flow() {
                     ][step + 1]
                   }
                   <ArrowRight size={18} />
-                  <kbd>{step === -1 || step === 0 || step === 4 ? 'Space' : '⌘ ↵'}</kbd>
+                  <kbd>{step === -1 || step === 0 || step === 4 ? 'Space' : modifierKey + ' ↵'}</kbd>
                 </button>
               </div>
             </>

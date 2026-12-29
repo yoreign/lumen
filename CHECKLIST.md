@@ -12,15 +12,29 @@
 - [x] Atlas graph, direct manipulation and neighborhood study
 - [x] Flow guided recall, connection and practice
 - [x] FSRS flashcards, review and research guide
-- [ ] Independent review and browser acceptance
+- [x] Independent review and browser acceptance
 - [ ] Visual and accessibility refinement
 - [ ] Production check, preview and handoff
 
 ### Refinement pass
 - [x] Compare scheduler output against reference implementation
 - [x] Fix keyboard propagation and filter navigation found in review
-- [ ] Add reader focus mode and bookmarks
-- [ ] Support Anki text imports and exports
-- [ ] Portable Markdown and recovery if files go missing
-- [ ] Test scale, accessibility, small screens and offline access
+- [x] Add reader focus mode and bookmarks
+- [x] Support Anki text imports and exports
+- [x] Portable Markdown and recovery if files go missing
+- [x] Test scale, accessibility, small screens and offline access
 - [ ] Verify release archive on a second browser origin
+- [x] Build and exercise two-level maps and a comparison prompt
+- [x] Add tab-scoped drafts with explicit recovery
+- [x] Store changed library blocks and verify an upgrade from the original database
+- [x] Verify WebKit startup with binary fallback
+- [ ] Complete cross-browser review and retest any failures
+- [ ] Deliver start guide, artwork, source, tests and compiled edition
+
+### Daily-use pass
+- [ ] Recover interrupted edits through regular Edit actions, including a pin or grade made after interruption
+- [ ] Protect against stale drafts after replacing a library
+- [ ] Review backup integrity and portability at scale
+- [ ] Find a phrase across PDF and EPUB text from the command palette
+- [ ] Verify passage navigation, cancellation and empty results
+- [ ] Retest the full loop using a library without examples

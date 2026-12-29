@@ -10,10 +10,11 @@ interface Database extends DBSchema {
   parts: { key: [Group, number]; value: Library[Group] }
   working: { key: string; value: Pick<Library, 'flow'> | Pick<Library, 'positions'> }
   library: { key: string; value: { data: Library; revision: number } }
-  books: { key: string; value: Blob }
+  books: { key: string; value: Blob | { bytes: ArrayBuffer; type: string } }
 }
-const db = () =>
+const db = (blocked?: () => void) =>
   openDB<Database>('lumen-library', 2, {
+    blocked,
     upgrade(db, version) {
       if (!version) {
         db.createObjectStore('library')
@@ -67,17 +68,44 @@ export async function getBlob(id: string) {
   try {
     const blob = await conn.get('books', id)
     if (!blob) throw Error('Book file unavailable. Restore a backup to read it.')
-    return blob
+    return blob instanceof Blob ? blob : new Blob([blob.bytes], { type: blob.type })
   } finally {
     conn.close()
   }
 }
 
+// Some WebKit storage modes accept structured objects but reject Blob values.
+// Probe an isolated key before opening the first library transaction. Preserve
+// Blob-backed books on browsers where they can stay on disk during a restore.
+async function supportsFiles(conn: Awaited<ReturnType<typeof db>>) {
+  try {
+    const probe = conn.transaction('books', 'readwrite')
+    await Promise.all([
+      probe.done,
+      probe.store.put(new Blob(['test']), '$probe'),
+      probe.store.delete('$probe'),
+    ])
+    return true
+  } catch {
+    return false
+  }
+}
+async function encodeFiles(files: Record<string, Blob>, native: boolean) {
+  const result: Record<string, Database['books']['value']> = {}
+  for (const [key, file] of Object.entries(files)) {
+    result[key] = native ? file : { bytes: await file.arrayBuffer(), type: file.type }
+  }
+  return result
+}
+
 export type Status = 'saved' | 'saving' | 'conflict' | 'failed'
 /** Serial transactions include both book bytes and the manifest. Check revision
  * inside the write transaction so two tabs cannot silently overwrite edits. */
-export async function openLibrary() {
-  const conn = await db()
+export async function openLibrary(onBlocked?: () => void) {
+  const conn = await db(onBlocked)
+  const native = await supportsFiles(conn)
+  const starter = (await conn.get('revision', 'main')) ? undefined : seed()
+  const initialFiles = starter ? await encodeFiles(starter.files, native) : {}
   const tx = conn.transaction(['library', 'revision', 'parts', 'working', 'books'], 'readwrite')
   const meta = tx.objectStore('revision')
   const parts = tx.objectStore('parts')
@@ -95,9 +123,9 @@ export async function openLibrary() {
     Object.assign(data, await working.get('positions'), await working.get('flow'))
   } else {
     const old = await tx.objectStore('library').get('main')
-    const initial = old ? { data: old.data, files: {} } : seed()
+    if (!old && !starter) throw Error('Missing library revision')
     revision = (old?.revision ?? 0) + 1
-    data = initial.data
+    data = old?.data ?? starter!.data
     const writes = [
       meta.put(revision, 'main'),
       working.put({ flow: data.flow }, 'flow'),
@@ -105,7 +133,7 @@ export async function openLibrary() {
       ...changedBlocks(parts, blank(), data),
       tx.objectStore('library').delete('main'),
     ]
-    for (const [id, file] of Object.entries(initial.files))
+    for (const [id, file] of Object.entries(old ? {} : initialFiles))
       writes.push(tx.objectStore('books').put(file, id))
     await Promise.all([...writes, tx.done])
   }
@@ -128,6 +156,7 @@ export async function openLibrary() {
       do {
         const target = data,
           files = { ...pending }
+        const encoded = await encodeFiles(files, native)
         const batch = conn.transaction(['revision', 'parts', 'working', 'books'], 'readwrite')
         const table = batch.objectStore('revision')
         if ((await table.get('main')) !== revision) {
@@ -147,7 +176,8 @@ export async function openLibrary() {
           const blobs = batch.objectStore('books')
           const ids = new Set(target.books.map((b) => b.id))
           for (const b of committed.books) if (!ids.has(b.id)) ops.push(blobs.delete(b.id))
-          for (const [id, file] of Object.entries(files)) if (ids.has(id)) ops.push(blobs.put(file, id))
+          for (const [id, file] of Object.entries(encoded))
+            if (ids.has(id)) ops.push(blobs.put(file, id))
         }
         await Promise.all(ops)
         revision++

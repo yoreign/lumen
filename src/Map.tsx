@@ -23,13 +23,14 @@ import type { Note, Point } from './types'
 import { color, noteCard, replace, useWorkspace } from './context'
 import { graph, normalize } from './links'
 import { branches, portrait, layout, shortestPath } from './layout'
+import { canPractice } from './recall/scheduler'
 import { editable } from './utils'
 import './map.css'
 
 type Camera = Point & { z: number }
 const origin = { x: 0, y: 0, z: 1 }
 export default function Atlas() {
-  const { data, write, openNote, edit, card, go, id, active, review, toast } = useWorkspace()
+  const { data, write, openNote, edit, card, go, id, active, review, toast, show } = useWorkspace()
   const { notes, positions } = data
   const [selection, select] = useState(id || notes[0]?.id)
   const [query, search] = useState('')
@@ -199,6 +200,10 @@ export default function Atlas() {
         e.preventDefault()
         card(noteCard(current))
       }
+      if (e.key === 'x') {
+        e.preventDefault()
+        challenge()
+      }
       if (e.key === 'l') {
         setTree(false)
         setLocal(false)
@@ -277,8 +282,12 @@ export default function Atlas() {
     start.current = null
   }
   const selectedCards = data.cards.filter(
-    (c) => c.noteId && (neighbors.has(c.noteId) || c.noteId === current?.id),
+    (c) => canPractice(c) && c.noteId && (neighbors.has(c.noteId) || c.noteId === current?.id),
   )
+  function challenge() {
+    if (notes.length > 1 && current)
+      show({ kind: 'connection', left: current.id, right: path.length > 1 ? path.at(-1) : undefined })
+  }
   const arm = (next: 'link' | 'path') => {
     setTree(false)
     setLocal(false)
@@ -521,6 +530,12 @@ export default function Atlas() {
               {local ? 'All notes' : 'Isolate'}
             </button>
           </div>
+          {notes.length > 1 && (
+            <button className="atlas-challenge" onClick={challenge}>
+              <Waypoints size={17} />
+              Explain a connection<kbd>X</kbd>
+            </button>
+          )}
           <div className="atlas-neighbors">
             <h3>
               {path.length

@@ -1,5 +1,6 @@
 import {
   useSyncExternalStore,
+  useLayoutEffect,
   useMemo,
   useState,
   useEffect,
@@ -91,7 +92,27 @@ function App({ store }: { store: Store }) {
     if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
     document.querySelector('main')?.scrollTo(0, 0)
   }
-  const go: Workspace['go'] = (p, ref) => navigate(p, ref)
+  const go: Workspace['go'] = (p, ref) => {
+    const session = data.flow
+    if (p === 'flow' && ref && session && (session.step === 4 || ref !== session.noteId)) {
+      const switchNote = () => {
+        write((d) => ({ ...d, flow: undefined }))
+        navigate(p, ref)
+      }
+      if (session.step !== 4 && (session.draft.trim() || session.rationale?.trim())) {
+        show({
+          kind: 'confirm',
+          title: 'Switch the note in Flow?',
+          description:
+            'You have an unfinished response. Switching notes discards it. Cancel and open the Flow tab to continue where you stopped.',
+          label: 'Discard and switch',
+          action: switchNote,
+        })
+      } else switchNote()
+      return
+    }
+    navigate(p, ref)
+  }
   const openNote = (id: string) => go('notes', id)
   function openSource(source: Source) {
     if (data.books.some((b) => b.id === source.bookId))
@@ -142,12 +163,12 @@ function App({ store }: { store: Store }) {
     window.addEventListener('beforeunload', block)
     return () => window.removeEventListener('beforeunload', block)
   }, [status])
-  useEffect(() => {
+  useLayoutEffect(() => {
     document.title =
       (page === 'cards' ? 'Flashcards' : page[0].toUpperCase() + page.slice(1)) + ' · Lumen'
     prefix.current = 0
   }, [page])
-  useEffect(() => {
+  useLayoutEffect(() => {
     const key = (e: KeyboardEvent) => {
       if (!active || e.defaultPrevented || e.isComposing || e.altKey || editable(e.target)) return
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
@@ -214,7 +235,7 @@ function App({ store }: { store: Store }) {
     ...data,
     onImport: (cards: Flashcard[]) => {
       write((d) => ({ ...d, cards: [...cards, ...d.cards] }))
-      toast(cards.length + ' cards imported')
+      toast(cards.length + (cards.length === 1 ? ' card imported' : ' cards imported'))
     },
     active,
     openNote,
@@ -335,7 +356,14 @@ function App({ store }: { store: Store }) {
 }
 
 const root = createRoot(document.getElementById('root')!)
-openLibrary()
+openLibrary(() =>
+  root.render(
+    <div className="empty-state">
+      <h1>Updating your library</h1>
+      <p>Close older Lumen tabs to finish the update. Your saved notes and books will stay here.</p>
+    </div>,
+  ),
+)
   .then((store) =>
     root.render(
       <Boundary>

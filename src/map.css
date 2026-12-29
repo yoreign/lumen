@@ -287,3 +287,18 @@
     width: 30px;
   }
 }
+.atlas-challenge {
+  font-size: 13px;
+  justify-content: flex-start;
+  border-radius: 11px;
+  padding: 13px 12px;
+  color: #874023;
+  background: #faeddd;
+  font-weight: 550;
+}
+.atlas-challenge kbd {
+  margin-left: auto;
+}
+.atlas-challenge:hover {
+  background: #f9e2c9;
+}

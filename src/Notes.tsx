@@ -1,3 +1,4 @@
+import { modifierKey } from './utils'
 import { ArrowLeftRight } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import Markdown from 'react-markdown'
@@ -26,6 +27,7 @@ import { byDate, color, noteCard, relative, replace, useWorkspace } from './cont
 import { editable, uid } from './utils'
 import { normalize, related, removeNote, rename, suggestions, wiki } from './links'
 import type { Note, Source } from './types'
+import { canPractice } from './recall/scheduler'
 import { Tag } from './Desk'
 import './notes.css'
 
@@ -331,7 +333,7 @@ export function NoteForm({
           Cancel
         </button>
         <button className="btn primary">
-          Save note<kbd>⌘ ↵</kbd>
+          Save note<kbd aria-hidden="true">{modifierKey} ↵</kbd>
         </button>
       </div>
     </form>
@@ -342,8 +344,9 @@ export function NoteDetail({ n }: { n: Note }) {
   const { data, edit, openNote, card, write, show, go, review, toast } = useWorkspace()
   const forward = related(n, data.notes)
   const back = data.notes.filter((m) => related(m, [n]).length)
-  const recommended = suggestions(n, data.notes)
+  const recommended = useMemo(() => suggestions(n, data.notes), [n, data.notes])
   const cards = data.cards.filter((c) => c.noteId === n.id)
+  const playable = cards.filter((c) => canPractice(c))
   function update(partial: Partial<Note>) {
     write((d) => ({ ...d, notes: replace(d.notes, { ...n, ...partial }) }))
   }
@@ -488,12 +491,14 @@ export function NoteDetail({ n }: { n: Note }) {
           <>
             <div className="between">
               <h3>Flashcards · {cards.length}</h3>
-              <button
-                className="inline-action"
-                onClick={() => review({ ids: cards.map((c) => c.id), practice: true })}
-              >
-                Practice <ChevronRight size={15} />
-              </button>
+              {playable.length > 0 && (
+                <button
+                  className="inline-action"
+                  onClick={() => review({ ids: playable.map((c) => c.id), practice: true })}
+                >
+                  Practice <ChevronRight size={15} />
+                </button>
+              )}
             </div>
             {cards.map((c) => (
               <button key={c.id} className="related-line" onClick={() => card(c)}>
@@ -533,15 +538,28 @@ export default function Notes() {
       ]),
     )
   }, [data.notes])
-  const list = data.notes
-    .filter(
-      (n) =>
-        (!tag || n.tags.includes(tag)) &&
-        normalize(n.title + ' ' + n.body + ' ' + n.tags.join(' ')).includes(normalize(query)),
-    )
-    .sort((a, b) => Number(!!b.pinned) - Number(!!a.pinned) || byDate(a, b))
+  const list = useMemo(
+    () =>
+      data.notes
+        .filter(
+          (n) =>
+            (!tag || n.tags.includes(tag)) &&
+            normalize(n.title + ' ' + n.body + ' ' + n.tags.join(' ')).includes(normalize(query)),
+        )
+        .sort((a, b) => Number(!!b.pinned) - Number(!!a.pinned) || byDate(a, b)),
+    [data.notes, tag, query],
+  )
   const focus = data.notes.find((n) => n.id === id)
-  const current = focus ?? list[0]
+  useEffect(() => {
+    if (focus && !list.includes(focus)) {
+      setFilter('')
+      setQuery('')
+    }
+  }, [id])
+  const current = focus && list.includes(focus) ? focus : list[0]
+  const [shown, setShown] = useState(100)
+  useEffect(() => setShown(100), [tag, query])
+  const count = Math.max(shown, current ? list.indexOf(current) + 1 : 0)
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
       if (!active || editable(e.target) || e.ctrlKey || e.metaKey || e.altKey) return
@@ -594,6 +612,17 @@ export default function Notes() {
           <input
             value={query}
             id="notes-query"
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' && list[0]) {
+                e.preventDefault()
+                openNote(list[0].id)
+                e.currentTarget.blur()
+              }
+              if (e.key === 'Escape') {
+                setQuery('')
+                e.currentTarget.blur()
+              }
+            }}
             placeholder="Search notes"
             aria-label="Search notes"
             onChange={(e) => setQuery(e.target.value)}
@@ -606,7 +635,7 @@ export default function Notes() {
           </button>
         )}
         <div className="notes-list">
-          {list.map((n) => (
+          {list.slice(0, count).map((n) => (
             <button
               key={n.id}
               aria-current={current === n ? 'page' : undefined}
@@ -630,6 +659,11 @@ export default function Notes() {
               </span>
             </button>
           ))}
+          {list.length > count && (
+            <button className="inline-action" onClick={() => setShown(count + 100)}>
+              Load more notes · {list.length - count} left
+            </button>
+          )}
           {!list.length && (
             <p className="empty-state">
               {data.notes.length ? 'No matching notes' : 'Create your first idea above.'}

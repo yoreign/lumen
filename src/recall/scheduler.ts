@@ -103,14 +103,15 @@ export function dueCards(cards: Flashcard[], now = Date.now()): Flashcard[] {
     .sort((a, b) => priority(a) - priority(b) || a.due - b.due)
 }
 
+export function canPractice(card: Flashcard, now = Date.now()) {
+  return !card.suspended && (!card.buriedUntil || card.buriedUntil <= now)
+}
 export function reviewQueue(cards: Flashcard[], options: ReviewOptions, now = Date.now()) {
   const ids = options.ids && new Set(options.ids)
   const selected = cards.filter(
     (card) => (!options.deck || card.deck === options.deck) && (!ids || ids.has(card.id)),
   )
-  return options.practice
-    ? selected.filter((card) => !card.suspended && !(card.buriedUntil && card.buriedUntil > now))
-    : dueCards(selected, now)
+  return options.practice ? selected.filter((card) => canPractice(card, now)) : dueCards(selected, now)
 }
 
 export function tomorrow(now = Date.now()) {

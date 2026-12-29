@@ -1,3 +1,4 @@
+import { modifierKey } from './utils'
 import { useMemo, useEffect, useState, type ReactNode } from 'react'
 import {
   Home,
@@ -151,14 +152,24 @@ export default function Shell({ children }: { children: ReactNode }) {
   }, [page, id])
   useEffect(() => {
     if (!mobile) return
+    const media = matchMedia('(max-width:900px)')
+    const change = () => {
+      if (!media.matches) setMobile(false)
+    }
+    media.addEventListener('change', change)
+    document.querySelector<HTMLButtonElement>('.rail .search-launch')?.focus()
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         setMobile(false)
+        requestAnimationFrame(() => document.querySelector<HTMLButtonElement>('.show-rail')?.focus())
       }
       if (e.key !== 'Tab') e.stopPropagation()
     }
     window.addEventListener('keydown', onKey, true)
-    return () => window.removeEventListener('keydown', onKey, true)
+    return () => {
+      window.removeEventListener('keydown', onKey, true)
+      media.removeEventListener('change', change)
+    }
   }, [mobile])
   const toggle = () =>
     window.matchMedia('(max-width: 900px)').matches ? setMobile((m) => !m) : setCollapsed((c) => !c)
@@ -192,7 +203,7 @@ export default function Shell({ children }: { children: ReactNode }) {
         </div>
         <button className="search-launch" onClick={() => modal('search')}>
           <Search size={17} />
-          Search<kbd>⌘ K</kbd>
+          Search<kbd aria-hidden="true">{modifierKey} K</kbd>
         </button>
         <nav aria-label="Workspace" className="rail-nav">
           {nav.map(([p, label, Icon]) => (
@@ -266,6 +277,7 @@ export default function Shell({ children }: { children: ReactNode }) {
             className="show-rail icon-btn"
             title="Toggle sidebar"
             aria-label="Toggle sidebar"
+            aria-expanded={mobile}
             onClick={toggle}
           >
             <Menu size={20} />

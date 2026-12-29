@@ -15,3 +15,7 @@ export function download(blob: Blob, name: string) {
   a.click()
   setTimeout(() => URL.revokeObjectURL(a.href), 30000)
 }
+
+export const modifierKey = /Mac|iPhone|iPad|iPod/.test(globalThis.navigator?.platform ?? '')
+  ? '⌘'
+  : 'Ctrl'

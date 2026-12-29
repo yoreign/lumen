@@ -1,0 +1,43 @@
+# A ten-minute trial
+
+Open the three modes in the same browser profile. Your reading position, notes, links and review history follow you. The example library contains three short original field guides, 15 notes and 12 cards. Initial progress markers and note times are illustrative. Your actual review history starts empty.
+
+## 1. Desk • two minutes
+
+Press **Space** to begin. Try answering before you press **Space** again. Compare your answer with the reference. Press **1** for Again, **2** for Hard, **3** for Good or **4** for Easy. If you graded by mistake, press **Z**. Try **T** for written recall, then **Enter** to reveal. End the session with **Esc**. A partial session keeps the grades you gave.
+
+On **Flashcards**, open **Insights** to see what changed. Practice from a note or a group on the map is a rehearsal. Only scheduled reviews change intervals and history.
+
+## 2. Read and capture • two minutes
+
+On Desk open **Living Systems**. Press **Z** to focus. Select a sentence, press **H**, then **R** to cover the highlighted words. Reconstruct them and press **Space** to check. **B** saves the current position. Press **Shift+B** to see your bookmarks.
+
+Select a sentence and press **N**. Give the note a unique title such as “Why a late signal leads to overshoot”. Write an explanation in your own words. Type **[[Feed** and choose **Feedback loops** to make a wiki link. Add the topic “Systems” and save with **Ctrl/⌘ + Enter**. The citation stays with the note. Press **Z** to leave focus mode.
+
+Press **Ctrl/⌘ + K** and find the note by title. Open its source citation to check the exact passage. **Make card** opens a linked draft with an editable answer. Replace the quotation with a concise explanation if that makes the question easier to grade.
+
+## 3. Atlas • three minutes
+
+From a note, choose **Show in Atlas**. Drag a node, pan the background or zoom with a wheel or pinch. **0** fits the map. **Mind map** arranges two levels around the selected note. Select another note to change the center. **Network** restores the overview and saved positions.
+
+- **Branch** creates a new note linked to this one. **Connect** links to an existing note. **Isolate** shows just immediate neighbors.
+- **Find path** traces a shortest route through links and backlinks. Select a second note on the map or search for it. Having a path does not mean the ideas share a cause.
+- Press **X** to explain a relationship before seeing the path. Compare the two original notes, adjust your explanation, and save it as a linked note. Leave the checkbox selected to add a card to the Connections deck.
+- **Practice group** rehearses available cards for the selected note and its neighbors. To study one idea in depth, choose **Study in Flow**.
+
+## 4. Flow • three minutes
+
+Choose a starting note or shuffle. Read it once, hide it, and explain it to a friend from memory. Give an example the author did not use. Compare with the original and correct your account. Pick a second note and explain one relationship, or keep the reflection linked only to the first.
+
+Press **Space** to advance outside inputs or **Ctrl/⌘ + Enter** while typing. Switch to Desk and back to resume an unfinished session. Saving creates a separate note and leaves the original intact.
+
+## Start your own library
+
+1. In **Settings**, export a backup if you want to keep the examples and edits. **Remove examples** removes the original starter material, including any edits to it. Notes and cards you created remain. Source jumps to removed books stop working.
+2. Use **Library → Import book** for PDFs and DRM-free EPUBs. Use **Notes → Import or export Markdown** to bring in .md files and **Flashcards → Import or export cards** for tab-separated plain text.
+3. **Settings → Enable offline access** saves the app and reader assets on supported browsers. Wait for the ready message before disconnecting. Offline access and an external backup serve different purposes.
+4. **Settings → Export backup** produces an unencrypted .lumen file containing your books, annotations, notes, positions, saved Flow response, cards and review log. Keep it private. Restore replaces the current library after confirmation. The app has no account or automatic cross-device sync.
+
+## Keyboard reference
+
+Press **?** outside an input for the in-app guide. **G** followed by **D**, **L**, **N**, **M**, **C** or **F** navigates to Desk, Library, Notes, Atlas, Flashcards or Flow. **J/K** moves down/up in lists and reading. **/** searches the current view where supported. **Esc** in a note or card editor keeps your draft in that tab. **New → Resume** recovers it after refresh. Closing the tab can discard these temporary drafts. **Cancel** explicitly discards one.

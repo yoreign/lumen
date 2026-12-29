@@ -19,3 +19,9 @@ The integration lead owns the architecture, shell, prototypes, notes, storage an
 ## Refinement pass
 
 Browser trials found issues with typed shortcut keys leaking into new drafts, search focus, stale layout and navigation state, and backup round trips. The next pass prioritizes data portability, large collections, keyboard-only workflows, accessibility, mobile controls, and useful differences between prototypes. Test the bundled build in a clean profile and deliver a portable local copy as well as the preview.
+
+## Daily-use pass
+
+Independent reliability review identified paths where draft recovery and replacement data can collide. Check interrupted note and card edits against changes to links, pinning and schedules. Treat the ability to recover a learner’s work as a release condition. Test book bytes and study records together.
+
+Extend search beyond titles and saved highlights so someone who remembers a phrase can return to its page across the library. Start an explicit local scan, provide progress and cancellation, limit retained results, and keep it keyboard-accessible. Evaluate the full study loop again in each mode.

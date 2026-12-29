@@ -132,6 +132,25 @@ const lessons: Lesson[] = [
     [0, 12, 9],
   ],
 ]
+// Example zettels model paraphrasing and application, keeping the actual
+// quoted sentence in the citation rather than copying it into the note.
+const examples = [
+  'What does a closed book change? It makes me rebuild the argument instead of following the writer’s steps. I can rehearse that skill even with a paragraph I think I know.\n\nMy answer also starts a feedback loop. A missed step tells me exactly where to read again.',
+  'A second attempt needs enough distance from the first to feel like a fresh problem. Schedule a later check and test whether the idea still comes back without the context of the chapter.\n\nA gap that works for next Friday may be too short for next term.',
+  'A useful question is a partial address. “What happened?” leaves too many possibilities. “Which force kept the satellite from moving in a straight line?” narrows the search without giving away gravity.',
+  'A diagram can feel obvious because the author has already arranged every part for me. Cover the diagram and try drawing it from a blank page. The first missing arrow is my next question.',
+  'If I already know which formula to use, part of the problem is solved for me. Mixing methods forces me to notice the feature that distinguishes one problem from its neighbor.',
+  'Feedback begins when the result of an action changes the next action. In a study session, the answer I missed changes what I choose to revisit.\n\nA loop can amplify a change or counter it. Trace the effect of one small increase all the way around.',
+  'When a thermostat reacts slowly, turning it up again can make the room too hot. The system was already responding. I just could not see it yet.',
+  'A pond can look perfectly still while water enters and leaves at equal rates. To estimate turnover I need a measurement of flow as well as the water level.',
+  'If two pollinators respond differently to heat, they can cover for one another during a heat wave. The relevant diversity is in how they respond to the disturbance.',
+  'A pond model treats rainfall as an input. Draw a boundary around a whole region and the same rain becomes one step in the water cycle. My question determines which arrows belong inside the diagram.',
+  'Writing down a subtotal lets me think about the next step without rehearsing a string of digits. The paper takes over a storage job, leaving room to reason about relationships.',
+  'A message interrupts twice. It takes attention away, then I have to reconstruct the task I left. A one-line reminder of my next move gives me a cue for re-entry.',
+  'Follow the drums through a song, then the bass. The sound is the same, but the question I bring to it determines what I notice.',
+  'A familiar pattern can be held as a unit. A chess player sees a formation and a beginner sees pieces. Scramble the board and that advantage shrinks.',
+  'A question provides a stopping rule. If I can name two explanations for a wilted plant and a test that distinguishes them, this pass through the chapter has done its job.',
+]
 const titles = ['The Art of Memory', 'Living Systems', 'The Focused Mind']
 const tags = ['Memory', 'Systems', 'Attention']
 const esc = (s: string) => s.replaceAll('&', '&amp;').replaceAll('<', '&lt;')
@@ -183,12 +202,12 @@ export function seed() {
     updated: t - i * 3600000,
     cover: '/cover-' + i + '.webp',
   }))
-  const notes: Note[] = lessons.map(([title, quote, , q, answer, links], i) => {
+  const notes: Note[] = lessons.map(([title, quote, , , , links], i) => {
     const group = Math.floor(i / 5)
     return {
       id: 'idea-' + i,
       title,
-      body: quote + '\n\n' + (q ? '**Check**\n\n' + q + '\n\n' + answer : lessons[i][2]),
+      body: examples[i],
       tags: [tags[group]],
       links: links.map((j) => 'idea-' + j),
       created: t - 86400000 * (i + 2),

@@ -4,6 +4,7 @@ import type { Flashcard, ReviewOptions } from './recall/types'
 import type { Store } from './store'
 export type Page = 'desk' | 'atlas' | 'flow' | 'notes' | 'library' | 'reader' | 'cards' | 'review'
 export type Overlay =
+  | { kind: 'connection'; left: string; right?: string }
   | { kind: 'note'; resume?: string; draft: Partial<Note> }
   | { kind: 'card'; resume?: string; draft: Partial<Flashcard> }
   | { kind: 'search' | 'settings' | 'help' | 'create' | 'import' | 'science' | 'markdown' }

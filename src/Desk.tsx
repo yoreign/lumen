@@ -194,7 +194,7 @@ export function LibraryView() {
   const { data, go, show, write, active, store, toast } = useWorkspace()
   const [search, setSearch] = useState('')
   const [filter, setFilter] = useState('All')
-  const [which, setWhich] = useState(0)
+  const [which, setWhich] = useState(-1)
   const [renaming, setRenaming] = useState('')
   const list = data.books
     .slice()
@@ -251,12 +251,22 @@ export function LibraryView() {
           <Search size={17} />
           <input
             id="book-query"
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' && list[0]) {
+                e.preventDefault()
+                go('reader', list[0].id)
+              }
+              if (e.key === 'Escape') {
+                setSearch('')
+                e.currentTarget.blur()
+              }
+            }}
             aria-label="Search books"
             placeholder="Find a title or author"
             value={search}
             onChange={(e) => {
               setSearch(e.target.value)
-              setWhich(0)
+              setWhich(-1)
             }}
           />
         </label>
@@ -267,7 +277,7 @@ export function LibraryView() {
               aria-pressed={filter === f}
               onClick={() => {
                 setFilter(f)
-                setWhich(0)
+                setWhich(-1)
               }}
             >
               {f}

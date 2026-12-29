@@ -1,7 +1,16 @@
+import { Connection } from './Connection'
 import { drafts, hold, discard, isDraftHeld, transientOnly } from './drafts'
 import { uid } from './utils'
 import { Offline } from './Offline'
-import { useCallback, useState, useEffect, useRef, useLayoutEffect, type ReactNode } from 'react'
+import {
+  useMemo,
+  useCallback,
+  useState,
+  useEffect,
+  useRef,
+  useLayoutEffect,
+  type ReactNode,
+} from 'react'
 import {
   ArrowRight,
   BookOpen,
@@ -53,6 +62,7 @@ function Palette({ create = false }: { create?: boolean }) {
   for (const item of drafts()) {
     if (item.kind === 'note') {
       const note = item.draft
+      if (note.id && !data.notes.some((n) => n.id === note.id)) continue
       actions.push({
         label: 'Resume note',
         detail: note.title || note.body || 'Untitled',
@@ -62,6 +72,7 @@ function Palette({ create = false }: { create?: boolean }) {
     } else {
       const { front, back, deck, source, noteId, id } = item.draft
       const existing = data.cards.find((c) => c.id === id)
+      if (id && !existing) continue
       actions.push({
         label: 'Resume card',
         detail: front || back || 'Untitled',
@@ -75,39 +86,49 @@ function Palette({ create = false }: { create?: boolean }) {
       })
     }
   }
-  const results: Action[] = [
-    ...data.notes
-      .slice()
-      .sort(byDate)
-      .map((n) => ({
-        label: n.title,
-        detail: 'Note · ' + n.tags.join(', '),
-        body: n.body + ' ' + (n.source?.quote ?? ''),
-        icon: FileText,
-        run: () => openNote(n.id),
-      })),
-    ...data.books.map((b) => ({
-      label: b.title,
-      detail: b.author + ' · ' + b.format.toUpperCase(),
-      icon: BookOpen,
-      run: () => go('reader', b.id),
-    })),
-    ...data.cards.map((c) => ({
-      label: c.front,
-      detail: 'Card · ' + c.deck,
-      body: c.back,
-      icon: Layers,
-      run: () => card(c),
-    })),
-    ...data.highlights.map((h) => ({
-      label: h.quote,
-      detail: 'Highlight · ' + data.books.find((b) => b.id === h.bookId)?.title,
-      icon: Highlighter,
-      run: () => openSource(h),
-    })),
-  ].filter((x) =>
-    (x.label + ' ' + x.detail + ' ' + ('body' in x ? x.body : '')).toLowerCase().includes(term),
-  )
+  const results = useMemo(() => {
+    const matches: Action[] = []
+    if (create) return matches
+    const limit = term ? 100 : 5
+    const includes = (value: string) => !term || value.toLowerCase().includes(term)
+    for (const n of data.notes.slice().sort(byDate)) {
+      if (includes(n.title + ' ' + n.tags.join(' ') + ' ' + n.body + ' ' + (n.source?.quote ?? '')))
+        matches.push({
+          label: n.title,
+          detail: n.tags.length ? 'Note · ' + n.tags.join(', ') : 'Note',
+          icon: FileText,
+          run: () => openNote(n.id),
+        })
+      if (matches.length === limit) return matches
+    }
+    for (const b of data.books) {
+      if (includes(b.title + ' ' + b.author + ' ' + b.format))
+        matches.push({
+          label: b.title,
+          detail: b.author + ' · ' + b.format.toUpperCase(),
+          icon: BookOpen,
+          run: () => go('reader', b.id),
+        })
+      if (matches.length === limit) return matches
+    }
+    for (const c of data.cards) {
+      if (includes(c.front + ' ' + c.deck + ' ' + c.back))
+        matches.push({ label: c.front, detail: 'Card · ' + c.deck, icon: Layers, run: () => card(c) })
+      if (matches.length === limit) return matches
+    }
+    for (const h of data.highlights) {
+      const book = data.books.find((b) => b.id === h.bookId)
+      if (book && includes(h.quote + ' ' + book.title))
+        matches.push({
+          label: h.quote,
+          detail: 'Highlight · ' + book.title,
+          icon: Highlighter,
+          run: () => openSource(h),
+        })
+      if (matches.length === limit) break
+    }
+    return matches
+  }, [data, term, create])
   const commands: Action[] = [
     ...actions,
     { label: 'Start review', icon: Layers, run: () => (due.length ? review() : go('cards')) },
@@ -115,6 +136,16 @@ function Palette({ create = false }: { create?: boolean }) {
     { label: 'Mind map', icon: Waypoints, detail: 'Atlas', run: () => go('atlas') },
     { label: 'Study session', icon: Moon, detail: 'Flow', run: () => go('flow') },
     { label: 'Keyboard shortcuts', icon: Keyboard, run: () => show({ kind: 'help' }) },
+    ...(data.notes.length > 1
+      ? [
+          {
+            label: 'Explain a connection',
+            icon: Waypoints,
+            detail: 'Atlas',
+            run: () => show({ kind: 'connection', left: data.notes[0].id }),
+          },
+        ]
+      : []),
     { label: 'Learning science', icon: Lightbulb, run: () => show({ kind: 'science' }) },
     { label: 'Markdown import and export', icon: FileText, run: () => show({ kind: 'markdown' }) },
     { label: 'Settings and backup', icon: HardDrive, run: () => show({ kind: 'settings' }) },
@@ -516,6 +547,7 @@ function Help() {
       ['Move between ideas', 'J / K'],
       ['Zoom or fit map', '+ / −', '0'],
       ['Connect selected note', 'L'],
+      ['Explain a connection', 'X'],
       ['Advance Flow', 'Space', 'Ctrl / ⌘ + Enter'],
     ],
     [
@@ -599,6 +631,8 @@ export default function Dialogs({ overlay: o }: { overlay: Overlay }) {
     switch (o.kind) {
       case 'note':
         return <NoteForm draft={o.draft} onDraft={holdNote} onFinish={finish} />
+      case 'connection':
+        return <Connection left={o.left} right={o.right} />
       case 'card':
         return (
           <CardForm

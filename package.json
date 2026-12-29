@@ -1,23 +1,18 @@
 {
   "name": "lumen",
   "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
-  "directories": {
-    "doc": "docs",
-    "test": "tests"
-  },
+  "description": "Three local-first workspaces for reading, linked notes and spaced retrieval.",
   "scripts": {
     "test": "vitest run",
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "postinstall": "node scripts/assets.mjs",
-    "e2e": "playwright test"
+    "e2e": "playwright test",
+    "start": "node serve.mjs",
+    "release": "npm run build && node scripts/package.mjs",
+    "test:browser": "playwright test -c playwright.engines.ts"
   },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
   "type": "module",
   "dependencies": {
     "@fontsource-variable/inter": "^6.0.1",
@@ -50,5 +45,8 @@
     "vite": "^8.4.6",
     "vitest": "^5.1.2"
   },
-  "private": true
+  "private": true,
+  "engines": {
+    "node": ">=22.18.0"
+  }
 }

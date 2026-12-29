@@ -1,0 +1,89 @@
+// Zero-dependency server for the compiled local edition. Only regular files in
+// dist are routable. Books and notes stay on the client.
+import { createServer } from 'node:http'
+import { readdirSync, readFileSync } from 'node:fs'
+import { dirname, join, relative, extname } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { gzipSync } from 'node:zlib'
+
+const option = (name, initial) => {
+  const i = process.argv.indexOf(name)
+  return i < 0 ? initial : process.argv[i + 1]
+}
+const host = option('--host', '127.0.0.1')
+const port = Number(option('--port', '4173'))
+const folder = join(dirname(fileURLToPath(import.meta.url)), option('--dir', 'dist'))
+const contentTypes = {
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.mjs': 'text/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.webmanifest': 'application/manifest+json',
+  '.json': 'application/json',
+  '.wasm': 'application/wasm',
+  '.woff2': 'font/woff2',
+  '.ttf': 'font/ttf',
+  '.svg': 'image/svg+xml',
+  '.webp': 'image/webp',
+  '.png': 'image/png',
+  '.txt': 'text/plain; charset=utf-8',
+}
+const files = new Map()
+for (const entry of readdirSync(folder, { recursive: true, withFileTypes: true })) {
+  if (!entry.isFile()) continue
+  const path = join(entry.parentPath, entry.name)
+  const name = '/' + relative(folder, path).replaceAll('\\', '/')
+  const data = readFileSync(path)
+  const mime = contentTypes[extname(name)] ?? 'application/octet-stream'
+  files.set(name, {
+    mime,
+    data,
+    gzip: data.length > 1024 && mime.startsWith('text/') ? gzipSync(data) : null,
+  })
+}
+if (!files.has('/index.html')) throw Error('Build Lumen before starting the server.')
+const server = createServer((request, response) => {
+  response.setHeader('X-Content-Type-Options', 'nosniff')
+  response.setHeader('Referrer-Policy', 'no-referrer')
+  response.setHeader(
+    'Content-Security-Policy',
+    "default-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; font-src 'self' blob: data:; worker-src 'self' blob:; connect-src 'self' blob:",
+  )
+  if (!['GET', 'HEAD'].includes(request.method)) {
+    response.writeHead(405, { Allow: 'GET, HEAD' }).end()
+    return
+  }
+  let requested
+  try {
+    requested = decodeURIComponent(request.url.split('?')[0])
+  } catch {
+    response.writeHead(400).end()
+    return
+  }
+  const asset = files.get(requested === '/' ? '/index.html' : requested)
+  if (!asset) {
+    response.writeHead(404).end()
+    return
+  }
+  const zip = asset.gzip && /\bgzip\b/.test(request.headers['accept-encoding'] || '')
+  const bytes = zip ? asset.gzip : asset.data
+  if (zip) response.setHeader('Content-Encoding', 'gzip')
+  response.writeHead(200, {
+    'Content-Type': asset.mime,
+    'Content-Length': bytes.length,
+    Vary: 'Accept-Encoding',
+    'Cache-Control': requested.startsWith('/assets/')
+      ? 'public, max-age=31536000, immutable'
+      : 'no-cache',
+  })
+  response.end(request.method === 'HEAD' ? undefined : bytes)
+})
+server.on('error', (e) => {
+  console.error(
+    e.code === 'EADDRINUSE'
+      ? 'Port ' + port + ' is in use. Close the other server or choose a different --port.'
+      : e.message,
+  )
+  process.exitCode = 1
+})
+server.listen(port, host, () => console.log('Lumen is ready at http://' + host + ':' + port + '/'))

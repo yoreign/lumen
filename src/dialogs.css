@@ -182,3 +182,48 @@
     margin-left: auto;
   }
 }
+.connection .eyebrow {
+  color: #9b431c;
+}
+.connection h2 {
+  font: 520 27px/1.2 var(--serif);
+}
+.pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  text-align: center;
+}
+.pair span {
+  padding: 14px 10px;
+  font-weight: 550;
+  border: 1px solid;
+  border-radius: 12px;
+  font-size: 14px;
+}
+.connection select {
+  width: 100%;
+  font-size: 13px;
+}
+.connection .comparison {
+  background: var(--bg);
+  border-radius: 12px;
+  font-size: 13px;
+  padding: 16px;
+  gap: 12px;
+}
+.comparison summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.comparison p,
+.comparison small {
+  color: var(--muted);
+}
+.comparison .prose {
+  margin-top: 10px;
+}
+.comparison > .row {
+  color: #964016;
+}
