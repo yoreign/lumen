@@ -149,6 +149,8 @@ const shortcuts: Record<Page, Section> = {
       ['Open selected note or map', 'Enter'],
       ['Change order or nesting', 'Shift + Arrows'],
       ['Edit the reason for a step', 'Y'],
+      ['Continue a thought or write a branch', 'B'],
+      ['Find links inside or beyond this map', 'U'],
       ['View the outline or diagram', 'V'],
       ['Make a card from this note', 'C'],
       ['Review map or practice without scheduling', 'R', 'Shift + R'],

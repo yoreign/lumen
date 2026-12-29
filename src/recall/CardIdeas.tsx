@@ -1,5 +1,6 @@
 import { useId, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, type Ref } from 'react'
 import { ArrowLeftRight, ChevronRight, CornerDownRight, Lightbulb } from 'lucide-react'
+import { CardAdvisor } from '../assistant/ModelAid'
 import { MathText } from '../math/MathText'
 import type { Note } from '../types'
 import { modifierKey } from '../utils'
@@ -161,6 +162,13 @@ export default function CardIdeas({ ref, note, quote, differentSource, front, ba
           <small>Write a question or select part of the answer and choose Hide selection.</small>
         )}
       </div>
+      <CardAdvisor
+        text={text}
+        front={front}
+        back={back}
+        onUse={onUse}
+        warning={differentSource ? warningId : undefined}
+      />
     </section>
   )
 }

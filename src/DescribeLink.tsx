@@ -2,7 +2,7 @@ import { useContext, useMemo, useState } from 'react'
 import { ArrowRight, ArrowLeftRight, ChevronRight, Layers, Search, Tags, Trash2 } from 'lucide-react'
 import { color, useWorkspace } from './context'
 import { EditControls } from './EditGuard'
-import { describe, describedText, descriptionFor } from './descriptions'
+import { describe, describedText, descriptionFor, existingLinkCard } from './descriptions'
 import { indexNotes } from './links'
 import { titleMatches } from './search'
 import { afterSave } from './drafts'
@@ -18,18 +18,31 @@ const suggestions = [
   'is an example of',
   'challenges',
 ]
-function Editor({ a, b, reverse }: { a: Note; b: Note; reverse?: () => void }) {
+function Editor({
+  a,
+  b,
+  reverse,
+  proposed,
+}: {
+  a: Note
+  b: Note
+  reverse?: () => void
+  proposed?: string
+}) {
   const { data, write, show, toast, store } = useWorkspace()
   const { ask, cancel } = useContext(EditControls)
   const original = indexNotes(data.notes).labels.get(a.id + '/' + b.id)
   const [label, setLabel] = useState(original?.label ?? '')
-  const [reason, setReason] = useState(original?.reason ?? '')
+  const creating = proposed !== undefined
+  const initialReason = proposed ?? original?.reason ?? ''
+  const [reason, setReason] = useState(initialReason)
   const [make, setMake] = useState(false)
   const prompt = 'How does “' + a.title + '” relate to “' + b.title + '”?'
   const [question, setQuestion] = useState(prompt)
-  const dirty =
-    label !== (original?.label ?? '') || reason !== (original?.reason ?? '') || question !== prompt
+  const dirty = label !== (original?.label ?? '') || reason !== initialReason || question !== prompt
   const valid = !!label.trim() && (!make || !!question.trim())
+  const answer = describedText(a, b, { to: b.id, label: label.trim(), reason: reason.trim() })
+  const existing = make && valid && existingLinkCard(data, a.id, question, answer)
   function save(remove = false) {
     write((d) =>
       describe(
@@ -38,10 +51,21 @@ function Editor({ a, b, reverse }: { a: Note; b: Note; reverse?: () => void }) {
         b.id,
         remove ? undefined : { label, reason },
         make && !remove ? question : undefined,
+        creating,
       ),
     )
     afterSave(store, () =>
-      toast(remove ? 'Description removed' : make ? 'Link described and card saved' : 'Link described'),
+      toast(
+        remove
+          ? 'Description removed'
+          : existing
+            ? 'Link saved · existing card unchanged'
+            : make
+              ? 'Link described and card saved'
+              : creating
+                ? 'Link added'
+                : 'Link described',
+      ),
     )
     show(null)
   }
@@ -54,7 +78,15 @@ function Editor({ a, b, reverse }: { a: Note; b: Note; reverse?: () => void }) {
         if (valid) save()
       }}
     >
-      <h2>Describe the link</h2>
+      <h2>{creating ? 'Review a new link' : 'Describe the link'}</h2>
+      {creating && (
+        <p className="muted">
+          {proposed
+            ? 'The explanation is an AI suggestion. Check both notes and edit it before deciding. '
+            : 'Choose how the first idea relates to the second. '}
+          Saving adds a link in the first note and a backlink in the second.
+        </p>
+      )}
       <div className="describe-pair">
         <p>
           <i className="dot" style={{ background: color(a.tags[0]) }} />
@@ -88,6 +120,20 @@ function Editor({ a, b, reverse }: { a: Note; b: Note; reverse?: () => void }) {
           {b.title}
         </p>
       </div>
+      {creating && (
+        <details className="proposed-bodies" open>
+          <summary>Check both notes</summary>
+          {[a, b].map((n) => (
+            <div key={n.id}>
+              <strong>{n.title}</strong>
+              <p dir="auto" tabIndex={0}>
+                {n.body.trim() ||
+                  (n.source?.quote.trim() ? 'Source passage · ' + n.source.quote : 'Title only')}
+              </p>
+            </div>
+          ))}
+        </details>
+      )}
       <div className="row wrap description-presets" role="group" aria-label="Use a phrase">
         {suggestions.map((s) => (
           <button key={s} type="button" aria-pressed={label === s} onClick={() => setLabel(s)}>
@@ -115,12 +161,17 @@ function Editor({ a, b, reverse }: { a: Note; b: Note; reverse?: () => void }) {
             Review question
             <input value={question} onChange={(e) => setQuestion(e.target.value)} />
           </label>
+          {existing && (
+            <p role="status">
+              This card already exists in “{existing.deck}”. Its schedule will stay the same.
+            </p>
+          )}
           {label.trim() && (
             <div className="describe-preview" role="region" aria-label="Review answer" tabIndex={0}>
               <small className="row">
-                <Layers size={14} /> Answer · Connections deck
+                <Layers size={14} /> Answer · {existing ? existing.deck : 'Connections'} deck
               </small>
-              {describedText(a, b, { to: b.id, label: label.trim(), reason: reason.trim() })}
+              {answer}
             </div>
           )}
         </>
@@ -153,7 +204,7 @@ function Editor({ a, b, reverse }: { a: Note; b: Note; reverse?: () => void }) {
             Cancel
           </button>
           <button className="btn primary" disabled={!valid} type="submit">
-            {make ? 'Save and add card' : 'Save description'}
+            {make && !existing ? 'Save and add card' : creating ? 'Save link' : 'Save description'}
           </button>
         </div>
       </div>
@@ -161,7 +212,17 @@ function Editor({ a, b, reverse }: { a: Note; b: Note; reverse?: () => void }) {
   )
 }
 
-export function DescribeLink({ from, to, directed }: { from: string; to?: string; directed?: boolean }) {
+export function DescribeLink({
+  from,
+  to,
+  directed,
+  proposed,
+}: {
+  from: string
+  to?: string
+  directed?: boolean
+  proposed?: string
+}) {
   const { data } = useWorkspace()
   const { byId, adjacent, outgoing } = indexNotes(data.notes)
   const [target, select] = useState(to)
@@ -173,6 +234,20 @@ export function DescribeLink({ from, to, directed }: { from: string; to?: string
   )
   const a = byId.get(from)
   const b = target ? byId.get(target) : undefined
+  if (proposed !== undefined) {
+    if (!a || !b || a === b) return <p>This pair is no longer available.</p>
+    if (adjacent.get(a.id)?.has(b.id))
+      return <p>These notes already have a connection. Check the link in Notes before editing.</p>
+    return (
+      <Editor
+        a={flip ? b : a}
+        b={flip ? a : b}
+        proposed={proposed}
+        reverse={() => turn(!flip)}
+        key={String(flip)}
+      />
+    )
+  }
   if (!a || !choices.length)
     return <p>Connect this idea to another note to describe their relationship.</p>
   const matches = titleMatches(choices, term, 51)

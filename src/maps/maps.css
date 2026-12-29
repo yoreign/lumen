@@ -397,11 +397,25 @@
   margin-bottom: 0;
 }
 .step-content .step-note-actions {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
   gap: 6px;
+  width: 100%;
+  align-items: stretch;
 }
 .step-content .step-note-actions .btn {
   font-size: 12px;
-  padding: 7px 11px;
+  padding: 7px 6px;
+  white-space: normal;
+  gap: 5px;
+}
+.step-note-actions .btn svg {
+  flex: none;
+}
+@media (pointer: coarse) {
+  .step-content .step-note-actions .btn {
+    min-height: 44px;
+  }
 }
 .step-content .inline-action {
   font-size: 12px;

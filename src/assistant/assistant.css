@@ -1,0 +1,87 @@
+.model-aid {
+  width: 100%;
+  min-width: 0;
+  border-top: 1px solid var(--line);
+  padding-top: 4px;
+  margin-top: 6px;
+  font-size: 12px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.model-aid > .inline-action {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  gap: 5px;
+  padding: 4px 2px;
+  font-size: inherit;
+  color: var(--muted);
+}
+.model-aid > .inline-action:hover,
+.model-aid > .inline-action[aria-expanded='true'] {
+  color: var(--ink);
+}
+.model-aid > .inline-action[aria-expanded='true'] svg:last-child {
+  transform: rotate(180deg);
+}
+.model-panel,
+.model-result {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: start;
+  gap: 7px;
+  color: var(--ink);
+}
+.model-panel {
+  scroll-margin-block: 16px 68px;
+}
+.model-panel p {
+  margin: 0;
+  color: inherit;
+  font-size: inherit;
+  line-height: inherit;
+}
+.model-input {
+  width: 100%;
+  padding: 6px 10px;
+  border-radius: 9px;
+  background: var(--paper);
+  border: 1px solid var(--line);
+}
+.model-input summary {
+  cursor: pointer;
+  font-weight: 580;
+  min-height: 24px;
+  line-height: 24px;
+}
+.model-input p {
+  color: var(--muted);
+  white-space: pre-wrap;
+  margin: 3px 0 8px;
+}
+.model-input ol {
+  padding-left: 18px;
+  margin: 8px 0;
+}
+.model-panel .btn.small-btn {
+  font-size: 12px;
+  min-height: 34px;
+  padding: 5px 10px;
+  white-space: normal;
+}
+.model-result {
+  padding: 10px 12px;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  font-size: 13px;
+}
+.model-result .btn.small-btn {
+  border-color: color-mix(in srgb, var(--accent) 60%, var(--line));
+}
+@media (pointer: coarse) {
+  .model-aid > .inline-action,
+  .model-panel .btn.small-btn {
+    min-height: 44px;
+  }
+}

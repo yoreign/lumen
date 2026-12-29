@@ -1,0 +1,194 @@
+import type { Page } from '@playwright/test'
+import { expect, test } from './harness'
+import { downloadBackup } from './download'
+
+const btn = (p: Page, name: string) => p.getByRole('button', { name, exact: true })
+const input = (p: Page, name: string) => p.getByRole('textbox', { name, exact: true })
+const quote = 'A delayed response can lead to overcorrection.'
+const question = 'What might happen if a response is delayed?'
+const answer = 'It can lead to overcorrection.'
+const reason = 'Both ideas examine how a learner uses a cue.'
+type Mode = 'available' | 'downloadable' | 'unavailable' | 'slow' | 'invalid'
+type Probe = { calls: number; closed: number; messages: string[]; stopped: number }
+const inspect = (p: Page) => p.evaluate(() => (window as unknown as { probe: Probe }).probe)
+
+// No model is installed or downloaded in CI. This simulates the browser's
+// Prompt API contract, including a provider that ignores abort signals.
+async function install(page: Page, mode: Mode = 'available') {
+  await page.addInitScript(
+    ({ mode, question, answer, reason }) => {
+      const probe: Probe = { calls: 0, closed: 0, messages: [], stopped: 0 }
+      Object.assign(window, { probe })
+      Object.defineProperty(window, 'LanguageModel', {
+        configurable: true,
+        value: {
+          async availability() {
+            return mode === 'slow' || mode === 'invalid' ? 'available' : mode
+          },
+          async create({ signal }: { signal: AbortSignal }) {
+            probe.calls++
+            signal.addEventListener('abort', () => {
+              probe.stopped++
+            })
+            return {
+              async prompt(message: string) {
+                probe.messages.push(message)
+                if (mode === 'slow') await new Promise((r) => setTimeout(r, 1800))
+                if (mode === 'invalid')
+                  return JSON.stringify({ question: '<script>bad()</script>', answer })
+                return JSON.stringify(
+                  'candidates' in JSON.parse(message) ? { slot: 's1', reason } : { question, answer },
+                )
+              },
+              destroy() {
+                probe.closed++
+              },
+            }
+          },
+        },
+      })
+    },
+    { mode, question, answer, reason },
+  )
+}
+async function passage(page: Page, mode: Mode = 'available') {
+  await install(page, mode)
+  await page.goto('/#reader/guide-1')
+  await expect(btn(page, 'Select text')).toBeVisible()
+  await page.keyboard.press('s')
+  await expect(page.getByRole('group', { name: 'Passage actions' })).toBeVisible()
+  await page.keyboard.press('ArrowDown')
+  await expect.poll(() => page.evaluate(() => window.getSelection()?.toString().trim())).toBe(quote)
+  await page.keyboard.press('c')
+  await expect(input(page, 'Back')).toHaveValue(quote)
+  return { front: input(page, 'Front'), back: input(page, 'Back') }
+}
+
+test('a browser suggestion uses only an excerpt and the current edit, then awaits review, undo and save', async ({
+  page,
+}) => {
+  const { front, back } = await passage(page)
+  const own = 'What is the consequence?'
+  await front.fill(own)
+  await btn(page, 'On-device AI').click()
+  await page.getByText('Review input excerpts', { exact: true }).click()
+  await expect(page.locator('.model-input')).toContainText(quote)
+  await expect(page.locator('.model-input')).toContainText(own)
+  expect((await inspect(page)).calls).toBe(0)
+  await btn(page, 'Suggest a card').click()
+  await expect(btn(page, 'Use in editor')).toBeVisible()
+  await expect(front).toHaveValue(own)
+  await expect(back).toHaveValue(quote)
+  const state = await inspect(page)
+  expect(state.calls).toBe(1)
+  expect(state.closed).toBe(1)
+  expect(JSON.parse(state.messages[0])).toEqual({ text: quote, question: own })
+  await btn(page, 'Use in editor').click()
+  await expect(front).toBeFocused()
+  await expect(front).toHaveValue(question)
+  await expect(back).toHaveValue(answer)
+  await btn(page, 'Undo idea').click()
+  await expect(front).toHaveValue(own)
+  await expect(back).toHaveValue(quote)
+  await btn(page, 'Suggest a card').click()
+  await btn(page, 'Use in editor').click()
+  await front.press('Control+Enter')
+  await expect(btn(page, 'Practice saved card')).toBeVisible()
+  await btn(page, 'Settings').click()
+  const { data } = await downloadBackup(page)
+  expect(data.cards.at(-1)).toMatchObject({
+    front: question,
+    back: answer,
+    source: { bookId: 'guide-1', quote },
+  })
+  expect(data.logs).toEqual([])
+})
+
+test('the browser model needs a separate decision to download even after opening the preview', async ({
+  page,
+}) => {
+  const { front } = await passage(page, 'downloadable')
+  await btn(page, 'On-device AI').click()
+  const confirm = btn(page, 'Download model and continue')
+  await expect(confirm).toHaveAccessibleDescription(/several GB/)
+  expect(await inspect(page)).toMatchObject({ calls: 0, closed: 0, messages: [] })
+  await btn(page, 'On-device AI').click()
+  await btn(page, 'On-device AI').click()
+  await expect(confirm).toBeVisible()
+  expect((await inspect(page)).calls).toBe(0)
+  await confirm.click()
+  await expect(btn(page, 'Use in editor')).toBeVisible()
+  await expect(front).toHaveValue('')
+})
+
+test('editing during a request cancels it even when the model ignores cancellation', async ({
+  page,
+}) => {
+  const { front, back } = await passage(page, 'slow')
+  await btn(page, 'On-device AI').click()
+  await btn(page, 'Suggest a card').click()
+  await expect.poll(async () => (await inspect(page)).messages.length).toBe(1)
+  await front.fill('I have a different question.')
+  await expect.poll(async () => await inspect(page)).toMatchObject({ stopped: 1, closed: 1 })
+  await btn(page, 'Suggest a card').click()
+  await btn(page, 'Stop request').click()
+  await expect(page.locator('.model-panel')).toContainText('Request stopped.')
+  await expect.poll(async () => await inspect(page)).toMatchObject({ stopped: 2, closed: 2 })
+  await expect(btn(page, 'Use in editor')).toHaveCount(0)
+  await expect(front).toHaveValue('I have a different question.')
+  await expect(back).toHaveValue(quote)
+})
+
+for (const mode of ['unavailable', 'invalid'] as const) {
+  test('offline card ideas work with an ' + mode + ' model', async ({ page }) => {
+    const { front } = await passage(page, mode)
+    await btn(page, 'On-device AI').click()
+    if (mode === 'invalid') await btn(page, 'Suggest a card').click()
+    await expect(page.locator('.model-panel')).toContainText(
+      mode === 'invalid' ? 'No usable suggestion' : 'offline suggestions',
+    )
+    await expect(btn(page, 'Use in editor')).toHaveCount(0)
+    await btn(page, 'Use idea').click()
+    await expect(front).toHaveValue('What can a delayed response lead to?')
+  })
+}
+
+test('a suggested connection is editable, cancelable and saved as one directed link revision', async ({
+  page,
+}) => {
+  await install(page)
+  await page.goto('/#discover/idea-3')
+  await btn(page, 'On-device AI').click()
+  const run = page.getByRole('button', { name: /^(Compare \d+ notes|Look for a connection)$/ })
+  await page.getByText('Review input excerpts', { exact: true }).press('Enter')
+  await expect(page.locator('.model-input')).toHaveAttribute('open', '')
+  await run.click()
+  const review = btn(page, 'Review link')
+  await expect(review).toBeVisible()
+  const data = JSON.parse((await inspect(page)).messages[0])
+  expect(data.from.title).toBe('Fluency and familiarity')
+  expect(data.candidates.length).toBeLessThanOrEqual(6)
+  expect(data.candidates[0]).toEqual({ title: expect.any(String), body: expect.any(String), slot: 's1' })
+  await review.click()
+  const dlg = page.getByRole('dialog')
+  await expect(dlg).toContainText(data.candidates[0].title)
+  await expect(btn(page, 'Save link')).toBeDisabled()
+  await btn(page, 'Cancel').click()
+  await expect(dlg).toHaveCount(0)
+  await review.click()
+  await input(page, 'Relationship').fill('can obscure')
+  const why = page.getByRole('textbox', { name: /Why are these connected/ })
+  await expect(why).toHaveValue(reason)
+  const edited = 'These can compete for the same cue.'
+  await why.fill(edited)
+  await btn(page, 'Save link').click()
+  await expect(dlg).toHaveCount(0)
+  await btn(page, 'Settings').click()
+  const saved = (await downloadBackup(page)).data
+  const from = saved.notes.find((n) => n.id === 'idea-3')!
+  const to = saved.notes.find((n) => n.title === data.candidates[0].title)!
+  expect(from.links).toContain(to.id)
+  expect(from.descriptions).toContainEqual({ to: to.id, label: 'can obscure', reason: edited })
+  expect(saved.noteHistory?.filter((item) => item.note.id === from.id)).toHaveLength(1)
+  expect(saved.cards).toHaveLength(12)
+})

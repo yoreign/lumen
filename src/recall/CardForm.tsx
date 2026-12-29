@@ -42,7 +42,9 @@ export default function CardForm({
   const [imageError, setImageError] = useState('')
   const [front, setFront] = useState(draft.front ?? '')
   const [back, setBack] = useState(draft.back ?? draft.source?.quote ?? '')
-  const [deck, setDeck] = useState(draft.deck ?? 'General')
+  const [deck, setDeck] = useState(
+    () => draft.deck ?? books.find((b) => b.id === draft.source?.bookId)?.title ?? 'General',
+  )
   const [noteId, setNoteId] = useState(draft.noteId ?? '')
   const [openComparison, setOpenComparison] = useState(compareLinked)
   const [source, setSource] = useState(draft.source)
@@ -87,8 +89,13 @@ export default function CardForm({
     linkedNote?.source?.quote === quote
   )
   function chooseAnswer(answer: string) {
-    if (back !== own && back !== quote && back.trim()) rememberAnswer(back)
+    if (answer === back) return
+    // Switching source text is part of trying an idea. Keep the learner's
+    // last answer and the undo point until they edit the card themselves.
+    const edited = previous?.idea ? previous.back : back
+    if (edited !== own && edited !== quote && edited.trim()) rememberAnswer(edited)
     updateSides(front, answer)
+    if (previous?.idea) setPrevious(previous)
   }
 
   const fields = { front, back, deck, noteId, source, figure, imageData }
@@ -122,14 +129,22 @@ export default function CardForm({
   const book = books.find((item) => item.id === source?.bookId)
   const prompt = front.trim().toLowerCase()
   const prompts = useMemo(() => {
-    const names = new Set<string>()
+    const names = new Map<string, string>()
     const selected = deck.trim() || 'General'
     for (const card of cards) {
-      if (card.id !== draft.id && card.deck === selected) names.add(card.front.toLowerCase())
+      if (card.id === draft.id) continue
+      if (
+        card.deck !== selected &&
+        !(noteId && card.noteId === noteId) &&
+        !(source && card.source && sameSource(source, card.source))
+      )
+        continue
+      const name = card.front.trim().toLowerCase()
+      if (card.deck === selected || !names.has(name)) names.set(name, card.deck)
     }
     return names
-  }, [cards, deck, draft.id])
-  const duplicate = prompt && prompts.has(prompt)
+  }, [cards, deck, draft.id, noteId, source])
+  const duplicate = prompt && prompts.get(prompt)
 
   function save() {
     if (preparing || reattach) return
@@ -329,6 +344,7 @@ export default function CardForm({
             <LinkedNoteComparison
               key={linkedNote.id}
               initiallyOpen={openComparison}
+              differentSource={!!source && !sameSource(source, linkedNote.source)}
               note={linkedNote}
               front={front}
               back={back}
@@ -494,7 +510,11 @@ export default function CardForm({
           {error}
         </p>
       ) : duplicate ? (
-        <p role="status">This deck already has a card with the same prompt.</p>
+        <p role="status">
+          {duplicate === (deck.trim() || 'General')
+            ? 'This deck already has a card with the same prompt.'
+            : 'The same material already has this prompt in “' + duplicate + '”.'}
+        </p>
       ) : null}
       <div className="lc-form-actions">
         <button type="button" className="btn" onClick={onClose}>

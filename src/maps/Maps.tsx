@@ -10,6 +10,8 @@ import {
   CornerDownRight,
   Feather,
   History,
+  GitBranch,
+  ScanSearch,
   Layers,
   ListTree,
   Map as MapIcon,
@@ -105,6 +107,19 @@ function MapView({ board }: { board: MapBoard }) {
     if (steps.length >= mapLimit) return toast('This map already has ' + mapLimit + ' notes.')
     show({ kind: 'mapMembers', boardId: board.id })
   }
+  function continueStep() {
+    if (!note) return
+    if (steps.length >= mapLimit) return toast('This map is full. Start a new map to continue there.')
+    show({
+      kind: 'note',
+      mapId: board.id,
+      continueFrom: note.id,
+      draft: { role: 'main', links: [note.id] },
+    })
+  }
+  function ideas() {
+    if (note) show({ kind: 'mapIdeas', boardId: board.id, noteId: note.id })
+  }
   function edit() {
     show({ kind: 'mapDetails', boardId: board.id })
   }
@@ -149,6 +164,12 @@ function MapView({ board }: { board: MapBoard }) {
         break
       case 'c':
         if (note) card(noteCard(note))
+        break
+      case 'b':
+        continueStep()
+        break
+      case 'u':
+        ideas()
         break
       case 'y':
         reason()
@@ -368,7 +389,7 @@ function MapView({ board }: { board: MapBoard }) {
               </button>
               {note ? (
                 <>
-                  <div className="row wrap step-note-actions">
+                  <div className="step-note-actions">
                     <button className="btn small-btn" onClick={() => openNote(note.id)}>
                       Open note
                       <ArrowUpRight size={15} />
@@ -380,6 +401,23 @@ function MapView({ board }: { board: MapBoard }) {
                     >
                       <Layers size={15} />
                       Make card
+                    </button>
+                    <button
+                      className="btn small-btn"
+                      title="Follow this idea or start a branch (B)"
+                      aria-keyshortcuts="B"
+                      disabled={steps.length >= mapLimit}
+                      onClick={continueStep}
+                    >
+                      <GitBranch size={15} /> Continue thought
+                    </button>
+                    <button
+                      className="btn small-btn"
+                      aria-keyshortcuts="U"
+                      title="Find related notes (U)"
+                      onClick={ideas}
+                    >
+                      <ScanSearch size={15} /> Find links
                     </button>
                   </div>
                   {note.body && note.body !== note.title && <Body text={note.body} />}

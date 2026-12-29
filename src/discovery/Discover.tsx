@@ -1,3 +1,4 @@
+import { LinkAdvisor } from '../assistant/ModelAid'
 import { useStudyKeys } from '../navigation/useStudyKeys'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { ArrowLeft, Check, Lightbulb, Search, Waypoints, Tags, Undo2, X } from 'lucide-react'
@@ -13,7 +14,7 @@ import { clue, type Filter } from './rank'
 import { Pair } from './Pair'
 import './discover.css'
 
-const pageSize = 7
+const pageSize = 6
 const filters: { key: Filter; name: string }[] = [
   { key: 'suggestions', name: 'Suggested pairs' },
   { key: 'mentions', name: 'Unlinked mentions' },
@@ -124,7 +125,7 @@ function Explore({ start }: { start: Note }) {
         describe()
         break
       case 'Enter':
-        if (!hit || e.target instanceof HTMLButtonElement) return
+        if (!hit || (e.target instanceof Element && e.target.closest('button, a, summary'))) return
         openNote(hit.n.id)
         break
       case 'Escape':
@@ -244,6 +245,14 @@ function Explore({ start }: { start: Note }) {
               jump={(p) => select(pageSize * p)}
             />
           </div>
+          <LinkAdvisor
+            from={start}
+            candidates={list.slice(page * pageSize, (page + 1) * pageSize).map((hit) => hit.n)}
+            onReview={(note, reason) => {
+              select(list.findIndex((hit) => hit.n === note))
+              show({ kind: 'describe', from: start.id, to: note.id, proposed: reason })
+            }}
+          />
           <div className="find-options" role="group" aria-label="Compare with">
             {list.slice(page * pageSize, page * pageSize + pageSize).map(({ n, ...reason }, i) => (
               <button

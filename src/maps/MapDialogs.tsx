@@ -12,6 +12,7 @@ import {
   Waypoints,
 } from 'lucide-react'
 import { useWorkspace, byDate } from '../context'
+import { MapIdeas } from './MapIdeas'
 import { EditControls } from '../EditGuard'
 import { indexNotes, normalize } from '../links'
 import { rankedMatches } from '../search'
@@ -465,6 +466,12 @@ export default function MapDialogs({ action }: { action: MapAction }) {
   if (action.boardId && !board) return <p>This board is unavailable.</p>
   if (action.kind === 'mapDetails') return <Details action={action} board={board} />
   if (!mapped(board)) return <p>This map is unavailable.</p>
+  if (action.kind === 'mapIdeas') {
+    const note = indexNotes(data.notes).byId.get(action.noteId)
+    if (!note || !board.structure.steps.some((s) => s.noteId === note.id))
+      return <p>This step is no longer available.</p>
+    return <MapIdeas board={board} note={note} />
+  }
   return action.kind === 'mapMembers' ? (
     <Members board={board} />
   ) : (

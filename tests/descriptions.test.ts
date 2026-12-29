@@ -7,6 +7,25 @@ import { describe, descriptionFor } from '../src/descriptions'
 import { notesArchive } from '../src/markdown'
 import { exportBackup, parseBackup } from '../src/backup'
 
+it('keeps a scheduled connection when saving its explanation again, even after moving decks', () => {
+  const { data } = seed()
+  const item = { label: 'can explain', reason: 'Use specific examples.' }
+  const question = 'How could these ideas fit together?'
+  const first = describe(data, 'idea-0', 'idea-12', item, question, true)
+  const last = first.cards.at(-1)!
+  expect(last.front).toBe(question)
+  const prior = {
+    ...first,
+    cards: first.cards.map((c) => (c === last ? { ...c, due: 1234567890, deck: 'Personal' } : c)),
+  }
+  const saved = describe(prior, 'idea-0', 'idea-12', item, question)
+  expect(saved.cards).toBe(prior.cards)
+  expect(saved.cards.at(-1)).toMatchObject({ id: last.id, due: 1234567890, deck: 'Personal' })
+  expect(saved.noteHistory).toHaveLength(1)
+  expect(describe(saved, 'idea-12', 'idea-0', item, question, true)).toBe(saved)
+  expect(describe(saved, 'idea-0', 'idea-12', { label: 'other' }, question, true)).toBe(saved)
+})
+
 it('reads and edits an explanation in both directions without creating extra links', () => {
   const { data } = seed()
   const left = 'idea-0',

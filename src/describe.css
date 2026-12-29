@@ -1,3 +1,25 @@
+.proposed-bodies {
+  font-size: 13px;
+  border-bottom: 1px solid var(--line);
+  padding-block: 4px 10px;
+  overflow-wrap: anywhere;
+}
+.proposed-bodies summary {
+  cursor: pointer;
+  font-weight: 600;
+  padding: 4px 0;
+}
+.proposed-bodies > div {
+  margin-top: 8px;
+}
+.proposed-bodies p {
+  max-height: 18dvh;
+  overflow: auto;
+  white-space: pre-wrap;
+  color: var(--muted);
+  line-height: 1.55;
+  margin-top: 4px;
+}
 .describe-link h2 {
   font: 500 27px/1.16 var(--serif);
 }

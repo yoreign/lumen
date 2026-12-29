@@ -1,0 +1,134 @@
+.map-form.map-ideas {
+  gap: 10px;
+  overflow-wrap: anywhere;
+}
+.map-ideas > p {
+  font-size: 14px;
+}
+.map-idea-scopes {
+  gap: 4px;
+}
+.map-idea-scopes button {
+  padding: 5px 9px;
+  font-size: 12px;
+  min-height: 32px;
+  border-radius: 8px;
+  color: var(--muted);
+}
+.map-idea-scopes button:hover {
+  background: var(--soft);
+}
+.map-idea-scopes button[aria-pressed='true'] {
+  background: var(--peach);
+  color: var(--ink);
+  font-weight: 600;
+}
+.map-possibilities {
+  flex: none;
+  padding-bottom: 2px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 3px;
+  max-height: min(28dvh, 235px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+.map-possibilities button {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr) 16px;
+  gap: 8px;
+  min-width: 0;
+  align-items: center;
+  min-height: 36px;
+  text-align: left;
+  padding: 6px 8px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  font-size: 13px;
+}
+.map-possibilities button:hover {
+  background: var(--soft);
+}
+.map-possibilities button[aria-pressed='true'] {
+  border-color: var(--line);
+  background: var(--bg);
+  font-weight: 600;
+}
+.map-possibilities button:focus-visible {
+  outline-offset: -3px;
+}
+.map-possibilities small {
+  font-size: 12px;
+  color: var(--muted);
+  font-weight: 420;
+}
+.map-possibilities svg {
+  color: var(--muted);
+}
+.map-hint {
+  background: var(--soft);
+  border-radius: 13px;
+  padding: 11px 15px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+}
+.map-hint .inline-action {
+  color: var(--ink);
+  max-width: 100%;
+  font-size: 14px;
+  padding: 3px 0;
+  white-space: normal;
+  text-align: left;
+}
+.map-hint .inline-action svg {
+  flex: none;
+}
+.map-hint p {
+  font-size: 13px;
+  line-height: 1.55;
+}
+.map-hint mark {
+  color: inherit;
+  background: var(--peach);
+}
+.map-hint span.muted {
+  font-size: 12px;
+}
+.map-idea-actions {
+  gap: 8px;
+}
+.map-idea-actions .btn {
+  flex: 1 1 150px;
+  font-size: 13px;
+  min-height: 40px;
+  padding-inline: 8px;
+}
+@media (max-width: 520px) {
+  .map-idea-scopes button {
+    padding-inline: 6px;
+  }
+  .map-possibilities {
+    max-height: min(26dvh, 165px);
+  }
+  .map-possibilities button {
+    grid-template-columns: minmax(0, 1fr) 16px;
+    gap: 2px 6px;
+  }
+  .map-possibilities small {
+    grid-column: 1;
+  }
+  .map-possibilities svg {
+    grid-column: 2;
+    grid-row: 1/3;
+  }
+}
+@media (pointer: coarse) {
+  .map-possibilities button,
+  .map-idea-scopes button,
+  .map-idea-actions .btn {
+    min-height: 44px;
+  }
+}

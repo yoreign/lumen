@@ -6,6 +6,7 @@ import type { Note } from '../types'
 type Side = 'front' | 'back'
 type Props = {
   initiallyOpen?: boolean
+  differentSource?: boolean
   note: Note
   front: string
   back: string
@@ -43,6 +44,7 @@ export default function LinkedNoteComparison({
   back,
   onUse,
   initiallyOpen = false,
+  differentSource,
 }: Props) {
   const id = useId()
   const [open, setOpen] = useState(initiallyOpen)
@@ -99,6 +101,11 @@ export default function LinkedNoteComparison({
       {open && (
         <div id={id} role="group" aria-label="Current linked note" className="lc-linked-note">
           <strong dir="auto">{note.title || 'Untitled note'}</strong>
+          {differentSource && (
+            <p role="status" className="lc-idea-source">
+              This note doesn’t cite the card’s exact source. Check the citation before saving.
+            </p>
+          )}
           {field('front', front)}
           {field('back', back)}
           <p>Copying text keeps the card’s source and schedule. Save the card to keep edits.</p>

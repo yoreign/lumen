@@ -18,17 +18,29 @@ export function describedText(a: Note, b: Note, info: LinkDescription) {
 export const searchDescriptions = (n: Note) =>
   n.descriptions?.map((x) => x.label + ' ' + (x.reason ?? '')).join(' ')
 
+export function existingLinkCard(data: Library, noteId: string, front: string, back: string) {
+  const prompt = front.trim()
+  const answer = back.trim()
+  return data.cards.find(
+    (c) => c.noteId === noteId && !c.figure && c.front === prompt && c.back === answer,
+  )
+}
+
 export function describe(
   d: Library,
   from: string,
   to: string,
   value?: { label: string; reason?: string },
   question?: string,
+  create = false,
 ) {
-  const { byId, outgoing } = indexNotes(d.notes)
+  const { byId, outgoing, adjacent } = indexNotes(d.notes)
   const a = byId.get(from),
     b = byId.get(to)
-  if (!a || !b || !outgoing.get(a.id)?.includes(b)) return d
+  if (!a || !b || a.id === b.id) return d
+  // When accepting a suggestion, add the edge and its explanation as one
+  // note revision. Never overwrite an existing relationship in either direction.
+  if (create ? !value || adjacent.get(from)?.has(to) : !outgoing.get(a.id)?.includes(b)) return d
   const current = a.descriptions ?? []
   const updated = current.filter((x) => x.to !== to)
   const label = value?.label.trim()
@@ -40,11 +52,13 @@ export function describe(
   if (info) updated.push(info)
   const same = previous?.label === info?.label && previous?.reason === info?.reason
   const now = Date.now()
-  const next = same ? d : saveNote(d, a, { ...a, updated: now, descriptions: updated })
+  const links = create ? [...a.links, to] : a.links
+  const next = same ? d : saveNote(d, a, { ...a, links, updated: now, descriptions: updated })
   if (!info || !question?.trim()) return next
-  const card = createCard(
-    { noteId: from, deck: 'Connections', front: question.trim(), back: describedText(a, b, info) },
-    now,
-  )
+  const back = describedText(a, b, info)
+  // Saving the same explanation a second time must not create a fresh
+  // copy of a scheduled or suspended card, even if its deck has changed.
+  if (existingLinkCard(next, from, question, back)) return next
+  const card = createCard({ noteId: from, deck: 'Connections', front: question.trim(), back }, now)
   return { ...next, cards: [...d.cards, card] }
 }

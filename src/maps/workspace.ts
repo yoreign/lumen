@@ -19,6 +19,7 @@ export type MapAction =
   | { kind: 'placeOnMap'; noteIds: string[]; layout?: Structure['kind'] }
   | { kind: 'mapMembers'; boardId: string }
   | { kind: 'mapReason'; boardId: string; noteId: string }
+  | { kind: 'mapIdeas'; boardId: string; noteId: string }
 
 // A cursor is a view preference. Selecting a step should not modify a
 // board, change its date, put text in the URL, or create Back entries.

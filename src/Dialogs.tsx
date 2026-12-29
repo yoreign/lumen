@@ -376,6 +376,7 @@ export default function Dialogs({ overlay: o }: { overlay: Overlay }) {
       case 'mapDetails':
       case 'mapReason':
       case 'mapMembers':
+      case 'mapIdeas':
       case 'placeOnMap':
         return (
           <EditGuard ref={editGuard}>
@@ -411,7 +412,7 @@ export default function Dialogs({ overlay: o }: { overlay: Overlay }) {
       case 'describe':
         return (
           <EditGuard ref={editGuard}>
-            <DescribeLink from={o.from} to={o.to} directed={o.directed} />
+            <DescribeLink from={o.from} to={o.to} directed={o.directed} proposed={o.proposed} />
           </EditGuard>
         )
       case 'extract':

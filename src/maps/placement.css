@@ -48,6 +48,7 @@
 }
 .placement-from [role='group'] {
   display: flex;
+  flex: none;
   gap: 3px;
   padding: 3px;
   background: light-dark(#dceae1, #162723);
@@ -55,6 +56,8 @@
 }
 .placement-from button {
   flex: 1;
+  white-space: nowrap;
+  min-width: max-content;
   gap: 5px;
   border-radius: 7px;
   font-size: 13px;
@@ -106,10 +109,15 @@
     gap: 6px;
   }
   .placement-from button {
-    min-height: 38px;
+    min-height: 42px;
   }
   .map-placement textarea {
     flex: none;
     font-size: 16px;
+  }
+}
+@media (max-width: 360px) {
+  .placement-from button {
+    padding-inline: 5px;
   }
 }

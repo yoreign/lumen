@@ -208,6 +208,7 @@ test('the picker changes the comparison explicitly and the source quote never re
   await expect(back(page)).toHaveValue(oldAnswer)
   const quote = current(page).getByRole('region', { name: 'Answer from source quote' })
   await expect(quote).toContainText('Spreading practice')
+  await expect(current(page)).toContainText('Check the citation before saving')
   const text = await quote.innerText()
   await button(page, 'Use answer').click()
   await expect(back(page)).toHaveValue(text)

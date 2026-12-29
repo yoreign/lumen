@@ -223,5 +223,5 @@ test('a new scan replaces an earlier selection, finds late mentions, and covers 
   await expect(pair(page).locator('.find-passage').last().locator('mark')).toHaveText('entrance')
   await expect(options(page).getByRole('button')).toHaveCount(1)
   await search(page).press('Escape')
-  await expect(options(page).getByRole('button')).toHaveCount(7)
+  await expect(options(page).getByRole('button')).toHaveCount(6)
 })
