@@ -5,7 +5,9 @@ test.beforeEach(async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Notes', exact: true })).toBeVisible()
 })
 
-test('autocomplete, backlinks and renaming keep linked notes reachable after a reload', async ({ page }) => {
+test('autocomplete, backlinks and renaming keep linked notes reachable after a reload', async ({
+  page,
+}) => {
   await createNote(page, 'Fog (coastal) & tide', 'Cloud over cooler water.')
   await page.keyboard.press('n')
   const title = page.getByRole('textbox', { name: 'Note title' })
@@ -83,7 +85,9 @@ test('a note becomes a linked flashcard, and practice leaves scheduling unchange
   await expect(page.getByRole('heading', { name: 'Heat capacity' })).toBeVisible()
 })
 
-test('local search and topic selection survive opening a result and J/K navigation', async ({ page }) => {
+test('local search and topic selection survive opening a result and J/K navigation', async ({
+  page,
+}) => {
   await page
     .getByRole('complementary', { name: 'Sidebar' })
     .getByRole('button', { name: /^Memory/ })
@@ -110,4 +114,36 @@ test('local search and topic selection survive opening a result and J/K navigati
   await page.getByRole('button', { name: 'Clear topic' }).click()
   await expect(input).toHaveValue('')
   await expect(topic).toHaveCount(0)
+})
+
+test('choosing and removing links or a question leaves keyboard focus in the editor', async ({
+  page,
+}) => {
+  await page.keyboard.press('n')
+  const form = page.getByRole('dialog')
+  const link = form.getByRole('button', { name: 'Link note', exact: true })
+  const search = form.getByLabel('Search links')
+  await form.getByLabel('Note title').fill('An explicit link')
+  await link.click()
+  await search.fill('Feedback loops')
+  await search.press('Escape')
+  await expect(link).toBeFocused()
+  await link.press('Enter')
+  await search.fill('Retrieval practice')
+  await search.press('Enter')
+  await expect(link).toBeFocused()
+  await form.getByRole('button', { name: 'Unlink Retrieval practice' }).click()
+  await expect(link).toBeFocused()
+  await form.getByRole('button', { name: 'Add question' }).click()
+  await form.getByLabel('Recall question', { exact: true }).fill('Change this?')
+  await form.getByRole('button', { name: 'Remove recall question' }).click()
+  await expect(form.getByLabel('Note', { exact: true })).toBeFocused()
+  await link.click()
+  await search.fill('Feedback loops')
+  await search.press('Enter')
+  await page.keyboard.press('Control+Enter')
+  await expect(form).toHaveCount(0)
+  await expect(
+    page.getByRole('article').getByRole('button', { name: 'Feedback loops', exact: true }),
+  ).toBeVisible()
 })

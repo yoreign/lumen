@@ -375,7 +375,10 @@ export default function CardForm({
               </span>
               <button
                 type="button"
-                onClick={() => setSource(undefined)}
+                onClick={() => {
+                  setSource(undefined)
+                  backInput.current?.focus({ preventScroll: true })
+                }}
                 aria-label="Unlink source"
                 title="Unlink source"
               >

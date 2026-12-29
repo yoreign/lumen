@@ -34,6 +34,7 @@ export default function NoteForm({
   const [question, setQuestion] = useState(draft.question ?? '')
   const [asking, setAsking] = useState(!!draft.question)
   const cue = useRef<HTMLTextAreaElement>(null)
+  const linkButton = useRef<HTMLButtonElement>(null)
   const [tags, setTags] = useState(draft.tags?.join(', ') ?? '')
   const [links, setLinks] = useState(draft.links ?? [])
   const [query, setQuery] = useState('')
@@ -178,6 +179,7 @@ export default function NoteForm({
               onClick={() => {
                 setQuestion('')
                 setAsking(false)
+                ;(area.current ?? linkButton.current)?.focus({ preventScroll: true })
               }}
             >
               <X size={15} />
@@ -261,13 +263,23 @@ export default function NoteForm({
               type="button"
               key={n.id}
               className="btn small-btn"
-              onClick={() => setLinks(links.filter((k) => k !== n.id))}
+              aria-label={'Unlink ' + n.title}
+              onClick={() => {
+                setLinks(links.filter((k) => k !== n.id))
+                linkButton.current?.focus({ preventScroll: true })
+              }}
             >
               <span className="truncate">{n.title}</span>
               <X size={14} />
             </button>
           ))}
-        <button className="inline-action" type="button" onClick={() => setList(!list)}>
+        <button
+          className="inline-action"
+          type="button"
+          ref={linkButton}
+          aria-expanded={list}
+          onClick={() => setList(!list)}
+        >
           <Link2 size={16} />
           Link note
         </button>
@@ -293,9 +305,16 @@ export default function NoteForm({
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             onKeyDown={(e) => {
+              if (e.nativeEvent.isComposing || e.ctrlKey || e.metaKey) return
               if (e.key === 'Enter') {
                 e.preventDefault()
                 e.currentTarget.parentElement?.querySelector('button')?.click()
+              } else if (e.key === 'Escape') {
+                e.preventDefault()
+                e.stopPropagation()
+                setList(false)
+                setQuery('')
+                linkButton.current?.focus({ preventScroll: true })
               }
             }}
           />
@@ -307,6 +326,7 @@ export default function NoteForm({
                 setLinks([...links, n.id])
                 setList(false)
                 setQuery('')
+                linkButton.current?.focus({ preventScroll: true })
               }}
             >
               <Plus size={14} />
