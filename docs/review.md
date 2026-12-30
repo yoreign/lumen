@@ -28,16 +28,20 @@ To check the other engines, install them with `npx playwright install firefox we
 
 - Start the [guided example](try-lumen.md) and [repeat the exercise](usability.md) with a different source. Check the exact citation, direction of the relationship, selected pair and schedule when switching views.
 - Run `npx playwright test captures.pw highlight-actions.pw reader-picker.pw` to exercise margin notes and the passage controls. The checks download and inspect the saved library, including the text offsets of the selected excerpt.
+- Run `npx playwright test book-recall.pw shelves.pw` to interrupt a correction, remove a selected citation and return to a sorted library with the original book in view.
 - Run `npx playwright test map-links.pw map-writing.pw outline-links.pw studio-card.pw blind-studio.pw` to follow a link into Flow, write using the same outline, withhold the evidence during retrieval and create a concise review answer.
 - Use `node --test tests/portable.mjs` for launcher checks. Follow the [trial checks](trial.md) for the standalone edition and the transfer to a persistent library. The [model notes](models.md) explain the offline ranking evaluation and the difference between a working local model and an optional browser capability.
 
 ## Earlier review findings
 
+- Returning to a book on a long shelf focused the correct title while the visible area jumped back to the start. The library now reveals the selected book and its actions after navigation while respecting later focus changes.
+- Solo recall once displayed a title that could reveal the entire claim. A title is now an optional hint. Studio keeps the current heading with its step when a writer returns to the outline.
+
 - The new-note shortcut typed the letter N into the title field. The new-item menu also highlighted a second option while activating the first. Both paths now have keyboard checks.
 - A second tab could have a conflicting view of the same library. The storage tests verify a conflict warning, recovery export, and that the first tab keeps its saved edits.
 - Flow could write a blank identifier after switching back to “No second note”. The regression test downloads and parses an actual session backup after this sequence.
 - A backlink could reappear as a suggested connection. Both manual Atlas connections and inline wiki links exercise this edge.
-- The map preview had a visible label that differed from its accessible name. The automated checks cover the eight principal study screens.
+- The map preview had a visible label that differed from its accessible name. The day and night checks cover ten study screens.
 
 ## Reproducing targeted checks
 

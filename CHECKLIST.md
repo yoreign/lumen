@@ -31,6 +31,8 @@
 - [x] Confirm the new title controls and restored Studio step on a laptop and phone in all three engines
 - [x] Clarify how to move from the inbox to a claim and how to return to the editor after comparison
 - [x] Explain which edition can recover an interrupted draft and where to keep a verified copy
+- [x] Check a removed reference on resuming book recall and return the selected book to view on a phone
+- [x] Verify all 632 unit checks and the four portable launcher and archive checks
 - [ ] Regenerate the illustrated tour, keyboard guide and complete trial and local downloads
 - [ ] Rehearse the release from the actual downloaded files with no external services
 
@@ -519,9 +521,9 @@
 - [x] Confirm ordinary reading progress, unfinished sessions, grades and due dates stay intact
 - [x] Compare the phone, desktop, keyboard and backup journeys with an independent learner
 - [x] Test two attempts at one book after rejecting a write, including reload before retry
-- [ ] Keep the original attempt when cancelling a correction or losing a selected reference
+- [x] Keep the original attempt when cancelling a correction or losing a selected reference
 - [x] Check a frozen one-day answer after its original note loses the quotation
 - [x] Pause at user request with the last packaged downloads unchanged and local test evidence preserved
 - [x] Reproduce the WebKit two-week journal failure and verify the Missed selection
 - [x] Run the four new book exercise browser scenarios and extend coverage for changed sources
-- [ ] Check that cancelling a correction, source removal and below-fold shelf returns preserve the learner’s place
+- [x] Check that cancelling a correction, source removal and below-fold shelf returns preserve the learner’s place

@@ -40,7 +40,13 @@ The main rehearsal produced 71 reference screenshots, including the 12 steps in 
 
 The first integrated 2.0 candidate at `fc34d95` passed 631 unit checks and four portable package checks. In isolated Firefox and WebKit profiles, both the guided exercise and a personal session worked from a single local HTML file with networking disabled. Imported books, a note and a review survived the move to the persistent edition. After restoring and reloading, each browser's export matched its original trial download byte for byte.
 
-The first candidate rebuilt from the standalone source archive using a cached, clean dependency install. The rebuilt trial, unpacked archive contents and app files matched the originals. In the next revision, solo Flow withholds titles until requested and avoids offering a card cue that repeats the answer. Studio brings the title and claim into view on return to a step in a long outline. All 16 targeted solo Flow and Studio cases passed on each browser engine. Check the remaining book recall interruptions, then repeat the exercises on the distributed files and record the complete results.
+The first candidate rebuilt from the standalone source archive using a cached, clean dependency install. The rebuilt trial, unpacked archive contents and app files matched the originals. In the next revision, solo Flow withholds titles until requested and avoids offering a card cue that repeats the answer. Studio brings the title and claim into view on return to a step in a long outline. All 16 targeted solo Flow and Studio cases passed on each browser engine. Repeat the exercises on the distributed files and record the complete results.
+
+### Integrated candidate • `2a84fa9`
+
+An independent reader flagged a focus problem after returning to a long shelf. At 320 × 568 pixels the title had focus 927 pixels from the top of the window. Reveal the selected book after navigation, provided the learner has not moved. The retest put the title at 347 pixels, with its controls in view. In a separate rehearsal, remove a paused answer’s source, resume it and check that saving a different citation requires an explicit choice. The six book recall cases passed in each engine. The original Chromium shelf test selected the first book in descending order. The corrected case starts with the last one off screen.
+
+All 632 unit checks passed with a single worker at normal priority. A lower-priority run during concurrent browser checks exceeded two default time limits. The repeat used the original assertions and time limits. Both the Node and Python launchers and both archive checks passed on Linux. Use the extracted local app and matching 456-case suite for the final browser pass.
 
 ## Historical checkpoints
 
