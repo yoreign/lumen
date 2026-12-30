@@ -32,7 +32,7 @@ Before upgrading, [read the update steps](database-upgrade.md), finish edits and
 
 ## Refresh an older copy
 
-Look for **Lumen 2.1.1** in **Settings**. If the old release still appears, keep the new server running and let **Settings → Offline access** finish updating. Close every Lumen tab and installed app window, then reopen the same address and check the version.
+Look for **Lumen 2.1.2** in **Settings**. If the old release still appears, keep the new server running and let **Settings → Offline access** finish updating. Close every Lumen tab and installed app window, then reopen the same address and check the version.
 
 If the old version persists, verify the new server first with the [local checks](local-codex.md#4-verify-and-hand-back). With a verified backup and that server still running, choose **Settings → Disable offline access → Remove offline files**. This removes only the cached app. Reopen Lumen and enable offline access again if desired. **Do not clear browser site data.** It contains your library.
 

@@ -1,6 +1,6 @@
 {
   "name": "lumen",
-  "version": "2.1.1",
+  "version": "2.1.2",
   "description": "A local-first library for annotated reading, linked notes, maps, writing and spaced recall.",
   "scripts": {
     "test": "vitest run --dir tests",

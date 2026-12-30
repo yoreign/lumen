@@ -1,6 +1,7 @@
 import { useLayoutEffect, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
 import { ArrowDownUp, BookOpen, Brackets, ImagePlus, Undo2, X } from 'lucide-react'
 import { prepareFigure } from '../figures'
+import { useEditorFocus } from '../navigation/useEditorFocus'
 import { modifierKey, uid } from '../utils'
 import { sameSource } from '../versions'
 import { NoteSelect } from '../NoteSelect'
@@ -32,6 +33,7 @@ export default function CardForm({
   const backInput = useRef<HTMLTextAreaElement>(null)
   const imageInput = useRef<HTMLInputElement>(null)
   const imageButton = useRef<HTMLButtonElement>(null)
+  const focusAfterEdit = useEditorFocus()
   const ideas = useRef<IdeaControls>(null)
   const upload = useRef(0)
   const [figure, setFigure] = useState(draft.figure)
@@ -207,7 +209,7 @@ export default function CardForm({
     setImageError('')
     setFigure(undefined)
     setImageData(undefined)
-    requestAnimationFrame(() => imageButton.current?.focus())
+    focusAfterEdit(() => imageButton.current?.focus())
   }
 
   function rememberSelection(side: Selection['side'], input: HTMLTextAreaElement) {
@@ -229,7 +231,7 @@ export default function CardForm({
     const question = side === 'front'
     updateSides(question ? text : front, question ? back : text)
     const input = question ? frontInput : backInput
-    requestAnimationFrame(() => input.current?.focus())
+    focusAfterEdit(() => input.current?.focus())
   }
 
   function applyIdea(nextFront: string, nextBack: string) {
@@ -237,7 +239,7 @@ export default function CardForm({
     // Trying several suggestions is one edit. Undo returns to the learner's text.
     setPrevious(previous?.idea ? previous : { front, back, idea: true })
     const input = nextBack ? frontInput : backInput
-    requestAnimationFrame(() => {
+    focusAfterEdit(() => {
       input.current?.focus()
       input.current?.scrollIntoView({ block: 'nearest' })
     })

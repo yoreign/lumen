@@ -15,6 +15,43 @@ test.beforeEach(async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Notes', exact: true })).toBeVisible()
 })
 
+test('accepting an inline link respects the next field and keeps the suffix intact', async ({
+  page,
+}) => {
+  await page.keyboard.press('n')
+  const title = page.getByRole('textbox', { name: 'Note title' })
+  const note = page.getByRole('textbox', { name: 'Note', exact: true })
+  const suggestion = page.locator('.wikichoices').getByText('Retrieval practice', { exact: true })
+  await note.fill('See [[Retrieval practice]] for a comparison.')
+  await note.evaluate((field: HTMLTextAreaElement) => {
+    const at = field.value.indexOf(']]') + 1
+    field.setSelectionRange(at, at)
+  })
+  await note.press('ArrowLeft')
+  await expect(suggestion).toBeVisible()
+  await suggestion.click()
+  await expect(note).toBeFocused()
+  await page.keyboard.insertText(' first')
+  await expect(note).toHaveValue('See [[Retrieval practice]] first for a comparison.')
+
+  await note.fill('See [[Retrieval pra')
+  await expect(suggestion).toBeVisible()
+  // Change fields in the same frame that the autocomplete menu closes.
+  await title.evaluate((field) => {
+    const done = new MutationObserver(() => {
+      if (document.querySelector('.wikichoices')) return
+      done.disconnect()
+      field.focus()
+    })
+    done.observe(field.closest('form')!, { childList: true, subtree: true })
+  })
+  await page.keyboard.press('Enter')
+  await page.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => resolve())))
+  await page.keyboard.insertText('Learning by recall')
+  await expect(title).toHaveValue('Learning by recall')
+  await expect(note).toHaveValue('See [[Retrieval practice]]')
+})
+
 test('autocomplete, backlinks and renaming keep linked notes reachable after a reload', async ({
   page,
 }) => {

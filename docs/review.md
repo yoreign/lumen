@@ -1,18 +1,35 @@
 # Independent review and verification
 
-## Lumen 2.1 • Moonlight and setup
+## Lumen 2.1.2 • Keyboard focus in notes
 
-The local app and trial code are frozen at `5465ab6`. The setup rehearsal used a clean extraction and disposable loopback addresses on Linux. A reviewer started the packaged servers with Node.js 24.22.3 and Python 3.12.14 and compared both responses against the kit. Each served 388 listed files, the service worker, the root page and the Moonlight link byte for byte. Neither exposed the source folder.
+The WebKit Flow test uncovered an issue while entering a question and a note in quick succession. A pending focus change could put the next words in the question field after the writer had already moved on. Accepting an inline link could similarly pull typing back from the title into the body.
 
-The 633 unit tests passed. Eight packaging and preflight tests covered both launchers, occupied ports, stale or incomplete copies and the combined kit. The 16 focused appearance, navigation and reader tests passed in each of Chromium, Firefox and WebKit. They include automated checks on ten surfaces in Day, Night and Moonlight. A separate visual review checked 15 Desk widths from 320 to 1,780 pixels.
+The same issue affected typing on the back of a suggested card. Both editors now set focus during the form update. The new tests switch fields before the browser repaints, type into the active field and check both values. They also cover reopening a note, removing and adding a question again, and accepting a link before existing text. Existing notes and cards keep their content.
 
-The Chromium offline upgrade from 2.0 retained the previous Night selection and all 16 notes, including one made during the update. All 19,457 bytes of attachments matched. The Moonlight launch link, artwork and reader worked after disconnecting. A test on a temporary server cannot establish which version is cached in a learner’s own browser. Native Windows and macOS launcher behavior was not tested.
+## Lumen 2.1.1 • Moonlight and local setup
 
-A fresh clone of [the public repository](https://github.com/yoreign/lumen) at `4fea9e1` built the same static files and standalone trial on Node 24.22.3 using the locked packages from the npm cache. Both the Git checkout and the extracted kit passed the local running check. The offline gallery passed seven screen widths, 48 embedded screenshots, keyboard controls and five automated accessibility scans.
+The 2.1.1 build and browser suite used [`5f29615`](https://github.com/yoreign/lumen/commit/5f296155267f5392e65a028b2392c346a7a36577). A separate GitHub checkout matched all 610 project files in the Codex kit. The local app ran from the extracted portable ZIP. The tests ran from the matching source ZIP on Linux with Node.js 24.22.3 and Playwright 1.66.1.
 
-For the second rebuild, the source folder came out of the combined ZIP. A clean installation with `npm ci --offline --engine-strict --ignore-scripts` followed by `npm run release` and `npm run trial` reproduced all three archives’ contents, the compiled application and the standalone trial. A populated npm cache made the offline source installation possible. The prebuilt local edition skips that step entirely.
+WebKit caught a contrast problem in 2.1.0. The Night review card and its answer both started at 35% opacity. Pausing the two animations on their first frame reproduced the issue. Version 2.1.1 keeps text fully opaque while the card moves. The paused-frame regression and the original Night scan passed in WebKit.
 
-Firefox and WebKit each opened the downloaded trial offline. The full exercise, local model, EPUB illustrations, PDF recognition, Anki import and backup transfer passed. Every exported byte matched after restore and reload in the local edition. The test ran in disposable profiles and checked native browser storage for unexpected changes. This environment restricts opening local files in managed Chromium.
+| Check | Result |
+| --- | --- |
+| Unit and algorithm tests | 633 passed in 80 files |
+| Packaging and preflight | Eight passed, including busy ports, restart, stale servers and missing assets |
+| Local servers | Node.js 24.22.3 and Python 3.12.14 each served 391 matching responses on `127.0.0.1:4173` |
+| Offline updates | 2.0 and 2.1.0 each upgraded directly to 2.1.1 in Chromium |
+| Trial and restore | Firefox and WebKit both completed the offline study exercise and restored a trial library in the local app |
+| Visual review | 15 Desk widths from 320 to 1,780 pixels. The guide passed seven widths, 48 embedded images, keyboard controls and five automated accessibility checks. |
+
+Each browser uses a separate loopback address, one worker and disposable profiles. The limits are 135 seconds per case and 20 seconds per assertion unless a test sets its own. The keyboard and reader checks cover the launch link, choice persistence, two tabs, manual reading colors and narrow controls. The accessibility scans look for serious and critical axe findings on ten screens in each of Day, Night and Moonlight. These automated checks cover a subset of accessibility needs.
+
+An earlier Firefox run on 2.1.0 left the editor visible after a return to evidence at 320 × 360. That run had no event trace, so its cause is unresolved. On 2.1.1, 12 instrumented repeats in Day and Moonlight restored the exact scroll position. A [stricter Studio test](../tests/integration/studio-mobile.pw.ts) now verifies the return button is clear of the toolbar and checks focus after both taps. All three Studio layout checks passed separately in each browser.
+
+Both Chromium upgrades kept the old Night preference and all 16 notes, including one saved during the update. All 19,457 bytes of attachments matched. Opening the Moonlight link after disconnecting loaded the new artwork and reading surface. Both offline trials covered the local model, illustrated EPUB, PDF recognition, Anki import, paired practice and writing. Every exported byte matched after restore and reload. A card opened the original scan on page three.
+
+Each server returned the same 388 app files, service worker, root page and Moonlight link as the kit. The [setup checks](local-codex.md) confirmed the running build in both the Git checkout and the kit. The clean source builds used a populated npm cache. The kit build also disabled installation scripts with `npm ci --offline --engine-strict --ignore-scripts`. It reproduced all three archives’ contents, the compiled app and the single-file trial. The portable edition needs no package installation.
+
+The tests used example data. A test server cannot tell which build a learner’s browser has cached. Native Windows and macOS launchers were not run on those operating systems. The managed Chromium environment restricts local HTML files, so the standalone file checks used Firefox and WebKit.
 
 ## Lumen 2.0 • 30 December 2026
 

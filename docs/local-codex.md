@@ -60,6 +60,6 @@ Report the folder, command, checks performed and whether the server is still run
 ## Open your library
 
 1. Use your regular browser profile at [Lumen](http://127.0.0.1:4173/). Bookmark that exact address. Switching to `localhost`, a different port or another profile opens separate storage.
-2. **Settings** should show **Lumen 2.1.1**. If an older offline copy appears, leave the new server running, wait for the offline update, close all Lumen tabs and installed app windows, then reopen the same address. [Refresh an older copy](portable.md#refresh-an-older-copy) if needed. Keep site data intact.
+2. **Settings** should show **Lumen 2.1.2**. If an older offline copy appears, leave the new server running, wait for the offline update, close all Lumen tabs and installed app windows, then reopen the same address. [Refresh an older copy](portable.md#refresh-an-older-copy) if needed. Keep site data intact.
 3. To try the dark theme, select **Settings → Appearance → Moonlight** or open [Lumen in Moonlight](http://127.0.0.1:4173/?theme=moonlight).
 4. On first use, open the [study guide](http://127.0.0.1:4173/#tour). On a return visit, check a familiar title. If it’s missing, verify the address and profile before making changes. The server checks above cannot see your library or cached browser version.

@@ -1,6 +1,44 @@
 import { expect, goToDesk, test } from './harness'
 import { downloadBackup } from './download'
 
+test('a quick move from a new recall question to the note keeps typing in the note', async ({
+  page,
+}) => {
+  await page.goto('/#notes')
+  const button = (name: string) => page.getByRole('button', { name, exact: true })
+  const field = (name: string) => page.getByRole('textbox', { name, exact: true })
+  const body = field('Note')
+  const question = field('Recall question')
+  await button('New note').click()
+  await field('Note title').fill('Coastal air')
+  // Move on as soon as the new field is mounted, before the next paint.
+  await body.evaluate((note) => {
+    const added = new MutationObserver(() => {
+      if (!document.getElementById('note-question')) return
+      added.disconnect()
+      note.focus()
+    })
+    added.observe(note.closest('form')!, { childList: true, subtree: true })
+  })
+  await button('Add question').click()
+  await page.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => resolve())))
+  const answer = 'Humid air cools over a cold surface.'
+  await page.keyboard.insertText(answer)
+  await expect(body).toHaveValue(answer)
+  await expect(question).toHaveValue('')
+  await button('Remove recall question').click()
+  await button('Add question').click()
+  await expect(question).toBeFocused()
+  const cue = 'Why does advection fog form?'
+  await page.keyboard.insertText(cue)
+  await page.keyboard.press('Control+Enter')
+  await expect(page.getByRole('article')).toContainText(cue)
+  await button('Edit').first().click()
+  await expect(field('Note title')).toBeFocused()
+  await expect(body).toHaveValue(answer)
+  await expect(question).toHaveValue(cue)
+})
+
 test('a limits prompt stays with a passage, a suggested note and a card, then returns to reading', async ({
   page,
 }) => {

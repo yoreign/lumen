@@ -27,6 +27,33 @@ async function passageCard(page: Page) {
   return start(page)
 }
 
+test('typing on the back immediately after using an idea leaves the suggested front intact', async ({
+  page,
+}) => {
+  await page.goto('/#notes/idea-0')
+  await button(page, 'Make card').click()
+  const front = input(page, 'Front')
+  const back = input(page, 'Back')
+  await expect(front).toBeFocused()
+  // Switch to the answer as soon as the suggestion has populated both sides.
+  await back.evaluate((field: HTMLTextAreaElement) => {
+    const form = field.closest('form')!
+    const applied = new MutationObserver(() => {
+      if (!form.textContent?.includes('Undo idea')) return
+      applied.disconnect()
+      field.focus()
+      field.select()
+    })
+    applied.observe(form, { childList: true, characterData: true, subtree: true })
+  })
+  await button(page, 'Use idea').click()
+  await page.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => resolve())))
+  const revised = 'I have to reconstruct the idea before I check it.'
+  await page.keyboard.insertText(revised)
+  await expect(back).toHaveValue(revised)
+  await expect(front).toHaveValue('What does a closed book change?')
+})
+
 test('the save action and validation stay in sight on a short laptop and a phone', async ({ page }) => {
   await page.setViewportSize({ width: 1366, height: 768 })
   await page.goto('/#notes/idea-0')

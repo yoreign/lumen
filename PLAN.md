@@ -12,7 +12,15 @@ The first public checkout at `4fea9e1` rebuilt all 388 app files and the single-
 
 The offline upgrade preserved the Night setting and the test library. The setup link selected Moonlight and opened the reader with the same stored books while still offline. Rebuilding the combined ZIP from its source folder with install scripts disabled produced the same portable app, archive contents and trial. The full three-browser run uses the compiled files and tests extracted from the release.
 
-WebKit caught a first-frame contrast problem on the Night answer sheet. Both the card and the answer started at 35% opacity. Keep the short vertical movement and remove the fade. Pause both animations on their first frame in a regression test and repeat the three-theme access checks on 2.1.1.
+WebKit caught a first-frame contrast problem on the Night answer sheet. Both the card and the answer started at 35% opacity. The 2.1.1 fix keeps the short vertical movement at full opacity. Pausing the animation reproduced the problem on 2.1.0. On 2.1.1 the paused-frame test and the Night accessibility scan both passed in WebKit.
+
+The patched kit served every expected response at the daily address with Node.js and Python. Firefox and WebKit both restored offline trial work in the local edition. Direct upgrades from 2.0 and 2.1.0 kept notes, attachments and reading preferences. A separate checkout of 2.1.1 and a clean kit build reproduced the same app and trial.
+
+A separate Firefox check traced 12 returns from writing to evidence. Each restored the same position. A stricter Studio test verifies the return button is visible and both taps move focus correctly.
+
+### 2.1.2 • Keep typing in the chosen field
+
+A fast move to a second field could redirect the next keystroke back to a recall question, an inline link or the front of a suggested card. Tests recreated each failure on 2.1.1. The two editors now set focus during the form update. Check the switch before the browser repaints, then repeat the full study path with the released app in all three engines.
 
 ## Lumen 2.0 • Ready to try
 

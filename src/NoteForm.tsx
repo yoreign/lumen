@@ -10,6 +10,7 @@ import {
   X,
 } from 'lucide-react'
 import { byDate, useWorkspace } from './context'
+import { useEditorFocus } from './navigation/useEditorFocus'
 import { uid, modifierKey } from './utils'
 import { canUseWikiLink, normalize } from './links'
 import { titleMatches } from './search'
@@ -90,6 +91,7 @@ export default function NoteForm({
   const [cursor, setCursor] = useState(0)
   const [idx, setIdx] = useState(0)
   const area = useRef<HTMLTextAreaElement>(null)
+  const focusAfterEdit = useEditorFocus()
   const initial = useRef(true)
   useLayoutEffect(() => {
     if (initial.current) {
@@ -130,7 +132,7 @@ export default function NoteForm({
     const text = '[[' + n.title + ']]'
     setBody(body.slice(0, start) + text + body.slice(cursor).replace(/^\]\]/, ''))
     setCursor(0)
-    requestAnimationFrame(() => {
+    focusAfterEdit(() => {
       area.current?.focus()
       area.current?.setSelectionRange(start + text.length, start + text.length)
     })
@@ -492,7 +494,7 @@ export default function NoteForm({
             type="button"
             onClick={() => {
               setAsking(true)
-              requestAnimationFrame(() => cue.current?.focus())
+              focusAfterEdit(() => cue.current?.focus())
             }}
           >
             <CircleHelp size={16} /> Add question
