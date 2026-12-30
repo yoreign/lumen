@@ -2,11 +2,15 @@ import { useMemo } from 'react'
 import { useWorkspace } from '../context'
 import { dailyPlan } from '../recall/daily'
 import { canPractice } from '../recall/scheduler'
-import { cardsForNotes } from './model'
+import { cardsForNotes, mapCards } from './model'
+import type { MapBoard } from './workspace'
 
-export function useStudy(noteIds: string[]) {
+export function useStudy(scope: string[] | MapBoard) {
   const { data, review, toast, now } = useWorkspace()
-  const cards = useMemo(() => cardsForNotes(data, noteIds), [data.notes, data.cards, noteIds])
+  const cards = useMemo(
+    () => (Array.isArray(scope) ? cardsForNotes(data, scope) : mapCards(data, scope)),
+    [data.notes, data.cards, scope],
+  )
   const { due, available } = useMemo(() => {
     const at = Math.max(now, Date.now())
     const due = dailyPlan(cards, data.logs, data.dailyNew, at).cards.length

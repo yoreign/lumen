@@ -164,15 +164,19 @@ function matches(a: Source, b: Source) {
   return start === undefined || end === undefined || end > start
 }
 
-export function cardsForNotes(data: Library, noteIds: string[]): Flashcard[] {
-  if (!noteIds.length || !data.cards.length) return []
+export function cardsForNotes(data: Library, noteIds: string[], resultId?: string): Flashcard[] {
+  if (!data.cards.length || (!noteIds.length && !resultId)) return []
   const wanted = new Set(noteIds)
+  // A published synthesis contributes direct cards only. Its own citation
+  // counts as a passage only if the learner explicitly mapped the note.
+  const directOnly = resultId && !wanted.has(resultId) ? resultId : undefined
+  if (directOnly) wanted.add(directOnly)
   const live = new Set<string>()
   const sources = new Map<string, Source[]>()
   for (const note of data.notes) {
     if (!wanted.has(note.id)) continue
     live.add(note.id)
-    const source = precise(note.source)
+    const source = note.id === directOnly ? undefined : precise(note.source)
     if (source) {
       for (const key of keys(source)) {
         const group = sources.get(key)
@@ -192,5 +196,10 @@ export function cardsForNotes(data: Library, noteIds: string[]): Flashcard[] {
 }
 
 export function mapCards(data: Library, board: Board): Flashcard[] {
-  return cardsForNotes(data, board.structure?.steps.map((step) => step.noteId) ?? [])
+  if (!board.structure || board.hidden) return []
+  return cardsForNotes(
+    data,
+    board.structure.steps.map((step) => step.noteId),
+    board.resultId,
+  )
 }

@@ -37,6 +37,7 @@ test('the pair chosen in Links travels from a diagram to the outline and into Fl
   await expect(p.locator('.map-vertex[data-partner=true]')).toContainText('Feedback loops')
   await p.keyboard.press('v')
   await expect(p.locator('.map-outline [data-partner=true]')).toContainText('Feedback loops')
+  await p.locator('.map-outline [aria-current]').click()
   await p.keyboard.press('f')
   await expect(p.getByLabel('First idea')).toHaveValue('idea-0')
   await expect(p.getByLabel('Second idea')).toHaveValue('idea-5')

@@ -35,7 +35,7 @@ import { roleNames, roleOf } from '../zettel/roles'
 import type { Structure } from '../types'
 import { arrange } from './layout'
 import { appendSteps, mapLimit, moveStep, removeStep } from './model'
-import { mapped, lastStep, mapLabel, rememberStep, type MapBoard } from './workspace'
+import { mapped, lastPair, lastStep, mapLabel, rememberStep, type MapBoard } from './workspace'
 import { useStudy } from './useStudy'
 import MapIndex from './MapIndex'
 import { HiddenBoard } from './HiddenBoard'
@@ -59,7 +59,7 @@ function MapView({ board }: { board: MapBoard }) {
   const notes = indexNotes(data.notes)
   const ids = useMemo(() => steps.map((s) => s.noteId), [steps])
   const removed = ids.filter((id) => !notes.byId.has(id)).length
-  const { study, due, available } = useStudy(ids)
+  const { cards, study, due, available } = useStudy(board)
   const plan = useMemo(() => arrange(structure), [structure])
   const [, refresh] = useReducer((s: number) => s + 1, 0)
   const [outline, setOutline] = useState(() => matchMedia('(max-width: 650px)').matches)
@@ -69,11 +69,20 @@ function MapView({ board }: { board: MapBoard }) {
   const step = steps[selected]
   const note = step && notes.byId.get(step.noteId)
   const links = useStepLinks(steps, note)
+  const partner = links.outside ? undefined : links.target?.note.id
+  useLayoutEffect(() => {
+    // The Studio tab, W and Think all follow the same inspected pair.
+    // Preserve a selected draft if this exact pair was already active.
+    if (!note || !partner) return
+    const pair = lastPair(store, board)
+    if (pair?.member !== note.id || pair.partner !== partner)
+      rememberStep(store, board.id, note.id, partner)
+  }, [board, store, note, partner])
   const title = step && pinLabel(data, { noteId: step.noteId })
   const ready = ids.length - removed >= 2
   useSelectedNote(note?.id)
   function select(i: number) {
-    if (!steps[i]) return
+    if (i === selected || !steps[i]) return
     rememberStep(store, board.id, steps[i].noteId)
     refresh()
   }
@@ -148,7 +157,6 @@ function MapView({ board }: { board: MapBoard }) {
   function think() {
     if (links.outside) return toast('Add the linked note to this map before thinking through the pair.')
     if (!ready) return toast('Choose at least two notes to think through a connection.')
-    if (note && links.target) rememberStep(store, board.id, note.id, links.target.note.id)
     go('bridge', board.id)
   }
   useStudyKeys(active, (e) => {
@@ -284,13 +292,13 @@ function MapView({ board }: { board: MapBoard }) {
             Add notes
           </button>
         </div>
-        {steps.length > 0 && (
+        {(steps.length > 0 || cards.length > 0) && (
           <div className="row map-study">
             <button
               className="btn small-btn"
               aria-keyshortcuts="R"
               disabled={!due}
-              title="Review due cards on this map (R)"
+              title="Review due cards for map notes, their passages and the latest Studio synthesis (R)"
               onClick={() => study()}
             >
               <Layers size={15} />
@@ -299,7 +307,7 @@ function MapView({ board }: { board: MapBoard }) {
             <button
               className="btn small-btn"
               aria-keyshortcuts="Shift+R"
-              title="Practice all active cards without scheduling (Shift + R)"
+              title="Practice map cards and the latest Studio synthesis without scheduling (Shift + R)"
               disabled={!available}
               onClick={() => study(true)}
             >

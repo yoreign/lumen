@@ -12,8 +12,9 @@ import {
 } from '../src/maps/model'
 import type { Flashcard } from '../src/recall/types'
 import { blank, seed } from '../src/seed'
-import { addPin, newBoard } from '../src/studio/model'
+import { addPin, newBoard, publish } from '../src/studio/model'
 import type { Note, Source, Structure } from '../src/types'
+import { deleteNote, restoreVersion } from '../src/versions'
 
 it('starts a neutral, ordered map and appends each ID once without changing evidence', () => {
   const board = newMap('  Lake ice ', 'train', ['ice', 'snow', 'ice'], '  Compare the two.  ')
@@ -236,4 +237,81 @@ it('retains legacy sample cards by ID without widening the match to page or quot
     cards: [...data.cards, card('verbatim', first.source), card('same position', page)],
   }
   expect(cardsForNotes(library, [first.id, 'position'])).toEqual([data.cards[0]])
+})
+
+it('adds direct synthesis cards in library order without promoting the result, its citation or evidence to steps', () => {
+  const resultSource = { ...span, page: 3 }
+  const evidenceSource = { ...span, page: 4 }
+  const pinned = addPin(newMap('Ice', 'hub', ['step']), { noteId: 'pin' }, 'support')
+  const board = { ...addPin(pinned, { source: evidenceSource }, 'question'), resultId: 'result' }
+  const cards = [
+    card('summary', resultSource, 'result'),
+    card('evidence', undefined, 'pin'),
+    card('passage', span),
+    card('result passage only', resultSource),
+    card('both', span, 'result'),
+    card('pinned passage', evidenceSource),
+    card('mapped', undefined, 'step'),
+  ]
+  const notes = [note('result', resultSource), note('pin', evidenceSource), note('step', span)]
+  const data = { ...blank(), notes, cards }
+  expect(mapCards(data, board)).toEqual([cards[0], cards[2], cards[4], cards[6]])
+  expect(isMember(board, 'result')).toBe(false)
+  expect(board.structure!.steps).toHaveLength(1)
+  expect(cardsForNotes(data, ['step'])).toEqual([cards[2], cards[4], cards[6]])
+  expect(cardsForNotes(data, ['result'])).toEqual([cards[0], cards[3], cards[4]])
+  expect(mapCards(data, appendSteps(board, ['result']))).toEqual([
+    cards[0],
+    cards[2],
+    cards[3],
+    cards[4],
+    cards[6],
+  ])
+  expect(mapCards(data, { ...board, hidden: true })).toEqual([])
+  expect(mapCards(data, { ...board, structure: undefined })).toEqual([])
+})
+
+it('follows the latest publication ID through deletion and restoration without falling back to an older card', () => {
+  const board = newMap('Ice', 'train', ['step'])
+  const first = publish(
+    { ...blank(), notes: [note('step')] },
+    { ...board, draft: 'Snow is bright.' },
+    {
+      title: 'Ice',
+      question: 'What is bright?',
+      includeOutline: false,
+    },
+  )
+  const second = publish(
+    first.data,
+    { ...board, draft: 'Open water absorbs more sunlight.' },
+    {
+      title: 'Ice',
+      question: 'What changes as the ice melts?',
+      includeOutline: false,
+    },
+  )
+  const latest = second.data.boards![0]
+  const [old, current] = second.data.cards
+  expect(old.noteId).toBe(first.note.id)
+  expect(current.noteId).toBe(latest.resultId)
+  expect(mapCards(second.data, latest)).toEqual([current])
+  expect(mapCards({ ...second.data, cards: [old] }, latest)).toEqual([])
+  expect(mapCards(second.data, appendSteps(latest, [first.note.id]))).toEqual([old, current])
+  const deleted = deleteNote(second.data, second.note.id)
+  expect(mapCards(deleted, latest)).toEqual([])
+  expect(mapCards({ ...deleted, cards: second.data.cards }, latest)).toEqual([])
+  const version = deleted.noteHistory![0]
+  expect(mapCards(restoreVersion(deleted, version, true).data, latest)).toEqual([])
+  expect(mapCards(restoreVersion(deleted, version).data, latest)).toEqual([current])
+})
+
+it('keeps a linked synthesis reachable on an empty map without changing membership', () => {
+  const result = card('only card', undefined, 'result')
+  const data = { ...blank(), notes: [note('result')], cards: [result] }
+  const board = newMap('Ice', 'hub')
+  expect(mapCards(data, board)).toEqual([])
+  expect(mapCards(data, { ...board, resultId: 'missing' })).toEqual([])
+  expect(mapCards(data, { ...board, resultId: 'result' })).toEqual([result])
+  expect(board.structure!.steps).toEqual([])
 })
