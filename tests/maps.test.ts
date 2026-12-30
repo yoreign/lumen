@@ -99,9 +99,7 @@ it('indents under the previous sibling and outdents after the remaining siblings
   expect(moveStep(tree, 'H', 'ArrowLeft')).toBe(tree)
   const deep = outline('A0 B0 C1 D2 E3 F4 G5')
   expect(moveStep(deep, 'B', 'ArrowRight')).toBe(deep)
-  expect(moveStep(outline('A0 B0 C1 D2 E3 F4'), 'B', 'ArrowRight')).toEqual(
-    outline('A0 B1 C2 D3 E4 F5'),
-  )
+  expect(moveStep(outline('A0 B0 C1 D2 E3 F4'), 'B', 'ArrowRight')).toEqual(outline('A0 B1 C2 D3 E4 F5'))
   expect(tree).toEqual(outline(order))
 })
 

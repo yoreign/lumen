@@ -35,13 +35,11 @@ async function setup(p: Page) {
   const file = await exportBackup({ ...blank(), notes: ideas }, async () => {
     throw Error('No attachments expected')
   })
-  await p
-    .getByLabel('Backup file')
-    .setInputFiles({
-      name: 'solar.lumen',
-      mimeType: 'application/octet-stream',
-      buffer: Buffer.from(await file.arrayBuffer()),
-    })
+  await p.getByLabel('Backup file').setInputFiles({
+    name: 'solar.lumen',
+    mimeType: 'application/octet-stream',
+    buffer: Buffer.from(await file.arrayBuffer()),
+  })
   await btn(p, 'Restore backup').click()
   await expect(p.getByText('Backup loaded', { exact: true })).toBeVisible()
   await p.goto('/#discover/power')
