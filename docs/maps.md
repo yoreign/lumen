@@ -30,8 +30,9 @@ Select a step and press **B** for **Continue thought**. Write a new main note an
 
 Press **L** or choose **Links** in either view. The solid lines still show your outline. The dashed lines on the diagram show which steps link to or from the current note. Use **←/→** to choose a linked note. The purple highlight shows the current choice. **On map** and **Outside** jump to the first note in each group.
 
+- Describing a new link in **Find links** opens that exact relationship here. If it leads outside the map, you decide whether to add the other note.
 - Read the **Outgoing link** and **Backlink** separately. Select either description to explain the relationship or make a card in that direction.
-- **Enter** follows the link. A note outside the map opens in Notes. **Add to map** puts it at the end without changing any links. A main note with a linked reference outside the map also offers a shortcut to that reference in its details.
+- **Enter** follows the link. A note outside the map opens in Notes. **Add to map** or **Shift+Enter** puts it at the end without changing any links. Press **F** to think about that pair. A main note with a linked reference outside the map also offers a shortcut to that reference in its details.
 - For a link on the map, **F** starts an explanation of that particular pair. **L** or **Esc** returns to the selected step’s details.
 
 ## Think through a pair in Flow

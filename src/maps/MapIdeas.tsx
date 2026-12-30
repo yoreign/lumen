@@ -17,7 +17,15 @@ import './mapIdeas.css'
 const scopes = ['Related', 'By meaning', 'On this map', 'Elsewhere'] as const
 const size = limits.candidates
 
-export function MapIdeas({ board, note }: { board: MapBoard; note: Note }) {
+export function MapIdeas({
+  board,
+  note,
+  onLinked,
+}: {
+  board: MapBoard
+  note: Note
+  onLinked: (id: string) => void
+}) {
   const w = useWorkspace()
   const [scope, setScope] = useState<(typeof scopes)[number]>('Related')
   const [text, search] = useState('')
@@ -53,7 +61,13 @@ export function MapIdeas({ board, note }: { board: MapBoard; note: Note }) {
     )
   }
   function review(candidate: Note, reason = '') {
-    w.show({ kind: 'describe', from: note.id, to: candidate.id, proposed: reason })
+    w.show({
+      kind: 'describe',
+      from: note.id,
+      to: candidate.id,
+      proposed: reason,
+      onCreated: () => onLinked(candidate.id),
+    })
   }
   function bring() {
     if (!hit || members.size >= mapLimit || inside) return

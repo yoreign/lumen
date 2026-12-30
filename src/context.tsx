@@ -41,7 +41,14 @@ export type Overlay =
   | { kind: 'bookNotebook'; id: string }
   | { kind: 'cite'; source: Source }
   | { kind: 'mapCard'; id: string; hide?: string }
-  | { kind: 'describe'; from: string; to?: string; directed?: boolean; proposed?: string }
+  | {
+      kind: 'describe'
+      from: string
+      to?: string
+      directed?: boolean
+      proposed?: string
+      onCreated?: () => void
+    }
   | { kind: 'history'; id?: string }
   | { kind: 'recallMap'; id: string }
   | { kind: 'connection'; left: string; right?: string }

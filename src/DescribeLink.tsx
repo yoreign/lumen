@@ -23,11 +23,13 @@ function Editor({
   b,
   reverse,
   proposed,
+  onCreated,
 }: {
   a: Note
   b: Note
   reverse?: () => void
   proposed?: string
+  onCreated?: () => void
 }) {
   const { data, write, show, toast, store } = useWorkspace()
   const { ask, cancel } = useContext(EditControls)
@@ -54,6 +56,7 @@ function Editor({
         creating,
       ),
     )
+    if (creating && !remove) onCreated?.()
     afterSave(store, () =>
       toast(
         remove
@@ -217,11 +220,13 @@ export function DescribeLink({
   to,
   directed,
   proposed,
+  onCreated,
 }: {
   from: string
   to?: string
   directed?: boolean
   proposed?: string
+  onCreated?: () => void
 }) {
   const { data } = useWorkspace()
   const { byId, adjacent, outgoing } = indexNotes(data.notes)
@@ -243,6 +248,7 @@ export function DescribeLink({
         a={flip ? b : a}
         b={flip ? a : b}
         proposed={proposed}
+        onCreated={onCreated}
         reverse={() => turn(!flip)}
         key={String(flip)}
       />

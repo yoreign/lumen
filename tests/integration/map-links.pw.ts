@@ -87,6 +87,32 @@ test('edit an incoming description in place and keep the original direction for 
   })
 })
 
+test('the newly described pair stays selected for keyboard placement and comparison', async ({
+  page: p,
+}) => {
+  await sample(p)
+  await p.keyboard.press('j')
+  await expect(step(p).getByRole('heading')).toHaveText('Retrieval practice')
+  await p.keyboard.press('u')
+  await button(p, 'Elsewhere').click()
+  const candidate = field(p, 'Filter possible links')
+  await candidate.fill('Selective attention')
+  await expect(p.getByRole('group', { name: 'Possible links' })).toContainText('Selective attention')
+  await candidate.press('Enter')
+  const label = field(p, 'Relationship')
+  await label.fill('can depend on')
+  await label.press('Control+Enter')
+  await expect(links(p)).toBeFocused()
+  await expect(links(p)).toContainText('Retrieval practice can depend on Selective attention')
+  await expect(step(p)).toContainText('2 of 6')
+  await p.keyboard.press('Shift+Enter')
+  await expect(step(p).getByRole('heading')).toHaveText('Selective attention')
+  await expect(step(p)).toContainText('7 of 7')
+  await p.keyboard.press('f')
+  await expect(p.getByLabel('First idea').locator('option:checked')).toHaveText('7. Selective attention')
+  await expect(p.getByLabel('Second idea')).toHaveValue('idea-0')
+})
+
 test('a new claim offers its linked margin note on the first map and a way to reveal other matches', async ({
   page: p,
 }) => {

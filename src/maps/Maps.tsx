@@ -134,7 +134,22 @@ function MapView({ board }: { board: MapBoard }) {
     })
   }
   function ideas() {
-    if (note) show({ kind: 'mapIdeas', boardId: board.id, noteId: note.id })
+    if (!note) return
+    show({
+      kind: 'mapIdeas',
+      boardId: board.id,
+      noteId: note.id,
+      onLinked(id) {
+        links.select(id)
+        // The old Find links control is removed when the inspector opens.
+        // Return keyboard focus to the relationship the learner just chose.
+        requestAnimationFrame(() => {
+          const section = details.current?.querySelector<HTMLElement>('.step-links')
+          section?.focus({ preventScroll: true })
+          section?.querySelector('.step-note-actions')?.scrollIntoView({ block: 'nearest' })
+        })
+      },
+    })
   }
   function edit() {
     show({ kind: 'mapDetails', boardId: board.id })
@@ -150,7 +165,7 @@ function MapView({ board }: { board: MapBoard }) {
   function addLink() {
     if (!links.outside || !links.target || steps.length >= mapLimit) return
     const target = links.target.note.id
-    rememberStep(store, board.id, target)
+    rememberStep(store, board.id, target, note?.id)
     write((d) => putBoard(d, appendSteps(board, [target])))
     links.toggle()
   }
@@ -182,7 +197,8 @@ function MapView({ board }: { board: MapBoard }) {
     switch (e.key) {
       case 'Enter':
         if (e.target instanceof HTMLButtonElement || !note) return
-        if (links.target) followLink()
+        if (e.shiftKey && links.outside) addLink()
+        else if (links.target) followLink()
         else openNote(note.id)
         break
       case '/':

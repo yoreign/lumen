@@ -506,7 +506,7 @@ export default function MapDialogs({ action }: { action: MapAction }) {
     const note = indexNotes(data.notes).byId.get(action.noteId)
     if (!note || !board.structure.steps.some((s) => s.noteId === note.id))
       return <p>This step is no longer available.</p>
-    return <MapIdeas board={board} note={note} />
+    return <MapIdeas board={board} note={note} onLinked={action.onLinked} />
   }
   return action.kind === 'mapMembers' ? (
     <Members board={board} />

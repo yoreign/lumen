@@ -134,7 +134,7 @@ export function StepLinks({
     target && labels.has(target.note.id + '/' + note.id) && !labels.has(note.id + '/' + target.note.id)
 
   return (
-    <section className="step-links" aria-label="Note relationships">
+    <section className="step-links" aria-label="Note relationships" tabIndex={-1}>
       {target ? (
         <>
           {within > 0 && items.length > within && (
@@ -202,7 +202,13 @@ export function StepLinks({
               )}
             </button>
             {outside ? (
-              <button className="btn small-btn" onClick={add} disabled={full}>
+              <button
+                className="btn small-btn"
+                onClick={add}
+                disabled={full}
+                aria-keyshortcuts="Shift+Enter"
+                title="Add the linked note to this map (Shift + Enter)"
+              >
                 {full ? 'Map full' : 'Add to map'}
               </button>
             ) : (

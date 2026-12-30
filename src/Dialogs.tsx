@@ -414,7 +414,13 @@ export default function Dialogs({ overlay: o }: { overlay: Overlay }) {
       case 'describe':
         return (
           <EditGuard ref={editGuard}>
-            <DescribeLink from={o.from} to={o.to} directed={o.directed} proposed={o.proposed} />
+            <DescribeLink
+              from={o.from}
+              to={o.to}
+              directed={o.directed}
+              proposed={o.proposed}
+              onCreated={o.onCreated}
+            />
           </EditGuard>
         )
       case 'extract':
