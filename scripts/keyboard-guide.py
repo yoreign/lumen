@@ -22,7 +22,7 @@ INK, BODY, MUTED = "#152524", "#303E3E", "#556160"
 RULE, WHITE, CLOUD = "#D9DEDB", "#FFFFFF", "#F7F7F3"
 RUST, PLUM, BLUE, GREEN = "#A7371A", "#813957", "#264F80", "#076047"
 SANS, LABEL, DISPLAY = "LumenText", "LumenLabel", "LumenTitle"
-TITLE = "Lumen study paths and keyboard reference"
+TITLE = "Lumen study guide and keyboard shortcuts"
 
 
 def width(text, face, size):
@@ -35,7 +35,7 @@ class Sheet:
                           initialFontName=SANS, lang="en")
         self.pdf.setTitle(TITLE)
         self.pdf.setAuthor("Lumen Editions")
-        self.pdf.setSubject("Four ways to study one idea and a printable keyboard reference.")
+        self.pdf.setSubject("A ten-minute exercise from reading to recall, with a printable keyboard reference.")
 
     def text(self, x, y, value, face=SANS, size=11, color=BODY, align="left", limit=None):
         measured = width(value, face, size)
@@ -115,59 +115,78 @@ class Sheet:
                            H-y-ih+(ih-h)*vertical, iw, ih)
         self.pdf.restoreState()
 
-    def mode(self, number, image, pos, name, intent, color, instructions, question):
-        y = 173 + (number-1)*111
+    def instruction(self, x, y, value, size=10.85):
+        # Each deliberate line keeps a button name or key combination together.
+        # Asterisks mark the controls the reader should look for in Lumen.
+        runs = value.split("*")
+        assert len(runs) % 2 == 1
+        line = self.pdf.beginText(x, H-y)
+        line.setFillColor(HexColor(BODY))
+        for idx, run in enumerate(runs):
+            line.setFont(LABEL if idx % 2 else SANS, size)
+            line.textOut(run)
+        assert line.getX() <= R, (value, line.getX(), R)
+        self.pdf.drawText(line)
+
+    def step(self, number, minutes, image, pos, color, title, question, first, second):
+        y = 147 + (number-1)*95
         if number > 1:
-            self.line(y-11)
-        self.art(image, L, y, 104, 89, *pos)
-        x = 157
-        self.key(x, y+12, str(number), WHITE, color, 12, 22, 22)
-        self.text(x+31, y+20, name, DISPLAY, 22, INK)
-        self.text(R, y+16, intent.upper(), LABEL, 9.2, color, "right")
-        self.copy(x, y+41, R-x, instructions)
-        self.text(x, y+80, question, DISPLAY, 12.7, color, limit=R-x)
+            self.line(y-10)
+        self.art(image, L, y, 97, 75, *pos)
+        x = 150
+        self.rect(x, y, 19, 19, color, 9.5)
+        self.text(x+9.5, y+13.3, str(number), LABEL, 11.2, WHITE, "center")
+        self.text(x+27, y+15, title, DISPLAY, 19.5, INK, limit=R-x-92)
+        self.text(R, y+12.5, f"{minutes} MIN", LABEL, 9.6, color, "right")
+        self.text(x, y+35, question, DISPLAY, 12.7, color, limit=R-x)
+        self.instruction(x, y+52.8, first)
+        self.instruction(x, y+68.2, second)
 
     def paths(self):
-        self.header("Ten-minute study guide", "One idea, four ways", 1)
-        self.copy(L, 129, R-L,
-                  "Press G then T for the Study guide. Choose Retrieval practice and try a number below. "
-                  "Press Esc to close a review or dialog. Outside text fields, G T returns to the guide.",
-                  size=11.65, leading=17)
-        self.mode(1, "valley", (.82, .5), "Desk", "Retrieve", RUST,
-                  "Press Space to start guided practice. Answer, then press Space to reveal. "
-                  "Rate with 1 to 4. Practice leaves your schedule unchanged.",
-                  "How could you check what you know without looking at the book?")
-        self.mode(2, "atlas", (.5, .5), "Atlas", "Connect", PLUM,
-                  "Press Q to hide the neighbors. List ideas, one per line. "
-                  "Use Ctrl + Enter to check your list. Mark the ideas you remembered.",
-                  "How does spacing change the way you practice retrieval?")
-        self.mode(3, "moon", (.5, .26), "Flow", "Explain", BLUE,
-                  "Press Space to start, read the note, then press Space to hide it. "
-                  "Write an example. Use Ctrl + Enter to check and then connect ideas.",
-                  "Where could you use this idea in the next 24 hours?")
-        self.mode(4, "crane", (.55, .48), "Studio", "Synthesize", GREEN,
-                  "Read the board. Choose Hide sources. Write from memory. Use Ctrl + Enter "
-                  "to check your draft against one claim and one complication.",
-                  "What makes a memory last, and where might your explanation fail?")
-        self.rect(L, 622, R-L, 102, CLOUD, 9)
-        self.text(49, 644, "Before you leave", DISPLAY, 16.2, INK)
-        self.text(49, 665, "Trial file", LABEL, 10.2, RUST)
-        self.copy(135, 665, R-149,
-                  "Finish drafts. Use Backup options, then Export backup. Closing or reloading "
-                  "the trial clears its library.", size=10.35, leading=13.7)
-        self.text(49, 697, "Daily library", LABEL, 10.2, GREEN)
-        self.copy(135, 697, R-149,
-                  "Return to the same address and browser profile. Export a private backup in Settings "
-                  "before moving computers. Restore replaces the destination library.",
+        self.header("Ten-minute study guide", "When should I close the book?", 1)
+        self.instruction(L, 126,
+                         "Press *G* then *T* for the *Study guide*. In the example library, choose *Read the passage*.",
+                         size=11.65)
+        self.step(1, 2, "cover-0", (.5, .81), RUST, "Read the passage",
+                  "What changes when the musician puts the score away?",
+                  "Read the example in *The Art of Memory*. Choose *See linked note*.",
+                  "Compare the score with the diagram example in *Fluency and familiarity*.")
+        self.step(2, 1, "atlas", (.5, .5), PLUM, "Follow the sample train",
+                  "Why might a familiar diagram be hard to draw from memory?",
+                  "Choose *Add sample map*. At the first step, press *L* to inspect the backlink",
+                  "from *Retrieval practice*. Press *F* to take these two ideas into Flow.")
+        self.step(3, 3, "moon", (.5, .09), BLUE, "Explain the pair in Flow",
+                  "How can a recall attempt reveal a gap in your understanding?",
+                  "Press *Space* to write. Use *Ctrl + Enter* to compare. Refine your explanation.",
+                  "Keep *Main note*. You can tick *Also make a flashcard*. Choose *Save main note*.")
+        self.step(4, 3, "crane", (.55, .48), GREEN, "Write in Studio",
+                  "When will you close the book, and what will you check afterward?",
+                  "Press *W* for Studio, then *W* to write. Press *Ctrl + Enter* for *Save synthesis*.",
+                  "Check the review question and answer, then choose *Save note and card*.")
+        self.step(5, 1, "valley", (.82, .5), RUST, "Practice one card",
+                  "What can you recall before you turn the card over?",
+                  "Choose *Open source map*. Press *Shift + R* for practice. Answer, then press",
+                  "*Space* to check. Rate with *1 to 4*. Press *Esc* to end practice.")
+
+        self.rect(L, 618, R-L, 106, CLOUD, 9)
+        self.text(49, 641, "Before you leave", DISPLAY, 16.2, INK)
+        self.text(49, 662, "Trial file", LABEL, 10.2, RUST)
+        self.copy(135, 662, R-149,
+                  "Finish drafts under New. Use Backup options, then Export backup. Closing or "
+                  "reloading the HTML trial clears its library.", size=10.35, leading=13.7)
+        self.text(49, 696, "Daily library", LABEL, 10.2, GREEN)
+        self.copy(135, 696, R-149,
+                  "Return to the same address and browser profile. Keep private backups from "
+                  "Settings. Restoring a backup replaces the destination library.",
                   size=10.35, leading=13.7)
         self.finish("On Mac, use Cmd instead of Ctrl. Turn over for the keyboard reference.")
 
     def group(self, x, y, title, pairs, color):
         self.text(x, y, title, DISPLAY, 17.5, color)
-        self.line(y+8, x, x+255)
+        self.line(y+7, x, x+255)
         for i, (key, action) in enumerate(pairs):
-            pos = y+23 + 20.3*i
-            self.key(x, pos, key)
+            pos = y+20.8 + 17.6*i
+            self.key(x, pos, key, height=15)
             self.text(x+85, pos+3.6, action, SANS, 10.3, INK, limit=170)
             assert width(key, LABEL, 9.4) <= 68, key
 
@@ -176,58 +195,64 @@ class Sheet:
         self.text(L, 125,
                   "Use letters outside text fields. Press G, then a destination letter. "
                   "On Mac, use Cmd instead of Ctrl.", SANS, 10.5, BODY, limit=R-L)
-        self.rect(L, 141, R-L, 62, CLOUD, 8)
+        self.rect(L, 139, R-L, 78, CLOUD, 8)
         places = [
-            ("D", "Desk"), ("L", "Library"), ("N", "Notes"), ("M", "Atlas"),
-            ("C", "Cards"), ("F", "Flow"), ("S", "Studio"), ("U", "Discover"),
-            ("T", "Guide"), ("P", "Compare"), ("O", "Last save"), ("B", "Timer"),
+            ("D", "Desk"), ("L", "Library"), ("N", "Notes"), ("I", "Inbox"), ("J", "Fleeting note"),
+            ("M", "Atlas"), ("A", "Maps"), ("F", "Flow"), ("S", "Studio"), ("C", "Flashcards"),
+            ("T", "Study guide"), ("U", "Discover"), ("P", "Compare"), ("B", "Focus timer"), ("O", "Last capture"),
         ]
         for i, (letter, name) in enumerate(places):
-            x, y = 47 + (i%6)*87.4, 160 + (i//6)*24
-            self.key(x, y, "G "+letter, GREEN, "#DFECE6", 9.1, 16)
-            self.text(x+31, y+3.4, name, SANS, 9.8, INK, limit=50)
+            x, y = 47 + (i%5)*104.2, 156 + (i//5)*22
+            self.key(x, y, "G "+letter, GREEN, "#DFECE6", 9.3, 16)
+            self.text(x+32, y+3.4, name, SANS, 10, INK, limit=67)
 
-        self.group(L, 231, "Read and capture", [
+        self.group(L, 243, "Reading", [
             ("J / K", "Scroll forward or back"),
             ("Left / Right", "Turn page or section"),
-            ("B", "Set or remove a bookmark"),
-            ("Shift + B", "Name and revisit bookmarks"),
             ("S", "Select a passage"),
-            ("Up / Down", "Move a selection, Shift extends"),
-            ("H", "Highlight selected words"),
+            ("Up / Down", "Move selection, Shift extends"),
+            ("H / B", "Highlight or bookmark"),
             ("N / C / M", "Make a note, card or margin note"),
-            ("Shift + F", "Study the selection in Flow"),
         ], RUST)
-        self.group(321, 231, "Notes and Atlas", [
+        self.group(321, 243, "Notes and cards", [
             ("[[", "Link a title while writing"),
+            ("X", "Develop or extract an idea"),
+            ("T", "Place the note on a map"),
+            ("Ctrl + .", "Next card suggestion"),
+            ("Ctrl + Shift + .", "Use the card suggestion"),
             ("Ctrl + Enter", "Save a note or card"),
-            ("X", "Extract an idea in Notes"),
-            ("U", "Discover other connections"),
-            ("P", "Send this idea to Studio"),
-            ("Arrows", "Move across the map"),
-            ("B / L", "Branch or connect in Atlas"),
-            ("Y", "Describe a map link"),
-            ("Q / I", "Recall the map or make a card"),
+        ], RUST)
+        self.group(L, 378, "Atlas graph", [
+            ("Arrows", "Move between ideas"),
+            ("Shift + Arrows", "Follow connected ideas"),
+            ("B / L", "Branch or connect notes"),
+            ("Y / X", "Label or explain a link"),
+            ("Q / I", "Recall neighbors or make a card"),
+            ("0", "Fit the graph to the screen"),
         ], PLUM)
-        self.group(L, 454, "Flow and Studio", [
-            ("Space", "Start Flow or hide the source"),
-            ("Ctrl + Enter", "Advance while writing in Flow"),
-            ("U", "Find related notes at Connect"),
-            ("/", "Collect material in Studio"),
-            ("J / K", "Choose a board item"),
-            ("Shift + Arrows", "Move the selected item"),
-            ("W", "Write your synthesis"),
-            ("Ctrl + Enter", "Reveal or submit in Studio"),
+        self.group(321, 378, "Map steps", [
+            ("J / K", "Select the next or previous step"),
+            ("L / Enter", "See links or follow one"),
+            ("U / B", "Find links or continue a thought"),
+            ("V", "Switch diagram and outline"),
+            ("F / W", "Think in Flow or open Studio"),
+            ("R / Shift + R", "Review due cards or practice"),
+        ], PLUM)
+        self.group(L, 513, "Flow and Studio", [
+            ("Space", "Start solo Flow or hide the note"),
+            ("Ctrl + Enter", "Check or save a Flow response"),
+            ("W", "Write your synthesis in Studio"),
+            ("V", "Show the outline or evidence"),
+            ("Space", "Hide or reveal Studio sources"),
+            ("Ctrl + Enter", "Check or submit in Studio"),
         ], BLUE)
-        self.group(321, 454, "Scheduled review", [
-            ("Space", "Start from the regular Desk"),
+        self.group(321, 513, "Desk and review", [
+            ("D", "Set the daily plan on Desk"),
+            ("Space / R", "Start daily review from Desk"),
             ("T", "Type an answer from memory"),
             ("Space / Enter", "Reveal, then rate Good"),
-            ("E", "Edit the current card"),
-            ("B / F", "Bury for today or flag"),
             ("Z", "Undo a rating or burial"),
-            ("Esc", "End the current review"),
-            ("D", "Set the new card limit on Desk"),
+            ("Esc", "End the session"),
         ], GREEN)
 
         self.line(642)
@@ -242,7 +267,8 @@ class Sheet:
             self.key(x, 666, str(i+1), WHITE, color, 11, 19, 19)
             self.text(x+26, 670, name, LABEL, 11.7, color)
             self.text(x, 693, details, SANS, 10.25, INK, limit=128)
-        self.text(L, 722, "Use Again for a miss. Hard still means you recalled the answer.", LABEL, 10.5, INK)
+        self.text(L, 722, "Review saves grades and sets due dates. Practice is ungraded and leaves due dates unchanged.",
+                  LABEL, 10.5, INK, limit=R-L)
         self.finish("Press ? for help in the current view. Ctrl + K searches your library and commands.")
 
     def write(self):
