@@ -22,7 +22,7 @@ import {
   startPair,
   type PairThought,
 } from './pair'
-import { enterMap, rememberStep, type MapBoard } from './workspace'
+import { enterMap, rememberStep, type MapBoard, type PairDraft } from './workspace'
 
 function Compared({ note, board }: { note: Note; board: MapBoard }) {
   const { openNote } = useWorkspace()
@@ -49,14 +49,15 @@ const comparisons = new WeakMap<Store, Comparison>()
 function comparisonScope(visit: number, board: MapBoard, a: Note, b: Note, draft?: string) {
   return JSON.stringify([visit, board.id, a.id, b.id, draft])
 }
-function initial(store: Store, visit: number, board: MapBoard, a: Note, b: Note) {
-  const entry = drafts().find(
+function initial(store: Store, visit: number, board: MapBoard, a: Note, b: Note, key?: string) {
+  const entries = drafts().filter(
     (d) =>
       d.kind === 'note' &&
       d.bridge?.boardId === board.id &&
       d.bridge.first === a.id &&
       d.bridge.second === b.id,
   )
+  const entry = entries.find((d) => d.key === key) ?? entries[0]
   const last = comparisons.get(store)
   const resume = last?.scope === comparisonScope(visit, board, a, b, entry?.key) ? last : undefined
   const held = entry?.kind === 'note' ? entry.bridge : undefined
@@ -79,17 +80,21 @@ const outputs = [
 
 type ThoughtProps = {
   board: MapBoard
+  draft?: PairDraft
   a: Note
   b: Note
   next: () => void
   addedStep: RefObject<string | undefined>
 }
-export function Thought({ board, a, b, next, addedStep }: ThoughtProps) {
+export function Thought({ board, a, b, next, addedStep, draft }: ThoughtProps) {
   const w = useWorkspace()
   const { data, store, show, write, toast } = w
   const [visit] = useState<number>(() => history.state?.key ?? 0)
-  const [entry, set] = useState(() => initial(store, visit, board, a, b))
+  const [entry, set] = useState(() => initial(store, visit, board, a, b, draft?.key))
   const { key, reviewed } = entry
+  function remember(attempt = key) {
+    rememberStep(store, board.id, a.id, b.id, { key: attempt, request: draft?.request })
+  }
   const t = revisit(entry.thought, a, b)
   const [done, setDone] = useState<{ noteId: string; cardId?: string; added: boolean }>()
   // An edit arriving from another tab can change the evidence while
@@ -150,8 +155,10 @@ export function Thought({ board, a, b, next, addedStep }: ThoughtProps) {
   }
   function reset() {
     if (!done) discard(key)
+    const fresh = uid()
+    remember(fresh)
     setDone(undefined)
-    set({ key: uid(), thought: { ...startPair(board.id, a, b), addToMap: canAdd }, reviewed: undefined })
+    set({ key: fresh, thought: { ...startPair(board.id, a, b), addToMap: canAdd }, reviewed: undefined })
     explain('')
     requestAnimationFrame(() => area.current?.focus())
   }
@@ -168,7 +175,7 @@ export function Thought({ board, a, b, next, addedStep }: ThoughtProps) {
   }
   function save() {
     if (!checked) {
-      rememberStep(store, board.id, a.id, b.id)
+      remember()
       set({ ...entry, reviewed: evidence })
       return
     }
@@ -183,7 +190,16 @@ export function Thought({ board, a, b, next, addedStep }: ThoughtProps) {
       if (data !== store.snapshot().data)
         return toast('The library changed. Check this pair before saving again.')
       const result = keepThought(data, submitted)
-      rememberStep(store, board.id, a.id, b.id)
+      if (compose) {
+        const { id, created, title } = result.data.notes.findLast((n) => n.id === result.noteId)!
+        hold({
+          key,
+          kind: 'note',
+          ...pairDraft(submitted, a, b),
+          claim: { id, created, title, cardId: result.cardId },
+        })
+      }
+      remember()
       write(() => result.data)
       setDone({ noteId: result.noteId, cardId: result.cardId, added: compose && submitted.addToMap })
       finishDraft(store, key, () =>

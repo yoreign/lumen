@@ -50,7 +50,14 @@ import { visit, visitHash, pushVisit, updateVisit, type Visit } from './navigati
 import { TourProvider, useTour, practiceFor } from './tour/run'
 import Desk from './Desk'
 import { editable } from './utils'
-import { afterSave, detachChangedEdits, detachDrafts, draftCount, protectDraftFigures } from './drafts'
+import {
+  afterSave,
+  detachChangedEdits,
+  detachDrafts,
+  draftCount,
+  protectDraftFigures,
+  recoverDrafts,
+} from './drafts'
 const LibraryView = lazy(() => import('./library/LibraryView'))
 const Dialogs = lazy(() => import('./Dialogs'))
 const Reader = lazy(() => import('./reader/Reader'))
@@ -710,7 +717,7 @@ openLibrary(() =>
   ),
 )
   .then((store) => {
-    detachChangedEdits(store.snapshot().data)
+    recoverDrafts(store.snapshot().data)
     root.render(
       <Boundary>
         <TourProvider>

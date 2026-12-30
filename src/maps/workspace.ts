@@ -23,19 +23,28 @@ export type MapAction =
 
 // A cursor is a view preference. Selecting a step should not modify a
 // board, change its date, put text in the URL, or create Back entries.
-type Cursor = { member: string; partner?: string }
+// Choosing a draft must reopen the editor even on the same pair. Keep the
+// navigation request stable when the learner starts a fresh attempt there.
+export type PairDraft = { key: string; request?: string }
+type Cursor = { member: string; partner?: string; draft?: PairDraft }
 const cursors = new WeakMap<Store, Map<string, Cursor>>()
-export function rememberStep(store: Store, boardId: string, member: string, partner?: string) {
+export function rememberStep(
+  store: Store,
+  boardId: string,
+  member: string,
+  partner?: string,
+  draft?: PairDraft,
+) {
   const positions = cursors.get(store) ?? new Map<string, Cursor>()
-  positions.set(boardId, { member, partner })
+  positions.set(boardId, { member, partner, draft })
   cursors.set(store, positions)
 }
 export function lastStep(store: Store, board: MapBoard) {
   const step = cursors.get(store)?.get(board.id)?.member
   return board.structure.steps.find((s) => s.noteId === step)?.noteId ?? board.structure.steps[0]?.noteId
 }
-export function lastPartner(store: Store, board: MapBoard) {
-  return cursors.get(store)?.get(board.id)?.partner
+export function lastPair(store: Store, board: MapBoard) {
+  return cursors.get(store)?.get(board.id)
 }
 export function enterMap(w: Workspace, boardId: string, member?: string) {
   if (member) rememberStep(w.store, boardId, member)

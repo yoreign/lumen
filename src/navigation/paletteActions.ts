@@ -43,6 +43,7 @@ import { bookmarkSource } from '../reader/bookLog'
 import type { PassageHit } from '../bookSearch'
 import type { Board, Source } from '../types'
 import { canPractice } from '../recall/scheduler'
+import { uid } from '../utils'
 
 export type Action = SearchAction & {
   icon: typeof BookOpen
@@ -92,6 +93,7 @@ export function captureActions(w: Workspace, held: ReturnType<typeof drafts>) {
   // Hidden boards still count toward New. Offer one way back per board,
   // without putting a draft or its source note titles in search.
   const hidden = new Map<Board, number>()
+  const pairs = new Map<string, { action: Action; text: string }[]>()
   for (const item of held) {
     const note = item.kind === 'note'
     const id = note ? (item.bridge?.boardId ?? item.mapId) : undefined
@@ -122,15 +124,21 @@ export function captureActions(w: Workspace, held: ReturnType<typeof drafts>) {
         board?.structure &&
         [first, second].every((id) => board.structure!.steps.some((s) => s.noteId === id))
       ) {
-        actions.push({
+        const action: Action = {
           label: 'Resume connection',
           detail: a.title + ' → ' + b.title + ' · ' + board.title,
           icon: Moon,
           run: () => {
-            rememberStep(w.store, boardId, first, second)
+            rememberStep(w.store, boardId, first, second, { key: item.key, request: uid() })
             w.go('bridge', boardId)
           },
-        })
+        }
+        actions.push(action)
+        const pair = JSON.stringify([boardId, first, second])
+        const group = pairs.get(pair) ?? []
+        const { answer, title, label, question } = item.bridge
+        group.push({ action, text: answer || title || label || question })
+        pairs.set(pair, group)
         continue
       }
     }
@@ -140,6 +148,18 @@ export function captureActions(w: Workspace, held: ReturnType<typeof drafts>) {
       detail: detail || 'Untitled',
       icon: note ? NotebookPen : Layers,
       run: () => show({ ...item, resume: item.key }),
+    })
+  }
+  // An interrupted save can leave more than one attempt for the same pair.
+  // Only show excerpts when needed to distinguish those attempts.
+  for (const group of pairs.values()) {
+    if (group.length < 2) continue
+    group.forEach(({ action, text }, i) => {
+      if (!text || typeof text !== 'string') return
+      const excerpt = text.slice(0, 60).replace(/\s+/g, ' ').trim()
+      action.label += ' · ' + (i + 1) + ' of ' + group.length
+      action.detail = excerpt + (text.length > 60 ? '…' : '') + ' · ' + action.detail
+      action.showContext = true
     })
   }
   for (const [board, count] of hidden) {

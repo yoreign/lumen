@@ -7,7 +7,7 @@ import { useStudyKeys } from '../navigation/useStudyKeys'
 import { editable } from '../utils'
 import { getBoard } from '../studio/boards'
 import type { Note } from '../types'
-import { mapped, lastStep, lastPartner, rememberStep, type MapBoard } from './workspace'
+import { mapped, lastStep, lastPair, rememberStep, type MapBoard } from './workspace'
 import { HiddenBoard } from './HiddenBoard'
 import { Thought } from './Thought'
 import './bridge.css'
@@ -22,9 +22,11 @@ function PairSession({ board, members }: { board: MapBoard; members: Note[] }) {
     members.findIndex((n) => n.id === cursor),
   )
   const first = members[index]
-  const partner = lastPartner(store, board)
+  const pair = lastPair(store, board)
   const second =
-    members.find((n) => n.id === partner && n.id !== first.id) ?? members[(index + 1) % members.length]
+    members.find((n) => n.id === pair?.partner && n.id !== first.id) ??
+    members[(index + 1) % members.length]
+  const draft = pair?.member === first.id && pair.partner === second.id ? pair.draft : undefined
   function change(left: string, right?: string) {
     rememberStep(store, board.id, left, right)
     refresh()
@@ -148,7 +150,8 @@ function PairSession({ board, members }: { board: MapBoard; members: Note[] }) {
         {chooser(second, false)}
       </div>
       <Thought
-        key={JSON.stringify([first.id, second.id])}
+        key={JSON.stringify([first.id, second.id, draft?.request])}
+        draft={draft}
         a={first}
         b={second}
         board={board}

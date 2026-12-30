@@ -26,6 +26,7 @@ type Draft = { key: string; original?: string; imageKey?: string } & (
       placement?: import('./maps/model').Placement
       recall?: BookAttempt
       bridge?: import('./maps/pair').PairThought
+      claim?: Pick<Note, 'id' | 'created' | 'title'> & { cardId?: string }
       origin?: RecallOrigin
     }
   | { kind: 'card'; draft: CardDraft }
@@ -365,6 +366,47 @@ function asNew(item: Draft): Draft {
 export function detachDrafts() {
   const held = heldDrafts()
   store(held.map(asNew), held)
+}
+
+function savedClaim(data: Library, item: Draft) {
+  if (item.kind !== 'note' || !item.claim || item.bridge?.output !== 'main') return false
+  const { claim, bridge } = item
+  const note = data.notes.find((n) => n.id === claim.id)
+  if (
+    !note ||
+    note.created !== claim.created ||
+    note.title !== claim.title ||
+    typeof bridge.answer !== 'string' ||
+    note.body !== bridge.answer.trim() ||
+    note.links.length !== 2 ||
+    note.links[0] !== bridge.first ||
+    note.links[1] !== bridge.second ||
+    typeof bridge.question !== 'string' ||
+    note.question !== (bridge.makeCard ? bridge.question.trim() : undefined)
+  )
+    return false
+  if (bridge.addToMap) {
+    const board = data.boards?.find((b) => b.id === bridge.boardId)
+    if (!board?.structure?.steps.some((step) => step.noteId === note.id)) return false
+  }
+  if (!bridge.makeCard) return true
+  const card = data.cards.find((c) => c.id === claim.cardId)
+  return (
+    card?.created === claim.created &&
+    card.noteId === note.id &&
+    card.front === note.question &&
+    card.back === note.body
+  )
+}
+
+// One write can commit while the next one fails, so the tab may be
+// interrupted before finishDraft sees "saved". Check the durable startup
+// snapshot only. A reused ID alone cannot clear an attempt.
+export function recoverDrafts(data: Library) {
+  const before = heldDrafts()
+  const remaining = before.filter((item) => !savedClaim(data, item))
+  if (remaining.length !== before.length) store(remaining, before)
+  detachChangedEdits(data)
 }
 
 // A closed edit must never overwrite text changed elsewhere, including when a
