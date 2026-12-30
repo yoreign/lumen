@@ -15,7 +15,8 @@ export function useGuide() {
   const visited = note?.id === run.id ? run.visited : []
   const book = note?.source && data.books.find((b) => b.id === note.source?.bookId)
   const linked = (note && index?.adjacent.get(note.id)?.size) ?? 0
-  const board = note && data.boards?.find((b) => b.items.some((item) => item.noteId === note.id))
+  const board =
+    note && data.boards?.find((b) => !b.hidden && b.items.some((item) => item.noteId === note.id))
 
   function choose(id: string) {
     update({ id, visited: [] })

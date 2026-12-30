@@ -50,10 +50,21 @@ export default function Diagram({
     x: box.w / 2 - x * scale,
     y: box.h / 2 - y * scale,
   })
-  const fitScale = Math.max(0.01, Math.min(1.1, (box.w - 42) / width, (box.h - 44) / height))
+  const fitScale = Math.max(0.01, Math.min(1.1, (box.w - 32) / width, (box.h - 28) / height))
   const overview = () => focusAt({ x: width / 2, y: height / 2 }, fitScale)
-  const auto = fitScale < 0.67 && selection ? focusAt(selection, 0.93) : overview()
-  const frame = camera ?? auto
+  function initialFrame() {
+    if (fitScale >= 0.67 || !selection) return overview()
+    // In a long train, centering the first or last idea can waste half the
+    // pane. Fill that space with nearby steps, without pushing text offscreen.
+    const scale = 0.93
+    const axis = (viewport: number, size: number, coordinate: number) => {
+      const spare = viewport - size * scale
+      if (spare >= 28) return spare / 2
+      return clamp(viewport / 2 - coordinate * scale, spare - 14, 14)
+    }
+    return { scale, x: axis(box.w, width, selection.x), y: axis(box.h, height, selection.y) }
+  }
+  const frame = camera ?? initialFrame()
   function focus() {
     if (selection) setCamera(focusAt(selection, 1))
   }

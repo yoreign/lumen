@@ -20,6 +20,7 @@ import { NoteSelect } from '../NoteSelect'
 import { editable } from '../utils'
 import { modes, practiceFor } from './run'
 import { useGuide } from './useGuide'
+import { NextStudy } from './NextStudy'
 import './tour.css'
 
 const entries = [
@@ -76,7 +77,6 @@ export default function StudyGuide() {
     <div className="page tour">
       <header className="tour-heading">
         <h1>Study guide</h1>
-        <p>Try one idea in four modes, in any order.</p>
         <button
           className="inline-action exit-guide"
           title="Return to everyday Desk (Esc)"
@@ -93,6 +93,8 @@ export default function StudyGuide() {
         )}
       </header>
 
+      <NextStudy />
+      <h2 className="tour-divider">Practice with one note</h2>
       {n ? (
         <section className="tour-choice" aria-label="Starting material">
           <div className="tour-choice-title">

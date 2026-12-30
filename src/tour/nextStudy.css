@@ -1,0 +1,126 @@
+.next-study {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: #0b2731;
+  color: #fff9e8;
+  padding: clamp(19px, 3.25cqw, 34px) 43% clamp(21px, 3.25cqw, 34px) 4%;
+  margin: 0 0 26px;
+  border-radius: 18px;
+  overflow-wrap: anywhere;
+}
+.next-study:before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    linear-gradient(90deg, #0b2731 23%, #0b2731ed 46%, #0b2731aa 57%, transparent 74%),
+    url(/window.webp) right 55% / auto 112% no-repeat;
+}
+.next-study .eyebrow {
+  font-size: 11px;
+  color: #fcd894;
+  letter-spacing: 0.11em;
+}
+.next-study h2 {
+  font: 520 clamp(27px, 3.75cqw, 41px)/1.12 var(--serif);
+  letter-spacing: -0.035em;
+  margin: 12px 0 9px;
+  text-wrap: balance;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+}
+.next-study p {
+  font-size: 14px;
+  color: #e4efed;
+  line-height: 1.55;
+  max-width: 46ch;
+  text-wrap: pretty;
+}
+.next-study .row {
+  margin-top: 20px;
+  gap: 10px 21px;
+}
+.next-study .btn {
+  border: 1px solid #fff7e5;
+  color: #142f36;
+  background: #fff7e5;
+  gap: 8px;
+  font-size: 13px;
+  min-height: 40px;
+  padding: 0 16px;
+}
+.next-study .btn:hover {
+  background: #ffe2af;
+  border-color: #ffe2af;
+}
+.next-study .inline-action {
+  color: #fff9e8;
+  font-size: 13px;
+  min-height: 35px;
+}
+.next-study .inline-action:hover {
+  color: #ffda95;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.next-study button:focus-visible {
+  outline-color: #ffda95;
+}
+@container (max-width:780px) {
+  .next-study {
+    padding-right: 35%;
+  }
+  .next-study:before {
+    background:
+      linear-gradient(90deg, #0b2731 22%, #0b2731f5 46%, #0b2731be 65%, transparent 96%),
+      url(/window.webp) right 55% / auto 105% no-repeat;
+  }
+  .next-study h2 {
+    font-size: 29px;
+  }
+  .next-study .row {
+    gap: 6px 16px;
+  }
+}
+@container (max-width:560px) {
+  .next-study {
+    padding: 60px 18px 16px;
+    margin-bottom: 19px;
+    border-radius: 15px;
+  }
+  .next-study:before {
+    background:
+      linear-gradient(0deg, #0b2731 38%, #0b2731e3 58%, #0b2731a3 75%, transparent),
+      linear-gradient(90deg, #0b2731a6 12%, transparent 80%),
+      url(/window.webp) right 38% / auto 90% no-repeat;
+  }
+  .next-study .eyebrow {
+    font-size: 10px;
+  }
+  .next-study h2 {
+    margin: 8px 0;
+    font-size: clamp(23px, 6.8cqw, 29px);
+  }
+  .next-study p {
+    font-size: 13px;
+  }
+  .next-study .row {
+    margin-top: 14px;
+    gap: 5px 14px;
+  }
+  .next-study .btn {
+    padding: 0 11px;
+  }
+}
+@container (max-width:335px) {
+  .next-study .row {
+    justify-content: center;
+  }
+  .next-study .btn {
+    width: 100%;
+  }
+}

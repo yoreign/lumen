@@ -26,6 +26,15 @@
 .tour-ribbon .icon-btn {
   margin-inline: -6px;
 }
+.tour-ribbon .tour-next {
+  font-weight: 620;
+  min-height: 33px;
+  gap: 6px;
+}
+.tour-ribbon .tour-next:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
 @media (max-width: 620px) {
   .tour-ribbon {
     display: grid;
@@ -43,5 +52,18 @@
   }
   .tour-ribbon .icon-btn {
     grid-column: 3;
+  }
+  .tour-next {
+    justify-self: end;
+    font-size: 12px;
+  }
+}
+@media (max-width: 380px) {
+  .tour-ribbon.path-tip {
+    column-gap: 4px;
+    font-size: 12px;
+  }
+  .path-tip .tour-back {
+    padding-right: 2px;
   }
 }

@@ -204,13 +204,13 @@
   flex-direction: column;
   align-items: start;
   justify-content: center;
-  gap: 7px;
+  gap: 5px;
   background: var(--paper);
   position: absolute;
   border-radius: 15px;
   border: 1px solid light-dark(#dbdad0, #45575a);
   box-shadow: 0 3px 9px #2016060a;
-  padding: 12px 17px;
+  padding: 9px 15px;
   text-align: left;
 }
 .map-vertex[aria-current='step'] {
@@ -258,7 +258,7 @@
   letter-spacing: normal;
 }
 .map-vertex b {
-  font: 610 17px/1.22 var(--serif);
+  font: 610 17.5px/1.17 var(--serif);
   letter-spacing: -0.026em;
   display: -webkit-box;
   overflow: hidden;
@@ -601,5 +601,21 @@
   .step-control .icon-btn,
   .map-inspector .step-control .icon-btn {
     width: 30px;
+  }
+}
+@media (max-height: 810px) and (min-width: 1021px) {
+  .map-room {
+    gap: 12px;
+    padding-block: 13px 15px;
+  }
+  .map-title {
+    margin-top: 4px;
+  }
+  .map-title h1 {
+    font-size: clamp(29px, 3.65cqw, 35px);
+    margin-top: 4px;
+  }
+  .map-title p {
+    margin-top: 6px;
   }
 }

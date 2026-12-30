@@ -6,9 +6,12 @@ import {
   Compass,
   ChevronDown,
   FileText,
+  Inbox,
   Layers,
+  PenLine,
   Plus,
   Pin,
+  Route,
   Upload,
   BookOpen,
 } from 'lucide-react'
@@ -21,6 +24,79 @@ import { deskBooks, progress } from './library/shelves'
 import './desk.css'
 import { Reminder } from './forecast/Reminder'
 import { MiniMap } from './MiniMap'
+import { openExample, useHomeMap } from './maps/home'
+import { exampleTitle, exampleTrainId } from './maps/example'
+import { mapLabel } from './maps/workspace'
+import { useTour } from './tour/run'
+import { inInbox } from './zettel/roles'
+
+function ContinueStudy() {
+  const w = useWorkspace()
+  const { board, sample } = useHomeMap()
+  const { follow } = useTour()
+  const inbox = useMemo(() => w.data.notes.filter(inInbox).length, [w.data.notes])
+  if (!board && !sample && !inbox) return null
+  function open() {
+    if (board) w.go(board.hidden ? 'studio' : 'maps', board.id)
+    else if (sample) {
+      follow({ board: exampleTrainId })
+      openExample(w)
+    } else w.go('notes', 'inbox:')
+  }
+  const action = board
+    ? board.hidden
+      ? 'Resume in Studio'
+      : 'Open map'
+    : sample
+      ? 'Add sample map'
+      : 'Open inbox'
+  return (
+    <section className="desk-thread" aria-label="Continue thinking">
+      <button className="thread-map" onClick={open}>
+        <span className="thread-icon">
+          {board || sample ? <Route size={19} /> : <Inbox size={19} />}
+        </span>
+        <span className="thread-copy">
+          <span>
+            {board
+              ? board.hidden
+                ? 'Writing from memory'
+                : mapLabel(board.structure.kind)
+              : sample
+                ? 'Sample train of thought'
+                : 'Notes to develop'}
+          </span>
+          <strong className="truncate">
+            {board?.title ??
+              (sample
+                ? exampleTitle
+                : inbox === 1
+                  ? 'One note in your inbox'
+                  : inbox.toLocaleString() + ' notes in your inbox')}
+          </strong>
+        </span>
+        <span className="thread-action">
+          {action} <ArrowRight size={15} />
+        </span>
+      </button>
+      {board && !board.hidden && (
+        <button className="inline-action thread-extra" onClick={() => w.go('studio', board.id)}>
+          <PenLine size={15} />
+          {board.draft.trim() ? 'Continue draft' : 'Write in Studio'}
+        </button>
+      )}
+      {!!inbox && (board || sample) && (
+        <button
+          className="inline-action thread-extra"
+          onClick={() => w.go('notes', 'inbox:')}
+          title="Open your inbox (G I)"
+        >
+          <Inbox size={15} /> Inbox <b>{inbox.toLocaleString()}</b>
+        </button>
+      )}
+    </section>
+  )
+}
 
 export function BookCover({ book }: { book: Book }) {
   return (
@@ -117,7 +193,7 @@ export default function Desk({ start }: { start: () => void }) {
             <button
               className="example-guide"
               onClick={() => go('tour')}
-              title="Explore the four study modes (G T)"
+              title="From reading to writing (G T)"
             >
               <Compass size={16} />
               Example library <span>·</span> <strong>Take a tour</strong> <ArrowRight size={14} />
@@ -209,12 +285,26 @@ export default function Desk({ start }: { start: () => void }) {
           </button>
         </section>
       )}
+      {!guidePractice && <ContinueStudy />}
       <section className="reading">
         <div className="between section-title">
           <h2>{books.length ? 'Continue reading' : 'Start reading'}</h2>
-          <button className="inline-action" onClick={() => go('library')}>
-            View library <ArrowRight size={15} />
-          </button>
+          <div className="row reading-actions">
+            {books.length === 3 && (
+              <button
+                className="inline-action"
+                aria-label="Import book"
+                title="Import PDF or EPUB"
+                onClick={() => show({ kind: 'import' })}
+              >
+                <Upload size={15} />
+                <span>Import book</span>
+              </button>
+            )}
+            <button className="inline-action" onClick={() => go('library')}>
+              View library <ArrowRight size={15} />
+            </button>
+          </div>
         </div>
         <div className="reading-grid">
           {books.map((b) => (

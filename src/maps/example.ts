@@ -3,8 +3,12 @@ import { starterGuide, starterNote } from '../seedContent'
 import type { MapBoard } from './workspace'
 
 // An invitation, never an automatic change to the starter library.
+export const exampleFirstNote = 'idea-3'
 const route: MapStep[] = [
-  { noteId: 'idea-3', reason: 'Start with the puzzle. A passage looks obvious until the book closes.' },
+  {
+    noteId: exampleFirstNote,
+    reason: 'Start with the puzzle. A passage looks obvious until the book closes.',
+  },
   {
     noteId: 'idea-0',
     reason: 'Replace the feeling of knowing with an attempt to reconstruct the idea.',

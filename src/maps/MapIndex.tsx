@@ -19,9 +19,9 @@ import { useStudyKeys } from '../navigation/useStudyKeys'
 import { useWorkspaceSearch } from '../navigation/useWorkspaceSearch'
 import type { BoardHit, SearchAction } from '../navigation/workspaceSearch'
 import { indexNotes, normalize } from '../links'
-import { putBoard } from '../studio/boards'
+import { openExample } from './home'
 import { editable } from '../utils'
-import { canIllustrate, exampleTitle, exampleTrain } from './example'
+import { canIllustrate, exampleTitle } from './example'
 import { mapLimit } from './model'
 import { enterMap, mapLabel, mapped, type MapBoard } from './workspace'
 import { mapHint } from './search'
@@ -127,7 +127,7 @@ function Card({ hit, visit }: { hit: BoardHit; visit: (hit: BoardHit) => void })
 
 export default function MapIndex({ missing = false }: { missing?: boolean }) {
   const w = useWorkspace()
-  const { data, write, active, go, show } = w
+  const { data, active, go, show } = w
   const [query, setQuery] = useState('')
   const [limit, setLimit] = useState(18)
   const [topicLimit, more] = useState(12)
@@ -176,11 +176,6 @@ export default function MapIndex({ missing = false }: { missing?: boolean }) {
   })
   function newMap() {
     show({ kind: 'mapDetails', title: query.trim() })
-  }
-  function example() {
-    const sample = exampleTrain()
-    write((d) => putBoard(d, sample))
-    go('maps', sample.id)
   }
   useStudyKeys(active, (e) => {
     if (e.altKey || e.metaKey || e.ctrlKey || editable(e.target)) return
@@ -241,7 +236,7 @@ export default function MapIndex({ missing = false }: { missing?: boolean }) {
                 ? 'Follow six notes from the illusion of knowing to a better way to check your memory.'
                 : 'Collect related notes in a topic hub, or arrange an argument as a train of thought. The same notes can appear in both.'}
             </p>
-            <button className="btn" onClick={canTry ? example : newMap}>
+            <button className="btn" onClick={canTry ? () => openExample(w) : newMap}>
               {canTry ? 'Try sample train' : 'Start a map'} <ArrowRight size={16} />
             </button>
           </div>

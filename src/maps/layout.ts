@@ -16,9 +16,9 @@ export interface Diagram {
   height: number
 }
 export const cardWidth = 202,
-  cardHeight = 91
+  cardHeight = 86
 const dx = cardWidth + 68,
-  dy = cardHeight + 31
+  dy = cardHeight + 24
 
 // A hub has a title at its center. A train uses its first-level notes as
 // the spine. These edges describe placement only, never semantic links.

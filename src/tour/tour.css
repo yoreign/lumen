@@ -21,18 +21,15 @@
   grid-row: 1;
   color: var(--warm);
 }
-.tour-heading p {
-  grid-column: 1/-1;
-  grid-row: 2;
+.tour-divider {
+  font-size: 19px;
+  font-weight: 670;
+  letter-spacing: -0.035em;
+  margin-bottom: 13px;
 }
 .tour h1 {
   font: 540 41px/1.12 var(--serif);
   letter-spacing: -1.6px;
-}
-.tour > header p {
-  margin-top: 8px;
-  font-size: 15px;
-  color: var(--muted);
 }
 .tour-choice,
 .tour-empty {
@@ -225,7 +222,7 @@
   }
   .tour-heading .due-check {
     grid-column: 1/-1;
-    grid-row: 3;
+    grid-row: 2;
     justify-self: start;
     margin-top: 12px;
     font-size: 13px;
@@ -233,9 +230,9 @@
   .tour h1 {
     font-size: 34px;
   }
-  .tour > header p {
-    margin-top: 4px;
-    font-size: 14px;
+  .tour-divider {
+    font-size: 17px;
+    margin-bottom: 10px;
   }
   .tour-tiles {
     grid-template-columns: minmax(0, 1fr);
@@ -397,4 +394,81 @@
 .tour-examples .inline-action {
   color: var(--warm);
   font-size: inherit;
+}
+@container (max-width: 560px) {
+  .tour-tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .tour-tile {
+    display: flex;
+    flex-direction: column;
+  }
+  .tour-art {
+    height: 49px;
+    border-radius: 13px 13px 0 0;
+    position: relative;
+  }
+  .tour-art:after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: linear-gradient(0deg, rgba(13, 21, 20, 0.85), rgba(10, 20, 30, 0.2) 72%, transparent);
+  }
+  .tour-desk .tour-art {
+    background-position: 75% 38%;
+  }
+  .tour-tiles .tour-copy {
+    padding: 10px 11px;
+    justify-content: start;
+  }
+  .tour-copy .between {
+    position: absolute;
+    top: 23px;
+    left: 11px;
+    right: 10px;
+    padding: 0;
+    gap: 2px;
+  }
+  .tour-copy .eyebrow,
+  .tour-copy .tour-checked {
+    color: white;
+  }
+  .tour-copy .eyebrow {
+    font-size: 11px;
+    letter-spacing: 0.07em;
+  }
+  .tour-checked {
+    font-size: 11px;
+  }
+  .tour-checked svg {
+    display: none;
+  }
+  .tour-copy .inline-action svg {
+    right: 9px;
+    top: 26px;
+    color: white;
+  }
+  .tour-copy:has(.tour-checked) .inline-action svg {
+    display: none;
+  }
+  .tour-copy h2 {
+    font-size: clamp(17px, 4.8cqw, 21px);
+    margin: 0 0 4px;
+  }
+  .tour-copy .tour-cue {
+    font-size: 12px;
+    line-height: 1.36;
+    text-wrap: pretty;
+  }
+}
+@container (max-width:335px) {
+  .tour-copy .between {
+    left: 9px;
+    right: 8px;
+  }
+  .tour-copy:has(.tour-checked) .eyebrow svg {
+    display: none;
+  }
 }
