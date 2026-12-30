@@ -57,6 +57,39 @@ test('an authored link between non-adjacent steps follows Flow into Studio but s
   expect(data.cards).toHaveLength(12)
 })
 
+for (const [width, height] of [
+  [1366, 768],
+  [360, 740],
+]) {
+  test(
+    'Studio brings the selected thought into view with its title at ' + width + 'px',
+    async ({ page: p }) => {
+      await p.setViewportSize({ width, height })
+      await p.goto('/#maps')
+      await btn(p, 'Try sample train').click()
+      await expect(btn(p, 'Think')).toBeVisible()
+      await p.keyboard.press('k')
+      await expect(
+        p.getByRole('complementary', { name: 'Selected step' }).getByRole('heading'),
+      ).toHaveText('The spacing effect')
+      await p.keyboard.press('w')
+      const outline = p.getByRole('region', { name: 'Map outline' })
+      const title = outline.locator('[aria-current="step"]')
+      const claim = outline.locator('.studio-step-detail .studio-snippet')
+      await expect(title).toContainText('The spacing effect')
+      await expect(claim).toBeInViewport({ ratio: 0.95 })
+      await expect(title).toBeInViewport({ ratio: 0.95 })
+      await title.click()
+      await expect(claim).toHaveCount(0)
+      await title.click()
+      await expect(claim).toBeInViewport({ ratio: 0.95 })
+      await p.keyboard.press('k')
+      await expect(title).toContainText('Delays in a system')
+      await expect(title).toBeInViewport({ ratio: 0.95 })
+    },
+  )
+}
+
 test('Studio keeps a backlink in the original direction at phone width', async ({ page: p }) => {
   await p.setViewportSize({ width: 320, height: 660 })
   await p.goto('/#maps')

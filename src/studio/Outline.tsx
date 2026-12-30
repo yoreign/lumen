@@ -190,6 +190,13 @@ function Preview({
   )
 }
 
+// Keep a selected claim with its heading. For a step taller than the
+// viewport, ensure the heading still clears the sticky writing controls.
+function revealStep(button: Element) {
+  button.closest('li')?.scrollIntoView({ block: 'nearest' })
+  button.scrollIntoView({ block: 'nearest' })
+}
+
 export default function Outline({
   board,
   gaps,
@@ -228,8 +235,7 @@ export default function Outline({
     button?.focus({ preventScroll: true })
     requestAnimationFrame(() => {
       if (!button || button !== document.activeElement) return
-      item?.scrollIntoView({ block: 'nearest' })
-      button.scrollIntoView({ block: 'nearest' })
+      revealStep(button)
     })
   }
   // Return from Atlas or Flow to the same part of a long argument.
@@ -241,8 +247,10 @@ export default function Outline({
         !el.firstElementChild?.hasAttribute('data-current') &&
         el.closest('.view-studio')?.scrollTop === 0 &&
         !editable(document.activeElement)
-      )
-        el.querySelector('[aria-current]')?.scrollIntoView({ block: 'nearest' })
+      ) {
+        const button = el.querySelector('[aria-current]')
+        if (button) revealStep(button)
+      }
     })
     return () => cancelAnimationFrame(frame)
   }, [])
@@ -288,7 +296,7 @@ export default function Outline({
             aria-current={selected ? 'step' : undefined}
             aria-expanded={expanded}
             tabIndex={selected ? 0 : -1}
-            onClick={() => select(noteId, !expanded)}
+            onClick={() => (expanded ? select(noteId, false) : move(i))}
           >
             <span className="studio-step-address">{addresses[i].address}</span>
             <span className="grow">
