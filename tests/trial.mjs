@@ -357,10 +357,12 @@ try {
     await button('Import book').click()
     await page.getByLabel('Import book file').setInputFiles(file)
   }
-  await openBook(epubFixture())
+  const illustrated = epubFixture()
+  await openBook(illustrated)
   await expect(heading('The clearing')).toBeVisible()
   await expect(page.getByRole('img', { name: 'Embedded image' })).toHaveJSProperty('complete', true)
-  await openBook(await scannedPdf(page))
+  const scan = await scannedPdf(page)
+  await openBook(scan)
   await expect(button('Capture diagram')).toBeEnabled({ timeout: 45_000 })
   await button('Next page').click()
   await button('Next page').click()
@@ -368,10 +370,40 @@ try {
   await key('s')
   await expect(page.getByRole('group', { name: 'Crop area' })).toBeFocused()
   await key('Enter')
-  await expect(page.getByRole('textbox', { name: 'Check the text' })).toHaveValue(
+  const recognized = page.getByRole('textbox', { name: 'Check the text' })
+  await expect(recognized).toHaveValue(
     /Sunlight warms the lake.\s+Ice reflects light.\s+Water stores heat/i,
-    { timeout: 90_000 },
+    {
+      timeout: 90_000,
+    },
   )
+  const fact = 'Ice reflects light.'
+  const prompt = 'What does ice do to incoming light?'
+  await recognized.fill(fact)
+  await recognized.press('Control+Shift+Enter')
+  await expect(page.getByLabel('Back', { exact: true })).toHaveValue(fact)
+  await page.getByLabel('Front', { exact: true }).fill(prompt)
+  await key('Control+Enter')
+  await expect(page.getByText('Card saved', { exact: true })).toBeVisible()
+
+  // Carry the full session across, including both imported books, the Anki
+  // deck and the citation made from a corrected line on the scanned page.
+  await button('Backup options').click()
+  const complete = await backup()
+  const mixed = inspectBackup(complete)
+  assert.deepEqual(mixed.data.notes, data.notes)
+  assert.deepEqual(mixed.data.logs, data.logs)
+  assert.equal(mixed.data.books.length, data.books.length + 2)
+  assert.equal(mixed.data.cards.length, data.cards.length + 13)
+  assert.equal(mixed.data.cards.filter((card) => card.deck === 'Lab journal::Patterns – Δ').length, 12)
+  assert(mixed.books.some((book) => book.equals(illustrated.buffer)))
+  const scanIndex = mixed.books.findIndex((book) => book.equals(scan.buffer))
+  assert(scanIndex >= 0, 'Missing scanned PDF')
+  const captured = mixed.data.cards.find((card) => card.front === prompt)
+  assert.equal(captured?.back, fact)
+  assert.equal(captured.source?.bookId, mixed.data.books[scanIndex].id)
+  assert.equal(captured.source.page, 3)
+  assert.equal(captured.source.quote, fact)
   await resources()
   console.log(name, 'offline Anki import, illustrated EPUB and English OCR passed.')
 
@@ -380,7 +412,7 @@ try {
   assert.equal(await page.title(), 'Storage control')
   assert.deepEqual(await page.evaluate(nativeState, false), before)
   assert.deepEqual(errors, [])
-  if (process.argv[3]) await checkPortable(browser, process.argv[3], buffer)
+  if (process.argv[3]) await checkPortable(browser, process.argv[3], complete)
   console.log(name, 'offline trial passed: 4 modes, EPUB, PDF, note, review, reset, backup and restore.')
   console.log(
     'Native storage guards:',
