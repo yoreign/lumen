@@ -41,7 +41,7 @@ import { afterSave, type drafts } from '../drafts'
 import { fromHighlight } from '../passages'
 import { bookmarkSource } from '../reader/bookLog'
 import type { PassageHit } from '../bookSearch'
-import type { Source } from '../types'
+import type { Board, Source } from '../types'
 import { canPractice } from '../recall/scheduler'
 
 export type Action = SearchAction & {
@@ -89,10 +89,17 @@ export function captureActions(w: Workspace, held: ReturnType<typeof drafts>) {
       run: () => show(jot()),
     },
   ]
+  // Hidden boards still count toward New. Offer one way back per board,
+  // without putting a draft or its source note titles in search.
+  const hidden = new Map<Board, number>()
   for (const item of held) {
     const note = item.kind === 'note'
-    if (note && item.continueFrom && w.data.boards?.some((b) => b.id === item.mapId && b.hidden))
+    const id = note ? (item.bridge?.boardId ?? item.mapId) : undefined
+    const board = id ? w.data.boards?.find((b) => b.id === id) : undefined
+    if (board?.hidden) {
+      hidden.set(board, (hidden.get(board) ?? 0) + 1)
       continue
+    }
     if (note && item.recall) {
       const book = w.data.books.find((b) => b.id === item.recall?.bookId)
       if (book) {
@@ -107,8 +114,6 @@ export function captureActions(w: Workspace, held: ReturnType<typeof drafts>) {
     }
     if (note && item.bridge) {
       const { boardId, first, second } = item.bridge
-      const board = w.data.boards?.find((b) => b.id === boardId)
-      if (board?.hidden) continue
       const a = w.data.notes.find((n) => n.id === first)
       const b = w.data.notes.find((n) => n.id === second)
       if (
@@ -135,6 +140,15 @@ export function captureActions(w: Workspace, held: ReturnType<typeof drafts>) {
       detail: detail || 'Untitled',
       icon: note ? NotebookPen : Layers,
       run: () => show({ ...item, resume: item.key }),
+    })
+  }
+  for (const [board, count] of hidden) {
+    actions.push({
+      label: 'Resume in Studio · ' + board.title,
+      detail: 'Show sources, then open New for ' + count + (count === 1 ? ' draft' : ' drafts'),
+      showContext: true,
+      icon: PanelsTopLeft,
+      run: () => w.go('studio', board.id),
     })
   }
   return actions
