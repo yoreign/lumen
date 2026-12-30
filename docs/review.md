@@ -1,5 +1,13 @@
 # Independent review and verification
 
+## Lumen 2.1 • Moonlight and setup
+
+The local app and trial code are frozen at `5465ab6`. The setup rehearsal used a clean extraction and disposable loopback addresses on Linux. A reviewer started the packaged servers with Node.js 24.22.3 and Python 3.12.14 and compared both responses against the kit. Each served 388 listed files, the service worker, the root page and the Moonlight link byte for byte. Neither exposed the source folder.
+
+The 633 unit tests passed. Eight packaging and preflight tests covered both launchers, occupied ports, stale or incomplete copies and the combined kit. The 16 focused appearance, navigation and reader tests passed in each of Chromium, Firefox and WebKit. They include automated checks on ten surfaces in Day, Night and Moonlight. A separate visual review checked 15 Desk widths from 320 to 1,780 pixels.
+
+The Chromium offline upgrade from 2.0 retained the previous Night selection and all 16 notes, including one made during the update. All 19,457 bytes of attachments matched. The Moonlight launch link, artwork and reader worked after disconnecting. A test on a temporary server cannot establish which version is cached in a learner’s own browser. Native Windows and macOS launcher behavior was not tested.
+
 ## Lumen 2.0 • 30 December 2026
 
 The application and checks are frozen at `d564cb9`. The reference run uses a Linux workspace with Node.js 24.22.3 and Playwright 1.66.1. Each engine opens a separate loopback address with disposable profiles. The app comes from the extracted portable edition and the tests come from the corresponding source archive. The release runs use one worker per engine with a 135-second case limit and a 20-second assertion limit unless a test sets its own. Traces are off. The normal development defaults are in [Playwright configuration](../playwright.config.ts).

@@ -17,6 +17,10 @@ LUMEN    /    PORTABLE EDITION
 
    http://127.0.0.1:4173/#tour
 
+   To open the guide in Moonlight, use this link once.
+
+   http://127.0.0.1:4173/?theme=moonlight#tour
+
    Choose Read the passage, See linked note and Add sample map.
    Open output/pdf/lumen-keyboard-guide.pdf for the study path and
    a printable keyboard reference. The other PDF in that folder is
