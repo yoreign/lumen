@@ -275,3 +275,24 @@ test('a new branch keeps its original main note, ID and two independent citation
   await expect(p.locator('path[data-kind=branch]')).toHaveCount(1)
   await expect(p.locator('.atlas-node')).toHaveCount(2)
 })
+
+test('a second tab remembers the ID display choice even while Connections is closed', async ({
+  page,
+  context,
+}) => {
+  const modes = page.getByRole('navigation', { name: 'Study modes' })
+  const toggle = (p: Page) => p.getByLabel('Show Folgezettel IDs')
+  await page.goto('/#atlas')
+  await expect(toggle(page)).not.toBeChecked()
+  await modes.getByRole('button', { name: 'Desk', exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'Desk', exact: true })).toBeVisible()
+  const other = await context.newPage()
+  await other.goto('/#atlas')
+  await toggle(other).check()
+  await modes.getByRole('button', { name: 'Connections', exact: true }).click()
+  await expect(toggle(page)).toBeChecked()
+  await expect(page.locator('.atlas-node[data-kind=main] .node-title b').first()).toBeVisible()
+  await toggle(page).uncheck()
+  await expect(toggle(other)).not.toBeChecked()
+  await expect(other.locator('.atlas-node[data-kind=main] .node-title b')).toHaveCount(0)
+})

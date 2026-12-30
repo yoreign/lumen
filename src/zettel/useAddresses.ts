@@ -21,10 +21,8 @@ function storage(event: StorageEvent) {
 }
 function subscribe(fn: () => void) {
   listeners.add(fn)
-  if (listeners.size === 1) window.addEventListener('storage', storage)
   return () => {
     listeners.delete(fn)
-    if (!listeners.size) window.removeEventListener('storage', storage)
   }
 }
 function choose(value: boolean) {
@@ -36,7 +34,9 @@ function choose(value: boolean) {
   }
   notify()
 }
+// Keep the cached preference current even on Desk, where no toggle is mounted.
 read()
+if (typeof window !== 'undefined') window.addEventListener('storage', storage)
 export function useAddresses() {
   return [useSyncExternalStore(subscribe, () => shown), choose] as const
 }
