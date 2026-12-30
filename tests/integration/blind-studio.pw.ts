@@ -1,0 +1,104 @@
+import type { Page } from '@playwright/test'
+import { downloadBackup } from './download'
+import { expect, test } from './harness'
+
+const button = (p: Page, name: string) => p.getByRole('button', { name, exact: true })
+const dialog = (p: Page) => p.getByRole('dialog')
+const board = (p: Page) => dialog(p).getByRole('combobox', { name: 'Board', exact: true })
+const writer = (p: Page) => p.getByRole('textbox', { name: 'Your synthesis' })
+const attempt = 'My unaided explanation belongs to the current attempt.'
+const draft = 'This earlier draft should stay out of sight.'
+
+async function conceal(p: Page) {
+  await writer(p).fill(draft)
+  await button(p, 'Hide sources').click()
+  await writer(p).fill(attempt)
+  await expect(p.getByRole('region', { name: 'Synthesis' })).toContainText('Saved locally')
+  await writer(p).press('Escape')
+}
+
+async function privateChoice(p: Page, id: string) {
+  await expect(board(p)).toHaveValue(id)
+  await expect(dialog(p)).not.toContainText('already on the board')
+  await expect(dialog(p)).not.toContainText(draft)
+  await expect(dialog(p)).not.toContainText(attempt)
+  await expect(button(p, 'Add to board')).toHaveCount(0)
+  await expect(button(p, 'Resume in Studio')).toBeVisible()
+}
+
+test('pinning does not reveal membership or change a hidden board, even with the submit shortcut', async ({
+  page: p,
+}) => {
+  await p.goto('/#studio/sample-board')
+  await conceal(p)
+  // Retrieval practice is pinned. Retrieval cues is not.
+  for (const title of ['Retrieval practice', 'Retrieval cues']) {
+    await p.keyboard.press('Control+k')
+    const search = p.getByRole('textbox', { name: 'Search workspace' })
+    await search.fill('note: ' + title)
+    await search.press('Shift+Enter')
+    await button(p, 'Pin to Studio').click()
+    await expect(p.getByRole('region', { name: 'Selected material' })).toContainText(title)
+    await privateChoice(p, 'sample-board')
+    await board(p).press('Control+Enter')
+    await expect(dialog(p)).toBeHidden()
+    await expect(writer(p)).toHaveValue(attempt)
+    await expect(button(p, 'Show sources')).toBeVisible()
+  }
+  await expect(p.locator('.studio-cover')).not.toContainText('6 items')
+  await button(p, 'My boards').click()
+  await expect(dialog(p)).toContainText('Sources hidden')
+  await expect(dialog(p)).not.toContainText('6 items')
+  await p.keyboard.press('Escape')
+  await button(p, 'Show sources').click()
+  await expect(writer(p)).toHaveValue(draft)
+  await expect(p.locator('.studio-item')).toHaveCount(6)
+  await p.getByText('Compare with first attempt').click()
+  await expect(p.getByText(attempt, { exact: true })).toBeVisible()
+})
+
+test('a reader can choose a different board or start a new one while a mapped board stays hidden', async ({
+  page: p,
+}) => {
+  await p.goto('/#maps')
+  await button(p, 'Try sample train').click()
+  await button(p, 'Write').click()
+  await conceal(p)
+  await p.goto('/#reader/guide-0')
+  await expect(button(p, 'Select text')).toBeVisible()
+  await p.keyboard.press('s')
+  await expect(button(p, 'Add to Studio')).toBeVisible()
+  await p.keyboard.press('p')
+  await privateChoice(p, 'sample-train')
+  await board(p).selectOption('sample-board')
+  await button(p, 'Add to board').click()
+  await expect(p.getByText('Added to Studio')).toBeVisible()
+
+  await p.goto('/#notes/idea-2')
+  await expect(p.getByRole('heading', { name: 'Retrieval cues' })).toBeVisible()
+  await p.keyboard.press('p')
+  await board(p).selectOption('')
+  const title = 'How much help should a cue give?'
+  const memo = 'Keep the hint small.'
+  await dialog(p).getByLabel('Research question').fill(title)
+  await dialog(p).getByLabel('Why it matters').fill(memo)
+  await board(p).selectOption('sample-train')
+  await privateChoice(p, 'sample-train')
+  await button(p, 'Resume in Studio').click()
+  await button(p, 'Keep editing').click()
+  await board(p).selectOption('')
+  await expect(dialog(p).getByLabel('Research question')).toHaveValue(title)
+  await expect(dialog(p).getByLabel('Why it matters')).toHaveValue(memo)
+  await button(p, 'Add to board').click()
+  await expect(p.getByText('Added to Studio')).toBeVisible()
+  await button(p, 'Settings').click()
+  const { data } = await downloadBackup(p)
+  expect(data.boards?.find((b) => b.id === 'sample-train')).toMatchObject({
+    hidden: true,
+    draft,
+    recall: attempt,
+    items: [],
+  })
+  expect(data.boards?.find((b) => b.id === 'sample-board')?.items.at(-1)?.source?.bookId).toBe('guide-0')
+  expect(data.boards?.find((b) => b.title === title)?.items).toMatchObject([{ noteId: 'idea-2', memo }])
+})

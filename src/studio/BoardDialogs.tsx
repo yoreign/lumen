@@ -3,6 +3,7 @@ import { EditControls as Controls } from '../EditGuard'
 import {
   ArrowRight,
   BookOpen,
+  EyeOff,
   FileText,
   Highlighter,
   Layers,
@@ -104,17 +105,27 @@ function ChooseBoard() {
       <div className="board-results">
         {available.map((b) => (
           <button type="button" key={b.id} onClick={() => go('studio', b.id)}>
-            {b.structure ? <MapIcon size={18} /> : <LibraryBig size={18} />}
+            {b.hidden ? (
+              <EyeOff size={18} />
+            ) : b.structure ? (
+              <MapIcon size={18} />
+            ) : (
+              <LibraryBig size={18} />
+            )}
             <span className="grow truncate">
               {b.title}
-              <small>
-                {b.structure &&
-                  mapLabel(b.structure.kind) +
-                    ' · ' +
-                    b.structure.steps.length +
-                    (b.structure.steps.length === 1 ? ' note · ' : ' notes · ')}
-                {b.items.length} {b.items.length === 1 ? 'item' : 'items'} · {relative(b.updated)}
-              </small>
+              {b.hidden ? (
+                <small>Sources hidden</small>
+              ) : (
+                <small>
+                  {b.structure &&
+                    mapLabel(b.structure.kind) +
+                      ' · ' +
+                      b.structure.steps.length +
+                      (b.structure.steps.length === 1 ? ' note · ' : ' notes · ')}
+                  {b.items.length} {b.items.length === 1 ? 'item' : 'items'} · {relative(b.updated)}
+                </small>
+              )}
             </span>
             <ArrowRight size={15} />
           </button>
@@ -203,6 +214,7 @@ function NameBoard({ board }: { board?: Board }) {
 }
 function PinToBoard({ material }: { material: Pin }) {
   const { data, show, write, go, toast, store, page, id: visible } = useWorkspace()
+  const { ask } = useContext(Controls)
   const boards = (data.boards ?? []).slice().sort(byDate)
   const [id, setId] = useState(() =>
     ['studio', 'bridge', 'maps'].includes(page) && boards.some((b) => b.id === visible)
@@ -213,21 +225,35 @@ function PinToBoard({ material }: { material: Pin }) {
   const [title, set] = useState('')
   const [lane, place] = useState<EvidenceLane>('support')
   const [memo, comment] = useState('')
-  const duplicate = !!existing && hasPin(existing, material)
+  // A hidden board must behave identically for members and non-members.
+  const hidden = existing?.hidden
+  const duplicate = !!existing && !hidden && hasPin(existing, material)
+  const openOnly = hidden || duplicate
+  const dirty = !!(memo || (title && (!existing || openOnly)))
   const [visit, open] = useState(page === 'tour')
   return (
     <form
       className="board-panel stack"
-      data-unsaved={!!((!existing && title) || memo)}
+      data-unsaved={dirty}
       onSubmit={(e) => {
         e.preventDefault()
+        if (openOnly) {
+          const resume = () => go('studio', id)
+          if (!dirty) return resume()
+          return ask({
+            kind: 'confirm',
+            title: 'Discard this unfinished pin?',
+            description:
+              'Opening the board will discard the title or comment you typed here. Nothing will be added.',
+            label: 'Discard and open',
+            action: resume,
+          })
+        }
         if (!existing && !title.trim()) return
         const b = existing ?? newBoard(title)
-        if (!duplicate) {
-          write((d) => putBoard(d, addPin(b, material, lane, memo)))
-          afterSave(store, () => toast('Added to Studio'))
-        }
-        if (visit || duplicate) go('studio', b.id)
+        write((d) => putBoard(d, addPin(b, material, lane, memo)))
+        afterSave(store, () => toast('Added to Studio'))
+        if (visit) go('studio', b.id)
         else show(null)
       }}
     >
@@ -243,7 +269,7 @@ function PinToBoard({ material }: { material: Pin }) {
             {boards.map((b) => (
               <option value={b.id} key={b.id}>
                 {b.title}
-                {b.structure && ' · ' + mapLabel(b.structure.kind)}
+                {b.hidden ? ' · Sources hidden' : b.structure && ' · ' + mapLabel(b.structure.kind)}
               </option>
             ))}
             <option value="">Create a new board…</option>
@@ -263,7 +289,9 @@ function PinToBoard({ material }: { material: Pin }) {
           />
         </label>
       )}
-      {duplicate ? (
+      {hidden ? (
+        <p role="status">Show sources in Studio before adding evidence, or choose a different board.</p>
+      ) : duplicate ? (
         <p role="status">This item is already on the board.</p>
       ) : (
         <>
@@ -283,7 +311,10 @@ function PinToBoard({ material }: { material: Pin }) {
           </label>
         </>
       )}
-      <Submit label={duplicate ? 'Open board' : 'Add to board'} disabled={!existing && !title.trim()} />
+      <Submit
+        label={hidden ? 'Resume in Studio' : duplicate ? 'Open board' : 'Add to board'}
+        disabled={!existing && !title.trim()}
+      />
     </form>
   )
 }
@@ -725,6 +756,8 @@ export default function BoardDialogs({ action: o }: { action: StudioAction }) {
   if (o.kind === 'pin') return <PinToBoard material={o.material} />
   const board = 'boardId' in o ? getBoard(data, o.boardId) : undefined
   if (!board) return <p>This board is no longer in your library.</p>
+  if (board.hidden && o.kind !== 'renameBoard')
+    return <p>Show sources in Studio before working with this board.</p>
   switch (o.kind) {
     case 'renameBoard':
       return <NameBoard board={board} />

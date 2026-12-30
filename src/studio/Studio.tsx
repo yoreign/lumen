@@ -108,7 +108,7 @@ function BoardHeader({ board, status }: { board?: Board; status?: string }) {
       <header className="studio-cover">
         <span className="eyebrow">
           <TextQuote size={16} />
-          {mapped(board)
+          {mapped(board) && !board.hidden
             ? mapLabel(board.structure.kind)
             : board
               ? 'Research question'
@@ -129,18 +129,22 @@ function BoardHeader({ board, status }: { board?: Board; status?: string }) {
         </h2>
         {board ? (
           <div className="row studio-count">
-            <Layers size={15} />
-            {board.structure ? (
-              <span>
-                {board.structure.steps.length} map{' '}
-                {board.structure.steps.length === 1 ? 'note' : 'notes'}
-              </span>
-            ) : (
-              <span>
-                {board.items.length} {board.items.length === 1 ? 'item' : 'items'}
-              </span>
+            {!board.hidden && (
+              <>
+                <Layers size={15} />
+                {board.structure ? (
+                  <span>
+                    {board.structure.steps.length} map{' '}
+                    {board.structure.steps.length === 1 ? 'note' : 'notes'}
+                  </span>
+                ) : (
+                  <span>
+                    {board.items.length} {board.items.length === 1 ? 'item' : 'items'}
+                  </span>
+                )}
+                <i aria-hidden="true" />
+              </>
             )}
-            <i aria-hidden="true" />
             <span>{status}</span>
           </div>
         ) : (
