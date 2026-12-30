@@ -11,10 +11,16 @@
 - [x] Distinguish links and backlinks from map structure and reveal linked references outside a map
 - [x] Keep validation and Save card visible on a short laptop and small phone
 - [ ] Verify PDF release positions and the end of long margin quotes
-- [ ] Return to unfinished individual Flow answers after writing and paired recall
-- [ ] Put new personal cards ahead of untouched examples in a limited daily plan
-- [ ] Default the Studio review cue to the authored question and improve long note titles
-- [ ] Retry unavailable local model files without losing the rest of the study session
+- [x] Return to unfinished individual Flow answers after writing and paired recall
+- [x] Put new personal cards ahead of untouched examples in a limited daily plan
+- [x] Default the Studio review cue to the authored question and improve long note titles
+- [x] Retry unavailable local model files without losing the rest of the study session
+- [x] Keep the original outline and passage links when shortening the review answer
+- [x] Include the latest saved synthesis in map practice and explain the path back to Studio
+- [x] Report unsaved work alongside both export and byte-for-byte backup checks
+- [ ] Protect edited publication answers from browser navigation, reload and a covering save bar
+- [ ] Preserve writing when an older Flow archive has lost its source
+- [ ] Rehearse the single guided exercise in the app, on paper and from the standalone file
 - [ ] Regenerate the illustrated tour, keyboard guide and complete trial and local downloads
 - [ ] Rehearse the release from the actual downloaded files with no external services
 
@@ -50,7 +56,7 @@
 - [x] Update navigation, study guide and starter material around one continuous journey
 - [x] Bring the opening diagram into view on a laptop and check the same task on a phone
 - [ ] Close membership leaks from hidden Studio pins, guide tiles and stale editors
-- [ ] Warn before removing a map-only idea and check recovery when its name has been reused
+- [x] Warn before removing a map-only idea and check recovery when its name has been reused
 - [ ] Test a novice and expert path, interruption, accessibility, dark mode and narrow phones
 - [ ] Resolve review findings, run the complete cross-engine gate, verify offline migration and fresh downloads
 
@@ -473,7 +479,7 @@
 - [x] Recheck a package import, a new illustrated EPUB and text recognition from a scanned PDF
 
 ### Integration and release
-- [ ] Repeat the end-to-end checks on the same frozen 1.3 build across three engines
+- [x] Carry the planned 1.3 checks forward into the integrated 2.0 release gate above
 - [ ] Rebuild the standalone trial and both archives, test migration and restore, and verify the offline tour
 - [x] Compare ways to return to specific places across several long books
 - [x] Transfer a trial backup to the 1.2 download and re-export it unchanged on Firefox and WebKit
@@ -498,14 +504,14 @@
 - [x] Offer a reversible manual link from Notes and the deletion review
 - [x] Check restoration after reuse of the name at deletion and equal titles in legacy backups
 - [x] Verify a published board still reaches the exact notes it cited
-- [ ] Offer a closed-book explanation before showing notes or highlights
-- [ ] Preview a selected source, return to the attempt, write a correction and find it in the book
-- [ ] Confirm ordinary reading progress, unfinished sessions, grades and due dates stay intact
-- [ ] Compare the phone, desktop, keyboard and backup journeys with an independent learner
-- [ ] Test two attempts at one book after rejecting a write, including reload before retry
+- [x] Offer a closed-book explanation before showing notes or highlights
+- [x] Preview a selected source, return to the attempt, write a correction and find it in the book
+- [x] Confirm ordinary reading progress, unfinished sessions, grades and due dates stay intact
+- [x] Compare the phone, desktop, keyboard and backup journeys with an independent learner
+- [x] Test two attempts at one book after rejecting a write, including reload before retry
 - [ ] Keep the original attempt when cancelling a correction or losing a selected reference
 - [x] Check a frozen one-day answer after its original note loses the quotation
 - [x] Pause at user request with the last packaged downloads unchanged and local test evidence preserved
 - [x] Reproduce the WebKit two-week journal failure and verify the Missed selection
-- [ ] Run the four new book exercise browser scenarios and extend coverage for changed sources
+- [x] Run the four new book exercise browser scenarios and extend coverage for changed sources
 - [ ] Check that cancelling a correction, source removal and below-fold shelf returns preserve the learner’s place

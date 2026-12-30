@@ -20,6 +20,14 @@ A reader took notes on lake ice, tried the daily plan, wrote a synthesis and lef
 
 Keep the distinction between an ordered map and explicit links visible. Inspect outgoing links and backlinks from the current step, compare the selected pair or add a linked note from outside the map. Use the learner’s own question when suggesting a Studio review card. Make the saved synthesis easy to follow back to the paragraph. Check the complete library under interruptions, restricted storage and offline use.
 
+### From a source to a second session
+
+The return visit now combines the most recent map, Studio and individual Flow with access to the inbox. Separate the actions that change a schedule from ungraded practice. A map includes the cards on its steps, exact citations and most recent live synthesis. A newly written synthesis can have a shorter review answer. Only suggest enabling that card automatically when the learner has written a question.
+
+Carry the selected relationship into Studio in its original direction. A repeat click on the selected step should keep the same partner. Reveal a long explanation by keyboard without toggling hidden sources. Keep a focused editor clear of its save bar, guard rewritten answers during browser navigation and recover an interrupted Flow answer if an old archive lacks the original note. Check these paths with the same examples on small and large displays.
+
+Verification so far includes 30 map, capture and navigation scenarios, nine return-visit and publishing scenarios and five focused synthesis and Studio scenarios in each of three engines. The final candidate will repeat the complete set and check backups against the distributed files. The printable guide, app guide and visual tour should each show one continuous learning exercise.
+
 ## Historical checkpoints
 
 ### Requested pause • 29 December 2026, 21:52 UTC
