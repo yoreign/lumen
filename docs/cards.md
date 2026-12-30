@@ -72,6 +72,8 @@ Press **/** to search prompts, answers, deck names, linked note titles, source q
 
 On Desk, press **D** or open **Daily review**. The default allowance is **20 new cards a day** across all decks. Choose **Pause** for scheduled reviews only, enter a custom limit from 0 to 999, or choose **All**. This is a workload preference. Adjust it to fit the time you have. Every due learning step and scheduled review remains eligible.
 
+When you mix your cards with starter examples, **Space** or **R** on Desk starts with scheduled cards, then your new cards, then untouched new examples. Short reviews use the same order. Desk shows how many new examples are in your plan. Choose **Review mine** to leave those introductions for later. If scheduled cards are due, the button reads **Review mine + scheduled** or **Review scheduled**. Both include examples due for another review.
+
 - A new card uses one slot when you first grade it in a scheduled review. Repeating the card later, burying a card or practicing uses no extra slots. Undoing that first grade gives the slot back. For older review logs, Lumen uses the first recorded grade.
 - Slots reset at local midnight. If you have 40 unseen cards and study 8 of them in the morning, the default plan can introduce 12 more that day. Any deck or filtered selection can use those remaining slots.
 - Flashcards shows the number of extra unseen cards **in reserve**. To go beyond the daily plan, choose **All due** for the current selection, **Review extra card** on one row or **Include new cards beyond today’s limit** in Short review. These are scheduled grades. The daily setting stays the same.

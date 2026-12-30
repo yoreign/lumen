@@ -66,6 +66,36 @@
 .hero kbd {
   margin: 0 0 0 6px;
 }
+.desk-review-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+}
+.hero .desk-review-mine {
+  gap: 8px;
+  padding: 0 13px;
+  font-size: 13px;
+  background: light-dark(#fffaf0ed, #122c3cef);
+  border-color: light-dark(#77563655, #b9d5df77);
+}
+.desk-review-mine span:first-child {
+  min-width: 20px;
+  padding: 1px 5px;
+  border-radius: 6px;
+  background: light-dark(#efe4ce, #304e5e);
+  font-size: 12px;
+  font-weight: 650;
+  text-align: center;
+}
+@container (max-width:340px) {
+  .desk-review-actions:has(.desk-review-mine) .btn {
+    padding: 0 10px;
+    gap: 6px;
+  }
+  .desk-review-actions:has(.desk-review-mine) .primary svg {
+    display: none;
+  }
+}
 .section-title {
   margin-bottom: 15px;
 }

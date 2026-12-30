@@ -17,6 +17,7 @@ import {
   BookOpen,
 } from 'lucide-react'
 import { starterOnly } from './seed'
+import { newExampleCount } from './recall/scheduler'
 import { laterToday, shortTime, minutes } from './planning'
 import { useMemo } from 'react'
 import type { Book, Note } from './types'
@@ -193,7 +194,8 @@ export default function Desk({ start }: { start: () => void }) {
     data,
     go,
     guidePractice,
-    plan: { cards: due, reserve },
+    plan: { cards: due, reserve, reviews },
+    review,
     show,
     edit,
     now,
@@ -207,6 +209,14 @@ export default function Desk({ start }: { start: () => void }) {
   const notes = useMemo(() => latest(visible), [visible])
   const count = due.length
   const later = useMemo(() => (!count ? laterToday(data.cards, now) : null), [data.cards, count, now])
+  const sample = !guidePractice && starterOnly(data)
+  const examples = sample || guidePractice ? 0 : newExampleCount(due)
+  const mine = count - examples
+  const mineLabel = !reviews
+    ? 'Review mine'
+    : mine === reviews
+      ? 'Review scheduled'
+      : 'Review mine + scheduled'
   const decks = new Set(due.map((c) => c.deck)).size
   const date = new Date(now)
   return (
@@ -214,7 +224,7 @@ export default function Desk({ start }: { start: () => void }) {
       <div className="between today-line">
         <div className="desk-heading row">
           <h1>Today</h1>
-          {!guidePractice && starterOnly(data) && (
+          {sample && (
             <button
               className="example-guide"
               onClick={() => go('tour')}
@@ -281,7 +291,10 @@ export default function Desk({ start }: { start: () => void }) {
           <p>
             {count ? (
               <>
-                {decks} {decks === 1 ? 'deck' : 'decks'} <i /> About {minutes(count)}
+                {examples
+                  ? examples + (examples === 1 ? ' new example' : ' new examples')
+                  : decks + (decks === 1 ? ' deck' : ' decks')}
+                <i /> About {minutes(count)}
                 {!!reserve && (
                   <button className="desk-reserve" onClick={() => show({ kind: 'plan' })}>
                     {reserve.toLocaleString()} in reserve
@@ -304,10 +317,23 @@ export default function Desk({ start }: { start: () => void }) {
               'Turn an idea into a question.'
             )}
           </p>
-          <button className="btn primary" onClick={start}>
-            {count ? 'Start review' : 'Flashcards'} <ArrowRight size={17} />
-            {!!count && <kbd>Space</kbd>}
-          </button>
+          <div className="desk-review-actions">
+            <button className="btn primary" onClick={start}>
+              {count ? 'Start review' : 'Flashcards'} <ArrowRight size={17} />
+              {!!count && <kbd>Space</kbd>}
+            </button>
+            {!!examples && !!mine && (
+              <button
+                className="btn desk-review-mine"
+                onClick={() => review({ skipNewExamples: true })}
+                title="Keep all scheduled reviews and leave new examples for later"
+              >
+                {mineLabel}
+                <span>{mine.toLocaleString()}</span>
+                <span className="sr-only">{mine === 1 ? 'card' : 'cards'}</span>
+              </button>
+            )}
+          </div>
         </section>
       )}
       {!guidePractice && <ContinueStudy />}

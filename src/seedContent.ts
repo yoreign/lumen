@@ -2,7 +2,7 @@ import { strToU8, zipSync } from 'fflate'
 import { sameContent, sameSource } from './versions'
 import type { Flashcard } from './recall/types'
 import { exampleBoard } from './studio/sample'
-import { createCard } from './recall/scheduler'
+import { createCard } from './recall/create'
 import type { Board, Book, Library, Note } from './types'
 
 type Lesson = [

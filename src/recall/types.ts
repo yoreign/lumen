@@ -68,6 +68,8 @@ export interface ReviewOptions {
   practice?: boolean
   /** Explicitly include unseen cards beyond today's allowance. */
   allDue?: boolean
+  /** Leave untouched starter introductions for later. Keep every scheduled step. */
+  skipNewExamples?: boolean
   ids?: string[]
   batch?: ReviewBatch
 }

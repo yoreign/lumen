@@ -60,14 +60,15 @@ export function dailyPlan(
 export function advanceQueue(queue: string[], cards: Flashcard[], options: ReviewOptions, now: number) {
   const pending = queue.slice(1)
   if (options.practice || options.batch) return pending
-  const learning = reviewScope(cards, options)
-    .filter(
-      (card) =>
-        card.id !== queue[0] &&
-        (card.schedule?.state === 1 || card.schedule?.state === 3) &&
-        isDue(card, now),
-    )
-    .sort((a, b) => a.due - b.due)
+  // Narrow to due steps first. A personal session needn't compare every
+  // unseen card with starter material again after each answer.
+  const elapsed = cards.filter(
+    (card) =>
+      card.id !== queue[0] &&
+      (card.schedule?.state === 1 || card.schedule?.state === 3) &&
+      isDue(card, now),
+  )
+  const learning = reviewScope(elapsed, options).sort((a, b) => a.due - b.due)
   if (!learning.length) return pending
   const priority = new Set(learning.map((card) => card.id))
   return [...priority, ...pending.filter((id) => !priority.has(id))]

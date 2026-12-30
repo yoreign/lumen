@@ -1,18 +1,6 @@
-import { uid } from '../utils'
+import { starterCard } from '../seedContent'
 import type { Flashcard, ReviewBatch, ReviewOptions } from './types'
-
-export function createCard(draft: Partial<Flashcard>, now = Date.now()): Flashcard {
-  return {
-    ...draft,
-    id: draft.id ?? uid(),
-    front: draft.front?.trim() ?? '',
-    back: draft.back?.trim() ?? '',
-    deck: draft.deck?.trim() || 'General',
-    created: draft.created ?? now,
-    updated: draft.updated ?? now,
-    due: draft.due ?? now,
-  }
-}
+export { createCard } from './create'
 
 export function nextDue(card: Flashcard) {
   return card.suspended ? Infinity : Math.max(card.due, card.buriedUntil ?? 0)
@@ -28,10 +16,29 @@ function priority(card: Flashcard) {
   return card.schedule.state === 2 ? 1 : 0
 }
 
+function newExample(card: Flashcard) {
+  return !card.schedule && starterCard(card)
+}
+
 export function dueCards(cards: Flashcard[], now = Date.now()): Flashcard[] {
-  return cards
-    .filter((card) => isDue(card, now))
-    .sort((a, b) => priority(a) - priority(b) || a.due - b.due)
+  // Compare starter content once per unseen card, before either daily or batch
+  // limits. Keep due-time order and stable ties within each group.
+  const ready: Flashcard[] = []
+  const examples: Flashcard[] = []
+  for (const card of cards) {
+    if (!isDue(card, now)) continue
+    if (newExample(card)) examples.push(card)
+    else ready.push(card)
+  }
+  ready.sort((a, b) => priority(a) - priority(b) || a.due - b.due)
+  return examples.length ? ready.concat(examples.sort((a, b) => a.due - b.due)) : ready
+}
+
+/** In a daily plan, new examples always form the last group. */
+export function newExampleCount(due: Flashcard[]) {
+  let first = due.length
+  while (first && newExample(due[first - 1])) first--
+  return due.length - first
 }
 
 export function canPractice(card: Flashcard, now = Date.now()) {
@@ -39,10 +46,14 @@ export function canPractice(card: Flashcard, now = Date.now()) {
 }
 
 export function reviewScope(cards: Flashcard[], options: ReviewOptions) {
-  if (!options.deck && !options.ids) return cards
+  const skipExamples = options.skipNewExamples && !options.practice
+  if (!options.deck && !options.ids && !skipExamples) return cards
   const ids = options.ids && new Set(options.ids)
   return cards.filter(
-    (card) => (!options.deck || card.deck === options.deck) && (!ids || ids.has(card.id)),
+    (card) =>
+      (!options.deck || card.deck === options.deck) &&
+      (!ids || ids.has(card.id)) &&
+      (!skipExamples || !newExample(card)),
   )
 }
 
