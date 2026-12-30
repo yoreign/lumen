@@ -25,7 +25,12 @@
 - [x] Keep the highlighted words and exact mark available for immediate card and margin actions
 - [x] Check the selected citation when focus changes and a longer highlight overlaps a draft
 - [x] Test how a mid-chapter highlight survives phone layout changes and a pending write
-- [ ] Rehearse the single guided exercise in the app, on paper and from the standalone file
+- [x] Rehearse the single guided exercise in the app, on paper and from the standalone file
+- [x] Export a temporary session and check every restored byte on the persistent build in Firefox and WebKit
+- [x] Use an optional title hint during solo recall and withhold a suggested cue that repeats the answer
+- [x] Confirm the new title controls and restored Studio step on a laptop and phone in all three engines
+- [x] Clarify how to move from the inbox to a claim and how to return to the editor after comparison
+- [x] Explain which edition can recover an interrupted draft and where to keep a verified copy
 - [ ] Regenerate the illustrated tour, keyboard guide and complete trial and local downloads
 - [ ] Rehearse the release from the actual downloaded files with no external services
 

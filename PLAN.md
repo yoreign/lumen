@@ -36,6 +36,12 @@ Follow the newly made link into its inspector. Let the learner see its direction
 
 The main rehearsal produced 71 reference screenshots, including the 12 steps in desktop and mobile form used in the visual guide. Its offline document passed at seven widths. A review uncovered a phone picker reflow that discarded mid-chapter marks. The picker now stays in place so a reader can make a card or select the next sentence. All 11 focused passage checks passed on Chromium, Firefox and WebKit, including the saved words and the accessibility of the draft count and notebook button.
 
+### Release rehearsal and recall
+
+The first integrated 2.0 candidate at `fc34d95` passed 631 unit checks and four portable package checks. In isolated Firefox and WebKit profiles, both the guided exercise and a personal session worked from a single local HTML file with networking disabled. Imported books, a note and a review survived the move to the persistent edition. After restoring and reloading, each browser's export matched its original trial download byte for byte.
+
+The first candidate rebuilt from the standalone source archive using a cached, clean dependency install. The rebuilt trial, unpacked archive contents and app files matched the originals. In the next revision, solo Flow withholds titles until requested and avoids offering a card cue that repeats the answer. Studio brings the title and claim into view on return to a step in a long outline. All 16 targeted solo Flow and Studio cases passed on each browser engine. Check the remaining book recall interruptions, then repeat the exercises on the distributed files and record the complete results.
+
 ## Historical checkpoints
 
 ### Requested pause • 29 December 2026, 21:52 UTC
