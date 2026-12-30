@@ -96,6 +96,77 @@ try {
   }
   await page.goto(url)
   await ready()
+  // Follow the printed exercise in the actual single-file edition before
+  // starting over for the separate model and backup check.
+  {
+    await button('Read the passage').click()
+    await expect(page.getByRole('region', { name: 'Reading area' })).toContainText(
+      'The ease of recognizing',
+    )
+    await button('See linked note').click()
+    await expect(page.getByRole('article')).toContainText('Cover the diagram')
+    await button('Add sample map').click()
+    await button('Think').waitFor()
+    await key('l')
+    await expect(page.getByRole('region', { name: 'Note relationships' })).toContainText('Backlink')
+    await key('f')
+    await field('Your explanation').waitFor()
+    await key('Space')
+    const explanation = 'Drawing the diagram without labels tests which steps I can reconstruct.'
+    await field('Your explanation').fill(explanation)
+    await key('Control+Enter')
+    await expect(button('Main note')).toHaveAttribute('aria-pressed', 'true')
+    await expect(page.getByLabel('Add to map')).toBeChecked()
+    await page.getByLabel(/Claim title/).fill('A drawing can test recall')
+    await page.getByLabel('Also make a flashcard').check()
+    await button('Save main note').click()
+    await expect(page.getByRole('heading', { name: 'Main note linked to both ideas' })).toBeVisible()
+    await key('w')
+    await expect(
+      page.getByRole('region', { name: 'Map outline' }).locator('[aria-current="step"]'),
+    ).toContainText('A drawing can test recall')
+    await key('w')
+    const draft =
+      'Close the book before drawing. Reopen it to label missing steps, then try again tomorrow.'
+    await expect(field('Your synthesis')).toBeFocused()
+    await field('Your synthesis').fill(draft)
+    await key('Control+Enter')
+    await expect(field('Review question')).toHaveValue(/recognizing an idea/)
+    const short = 'Try drawing the diagram before looking at the book.'
+    await field('Review answer').fill(short)
+    await button('Save note and card').click()
+    await expect(page.getByRole('article')).toContainText(draft)
+    await button('Open source map').click()
+    await button('Think').waitFor()
+    await key('Shift+R')
+    const practice = page.getByRole('region', { name: 'Practice', exact: true })
+    await expect(practice).toBeVisible()
+    await key('Space')
+    await expect(practice).toContainText('Practice leaves your schedule unchanged.')
+    await key('3')
+    await key('Escape')
+    await button('Think').waitFor()
+    const { data } = inspectBackup(await exportFile())
+    const written = data.boards.find((b) => b.id === 'sample-train')
+    assert.equal(written.draft, draft)
+    assert.equal(written.structure.steps.length, 7)
+    const id = written.structure.steps.at(-1).noteId
+    assert.deepEqual(
+      data.notes
+        .find((n) => n.id === id)
+        .links.slice()
+        .sort(),
+      ['idea-0', 'idea-3'],
+    )
+    assert(data.cards.some((c) => c.noteId === id && c.back === explanation))
+    assert(data.cards.some((c) => c.noteId === written.resultId && c.back === short))
+    assert(data.notes.find((n) => n.id === written.resultId).body.includes(draft))
+    assert.equal(data.logs.length, 0)
+    assert(data.cards.every((c) => !c.schedule))
+    assert.deepEqual(await resources(), [])
+    await page.reload()
+    await ready()
+  }
   await page.evaluate(observeModel)
   await key('g')
   await key('a')
@@ -186,7 +257,7 @@ try {
   assert.deepEqual(errors, [])
   console.log(
     name,
-    'offline meaning worker and fallback, linked map step, Studio, reset and restore passed.',
+    'printed reading path, paired Flow, practice, offline model, Studio, reset and restore passed.',
   )
 } catch (error) {
   if (errors.length) console.error(errors.slice(0, 5))

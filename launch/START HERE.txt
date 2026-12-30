@@ -8,14 +8,17 @@ LUMEN    /    PORTABLE EDITION
    macOS        Double-click Start Lumen.command
    Linux        Run sh "Start Lumen.command" in this folder
 
-   If your computer restricts scripts, see docs/portable.md for the
-   direct commands. The launcher installs nothing.
+   The launcher installs nothing. For a manual start, open a terminal
+   in the extracted folder and run node serve.mjs or
+   python3 -IS launch/serve.py (on Windows, py -3 -IS launch/serve.py).
+   See docs/portable.md for help.
 
 3. When the terminal says Lumen is ready, try the study guide.
 
    http://127.0.0.1:4173/#tour
 
-   Open output/pdf/lumen-keyboard-guide.pdf for four exercises and
+   Choose Read the passage, See linked note and Add sample map.
+   Open output/pdf/lumen-keyboard-guide.pdf for the study path and
    a printable keyboard reference. The other PDF in that folder is
    a six-page workbook you can also open from Library > Import book.
 
@@ -34,7 +37,10 @@ the port, hostname, profile or computer opens separate storage.
 Keep several private .lumen files using Settings > Export backup. Check
 each download with Settings > Verify backup and check storage.
 
-Moving from the trial or preview? Finish drafts and export there
-before closing or reloading the page. Back up anything you want to
-keep here first. Settings > Restore backup replaces the destination
-library. Wait for Backup loaded before closing the tab.
+Moving from Lumen-trial.html? Finish drafts in New. Choose Backup
+options > Export backup, then Verify backup > Choose backup. Use
+Compare with library before closing or reloading the trial.
+
+Back up anything you want to keep in the local library first.
+Settings > Restore backup replaces that library. Wait for Backup
+loaded before closing the tab.

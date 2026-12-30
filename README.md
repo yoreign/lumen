@@ -1,8 +1,12 @@
 # Lumen
 
-A personal, local-first study library with four ways to work. Desk starts with reading and due reviews. Atlas explores connections spatially. Flow guides an explanation from memory, comparison and revision. Studio gathers evidence across books and notes for a written synthesis.
+Follow an idea from a page to something you can explain. Lumen 2.0 brings a PDF and EPUB reader, a linked notebook, maps, writing and spaced review into one local library.
 
-[Try all four in ten minutes](docs/try-lumen.md) · [Reading and margin notes](docs/reading.md) · [Learning science](docs/science.md) · [Flashcards](docs/cards.md) · [Verification](docs/review.md) · [Data recovery](docs/durability-review.md)
+[Read the method](docs/method.md) · [Build a map and write from it](docs/maps.md) · [Understand the optional models](docs/models.md)
+
+Mark a passage and make a card for a fact. Write a reference note in the margin or catch a fleeting idea from anywhere. Develop your own claims, link them in Atlas and arrange them on a topic hub or train of thought. Flow invites an explanation before revealing the source. Studio keeps the same outline beside your writing. Return to Desk for scheduled review.
+
+[Take one idea through Lumen in ten minutes](docs/try-lumen.md) · [Reading and margin notes](docs/reading.md) · [Learning science](docs/science.md) · [Flashcards](docs/cards.md) · [Verification](docs/review.md) · [Data recovery](docs/durability-review.md)
 
 [One-day check](docs/forecast.md) · [Personal comparison](docs/comparison.md) · [Discover connections](docs/discovery.md) · [Flow](docs/flow.md) · [Studio](docs/studio.md) · [Book notebooks](docs/book-notebook.md) · [Try the PDF workbook](docs/workbook.md) · [Math](docs/math.md) · [Note history](docs/history.md) · [Anki packages](docs/anki.md) · [Markdown transfer](docs/markdown.md) · [Evidence review](docs/evidence-review.md)
 
@@ -10,9 +14,11 @@ A personal, local-first study library with four ways to work. Desk starts with r
 
 ## Open the temporary trial
 
-Keep the [two-sided keyboard guide](output/pdf/lumen-keyboard-guide.pdf) beside you as you try each workspace.
+The [two-sided keyboard guide](output/pdf/lumen-keyboard-guide.pdf) takes you through one practice session and lists the shortcuts on the reverse.
 
-Download **Lumen-trial.html** and open the saved file in a recent desktop browser. The interactive Study guide lets you follow one idea through all four modes. No installation or internet connection is needed. **Closing or reloading the trial clears your work.** Finish drafts, then choose **Backup options → Export backup** to take the library with you. See [keeping trial work](docs/trial.md) before a restore.
+Download **Lumen-trial.html** and open the saved file in desktop Firefox or another browser that permits local HTML. No installation or internet connection is needed. In **Study guide** choose **Read the passage → See linked note → Add sample map**. Use **J/K** to move, **F** to explain a pair, then **W** to write.
+
+**Closing or reloading the trial clears your work.** Finish drafts. Choose **Backup options → Export backup** and verify the download before closing. See [keeping trial work](docs/trial.md).
 
 ## Run the portable edition
 
@@ -26,9 +32,9 @@ Extract **Lumen-local.zip** first. You'll need a current browser and either Node
 
 For a terminal launch, use `node serve.mjs` or `python3 -IS launch/serve.py`. See [running the portable edition](docs/portable.md) for troubleshooting.
 
-Start with the [interactive study guide](http://127.0.0.1:4173/#tour) or open [Desk](http://127.0.0.1:4173/#desk), [Atlas](http://127.0.0.1:4173/#atlas), [Flow](http://127.0.0.1:4173/#flow) or [Studio](http://127.0.0.1:4173/#studio) in a current browser. Keep the terminal open while studying, or enable offline access from Settings. Do not double-click dist/index.html. The app needs a web origin.
+Start with the [interactive study guide](http://127.0.0.1:4173/#tour) or open [Desk](http://127.0.0.1:4173/#desk), [Maps](http://127.0.0.1:4173/#maps), [Connections](http://127.0.0.1:4173/#atlas), [Flow](http://127.0.0.1:4173/#flow) or [Studio](http://127.0.0.1:4173/#studio) in a current browser. Keep the terminal open while studying, or enable offline access from Settings. Do not double-click dist/index.html. The app needs a web origin.
 
-Use the same hostname, port and browser profile on each visit. The hosted preview and the local edition have separate storage. **Export a .lumen backup before moving between them.** Use Settings to restore it on the other origin. Restore replaces that library, so export its contents first if needed. Open [Personal comparison](http://127.0.0.1:4173/#compare) for an optional two-week study plan.
+Use the same hostname, port and browser profile on each visit. The HTML trial and local edition have separate storage. Import an exported trial backup under **Settings → Restore backup**. **This replaces the destination library.** Export anything you want to keep there first. Open [Personal comparison](http://127.0.0.1:4173/#compare) for an optional two-week study plan.
 
 ## Build from source
 
@@ -68,7 +74,7 @@ The [printable keyboard guide](output/pdf/lumen-keyboard-guide.pdf) and [lake wo
 
 - IndexedDB holds the library and book bytes. Updates check the last committed revision in a write transaction. Idle workspaces refresh when they receive a revision from another tab. Work in one active editor, reader or review session at a time. If a second tab conflicts, export its unsaved work before reloading. The recovery copy is available when a book file disappeared.
 - The optional offline worker caches static app assets. In Settings, check or repair the offline files, or remove them independently of your library. No study content is sent to a server. External references open only when followed. Neither a browser profile nor a backup is an encrypted vault.
-- Backups include original books and saved work. Format 3 also preserves diagrams, the daily new-card limit, Studio boards, link descriptions and recent note history, which can include deleted text. If you start a personal comparison, format 4 adds the readings, answers and in-progress results. Format 5 protects shelves, per-note questions, saved Studio publication details and one-day checks from partial restores by earlier versions. Format 6 splits large metadata into frames. Format 7 keeps the custom question in an unfinished Flow session. Formats 2 through 7 check the entire file with CRC-32 to detect accidental corruption. The app still reads format 1. This check cannot authenticate a file, so use trusted backups. Use a private storage location. Clearing site data, browser eviction, private browsing and switching devices can make a library unavailable. Keep several generations of backup.
+- Backups include original books and saved work. Format 3 also preserves diagrams, the daily new-card limit, Studio boards, link descriptions and recent note history, which can include deleted text. If you start a personal comparison, format 4 adds the readings, answers and in-progress results. Format 5 protects shelves, per-note questions, saved Studio publication details and one-day checks from partial restores by earlier versions. Format 6 splits large metadata into frames. Format 7 keeps the custom question in an unfinished Flow session. Format 8 preserves maps, note types and filing choices. Formats 2 through 8 check the entire file with CRC-32 to detect accidental corruption. The app still reads format 1. This check cannot authenticate a file, so use trusted backups. Use a private storage location. Clearing site data, browser eviction, private browsing and switching devices can make a library unavailable. Keep several generations of backup.
 - The study techniques have research support. This combination of features has not been tested for learning outcomes. Review estimates are model predictions and depend on honest grading.
 
 ## Format limits

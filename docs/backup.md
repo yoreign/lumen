@@ -2,9 +2,9 @@
 
 ## Before leaving a device
 
-**Settings → Local library** shows this library’s address. Each browser profile has its own storage for that address. A private preview and the downloaded app on your computer have separate libraries. Keep a backup outside the browser when moving between them.
+**Settings → Local library** shows this library’s address. Each browser profile has its own storage for that address. The HTML trial and the portable edition have separate libraries. Keep a backup outside the browser when moving between them.
 
-1. Finish any open note, margin, card or paired Flow drafts. Wait for saves and check for warnings about other tabs. Drafts are temporary and private to the tab.
+1. Use **New** to finish any open notes, margin observations, cards, book recall attempts or paired Flow explanations. These drafts are private to the tab. Export and verification show how many are excluded. An exact match covers the saved library, including unfinished individual Flow and Studio writing. Wait for saves and check for warnings about other tabs.
 2. Use **Settings → Export backup**. Keep the dated `.lumen` file in a private location outside the app folder. Keep the originals of your books and more than one recent backup.
 3. Choose **Settings → Verify backup and check storage → Choose backup**. Select your download. Lumen checks the file and compares its record counts with this tab. Named maps are part of the board total. Reference and fleeting notes are part of the note total. Checking a file makes no changes to your library.
 4. For stronger assurance, choose **Compare with library**. Lumen builds a fresh backup from this tab, checks the saved revision and compares all bytes, including the attachments. An exact match means your file matches the current complete export. A difference may come from a later edit, a changed reading position or export format, or even a different order of records. Check both copies before deciding what to keep.
