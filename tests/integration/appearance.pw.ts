@@ -170,6 +170,11 @@ test('the empty Desk keeps readable actions and keyboard focus in every theme at
     await expect(button('New main note')).toBeFocused()
     await page.keyboard.press('Tab')
     await expect(button('Create flashcard')).toBeFocused()
+    // Reduced motion must not implicitly animate inherited color down the tree.
+    const heading = page.locator('.first-actions h2')
+    await expect(heading).toHaveCSS('transition-duration', '0s')
+    const ink = await page.locator('html').evaluate((el) => getComputedStyle(el).color)
+    expect(await heading.evaluate((el) => getComputedStyle(el).color)).toBe(ink)
     const boxes = page.locator('.first-actions, .first-reading')
     expect(
       await boxes.evaluateAll((rows) => rows.every((row) => row.scrollWidth <= row.clientWidth + 1)),

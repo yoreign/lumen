@@ -393,8 +393,10 @@ kbd {
   *:before,
   *:after {
     scroll-behavior: auto !important;
-    animation-duration: 0.01ms !important;
-    transition-duration: 0.01ms !important;
+    animation-duration: 0s !important;
+    /* Even a tiny duration enables transitions on every descendant. In WebKit
+       inherited colors can then trail the page background by several frames. */
+    transition: none !important;
   }
 }
 .sr-only {
