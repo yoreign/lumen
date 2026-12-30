@@ -1,6 +1,8 @@
 # Lumen on your computer
 
-Extract **Lumen-local.zip** into a folder you can keep. The app is already built. It needs a current browser and an existing copy of **Node.js 22.18+** or **Python 3.8+**. The launchers install nothing, open no browser, and serve the app only on this computer.
+Extract **Lumen-local.zip** into a folder you can keep. If you downloaded **Lumen-Codex.zip**, extract it and open **Lumen-Codex/Lumen-local** or follow the [local Codex guide](local-codex.md).
+
+The app is already built. It needs a current browser and an existing copy of **Node.js 22.18+** or **Python 3.8+**. The launchers install nothing, open no browser, and serve the app only on this computer.
 
 | System  | Start in the extracted Lumen-local folder |
 | ------- | ----------------------------------------- |
@@ -28,9 +30,15 @@ Your books, notes and review progress live in your **browser profile** under `ht
 
 Before upgrading, [read the update steps](database-upgrade.md), finish edits and close old Lumen tabs. Keep the same address and browser profile.
 
+## Refresh an older copy
+
+Look for **Lumen 2.1.0** in **Settings**. If the old release still appears, keep the new server running and let **Settings → Offline access** finish updating. Close every Lumen tab and installed app window, then reopen the same address and check the version.
+
+If the old version persists, verify the new server first with the [local checks](local-codex.md#4-verify-and-hand-back). With a verified backup and that server still running, choose **Settings → Disable offline access → Remove offline files**. This removes only the cached app. Reopen Lumen and enable offline access again if desired. **Do not clear browser site data.** It contains your library.
+
 ## If startup stalls
 
-- **Port in use** — Check for an existing Lumen terminal. If you recognize it, use its address. Otherwise close the conflicting server before restarting Lumen. Reserve port 4173 for Lumen to keep its storage private.
+- **Port in use** — Verify an existing Lumen terminal with the [local checks](local-codex.md#4-verify-and-hand-back) before reusing it. Leave any unknown process running. Keep port 4173 reserved for Lumen and wait until it is available.
 - **Launcher unavailable** — From a terminal in the extracted folder, use one of the direct commands below with an installed runtime. Opening `dist/index.html` directly bypasses the local server and will not work.
 - **Missing files** — Extract the entire ZIP again. Keep `dist`, `launch` and `serve.mjs` together and save personal files outside `dist`.
 
@@ -43,7 +51,13 @@ Before upgrading, [read the update steps](database-upgrade.md), finish edits and
 
 ## For developers
 
-In **Lumen-source**, use Node.js 22.18+ and run `npm ci` to install dependencies, then `npm run release` to build and verify both archives under `release/`. The source launchers live under `launch/`. A Git checkout packages tracked files. An extracted source archive uses `scripts/source-files.json` without requiring Git. Review that list when adding source files.
+For a source build, use **Node.js 24 LTS** with npm. Node.js 26 or newer also meets the dependency requirements. In **Lumen-source**, run `npm ci` to install dependencies, then `npm run release` to build and check three archives under `release/`.
+
+- **Lumen-local.zip** contains the compiled app and launchers.
+- **Lumen-source.zip** contains the editable project.
+- **Lumen-Codex.zip** includes both editions and setup instructions for local Codex.
+
+The source launchers live under `launch/`. A Git checkout packages tracked files. An extracted source archive uses `scripts/source-files.json` without requiring Git. Review that list when adding source files.
 
 On Linux or macOS, `node --test tests/portable.mjs` checks small archives, both foreground servers, port conflicts and restarts. It uses Git, unzip, Python and loopback ports 4216 and 4217.
 

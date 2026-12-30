@@ -36,6 +36,8 @@ function write(path, data) {
 before(() => {
   for (const path of [
     'scripts/package.mjs',
+    'scripts/check-local.mjs',
+    'LOCAL-SETUP.md',
     'launch/Start Lumen.cmd',
     'launch/Start Lumen.command',
     'launch/START HERE.txt',
@@ -45,6 +47,7 @@ before(() => {
     cpSync(path, join(root, path))
   for (const path of [
     'docs/portable.md',
+    'docs/local-codex.md',
     'output/pdf/lake-feedback.pdf',
     'output/pdf/lumen-keyboard-guide.pdf',
     'README.md',
@@ -76,7 +79,7 @@ before(() => {
   ])
     write(join(root, path), 'must stay private')
   build(root)
-  for (const name of ['Lumen-source', 'Lumen-local'])
+  for (const name of ['Lumen-source', 'Lumen-local', 'Lumen-Codex'])
     run(root, 'unzip', '-q', 'release/' + name + '.zip')
 })
 after(() => rmSync(root, { recursive: true, force: true }))
@@ -88,6 +91,9 @@ test('portable archive keeps the launchers executable and omits working files', 
     'Start Lumen.command',
     'Start Lumen.cmd',
     'START HERE.txt',
+    'scripts/check-local.mjs',
+    'LOCAL-SETUP.md',
+    'docs/local-codex.md',
     'docs/portable.md',
     'output/pdf/lake-feedback.pdf',
     'output/pdf/lumen-keyboard-guide.pdf',
@@ -100,11 +106,25 @@ test('portable archive keeps the launchers executable and omits working files', 
   assert(!Object.keys(files).some((path) => /extra|private|\.lumen|\.cache|\/src\//.test(path)))
 })
 
+test('Codex needs one extraction for setup, the runnable edition and matching source', () => {
+  const kit = join(root, 'Lumen-Codex')
+  const combined = unpack(root, 'Lumen-Codex')
+  const editions = { ...unpack(root, 'Lumen-local'), ...unpack(root, 'Lumen-source') }
+  assert.equal(Object.keys(combined).length, Object.keys(editions).length + 1)
+  for (const [path, bytes] of Object.entries(editions))
+    assert.deepEqual(combined['Lumen-Codex/' + path], bytes, path)
+  assert.match(
+    readFileSync(join(kit, 'START HERE.md'), 'utf8'),
+    /\(Lumen-local\/docs\/local-codex\.md\)/,
+  )
+  assert.ok(statSync(join(kit, 'Lumen-local/Start Lumen.command')).mode & 0o100)
+})
+
 test('an extracted source rebuild uses its file list without Git or untracked files', () => {
   cpSync(join(root, 'dist'), join(source, 'dist'), { recursive: true })
   write(join(source, 'src/secret.ts'), 'unlisted')
   build(source)
-  for (const name of ['Lumen-source', 'Lumen-local'])
+  for (const name of ['Lumen-source', 'Lumen-local', 'Lumen-Codex'])
     assert.deepEqual(unpack(source, name), unpack(root, name))
   write(join(source, 'dist/index.html'), 'changed')
   assert.throws(() => build(source), /Rebuild this changed asset/)

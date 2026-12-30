@@ -87,7 +87,7 @@ const server = createServer((request, response) => {
 server.on('error', (e) => {
   console.error(
     e.code === 'EADDRINUSE'
-      ? 'Port ' + port + ' is in use. Close the other server and retry at the same address.'
+      ? 'Port ' + port + ' is in use. Check which app is running. Leave unfamiliar processes alone.'
       : e.message,
   )
   process.exitCode = 1
@@ -96,6 +96,7 @@ server.listen(port, host, () => {
   const url = 'http://' + host + ':' + server.address().port + '/'
   console.log('Lumen is ready at ' + url)
   if (host === '127.0.0.1') {
+    console.log('Try Moonlight at ' + url + '?theme=moonlight')
     console.log('Open the study guide at ' + url + '#tour')
     console.log('Keep this window open. Press Ctrl+C to stop.')
     console.log('Use the same address and browser profile each time.')

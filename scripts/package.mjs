@@ -12,18 +12,23 @@ const list = 'scripts/source-files.json'
 const launch = ['launch/Start Lumen.cmd', 'launch/Start Lumen.command', 'launch/START HERE.txt']
 const shared = new Set([
   'CHECKLIST.md',
+  'LOCAL-SETUP.md',
   'PLAN.md',
   'README.md',
   'THIRD-PARTY.txt',
   'output/pdf/lake-feedback.pdf',
   'output/pdf/lumen-keyboard-guide.pdf',
   'serve.mjs',
+  'scripts/check-local.mjs',
   'launch/serve.py',
 ])
 const roots = new Set([
+  '.gitattributes',
   '.gitignore',
   '.prettierrc.json',
   'index.html',
+  'public/appearance.js',
+  'docs/moonlight.webp',
   'package-lock.json',
   'public/potion-en-v1.bin',
   'package.json',
@@ -70,6 +75,9 @@ for (const path of [
   'src/main.tsx',
   'serve.mjs',
   'launch/serve.py',
+  'scripts/check-local.mjs',
+  'LOCAL-SETUP.md',
+  'docs/local-codex.md',
   'docs/portable.md',
   ...launch,
 ])
@@ -153,3 +161,17 @@ function pack(name, files) {
 }
 pack('Lumen-local', portable)
 pack('Lumen-source', source)
+
+// Keep the handoff inspectable in one extraction. Use the same validated
+// bytes as the two independent editions, including platform launchers.
+const instructions = new TextDecoder()
+  .decode(source.get('LOCAL-SETUP.md'))
+  .replace('(docs/local-codex.md)', '(Lumen-local/docs/local-codex.md)')
+const kit = new Map([['START HERE.md', new TextEncoder().encode(instructions)]])
+for (const [dir, files] of [
+  ['Lumen-local', portable],
+  ['Lumen-source', source],
+]) {
+  for (const [path, bytes] of files) kit.set(dir + '/' + path, bytes)
+}
+pack('Lumen-Codex', kit)

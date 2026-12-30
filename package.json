@@ -5,7 +5,7 @@
   "scripts": {
     "test": "vitest run --dir tests",
     "dev": "vite",
-    "build": "tsc --noEmit && vite build",
+    "build": "node scripts/assets.mjs && tsc --noEmit && vite build",
     "preview": "vite preview",
     "postinstall": "node scripts/assets.mjs",
     "e2e": "playwright test",
@@ -58,6 +58,6 @@
   },
   "private": true,
   "engines": {
-    "node": ">=22.18.0"
+    "node": "^24.0.0 || >=26.0.0"
   }
 }

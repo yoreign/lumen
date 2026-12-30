@@ -96,6 +96,7 @@ def main():
                     server.assets["/" + file.relative_to(ROOT).as_posix()] = mime, file.read_bytes()
             url = f"http://{HOST}:{PORT}/"
             print(f"Lumen is ready at {url}")
+            print(f"Try Moonlight at {url}?theme=moonlight")
             print(f"Open the study guide at {url}#tour")
             print("Keep this window open. Press Ctrl+C to stop.")
             print("Use the same address and browser profile each time.", flush=True)
@@ -104,7 +105,7 @@ def main():
         pass
     except OSError as error:
         if error.errno in (errno.EADDRINUSE, errno.EACCES):
-            sys.exit(f"Port {PORT} is unavailable. Close the other server and retry at the same address.")
+            sys.exit(f"Port {PORT} is unavailable. Check which app is running. Leave unfamiliar processes alone.")
         sys.exit(str(error))
 
 
