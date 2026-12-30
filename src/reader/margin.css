@@ -50,15 +50,45 @@
   margin: 2px 0;
   align-items: flex-start;
 }
-.reader-margin-quote span {
+.reader-margin-excerpt {
+  min-width: 0;
+}
+.reader-margin-excerpt button {
+  min-height: 28px;
+  margin-bottom: 3px;
+  border-radius: 4px;
+  outline-offset: 0;
+  font-size: 12px;
+  font-weight: 560;
+  gap: 5px;
+  flex-wrap: wrap;
+  color: var(--ring);
+}
+.reader-margin-excerpt button small {
+  color: var(--muted);
+  font-weight: 450;
+  font-size: 11px;
+}
+.reader-margin-excerpt > span {
   font: italic 15px/1.45 var(--serif);
   overflow-wrap: anywhere;
-  display: -webkit-box;
-  -webkit-line-clamp: 3;
-  -webkit-box-orient: vertical;
+  display: block;
+  max-height: 4lh;
   overflow: hidden;
 }
-.reader-margin-quote button {
+.reader-margin-excerpt > span[tabindex] {
+  max-height: 9lh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  outline-offset: 0;
+}
+@media (height < 700px) {
+  .reader-margin-excerpt > span[tabindex] {
+    max-height: 6lh;
+  }
+}
+.reader-margin-quote > button {
   min-width: 26px;
   min-height: 26px;
   color: var(--muted);

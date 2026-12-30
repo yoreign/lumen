@@ -36,6 +36,7 @@ import Capture, { type CaptureTarget } from './Capture'
 import { available, graphics } from './crop'
 import { emptyTrail, remember, retrace, type Place } from './jumps'
 import { pdfLinkAt } from './pdfLinks'
+import { finishPdfDrag } from './pdfDrag'
 import './reader.css'
 
 const previewHelp =
@@ -77,6 +78,7 @@ function OpenBook(props: ReaderProps) {
   const viewport = useRef<HTMLDivElement>(null)
   const controls = useRef<HTMLDivElement>(null)
   const surface = useRef<HTMLDivElement>(null)
+  const draggingText = useRef(false)
   const cursor = useRef<PassageCursor | undefined>(undefined)
   const pendingSelection = useRef<Location | undefined>(undefined)
   const lastFocus = useRef<Source | undefined>(undefined)
@@ -261,6 +263,7 @@ function OpenBook(props: ReaderProps) {
       return
     }
     function select() {
+      if (draggingText.current) return
       const selection = liveSelection()
       if (selection) setChoices(undefined)
       setClip(
@@ -292,6 +295,31 @@ function OpenBook(props: ReaderProps) {
       document.removeEventListener('focusin', focusOutside)
     }
   }, [active, loaded, page, book.id, compactTools, canSelect])
+
+  // During a PDF drag the native selection can briefly span the entire
+  // page. Wait for the final endpoint before placing actions so they can't
+  // cover the mouseup target. A drag can finish outside the reading area.
+  useLayoutEffect(() => {
+    if (!pdf || !canSelect) return
+    const listeners = new AbortController()
+    const { signal } = listeners
+    function cancel() {
+      draggingText.current = false
+    }
+    function release(event: PointerEvent) {
+      if (!draggingText.current || event.pointerType !== 'mouse' || event.button !== 0) return
+      cancel()
+      finishPdfDrag(event)
+      setClip(liveSelection())
+    }
+    document.addEventListener('pointerup', release, { signal })
+    document.addEventListener('pointercancel', cancel, { signal })
+    window.addEventListener('blur', cancel, { signal })
+    return () => {
+      cancel()
+      listeners.abort()
+    }
+  }, [pdf, canSelect, page])
 
   function chooseText(direction: PassageMove = 1, extend = false) {
     if (!loaded || !viewport.current || hidden.size || (panel && narrow)) return
@@ -730,6 +758,13 @@ function OpenBook(props: ReaderProps) {
               data-serif={display.serif}
               style={{ '--reader-size': display.fontSize + 'px' } as CSSProperties}
               onPointerDown={(event) => {
+                draggingText.current =
+                  pdf &&
+                  canSelect &&
+                  !picker &&
+                  event.pointerType === 'mouse' &&
+                  event.button === 0 &&
+                  event.target instanceof HTMLSpanElement
                 // Retain the selection until the new tap has a passage. Touch
                 // scrolling remains native and can still dismiss an old clip.
                 if (picker && event.button === 0) event.preventDefault()

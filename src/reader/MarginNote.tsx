@@ -1,5 +1,5 @@
-import { useLayoutEffect, useMemo, useReducer, useRef } from 'react'
-import { ArrowUpRight, Layers, MapPin, Split, X } from 'lucide-react'
+import { useId, useLayoutEffect, useMemo, useReducer, useRef, useState } from 'react'
+import { ArrowUpRight, ChevronDown, ChevronUp, Layers, MapPin, Split, X } from 'lucide-react'
 import { noteCard, useWorkspace } from '../context'
 import { captureTitle, develop } from '../zettel/roles'
 import { afterSave, discard, drafts, finishDraft, hold, isDraftHeld, transientOnly } from '../drafts'
@@ -16,6 +16,59 @@ type Props = {
   visit: (page: number, source?: Source) => void
   request?: { source?: Source }
   onHandled: () => void
+}
+
+function MarginQuote({ quote }: { quote: string }) {
+  const id = useId()
+  const text = useRef<HTMLSpanElement>(null)
+  const [clipped, setClipped] = useState(false)
+  const [expanded, setExpanded] = useState(false)
+  const count = useMemo(() => {
+    let characters = 0
+    for (const _ of quote) characters++
+    return characters.toLocaleString()
+  }, [quote])
+
+  useLayoutEffect(() => {
+    const box = text.current
+    if (!box || expanded) return
+    box.scrollTop = 0
+    const measure = () => setClipped(box.scrollHeight > box.clientHeight + 1)
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(box)
+    return () => observer.disconnect()
+  }, [expanded])
+
+  return (
+    <div className="reader-margin-excerpt">
+      {clipped && (
+        <button
+          type="button"
+          aria-expanded={expanded}
+          aria-controls={id}
+          onClick={() => setExpanded(!expanded)}
+        >
+          {expanded ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+          {expanded ? 'Collapse quote' : 'Show full quote'}
+          <small>{count} chars</small>
+        </button>
+      )}
+      <span
+        ref={text}
+        id={id}
+        role={expanded ? 'region' : undefined}
+        aria-label={expanded ? 'Quoted passage' : undefined}
+        tabIndex={expanded ? 0 : undefined}
+        onKeyDown={(event) => {
+          // Let Space scroll the focused quotation.
+          if (event.key === ' ') event.stopPropagation()
+        }}
+      >
+        {quote}
+      </span>
+    </div>
+  )
 }
 
 export function MarginNote({ book, page, pageSource, visit, request, onHandled }: Props) {
@@ -169,7 +222,7 @@ export function MarginNote({ book, page, pageSource, visit, request, onHandled }
       </div>
       {source.quote && (
         <div className="reader-margin-quote">
-          <span>{source.quote}</span>
+          <MarginQuote key={source.quote} quote={source.quote} />
           <button
             type="button"
             disabled={writing}
