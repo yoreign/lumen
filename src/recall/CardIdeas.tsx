@@ -42,7 +42,7 @@ const labels: Record<SuggestionKind, string> = {
   equation: 'Equation',
   gap: 'Fill the gap',
   explain: 'Explain',
-  fallback: 'Complete the flashcard',
+  fallback: 'Front idea',
 }
 
 export default function CardIdeas({
@@ -84,7 +84,13 @@ export default function CardIdeas({
   const [position, setPosition] = useState(0)
   const index = position < choices.length ? position : 0
   const current = choices[index]
-  const same = current && current.front === front && current.back === back
+  // A question copied from the source can start on the back. Move it to the
+  // front, but never clear an answer the learner wrote in the meantime.
+  const frontOnly = current?.kind === 'fallback'
+  const keepBack = frontOnly && !!back.trim() && !(copiedBack && back.trim() === text)
+  const nextBack = keepBack ? back : current?.back
+  const same = current && current.front === front && nextBack === back
+  const hint = keepBack ? (same ? '' : 'Keeps your answer.') : current?.hint
   const panel = useRef<HTMLElement>(null)
   const preview = useRef<HTMLDivElement>(null)
   const [scrollable, setScrollable] = useState(false)
@@ -104,7 +110,7 @@ export default function CardIdeas({
     requestAnimationFrame(() => panel.current?.scrollIntoView({ block: 'nearest' }))
   }
   function apply() {
-    if (current && !same) onUse(current.front, current.back)
+    if (current && !same) onUse(current.front, nextBack)
   }
   useImperativeHandle(ref, () => ({ next, apply }))
 
@@ -159,7 +165,7 @@ export default function CardIdeas({
               disabled={same}
               onClick={apply}
             >
-              {same ? 'In editor' : 'Use idea'}
+              {same ? 'In editor' : frontOnly ? 'Use front' : 'Use idea'}
               {!same && <kbd aria-hidden>{modifierKey} ⇧ .</kbd>}
             </button>
           </div>
@@ -192,7 +198,7 @@ export default function CardIdeas({
                 </span>
               </div>
             )}
-            {current.hint && <small>{current.hint}</small>}
+            {hint && <small>{hint}</small>}
           </div>
         ) : (
           <small>Write a question or select part of the answer and choose Hide selection.</small>

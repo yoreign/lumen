@@ -20,7 +20,7 @@ From the save message, **Practice** rehearses this flashcard without changing th
 
 ## Get help with wording
 
-Local flashcard ideas work offline. Choose **Next** or press **Ctrl/⌘ + .** for another format when available. Choose **Use idea** or press **Ctrl/⌘ + Shift + .** to apply it. **From quote** and **From comment** switch the preview without overwriting the answer.
+Local flashcard ideas work offline. Choose **Next** or press **Ctrl/⌘ + .** for another format when available. Choose **Use idea** or press **Ctrl/⌘ + Shift + .** to apply it. **Use front** moves a question copied from your source to the front and keeps any answer you wrote. **From quote** and **From comment** switch the preview without overwriting the answer.
 
 To use [Codex with ChatGPT](models.md#codex-with-chatgpt), start Lumen with `node serve.mjs --codex` and choose **Settings → Codex → Check connection**. The connection check sends no study material.
 

@@ -16,23 +16,25 @@ export function Notice({
   open: () => void
   dismiss: () => void
 }) {
-  const { data, write, toast, store } = useWorkspace()
+  const { data, write, toast, store, page, id } = useWorkspace()
   const followUp =
     notice.item?.followUp && data.notes.find((n) => n.id === notice.item?.followUp && inInbox(n))
+  const action = notice.item?.kind
+  const alreadyOpen = action === 'note' && page === 'notes' && id === notice.item?.id
+  const hasActions = !!(action && (!alreadyOpen || followUp || notice.item?.undo))
   const [paused, pause] = useState(false)
   useEffect(() => {
     if (paused) return
-    const id = setTimeout(dismiss, notice.item?.undo ? 16000 : notice.item ? 7800 : 3200)
-    return () => clearTimeout(id)
-  }, [paused, notice, dismiss])
-  const action = notice.item?.kind
+    const timeout = setTimeout(dismiss, notice.item?.undo ? 16000 : hasActions ? 7800 : 3200)
+    return () => clearTimeout(timeout)
+  }, [paused, notice, hasActions, dismiss])
   const savedNote = action === 'note' && data.notes.find((n) => n.id === notice.item?.id)
   const label = savedNote
     ? 'Open saved ' + roleNames[roleOf(savedNote)].toLowerCase()
     : 'Open saved note'
   return (
     <div
-      className={'toast' + (action ? ' with-action' : '')}
+      className={'toast' + (hasActions ? ' with-action' : '')}
       onFocusCapture={() => pause(true)}
       onBlurCapture={(e) => {
         if (!e.currentTarget.contains(e.relatedTarget)) pause(false)
@@ -67,29 +69,29 @@ export function Notice({
           {followUp.role === 'reference' ? 'Remove flag' : 'File fleeting note'}
         </button>
       )}
-      {action && (
-        <>
-          <button
-            className="notice-action"
-            type="button"
-            aria-label={action === 'note' ? label : 'Practice saved flashcard'}
-            title={
-              action === 'note' ? 'Open this note (G O)' : 'Try this flashcard without grading it (G O)'
-            }
-            onClick={open}
-          >
-            {action === 'note' ? label : 'Practice'}
-            <kbd aria-hidden="true">G O</kbd>
-          </button>
-          <button
-            className="notice-close"
-            type="button"
-            aria-label="Dismiss confirmation"
-            onClick={dismiss}
-          >
-            <X size={15} />
-          </button>
-        </>
+      {action && !alreadyOpen && (
+        <button
+          className="notice-action"
+          type="button"
+          aria-label={action === 'note' ? label : 'Practice saved flashcard'}
+          title={
+            action === 'note' ? 'Open this note (G O)' : 'Try this flashcard without grading it (G O)'
+          }
+          onClick={open}
+        >
+          {action === 'note' ? label : 'Practice'}
+          <kbd aria-hidden="true">G O</kbd>
+        </button>
+      )}
+      {hasActions && (
+        <button
+          className="notice-close"
+          type="button"
+          aria-label="Dismiss confirmation"
+          onClick={dismiss}
+        >
+          <X size={15} />
+        </button>
       )}
     </div>
   )

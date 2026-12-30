@@ -59,6 +59,9 @@ test('jot while reading, develop two ideas and file the original without losing 
     await field(p, 'Note').fill(gloss)
     await p.keyboard.press('Control+Enter')
     await expect(detail.getByRole('heading', { name: title })).toBeVisible()
+    await expect(p.locator('.toast')).toContainText('Main note saved')
+    await expect(p.locator('.toast')).toContainText('File fleeting note')
+    await expect(button(p, 'Open saved main note')).toHaveCount(0)
     await expect(detail).toContainText('Linked notes · 1')
     await jump(p, 'i')
     await expect(detail.getByRole('heading', { name: fleeting })).toBeVisible()
@@ -79,6 +82,41 @@ test('jot while reading, develop two ideas and file the original without losing 
   expect(data.notes.filter((n) => n.links.includes(capture.id))).toHaveLength(2)
   expect(data.noteHistory?.filter((h) => h.note.id === capture.id)).toHaveLength(2)
   expect(data.cards).toHaveLength(12)
+})
+
+test('a front idea moves a copied question but preserves a written answer on a phone', async ({
+  page: p,
+}) => {
+  const question = 'Is a shadow sharper near the lamp or the wall?'
+  const answer = 'Move the object closer to the wall to make a sharper shadow.'
+  const own = 'How can I sharpen a shadow from a wide lamp?'
+  await p.setViewportSize({ width: 390, height: 730 })
+  await shelf(p)
+  await jump(p, 'j')
+  await field(p, 'Fleeting thought').fill(question)
+  await button(p, 'Save to Inbox').click()
+  await button(p, 'Open saved fleeting note').click()
+  await notePage(p).getByRole('button', { name: 'Create flashcard' }).click()
+  const front = field(p, 'Front')
+  const back = field(p, 'Back')
+  const ideas = p.getByRole('region', { name: 'Flashcard ideas' })
+  await expect(back).toHaveValue(question)
+  await button(p, 'Use front').click()
+  await expect(front).toHaveValue(question)
+  await expect(back).toHaveValue('')
+  await expect(back).toBeFocused()
+  await button(p, 'Undo idea').click()
+  await front.fill(own)
+  await back.fill(answer)
+  await expect(ideas).toContainText('Keeps your answer.')
+  await expect(ideas).not.toContainText('Add a checkable answer')
+  await back.press('Control+Shift+Period')
+  await expect(front).toHaveValue(question)
+  await expect(back).toHaveValue(answer)
+  await expect(button(p, 'In editor')).toBeDisabled()
+  await button(p, 'Undo idea').click()
+  await expect(front).toHaveValue(own)
+  await expect(back).toHaveValue(answer)
 })
 
 for (const from of ['Margin comment', 'Reference entry title']) {
