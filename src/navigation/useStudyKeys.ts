@@ -8,7 +8,15 @@ export function useStudyKeys(active: boolean, handle: (event: KeyboardEvent) => 
   useLayoutEffect(() => {
     if (!active) return
     function key(event: KeyboardEvent) {
-      if (!event.isComposing && !event.defaultPrevented) invoke(event)
+      if (event.isComposing || event.defaultPrevented) return
+      // Keep native disclosure controls usable while studying by keyboard.
+      if (
+        (event.key === ' ' || event.key === 'Enter') &&
+        event.target instanceof Element &&
+        event.target.closest('summary')
+      )
+        return
+      invoke(event)
     }
     window.addEventListener('keydown', key)
     return () => window.removeEventListener('keydown', key)

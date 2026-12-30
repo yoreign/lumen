@@ -12,9 +12,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useSelectedNote, useWorkspace } from '../context'
 import { afterSave } from '../drafts'
 import { indexNotes } from '../links'
-import { arrange } from '../maps/layout'
+import { arrange, type Vertex } from '../maps/layout'
 import { isMember } from '../maps/model'
-import { enterMap, lastStep, rememberStep, type MapBoard } from '../maps/workspace'
+import { enterMap, lastPair, lastStep, mapped, rememberStep, type MapBoard } from '../maps/workspace'
 import { useStudyKeys } from '../navigation/useStudyKeys'
 import type { Evidence, EvidenceLane, Note } from '../types'
 import { editable } from '../utils'
@@ -29,7 +29,81 @@ export function snippet(s: string) {
     .trim()
 }
 
-function Preview({ boardId, note, pin }: { boardId: string; note: Note; pin?: Evidence }) {
+// Only a named relationship belongs here. A step's separate placement
+// reason stays above the note. Favor the pair chosen in Maps or Flow.
+function Connections({
+  boardId,
+  index,
+  addresses,
+}: {
+  boardId: string
+  index: number
+  addresses: Vertex[]
+}) {
+  const { data, store } = useWorkspace()
+  const board = getBoard(data, boardId)
+  if (!mapped(board) || board.hidden) return null
+  const { byId, labels } = indexNotes(data.notes)
+  const { steps } = board.structure
+  const note = byId.get(steps[index].noteId)
+  if (!note) return null
+  const pair = lastPair(store, board)
+  const partner =
+    pair?.member === note.id && pair.partner ? steps.findIndex((s) => s.noteId === pair.partner) : -1
+  for (const other of partner < 0 ? [index + 1, index - 1] : [partner]) {
+    const step = steps[other]
+    const next = step && byId.get(step.noteId)
+    if (!next) continue
+    const lines = [false, true].map((incoming) => {
+      const [a, b] = incoming ? [next, note] : [note, next]
+      const link = labels.get(a.id + '/' + b.id)
+      if (!link) return null
+      const from = addresses[incoming ? other : index].address
+      const to = addresses[incoming ? index : other].address
+      const heading = 'Connection · ' + from + ' → ' + to
+      const body = (
+        <>
+          <p>
+            {a.title} <b>{link.label}</b> {b.title}
+          </p>
+          {link.reason && <p>{link.reason}</p>}
+        </>
+      )
+      return a.title.length + b.title.length + link.label.length + (link.reason?.length ?? 0) > 280 ? (
+        <details key={a.id}>
+          <summary>{heading}</summary>
+          {body}
+        </details>
+      ) : (
+        <div key={a.id}>
+          <span>{heading}</span>
+          {body}
+        </div>
+      )
+    })
+    if (lines.some(Boolean))
+      return (
+        <div className="studio-connections" role="group" aria-label="Note relationships">
+          {lines}
+        </div>
+      )
+  }
+  return null
+}
+
+function Preview({
+  boardId,
+  note,
+  pin,
+  index,
+  addresses,
+}: {
+  boardId: string
+  note: Note
+  pin?: Evidence
+  index: number
+  addresses: Vertex[]
+}) {
   const { data, store, write, show, toast, openNote, openSource } = useWorkspace()
   const [choosing, choose] = useState(false)
   const action = useRef<HTMLButtonElement>(null)
@@ -77,6 +151,7 @@ function Preview({ boardId, note, pin }: { boardId: string; note: Note; pin?: Ev
         ) : (
           <small className="muted">Original book removed</small>
         ))}
+      <Connections boardId={boardId} index={index} addresses={addresses} />
       <div className="row wrap studio-step-actions">
         <button className="inline-action" onClick={() => openNote(note.id)}>
           Open note <ArrowUpRight size={15} />
@@ -140,10 +215,10 @@ export default function Outline({
   const addresses = useMemo(() => arrange(structure).vertices, [structure])
   const select = useCallback(
     (noteId: string, expanded: boolean) => {
-      rememberStep(store, id, noteId)
+      if (noteId !== current) rememberStep(store, id, noteId)
       setCursor({ id: noteId, expanded })
     },
-    [id, store],
+    [id, store, current],
   )
 
   function move(pos: number) {
@@ -230,7 +305,7 @@ export default function Outline({
           </button>
           {expanded &&
             (note ? (
-              <Preview boardId={id} note={note} pin={pin} />
+              <Preview boardId={id} note={note} pin={pin} index={i} addresses={addresses} />
             ) : (
               <div className="studio-step-detail">
                 <p className="muted">Restore this note from history or remove the step in Maps.</p>

@@ -20,7 +20,7 @@ To jot an unrelated thought, leave any text field and press **G J**. **Ctrl/⌘+
 
 ## Write in the margin
 
-Press **M** on the plant example. Try “The surface can look dry while the first dose is still spreading.” This is your observation. The original words stay separate above it. Leave the title blank to use your first line, or choose **Full editor** to add topics, links, a recall question or a Markdown preview.
+Press **M** on the plant example. Try “The surface can look dry while the first dose is still spreading.” This is your observation. The original words stay separate above it. Use **Show full quote** to check a long selection. Focus the quotation and press **End** to check the final words. Leave the title blank to use a short version of your first line, or choose **Full editor** to add topics, links, a recall question or a Markdown preview.
 
 - **Save** or **Ctrl/⌘+Enter** saves a reference note. Find it in **Notebook → Linked notes**. Press **Esc** to leave the text field before using **G I** for Notes → Inbox.
 - **Make card** (**Ctrl/⌘+Shift+Enter**) saves the reference first, then opens a card linked to it. Your observation supplies the answer. Write a question and save the card separately.

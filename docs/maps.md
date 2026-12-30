@@ -44,11 +44,11 @@ Write from memory. **Ctrl/⌘+Enter** reveals both notes, placement reasons and 
 - **Link** records the explanation from the first idea to the second. Check the direction before saving. Updating a previous explanation requires confirmation.
 - **Card only** uses your explanation as the answer. You can also make a flashcard alongside a note or link. The card links to the new main note if you create one, otherwise to the first idea.
 
-Press **Ctrl/⌘+Enter** again to save. **Back to map** selects the new step if you added one. On the map, **C** makes a card from the selected note. **R** reviews matching due cards under the daily plan. **Shift+R** practices without rescheduling. Cards can match by note or exact shared passage.
+Press **Ctrl/⌘+Enter** again to save. **Back to map** selects the new step if you added one. On the map, **C** makes a card from the selected note. **R** reviews matching due cards under the daily plan. **Shift+R** practices without rescheduling. Cards can match by note or exact shared passage. The map also includes cards linked to its latest available Studio synthesis. A new version takes over that role. Earlier cards remain in Flashcards. Publishing does not add an outline step.
 
 ## Write in Studio
 
-From the map or the pair, press **W** for the same [Studio board](studio.md). **V** switches between **Outline** and **Evidence**. Select the cited claim in the outline and choose **Use as evidence → Supports**. It keeps its place in the outline. A passage pinned with **P** in the [reader](reading.md) can sit beside it without taking a place on the map.
+From the map or the pair, press **W** for the same [Studio board](studio.md). **V** switches between **Outline** and **Evidence**. When a pair has a described link, the selected step shows its direction and explanation separately from **Why here?**. Use it to write your own transition. With no pair selected, look for a described link to the next or previous step. Select the cited claim in the outline and choose **Use as evidence → Supports**. It keeps its place in the outline. A passage pinned with **P** in the [reader](reading.md) can sit beside it without taking a place on the map.
 
 Press **W** in Studio to write. **Ctrl/⌘+Enter** from a new draft opens **Save synthesis**. Review the title, outline and card choices before saving. Available map notes stay linked even if you omit the outline and comments. Test the trail from the saved synthesis by opening the claim, following its link to the reference and checking the original passage.
 
