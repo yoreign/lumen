@@ -1,5 +1,16 @@
 # Implementation checklist
 
+## Lumen 2.1 • Moonlight and local setup
+
+- [x] Confirm the GitHub destination and check the complete publication history for private data
+- [x] Retain the original history locally and verify public attribution, tree contents and dates
+- [ ] Bring Flow’s visual language into the entire workspace with an independent Moonlight appearance
+- [ ] Respect manual reading surfaces, keyboard selection, multiple tabs and first launch
+- [ ] Check contrast, focus, zoom controls, narrow screens and keyboard study
+- [ ] Supply an offline Codex kit, source setup guide and non-destructive local checks
+- [ ] Verify clean builds, browser journeys, backups, upgrades and the standalone trial
+- [ ] Push main to the requested repository and verify the remote commit and fresh setup
+
 ## Lumen 2.0 • Verified local release, 30 December 2026
 
 See the [release verification record](docs/review.md) for the tested application revision, coverage and exceptions. The hosted preview remains on the older release.

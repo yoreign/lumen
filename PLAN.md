@@ -1,5 +1,11 @@
 # Lumen • build plan
 
+## Lumen 2.1 • Moonlight and local setup
+
+Give Flow’s indigo sky, illustrated mountains, cream type and amber controls a home across the whole library. Keep Day, Night, System and individual reader choices. A learner can switch from Settings or the keyboard, or open a local Moonlight link. Make the theme work in small windows, on the map canvas and in the portable trial.
+
+Ship a single handoff to Codex containing the ready-to-run local app, exact matching editable source, a short prompt and a read-only setup check. Keep the local address stable across upgrades. Verify a fresh install, an existing library, and offline use. Check the public repository for personal metadata before pushing main, then test the setup instructions from a clean checkout.
+
 ## Lumen 2.0 • Ready to try
 
 The four workspaces share one library. Start with the [ten-minute exercise](docs/try-lumen.md) or [open a book](docs/reading.md). The [verification record](docs/review.md) covers the full release. The study design and its limits are in [Method](docs/method.md), [Learning science](docs/science.md) and [Models](docs/models.md).
