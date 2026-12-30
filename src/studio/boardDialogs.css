@@ -33,6 +33,15 @@
 .board-field textarea {
   resize: vertical;
 }
+.synthesis-question {
+  field-sizing: content;
+  max-height: calc(5lh + 22px);
+}
+#synthesis-answer {
+  field-sizing: content;
+  min-height: calc(3lh + 22px);
+  max-height: min(35dvh, calc(8lh + 22px));
+}
 .board-panel .board-delete {
   align-self: flex-start;
   font-size: 13px;

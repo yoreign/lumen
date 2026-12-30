@@ -128,13 +128,8 @@ export default function ForecastDialog({ noteId }: { noteId?: string }) {
 
   useLayoutEffect(() => {
     live.current = true
-    const before = (e: BeforeUnloadEvent) => {
-      if (panel.current?.querySelector('[data-unsaved=true]')) e.preventDefault()
-    }
-    window.addEventListener('beforeunload', before)
     return () => {
       live.current = false
-      window.removeEventListener('beforeunload', before)
     }
   }, [])
   useLayoutEffect(() => {

@@ -1,4 +1,4 @@
-import { NoteMaps, TopicStudy } from './maps/NoteMaps'
+import { NoteMaps, SynthesisOrigin, TopicStudy } from './maps/NoteMaps'
 import { useStudyKeys } from './navigation/useStudyKeys'
 import { LinkLabel, DescribeButton } from './LinkLabel'
 import { searchDescriptions } from './descriptions'
@@ -311,6 +311,7 @@ export function NoteDetail({
           <span>Edited {relative(n.updated)}</span>
         </div>
       </div>
+      <SynthesisOrigin noteId={n.id} />
       {n.question && (
         <div className="note-question">
           <div className="eyebrow">

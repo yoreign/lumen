@@ -1,4 +1,12 @@
-import { createContext, useState, useRef, useImperativeHandle, type Ref, type ReactNode } from 'react'
+import {
+  createContext,
+  useState,
+  useRef,
+  useImperativeHandle,
+  useLayoutEffect,
+  type Ref,
+  type ReactNode,
+} from 'react'
 import { useWorkspace, type Overlay } from './context'
 type Prompt = Extract<Overlay, { kind: 'confirm' }>
 export const EditControls = createContext<{ ask: (p: Prompt) => void; cancel: () => void }>(null!)
@@ -14,6 +22,15 @@ export default function EditGuard({
   const { show } = useWorkspace()
   const [pending, ask] = useState<Prompt>()
   const body = useRef<HTMLDivElement>(null)
+  // These edits exist only inside the mounted form. Guard a reload even
+  // when the rest of the library and its automatic drafts are up to date.
+  useLayoutEffect(() => {
+    const before = (e: BeforeUnloadEvent) => {
+      if (body.current?.querySelector('[data-unsaved=true]')) e.preventDefault()
+    }
+    window.addEventListener('beforeunload', before)
+    return () => window.removeEventListener('beforeunload', before)
+  }, [])
   const resume = () => {
     ask(undefined)
     requestAnimationFrame(() =>
@@ -37,6 +54,7 @@ export default function EditGuard({
   return (
     <EditControls.Provider value={{ ask, cancel }}>
       <div
+        data-edit-guard=""
         hidden={!!pending}
         ref={body}
         onKeyDown={(e) => {

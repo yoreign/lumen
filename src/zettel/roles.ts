@@ -18,13 +18,24 @@ export function inInbox(note: Pick<Note, 'role' | 'filed'>) {
   return isCapture(note) && !note.filed
 }
 
-export function captureTitle(text: string, names: Set<string>, fallback: string) {
+export function titleFromText(text: string) {
   const first = text
     .trim()
     .split('\n', 1)[0]
     .replace(/^#+\s*/, '')
     .replace(/[\[\]]/g, '')
-  const base = Array.from(first).slice(0, 85).join('').trim() || fallback
+  const points = Array.from(first.slice(0, 172))
+  if (points.length <= 85) return first.trim()
+  // A complete thought is easier to recognize in a link than a cut-off
+  // first line. Keep the learner's full words in the note body.
+  const start = points.slice(0, 84).join('')
+  const sentence = start.match(/^.{12,}?[.!?。！？](?=\s|$)/u)?.[0]
+  const words = /\s/u.test(points[84]) ? start : start.replace(/\s+\S*$/, '')
+  return sentence || (words.trim() || start.trim()) + '…'
+}
+
+export function captureTitle(text: string, names: Set<string>, fallback: string) {
+  const base = titleFromText(text) || fallback
   let name = base
   for (let i = 2; names.has(normalize(name)); i++) name = base + ' (' + i + ')'
   return name

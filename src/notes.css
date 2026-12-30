@@ -104,6 +104,9 @@
   text-decoration: underline;
   text-underline-offset: 4px;
   display: inline;
+  vertical-align: top;
+  max-width: 100%;
+  text-align: start;
 }
 .connection-area {
   border-top: 1px solid var(--line);

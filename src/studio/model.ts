@@ -255,9 +255,15 @@ export function suggestTitle(data: Library, board: Board) {
   return uniqueTitle(cleanTitle(board.title))
 }
 
+export function synthesisQuestion(board: Board) {
+  const premise = board.structure?.premise?.trim()
+  return premise && /[?？؟]$/.test(premise) ? premise.replace(/\s+/g, ' ') : board.title
+}
+
 export type Publication = {
   title: string
   question?: string
+  answer?: string
   includeOutline: boolean
   repairOf?: string
 }
@@ -387,9 +393,10 @@ export function publish(data: Library, board: Board, options: Publication) {
     created: t,
     updated: t,
   }
+  const answer = (options.answer ?? body).trim()
   const card =
-    options.question?.trim() && !hasSynthesisCard(data, options.question, body)
-      ? createCard({ front: options.question, back: body, deck: 'Synthesis', noteId: record.id }, t)
+    answer && options.question?.trim() && !hasSynthesisCard(data, options.question, answer)
+      ? createCard({ front: options.question, back: answer, deck: 'Synthesis', noteId: record.id }, t)
       : undefined
   const next = putBoard(
     {

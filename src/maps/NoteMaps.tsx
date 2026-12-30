@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import { ArrowUpRight, Layers, Map as MapIcon, Plus, Route, Waypoints } from 'lucide-react'
+import { ArrowUpRight, Layers, Map as MapIcon, Plus, Route, Waypoints, PenLine } from 'lucide-react'
 import { useWorkspace, byDate } from '../context'
 import { useStudyKeys } from '../navigation/useStudyKeys'
 import { editable } from '../utils'
@@ -8,6 +8,34 @@ import { isMember, mapLimit } from './model'
 import { enterMap, mapped } from './workspace'
 import { useStudy } from './useStudy'
 import './noteMaps.css'
+
+// A synthesis is the result of writing from a board. It is not itself
+// part of the outline unless the writer separately gives it a place.
+export function SynthesisOrigin({ noteId }: { noteId: string }) {
+  const { data, go } = useWorkspace()
+  const boards = useMemo(
+    () => (data.boards ?? []).filter((b) => !b.hidden && b.resultId === noteId).sort(byDate),
+    [data.boards, noteId],
+  )
+  if (!boards.length) return null
+  return (
+    <div className="synthesis-origin">
+      {boards.map((b) => (
+        <div role="group" aria-label="Written in Studio" className="row wrap" key={b.id}>
+          <button className="inline-action" onClick={() => go('studio', b.id)} title={b.title}>
+            <PenLine size={14} /> Return to Studio
+          </button>
+          {mapped(b) && (
+            <button className="inline-action" onClick={() => go('maps', b.id)} title={b.title}>
+              <MapIcon size={14} /> Open source map
+            </button>
+          )}
+          {boards.length > 1 && <span className="truncate">{b.title}</span>}
+        </div>
+      ))}
+    </div>
+  )
+}
 
 export function NoteMaps({ noteId }: { noteId: string }) {
   const w = useWorkspace()

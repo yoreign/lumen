@@ -436,7 +436,12 @@ function App({ store, recovered }: { store: Store; recovered: Recovered[] }) {
   useLayoutEffect(() => {
     const pop = () => {
       setRoute(getRoute(store, start))
-      show(null)
+      // Same-document Back and Forward do not fire beforeunload. Keep
+      // a dirty form above the new page until the writer makes a choice.
+      const edit = document.querySelector('dialog[open] [data-edit-guard] [data-unsaved=true]')
+      if (!edit) show(null)
+      else if (!edit.closest('[hidden]'))
+        edit.closest('dialog')?.dispatchEvent(new Event('cancel', { cancelable: true }))
     }
     const refresh = () => setTime(Date.now())
     const tick = setInterval(refresh, 15000)

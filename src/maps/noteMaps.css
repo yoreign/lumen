@@ -1,6 +1,23 @@
 .note-maps {
   gap: 7px 12px;
 }
+.note-detail .synthesis-origin {
+  margin-block: -15px 17px;
+  font-size: 13px;
+}
+.synthesis-origin .row {
+  gap: 0 20px;
+}
+.synthesis-origin .inline-action {
+  min-height: 36px;
+  font-size: 13px;
+  color: light-dark(#246654, #9cd5c4);
+}
+@media (pointer: coarse) {
+  .synthesis-origin .inline-action {
+    min-height: 44px;
+  }
+}
 .note-maps .inline-action {
   font-size: 13px;
   min-height: 34px;

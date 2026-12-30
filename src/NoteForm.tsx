@@ -15,7 +15,7 @@ import { canUseWikiLink, normalize } from './links'
 import { titleMatches } from './search'
 import { saveNote } from './versions'
 import type { Note, NoteRole } from './types'
-import { roleNames, inInbox } from './zettel/roles'
+import { roleNames, inInbox, titleFromText } from './zettel/roles'
 import { ExtractionSummary } from './zettel/ExtractionSummary'
 import { detachedBody, hasOpenEdit } from './drafts'
 import type { Extraction } from './zettel/passages'
@@ -138,13 +138,7 @@ export default function NoteForm({
   const canFile = extraction?.developing && inInbox(extraction.parent)
   function save(file = false) {
     if (placementIssue) return
-    const label =
-      title.trim() ||
-      body
-        .trim()
-        .split('\n')[0]
-        .replace(/^#+\s*/, '')
-        .slice(0, 85)
+    const label = title.trim() || titleFromText(body)
     if (!label) return setError('Give your idea a title or write a note first.')
     if (question.trim().length > 4000)
       return setError('Shorten the recall question to 4,000 characters or fewer.')
@@ -544,29 +538,31 @@ export default function NoteForm({
           ))}
         </div>
       )}
-      {error && (
-        <p role="alert" className="danger-text">
-          {error}
-        </p>
-      )}
-      <div className="modal-actions">
-        <button className="btn" type="button" onClick={() => onFinish()}>
-          Cancel
-        </button>
-        {canFile && (
-          <button
-            className="btn"
-            type="button"
-            title={'Save the main note and file this capture (' + modifierKey + '+Shift+Enter)'}
-            aria-keyshortcuts="Control+Shift+Enter Meta+Shift+Enter"
-            onClick={() => save(true)}
-          >
-            Save &amp; file<kbd aria-hidden="true">{modifierKey} ⇧ ↵</kbd>
-          </button>
+      <div className="sticky-actions">
+        {error && (
+          <p role="alert" className="danger-text">
+            {error}
+          </p>
         )}
-        <button className="btn primary" disabled={!!placementIssue}>
-          Save note<kbd aria-hidden="true">{modifierKey} ↵</kbd>
-        </button>
+        <div className="modal-actions">
+          <button className="btn" type="button" onClick={() => onFinish()}>
+            Cancel
+          </button>
+          {canFile && (
+            <button
+              className="btn"
+              type="button"
+              title={'Save the main note and file this capture (' + modifierKey + '+Shift+Enter)'}
+              aria-keyshortcuts="Control+Shift+Enter Meta+Shift+Enter"
+              onClick={() => save(true)}
+            >
+              Save &amp; file<kbd aria-hidden="true">{modifierKey} ⇧ ↵</kbd>
+            </button>
+          )}
+          <button className="btn primary" disabled={!!placementIssue}>
+            Save note<kbd aria-hidden="true">{modifierKey} ↵</kbd>
+          </button>
+        </div>
       </div>
     </form>
   )

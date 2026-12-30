@@ -31,7 +31,33 @@ export default function Modal({
         kind === 'create' ? '.palette-row' : 'input:not([type=file]),textarea',
       )
     first?.focus()
-    return () => dialog.close()
+    const actions = dialog.querySelector<HTMLElement>('.sticky-actions')
+    if (!actions) return () => dialog.close()
+
+    // Native focus scrolling can leave the caret behind a sticky save bar,
+    // especially after rotating a phone or opening a keyboard.
+    function revealField() {
+      const field = dialog.querySelector(
+        'textarea:focus, input:focus:not([type=checkbox], [type=radio])',
+      )
+      if (!field || !actions || getComputedStyle(actions).position !== 'sticky') return
+      const top = dialog.getBoundingClientRect().top + 10
+      const bottom = actions.getBoundingClientRect().top - 12
+      const box = field.getBoundingClientRect()
+      if (box.height > bottom - top) return
+      if (box.bottom > bottom) dialog.scrollTop += Math.ceil(box.bottom - bottom)
+      else if (box.top < top) dialog.scrollTop -= Math.ceil(top - box.top)
+    }
+    const observer = new ResizeObserver(revealField)
+    observer.observe(dialog)
+    observer.observe(actions)
+    observer.observe(dialog.firstElementChild!)
+    dialog.addEventListener('focusin', revealField)
+    return () => {
+      observer.disconnect()
+      dialog.removeEventListener('focusin', revealField)
+      dialog.close()
+    }
   }, [kind])
   return (
     <dialog

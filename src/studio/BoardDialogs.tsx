@@ -39,6 +39,7 @@ import {
   publish,
   putBoard,
   suggestTitle,
+  synthesisQuestion,
   unavailableNotes,
   type Pin,
   type StudioAction,
@@ -606,9 +607,12 @@ function Publish({ board, repairOf }: { board: Board; repairOf?: string }) {
   const [initialTitle] = useState(() => suggestTitle(data, board))
   const [title, rename] = useState(initialTitle)
   const [outline, include] = useState(board.publication?.includeOutline ?? true)
-  const [q, question] = useState(board.title)
-  const duplicate = useMemo(() => hasSynthesisCard(data, q, board.draft), [data.cards, q, board.draft])
-  const [create, make] = useState(!board.resultId && !duplicate)
+  const [initialQuestion] = useState(() => synthesisQuestion(board))
+  const [q, question] = useState(initialQuestion)
+  const [edited, setEdited] = useState<string>()
+  const answer = edited ?? board.draft
+  const duplicate = useMemo(() => hasSynthesisCard(data, q, answer), [data.cards, q, answer])
+  const [create, make] = useState(!board.resultId && !duplicate && /[?？؟]$/.test(initialQuestion))
   const { sources, missing, members, relink, notes, stale } = useMemo(() => {
     const sources = passagesWithoutNotes(board, data.notes).size
     const missing = unavailableNotes(board.items, data.notes, board.structure).size
@@ -634,7 +638,7 @@ function Publish({ board, repairOf }: { board: Board; repairOf?: string }) {
     !stale &&
     !!cleanTitle(title) &&
     !!board.draft.trim() &&
-    (!create || (q.trim().length > 0 && !duplicate))
+    (!create || (!!q.trim() && !!answer.trim() && !duplicate))
   function save() {
     if (!ok) return
     const latest = store.snapshot().data
@@ -644,6 +648,7 @@ function Publish({ board, repairOf }: { board: Board; repairOf?: string }) {
       title,
       includeOutline: outline,
       question: create ? q : undefined,
+      answer: create ? answer : undefined,
       repairOf,
     })
     if (result.data !== latest) {
@@ -655,7 +660,7 @@ function Publish({ board, repairOf }: { board: Board; repairOf?: string }) {
   return (
     <form
       className="board-panel stack"
-      data-unsaved={q !== board.title || title !== initialTitle}
+      data-unsaved={q !== initialQuestion || title !== initialTitle || answer !== board.draft}
       onSubmit={(e) => {
         e.preventDefault()
         save()
@@ -724,24 +729,44 @@ function Publish({ board, repairOf }: { board: Board; repairOf?: string }) {
         <>
           <label className="board-field">
             Review question
-            <input value={q} onChange={(e) => question(e.target.value)} />
+            <textarea
+              className="synthesis-question"
+              rows={3}
+              value={q}
+              onChange={(e) => question(e.target.value)}
+            />
           </label>
           {duplicate && (
             <small className="board-info" role="status">
-              This question and answer already exist in Synthesis. Change the question or leave the card
+              This question and answer already exist in Synthesis. Edit either side or leave the card
               unchecked.
             </small>
           )}
-          <div className="board-clip" role="region" aria-label="Selected material" tabIndex={0}>
-            <small className="row">
-              <Layers size={14} />
-              Answer · Synthesis deck
+          <div className="board-field">
+            <div className="between wrap">
+              <label className="row" htmlFor="synthesis-answer">
+                <Layers size={14} /> Review answer
+              </label>
+              {answer !== board.draft && (
+                <button type="button" className="inline-action" onClick={() => setEdited(undefined)}>
+                  Use full synthesis
+                </button>
+              )}
+            </div>
+            <textarea
+              id="synthesis-answer"
+              rows={3}
+              value={answer}
+              aria-describedby="synthesis-answer-hint"
+              onChange={(e) => setEdited(e.target.value)}
+            />
+            <small id="synthesis-answer-hint" className="muted">
+              Keep one idea on this card in the Synthesis deck. Your full draft stays in the note.
             </small>
-            <p>{board.draft}</p>
           </div>
         </>
       )}
-      <div className="board-submit between wrap">
+      <div className="board-submit between wrap sticky-actions">
         <small className="muted">{modifierKey} + Enter</small>
         <Submit label={create ? 'Save note and card' : 'Save note'} disabled={!ok} />
       </div>

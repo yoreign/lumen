@@ -505,7 +505,7 @@ export default function CardForm({
           />
         )}
       </div>
-      <div className="lc-save">
+      <div className="sticky-actions">
         {error ? (
           <p role="alert" className="lc-form-error">
             {error}

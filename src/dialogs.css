@@ -44,6 +44,36 @@
   gap: 9px;
   margin-top: 6px;
 }
+.sticky-actions {
+  width: 100%;
+}
+.sticky-actions > p {
+  font-size: 13px;
+  overflow: auto;
+  max-height: min(12dvh, 78px);
+  margin-bottom: 8px;
+}
+.sticky-actions > .modal-actions {
+  margin-top: 0;
+}
+@media (min-height: 460px) {
+  .sticky-actions {
+    position: sticky;
+    bottom: 0;
+    z-index: 1;
+    background: var(--paper);
+    border-top: 1px solid var(--line);
+    padding-block: 10px;
+    margin-bottom: -10px;
+    box-shadow: 0 -9px 8px -8px var(--paper);
+  }
+  .modal:has(.sticky-actions) {
+    scroll-padding-bottom: 72px;
+  }
+  .modal:has(.sticky-actions > p) {
+    scroll-padding-bottom: calc(82px + min(12dvh, 78px));
+  }
+}
 .drop-target {
   min-height: 170px;
   flex-direction: column;

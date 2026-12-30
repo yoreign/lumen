@@ -116,13 +116,6 @@
   background: light-dark(#fff0cc, #644f24);
   color: var(--ink);
 }
-.extracting .modal-actions {
-  position: sticky;
-  bottom: -1px;
-  padding: 8px 0;
-  background: var(--paper);
-  box-shadow: 0 -14px 7px -7px var(--paper);
-}
 .extracting textarea {
   min-height: 118px;
 }

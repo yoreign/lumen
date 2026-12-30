@@ -1,16 +1,6 @@
 .note-form.continuing {
   gap: 13px;
 }
-.modal-note:has(.map-placement) {
-  scroll-padding-bottom: 68px;
-}
-.continuing .modal-actions {
-  position: sticky;
-  bottom: -1px;
-  padding-block: 8px;
-  background: var(--paper);
-  box-shadow: 0 -14px 7px -7px var(--paper);
-}
 .continuing .composer textarea {
   min-height: 118px;
 }
