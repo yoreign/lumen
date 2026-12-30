@@ -100,7 +100,9 @@ test('two weeks with all eight shuffled readings, interruptions, delayed checks 
   const saved = page.locator('main').getByText('Saved locally', { exact: true })
   async function libraryCounts() {
     await btn(page, 'Settings').click()
-    const counts = await dialog.getByText(/books · .*notes · .*cards · .*reviews/).innerText()
+    const counts = await dialog
+      .getByText(/^\d+ books? · \d+ notes? · \d+ flashcards? · \d+ reviews?$/)
+      .innerText()
     await press('Escape')
     await expect(dialog).toHaveCount(0)
     return counts
@@ -112,11 +114,12 @@ test('two weeks with all eight shuffled readings, interruptions, delayed checks 
   await press('Escape')
   await overview()
   const before = await libraryCounts()
+  expect(before).toBe('3 books · 15 notes · 12 flashcards · 0 reviews')
   await expect(rows(page)).toHaveCount(8)
   await expect(row(0)).toContainText('Start reading')
   await expect(rows(page).and(page.locator(':disabled'))).toHaveCount(7)
   const modes = await rows(page).locator('strong').allTextContents()
-  expect(modes.slice(0, 4).sort()).toEqual(['Atlas', 'Desk', 'Flow', 'Studio'])
+  expect(modes.slice(0, 4).sort()).toEqual(['Connections', 'Desk', 'Flow', 'Studio'])
   expect(modes.slice(4)).toEqual(modes.slice(0, 4).reverse())
   await page.goto('/#compare/8')
   await overview()
@@ -174,7 +177,7 @@ test('two weeks with all eight shuffled readings, interruptions, delayed checks 
     await next(page, 'Try from memory')
     await expect(page.locator('main')).not.toContainText(explanation)
     await expect(page.locator('main')).not.toContainText(connection)
-    if (mode === 'Atlas') {
+    if (mode === 'Connections') {
       await expect(page.locator('main')).toContainText(fact)
       await expect(page.locator('main')).toContainText('Link hidden')
     } else await expect(page.locator('main')).not.toContainText(fact)
@@ -189,7 +192,7 @@ test('two weeks with all eight shuffled readings, interruptions, delayed checks 
     await next(page, 'Check the reading')
     await expect(reading(page)).toBeVisible()
     if (mode === 'Studio')
-      await expect(page.locator('main')).toContainText('Supporting note · ' + explanation)
+      await expect(page.locator('main')).toContainText('Supporting idea · ' + explanation)
     if (i % 2 === 0) await answer('adjust').fill('Correction before the wait ' + i)
     const studied = startTime + minutes * minute
     await move(studied)
@@ -314,7 +317,7 @@ test('two weeks with all eight shuffled readings, interruptions, delayed checks 
     )
     await expect(page.locator('main .lab-yours')).toHaveText(responses)
     await expect(page.locator('main strong[data-mark]')).toHaveText(ratings)
-    await page.getByText('Your original notes and practice').click()
+    await page.getByText('Your original ideas and practice').click()
     await expect(page.getByText('My practice ' + i, { exact: true })).toBeVisible()
     await expect(saved).toBeVisible()
     await btn(page, 'Back to comparison').click()

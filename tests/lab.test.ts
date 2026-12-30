@@ -2,12 +2,14 @@ import { expect, it } from 'vitest'
 import { blank } from '../src/seed'
 import { indexNotes } from '../src/links'
 import { journal } from '../src/lab/journal'
+import { comparisonSchema } from '../src/lab/validation'
 import {
   activeStudy,
   advance,
   canStart,
   emptyTrial,
   keepWork,
+  methodNames,
   newComparison,
   plannedDay,
   prioritized,
@@ -52,6 +54,17 @@ function finish(t: Trial) {
     now + 130_000,
   )
 }
+
+it('keeps saved atlas records and uses Connections in the journal', async () => {
+  const comparison = newComparison(monday, () => 0)
+  const first = finish(study(comparison.trials[0]))
+  expect(first.mode).toBe('atlas')
+  comparison.trials[0] = first
+  const restored = comparisonSchema.parse(JSON.parse(JSON.stringify(comparison)))
+  expect(restored.trials[0]).toEqual(first)
+  expect(methodNames[restored.trials[0].mode]).toBe('Connections')
+  expect(await journal(restored).text()).toContain('## 1. ' + reading(first).title + ' · Connections')
+})
 
 it('keeps each assignment unique while balancing methods, even near the shuffle bounds', () => {
   for (const n of [0, 0.12, 0.35, 0.52, 0.999999]) {

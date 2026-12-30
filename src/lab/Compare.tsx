@@ -56,7 +56,7 @@ function RunList({ run }: { run: Comparison }) {
       kind: 'confirm',
       title: 'Delete this comparison?',
       description:
-        'This removes the eight exercises and their recorded answers from this library. Notes and cards you chose to keep will stay. Export a backup first to keep a restorable copy.',
+        'This removes the eight exercises and their recorded answers. Main notes and flashcards you saved to your library will stay. Export a backup first to keep a restorable copy.',
       label: 'Delete comparison',
       action: () => {
         write((d) => (d.comparison?.id === run.id ? { ...d, comparison: undefined } : d))
@@ -245,8 +245,8 @@ function Welcome() {
               <BookOpen size={19} />
               <h2>Study for ten minutes</h2>
               <p>
-                Study one short reading on four days each week. Make two notes and try a card, a map, an
-                explanation or a synthesis.
+                Read one passage on four days each week. Link two ideas, then practice recall,
+                reconstruct a connection, explain an idea or weigh two perspectives.
               </p>
             </div>
             <div>
@@ -283,8 +283,8 @@ function Welcome() {
         </p>
         <p>
           This comparison uses the device clock. Elapsed time includes breaks. Exercises and answers stay
-          in {trial ? 'this temporary library' : 'this browser'} and in backups. They enter your regular
-          notes or review queue only when you choose to keep them.
+          in {trial ? 'this temporary library' : 'this browser'} and in backups. Choose{' '}
+          <strong>Save to library</strong> to create two linked main notes and an optional flashcard.
         </p>
       </details>
     </div>

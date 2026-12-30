@@ -12,7 +12,7 @@ import { Apply, Recall, Result, Score, type Position } from './Assessment'
 const savedLabel = trial ? 'Saved in trial' : 'Saved locally'
 const headings: Record<Stage, [string, string]> = {
   ready: ['Before you begin', 'Begin reading'],
-  read: ['Read and connect', 'Use my notes'],
+  read: ['Read and connect', 'Use my ideas'],
   prepare: ['Set up your practice', 'Start practice'],
   practice: ['Try from memory', 'Check my practice'],
   check: ['Check the reading', 'Finish studying'],

@@ -37,7 +37,9 @@ async function fits(p: Page) {
   await p.evaluate(() => document.fonts.ready)
   expect(
     await p
-      .locator('main, .comparison, .lab-reading, .lab-report, .lab-controls, .lab-writing')
+      .locator(
+        'main, .comparison, .lab-reading, .lab-report, .lab-controls, .lab-writing, .lab-transfer, .lab-picker button',
+      )
       .evaluateAll((els) =>
         els.filter((el) => el.scrollWidth > el.clientWidth + 2).map((el) => el.className),
       ),
@@ -70,7 +72,21 @@ test('a phone sample survives a refresh, hides the key until both attempts, and 
   await expect(title(page)).toHaveText('What stays with you?')
   await fits(page)
   await btn(page, 'Try a sample').click()
-  await page.getByRole('group', { name: 'Choose a study routine' }).getByText('Atlas').click()
+  const picker = page.getByRole('group', { name: 'Choose a study routine' })
+  const connections = picker.getByRole('button', { name: 'Connections' })
+  await picker.getByRole('button', { name: 'Desk' }).press('Tab')
+  await expect(connections).toBeFocused()
+  await page.keyboard.press('Space')
+  await expect(connections).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.getByRole('heading', { name: 'Connections exercise' })).toBeVisible()
+  await fits(page)
+  expect(
+    await connections.evaluate((el) => {
+      const text = document.createRange()
+      text.selectNodeContents(el)
+      return text.getClientRects().length
+    }),
+  ).toBe(1)
   await btn(page, 'Begin reading').click()
   await expect(page.getByText(demo.title)).toBeVisible()
   await input(page, 'first').fill('Count the spaces between markers.')
@@ -79,6 +95,7 @@ test('a phone sample survives a refresh, hides the key until both attempts, and 
   await expect(page.getByRole('alert')).toContainText('each prompt')
   await page.reload()
   await expect(input(page, 'first')).toHaveValue('Count the spaces between markers.')
+  await expect(page.locator('main header')).toContainText('Sample · Connections')
   await input(page, 'second').fill('A loop has an extra space.')
   await input(page, 'bridge').fill('The final interval returns to the first marker.')
   await enter(page, 'Set up your practice')
@@ -134,7 +151,7 @@ test('a phone sample survives a refresh, hides the key until both attempts, and 
   expect(data.logs).toHaveLength(0)
 })
 
-test('a real delayed check survives desktop backup and a fresh profile, then explicitly saves one pair of linked notes and one checked card', async ({
+test('a delayed check survives backup and a fresh profile, then saves two linked main notes and one optional flashcard', async ({
   page,
   browser,
   baseURL,
@@ -212,18 +229,27 @@ test('a real delayed check survives desktop backup and a fresh profile, then exp
     expect(complete.data.cards).toHaveLength(12)
     expect(complete.data.notes).toHaveLength(15)
     await p.keyboard.press('Escape')
-    await p.getByLabel('Add the problem as a new Applications card').check()
-    await btn(p, 'Save to library').click()
-    await expect(p.getByText('Two notes and one card saved', { exact: true })).toBeVisible()
+    await p.setViewportSize({ width: 320, height: 725 })
+    await expect(p.getByRole('heading', { name: 'Keep two linked main notes' })).toBeVisible()
+    const create = p.getByRole('checkbox', { name: 'Add a flashcard to the Applications deck' })
+    await expect(create).not.toBeChecked()
+    await fits(p)
+    await create.press('Space')
+    await expect(create).toBeChecked()
+    await p.keyboard.press('Tab')
+    await expect(btn(p, 'Save to library')).toBeFocused()
+    await p.keyboard.press('Enter')
+    await expect(p.getByText('Two main notes and one flashcard saved', { exact: true })).toBeVisible()
     await p.reload()
     await expect(btn(p, 'Save to library')).toHaveCount(0)
-    await btn(p, 'Open application note').click()
+    await expect(btn(p, 'Open main note')).toBeVisible()
+    await fits(p)
+    await btn(p, 'Open main note').click()
     await expect(
       p.getByRole('heading', { name: lesson.title + ' · Application', exact: true }),
     ).toBeVisible()
     await open(p)
     await expect(p.getByText('48 h 0 min *')).toBeVisible()
-    await p.setViewportSize({ width: 320, height: 725 })
     await fits(p)
     await btn(p, 'Delete comparison').click()
     await p.getByRole('dialog').getByRole('button', { name: 'Delete comparison' }).click()
@@ -237,6 +263,10 @@ test('a real delayed check survives desktop backup and a fresh profile, then exp
     expect(data.logs).toHaveLength(0)
     const note = data.notes.find((n) => n.title === lesson.title + ' · Application')!
     const source = data.notes.find((n) => n.title === lesson.title)!
+    expect(note.role ?? 'main').toBe('main')
+    expect(source.role ?? 'main').toBe('main')
+    expect(note.address).toBeTruthy()
+    expect(source.address).toBeTruthy()
     expect(note.links).toEqual([source.id])
     expect(note.body).toContain('Include the missing step next time.')
     expect(note.body).toContain('My uncorrected attempt')

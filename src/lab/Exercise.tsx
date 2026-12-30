@@ -86,12 +86,12 @@ export function Ready({ t, change }: Edit) {
       <h2>{methodNames[t.mode]} exercise</h2>
       <ol className="lab-agenda">
         <li>
-          <span>4 min</span> Read a passage and make two connected notes.
+          <span>4 min</span> Read a passage and connect two ideas.
         </li>
         <li>
           <span>4 min</span>{' '}
           {t.mode === 'desk'
-            ? 'Write two questions and try to answer without your notes.'
+            ? 'Write two questions and try to answer from memory.'
             : t.mode === 'atlas'
               ? 'Hide one idea on your map and reconstruct its link.'
               : t.mode === 'flow'
@@ -105,7 +105,7 @@ export function Ready({ t, change }: Edit) {
       <p>
         {t.lesson === 'display'
           ? 'Try the whole sequence now. This sample stays in this tab and never enters your results.'
-          : 'Come back 48 hours after finishing for a new problem. Avoid rereading this topic until then. Your notes and attempts stay inside this comparison unless you choose to keep them.'}
+          : 'Come back 48 hours after finishing for a new problem. Avoid rereading this topic until then. Your ideas and attempts stay inside this comparison unless you choose to save them to your library.'}
       </p>
       <p className="lab-advice">
         Time starts when you open the passage and includes breaks. These timings are suggestions.
@@ -119,7 +119,7 @@ export function Read(edit: Edit) {
     <div className="lab-columns">
       <Passage t={t} />
       <section className="lab-writing stack">
-        <h2>Two linked notes</h2>
+        <h2>Two linked ideas</h2>
         <Response {...edit} field="first" label="First idea" placeholder="What happens?" />
         <Response
           {...edit}
@@ -197,7 +197,7 @@ export function Prepare(edit: Edit) {
       )}
       {t.mode === 'flow' && (
         <p>
-          Read these notes once. In the next step, explain the idea without the passage and give an
+          Review the connection once. In the next step, explain it without the passage and give an
           example that wasn’t in the text.
         </p>
       )}
@@ -206,7 +206,7 @@ export function Prepare(edit: Edit) {
           <div className="stack">
             <h2>Weigh two perspectives</h2>
             <label className="stack lab-select">
-              Which note supports your main claim?
+              Which idea supports your main claim?
               <select
                 value={t.support ?? 'first'}
                 onChange={(e) =>
@@ -226,7 +226,7 @@ export function Prepare(edit: Edit) {
             {...edit}
             field="prompt"
             label="Open question"
-            placeholder="What question could the two notes help answer?"
+            placeholder="What question could the two ideas help answer?"
           />
         </div>
       )}
@@ -248,7 +248,7 @@ export function Practice(edit: Edit) {
         <TwoNotes t={t} hide />
       ) : (
         <div className="eyebrow">
-          <EyeOff size={16} /> Notes hidden
+          <EyeOff size={16} /> Ideas hidden
         </div>
       )}
       <div className={t.mode === 'studio' ? 'lab-intro' : 'lab-columns'}>
@@ -285,7 +285,7 @@ export function Feedback(edit: Edit) {
         {t.mode === 'studio' && (
           <>
             <p>
-              <b>Supporting note</b> · {supported}
+              <b>Supporting idea</b> · {supported}
             </p>
             <p>
               <b>Other perspective</b> · {other}
@@ -300,7 +300,7 @@ export function Feedback(edit: Edit) {
                 <p>{i === 0 ? t.text.tryFirst : t.text.trySecond}</p>
                 {t.mode === 'desk' && (
                   <p>
-                    <b>Your note</b> · {i === 0 ? t.text.first : t.text.second}
+                    <b>Your idea</b> · {i === 0 ? t.text.first : t.text.second}
                   </p>
                 )}
                 {t.mode === 'atlas' && (

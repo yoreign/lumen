@@ -18,7 +18,7 @@ import {
 
 export const methodNames: Record<Method, string> = {
   desk: 'Desk',
-  atlas: 'Atlas',
+  atlas: 'Connections',
   flow: 'Flow',
   studio: 'Studio',
 }
@@ -132,7 +132,7 @@ export const timeLabel = (stamp: number) =>
   })
 
 // Copy only completed work chosen by the learner. Keep the original reading
-// separate from the learner's account, and use the checked answer for a new card.
+// separate from the learner's account, and use the checked answer for a new flashcard.
 export function keepWork(
   d: Library,
   run: string,

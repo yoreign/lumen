@@ -129,28 +129,30 @@ function Transfer({ t, position }: { t: Trial; position: Position }) {
         </span>
         {data.notes.some((n) => n.id === t.savedId) ? (
           <button type="button" className="inline-action" onClick={() => openNote(t.savedId!)}>
-            Open application note <ArrowRight size={15} />
+            Open main note <ArrowRight size={15} />
           </button>
         ) : (
-          <span>The application note has since been removed.</span>
+          <span>The main note with your solution has since been removed.</span>
         )}
       </div>
     )
   function save() {
     write((d) => keepWork(d, position.run, position.index, card))
-    afterSave(store, () => toast(card ? 'Two notes and one card saved' : 'Two linked notes saved'))
+    afterSave(store, () =>
+      toast(card ? 'Two main notes and one flashcard saved' : 'Two linked main notes saved'),
+    )
   }
   return (
     <section className="lab-transfer stack">
-      <h2>Keep this in your library</h2>
+      <h2>Keep two linked main notes</h2>
       <p>
-        Save two linked notes with the original reading, your study notes, the new problem and its
-        checked answer.
+        One keeps the original reading. The other includes your ideas, the new problem, your first
+        attempt and the reference answer.
       </p>
       <div className="between wrap">
         <label className="lab-tick">
           <input type="checkbox" checked={card} onChange={(e) => setCard(e.target.checked)} />
-          Add the problem as a new Applications card
+          Add a flashcard to the Applications deck
         </label>
         <button className="btn" type="button" onClick={save}>
           <FilePlus2 size={16} /> Save to library
@@ -181,7 +183,7 @@ export function Result({ edit, position }: { edit: Edit; position?: Position }) 
       )}
       <Score {...edit} />
       <details className="lab-method">
-        <summary>Your original notes and practice</summary>
+        <summary>Your original ideas and practice</summary>
         {[
           t.text.first,
           t.text.second,
