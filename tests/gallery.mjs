@@ -75,12 +75,17 @@ try {
           assert.equal(await detail.locator('kbd').count(), 0)
           if (i === 1) assert.match(await detail.innerText(), /Tap Select text/)
           if (i === 2) assert.match(await detail.innerText(), /Practice/)
-          if (i === 11) assert.match(await detail.innerText(), /Check against sources/)
+          if (i === 4) assert.match(await detail.innerText(), /Mind map/)
+          if (i === 5) assert.match(await detail.innerText(), /Try sample train/)
+          if (i === 6) assert.match(await detail.innerText(), /Think together/)
+          if (i === 8) assert.match(await detail.innerText(), /Save main note/)
+          if (i === 10) assert.match(await detail.innerText(), /Check against sources/)
+          if (i === 11) assert.match(await detail.innerText(), /Open source map/)
         } else if (i === 2) {
           assert.deepEqual(await detail.locator('kbd').allTextContents(), [
-            'G',
-            'O',
-            'C',
+            'Ctrl / ⌘',
+            'Shift',
+            'Enter',
             'G',
             'O',
             'Space',

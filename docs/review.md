@@ -24,7 +24,14 @@ Tests run serially by default. For a targeted rerun, use a command such as `npx 
 
 To check the other engines, install them with `npx playwright install firefox webkit` and use `LUMEN_BROWSER=firefox npm run test:browser` or `LUMEN_BROWSER=webkit npm run test:browser` in a POSIX shell. They each get an isolated directory and port. Run `npm test` for the unit and algorithm checks.
 
-## Review findings
+## Rehearsing Lumen 2.0
+
+- Start the [guided example](try-lumen.md) and [repeat the exercise](usability.md) with a different source. Check the exact citation, direction of the relationship, selected pair and schedule when switching views.
+- Run `npx playwright test captures.pw highlight-actions.pw reader-picker.pw` to exercise margin notes and the passage controls. The checks download and inspect the saved library, including the text offsets of the selected excerpt.
+- Run `npx playwright test map-links.pw map-writing.pw outline-links.pw studio-card.pw blind-studio.pw` to follow a link into Flow, write using the same outline, withhold the evidence during retrieval and create a concise review answer.
+- Use `node --test tests/portable.mjs` for launcher checks. Follow the [trial checks](trial.md) for the standalone edition and the transfer to a persistent library. The [model notes](models.md) explain the offline ranking evaluation and the difference between a working local model and an optional browser capability.
+
+## Earlier review findings
 
 - The new-note shortcut typed the letter N into the title field. The new-item menu also highlighted a second option while activating the first. Both paths now have keyboard checks.
 - A second tab could have a conflicting view of the same library. The storage tests verify a conflict warning, recovery export, and that the first tab keeps its saved edits.

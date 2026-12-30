@@ -10,7 +10,7 @@
 - [x] Recover the requested attempt when two answers to the same pair survive an interruption
 - [x] Distinguish links and backlinks from map structure and reveal linked references outside a map
 - [x] Keep validation and Save card visible on a short laptop and small phone
-- [ ] Verify PDF release positions and the end of long margin quotes
+- [x] Verify PDF release positions and the end of long margin quotes
 - [x] Return to unfinished individual Flow answers after writing and paired recall
 - [x] Put new personal cards ahead of untouched examples in a limited daily plan
 - [x] Default the Studio review cue to the authored question and improve long note titles
@@ -18,8 +18,13 @@
 - [x] Keep the original outline and passage links when shortening the review answer
 - [x] Include the latest saved synthesis in map practice and explain the path back to Studio
 - [x] Report unsaved work alongside both export and byte-for-byte backup checks
-- [ ] Protect edited publication answers from browser navigation, reload and a covering save bar
-- [ ] Preserve writing when an older Flow archive has lost its source
+- [x] Protect edited publication answers from browser navigation, reload and a covering save bar
+- [x] Preserve writing when an older Flow archive has lost its source
+- [x] Reveal the directed connection just made and offer a deliberate way to place its other endpoint
+- [x] Make G O available after saving a margin note, developing it or adding its first card
+- [x] Keep the highlighted words and exact mark available for immediate card and margin actions
+- [x] Check the selected citation when focus changes and a longer highlight overlaps a draft
+- [x] Test how a mid-chapter highlight survives phone layout changes and a pending write
 - [ ] Rehearse the single guided exercise in the app, on paper and from the standalone file
 - [ ] Regenerate the illustrated tour, keyboard guide and complete trial and local downloads
 - [ ] Rehearse the release from the actual downloaded files with no external services
@@ -48,14 +53,14 @@
 - [x] Surface promising links within and outside the chosen map, with reasons the reader can inspect
 - [x] Evaluate and package a small English text embedding model for offline links even without a browser language model
 - [x] Show what evidence the suggestions used and distinguish semantic similarity from a factual claim
-- [ ] Protect blind Studio attempts and paused or interrupted comparisons across all entry points
+- [x] Protect blind Studio attempts and paused or interrupted comparisons across all entry points
 - [x] Prevent example cleanup from removing user work, including archives with similar IDs
 - [x] Exercise one continuous reading, making, thinking, writing and recovery session
 - [x] Preserve an unchanged pair’s comparison on a citation round-trip and restore the advertised shortcuts
 - [x] Resume the interrupted WebKit batch and check new branch and link paths in Firefox and WebKit
 - [x] Update navigation, study guide and starter material around one continuous journey
 - [x] Bring the opening diagram into view on a laptop and check the same task on a phone
-- [ ] Close membership leaks from hidden Studio pins, guide tiles and stale editors
+- [x] Close membership leaks from hidden Studio pins, guide tiles and stale editors
 - [x] Warn before removing a map-only idea and check recovery when its name has been reused
 - [ ] Test a novice and expert path, interruption, accessibility, dark mode and narrow phones
 - [ ] Resolve review findings, run the complete cross-engine gate, verify offline migration and fresh downloads

@@ -28,6 +28,14 @@ Carry the selected relationship into Studio in its original direction. A repeat 
 
 Verification so far includes 30 map, capture and navigation scenarios, nine return-visit and publishing scenarios and five focused synthesis and Studio scenarios in each of three engines. The final candidate will repeat the complete set and check backups against the distributed files. The printable guide, app guide and visual tour should each show one continuous learning exercise.
 
+### From a highlight to a question
+
+An independent rehearsal on a laptop and phone used the delayed effect of a shower tap. Keep a saved highlight ready for **C** or **M**. A margin note can become a factual card immediately. When the learner finishes, **G O** should open the result without typing into a new draft. If the learner has already focused a notebook row, its local keys must use that row. If an unfinished observation is attached to an earlier excerpt, keep it there and explain why.
+
+Follow the newly made link into its inspector. Let the learner see its direction, decide whether to add the other idea to the map and compare the selected pair. Check the whole path with a delayed write, a rejected write, repeated input, a long chapter on a small phone and separate saved and unsaved paragraphs. The walkthrough should illustrate the same decisions with the musician in *The Art of Memory*.
+
+The main rehearsal produced 71 reference screenshots, including the 12 steps in desktop and mobile form used in the visual guide. Its offline document passed at seven widths. A review uncovered a phone picker reflow that discarded mid-chapter marks. The picker now stays in place so a reader can make a card or select the next sentence. All 11 focused passage checks passed on Chromium, Firefox and WebKit, including the saved words and the accessibility of the draft count and notebook button.
+
 ## Historical checkpoints
 
 ### Requested pause • 29 December 2026, 21:52 UTC

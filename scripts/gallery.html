@@ -825,8 +825,9 @@
       <div class="eyebrow">Local edition</div>
       <h2 id="start-title">Study with Lumen</h2>
       <p>
-        This file is a visual guide. To try the real controls, use the private preview in your chat or
-        start a local copy with these steps.
+        This is a visual guide. For a temporary session, open <b>Lumen-trial.html</b> in desktop Firefox.
+        Export and verify a backup before closing or reloading it. For everyday study, start the local
+        app.
       </p>
       <p>
         Extract <b>Lumen-local.zip</b>. You need a current browser and either Node.js 22.18+ or Python
@@ -848,14 +849,14 @@
       </p>
       <div class="starter">
         <a href="http://127.0.0.1:4173/#tour" class="cta" target="_blank" rel="noopener noreferrer"
-          >Start the guided trial ↗</a
+          >Open local study guide ↗</a
         >
         <a id="link" target="_blank" rel="noopener noreferrer"></a>
       </div>
       <p>
-        Keep the same browser profile and address. The preview and local edition have separate libraries.
-        Use Settings to export a .lumen backup before moving your work. Restoring replaces the receiving
-        library.
+        Keep the same browser profile and address. The trial and local edition have separate libraries.
+        Use Settings to export a backup of any work you want to keep before restoring your trial backup.
+        Restoring replaces the receiving library.
       </p>
       <details>
         <summary>Type licenses</summary>
@@ -877,121 +878,121 @@
       const modes = [
         {
           name: 'Desk',
-          label: 'Daily study',
+          label: 'Read and remember',
           color: '#a34220',
           wash: '#f6e3d3',
-          lead: 'Follow one passage from a book to a question you can answer from memory. This practice keeps your review schedule intact.',
+          lead: 'Can a pianist play without the score? Follow the question from the margin of a book to your own answer.',
           steps: [
             [
               'Desk',
-              'Choose a book',
-              'Look at the review count, then open The Art of Memory under Continue reading. Start at section 4, Fluency and familiarity.',
-              'Desk with the daily review queue, three books, recent notes and a map.',
-              'Tap The Art of Memory under Continue reading. Start at section 4, Fluency and familiarity.',
+              'Open a book',
+              'Choose The Art of Memory under Continue reading. Go to section 4, Fluency and familiarity.',
+              'A landscape above the daily review queue, a sample train of thought and the reader’s books.',
+              'Tap The Art of Memory under Continue reading. Go to section 4, Fluency and familiarity.',
             ],
             [
-              'Passage',
-              'Put it in your words',
-              'Press [S], then [↓] twice for the musician. Press [N]. Explain how the score can hide a gap in recall. Save with [Ctrl / ⌘] + [Enter].',
-              'The musician example selected in section 4 of The Art of Memory, ready to cite in a note.',
-              'Tap Select text, then the sentence about the musician. Tap Note. Explain how the score can hide a gap in recall and tap Save note.',
+              'Margin',
+              'Write in the margin',
+              'Press [S], then [↓] twice for the musician. [H] highlights the sentence. Press [M], name the note and explain how a score can hide a gap in recall.',
+              'The margin holds the musician’s example, its location in the book and a separate observation.',
+              'Tap Select text, then the sentence about the musician. Tap Highlight, then Margin. Explain how a score can hide a gap in recall.',
             ],
             [
               'Practice',
-              'Test the same idea',
-              'Press [G] [O] to open the saved note. Press [C], add a question and save. [G] [O] starts practice. Answer first, then press [Space] to check.',
-              'A practice card asks how to test a memorized passage. The answer links back to the new note and The Art of Memory, section 4.',
-              'Tap Open saved note, then Make card. Add a question and tap Save card. Choose Practice. Answer before tapping Show answer.',
+              'Ask one question',
+              'Use [Ctrl / ⌘] + [Shift] + [Enter] for a card. Write a question and save. [G] [O] starts practice. Answer, then press [Space].',
+              'The revealed answer links to When the score disappears and to the exact passage in The Art of Memory.',
+              'Tap Make card. Add a question, choose Save card, then Practice. Try answering before you tap Show answer. Rate the card to finish.',
             ],
           ],
         },
         {
           name: 'Atlas',
-          label: 'Connected ideas',
+          label: 'Connect and arrange',
           color: '#6e4795',
           wash: '#ebe5f2',
-          lead: 'Turn a page of notes into a map. Choose one idea and find a relationship you can explain.',
+          lead: 'Keep the observation as a reference. Develop a claim you can link to other ideas and put into an argument.',
           steps: [
             [
-              'Atlas',
-              'Explore a neighborhood',
-              'Open Retrieval practice. Move with the arrow keys. Hold [Shift] while you move to follow only direct links.',
-              'Atlas graph with a selected note, its direct neighbors and the details pane.',
-              'Tap Retrieval practice. Trace the orange lines to its neighbors. Drag the background to pan or pinch to zoom.',
+              'Develop',
+              'Develop one idea',
+              'Leave practice with [Esc]. Open the inbox with [G] [I]. Press [X]. Write a claim and type two opening brackets to link Retrieval practice.',
+              'A new main note beside its original reference, quotation and citation. The claim links to Retrieval practice.',
+              'Finish practice. Open Notes and choose Inbox. Choose Develop. Write a claim and type two opening brackets to link Retrieval practice.',
             ],
             [
-              'Mind-map',
-              'Make a branch',
-              'Choose Mind map. Press [B] to add a related idea. Describe the link with [Y] so you can revisit the reason for it.',
-              'A branching map organizes related ideas around Retrieval practice.',
-              'Choose Mind map beside Network. Tap the center idea, then Branch. Give the new note a title, add one related claim and save.',
+              'Claim-mind',
+              'Trace the connections',
+              'Choose Save & file. [G] [O] opens the new claim. Choose Show in Atlas, then Mind map. Trace both lines from your idea.',
+              'The new claim connects back to the musician’s passage and across to Retrieval practice.',
+              'Tap Save & file, Open saved note and Show in Atlas. Choose Mind map. Trace the links from the claim to the two earlier notes.',
             ],
             [
-              'Map-recall-night',
-              'Rebuild the links',
-              'Press [Q] to hide neighboring ideas. Write one title per line. Compare with [Ctrl / ⌘] + [Enter], then explain a missed link.',
-              'A night-mode exercise for recalling the names of adjacent ideas without looking.',
-              'Tap the brain icon to hide neighboring ideas. Write one title per line. Tap Reveal map and check the links you remembered.',
+              'Train-links',
+              'Give the claim a place',
+              'Open Maps with [G] [A]. Choose Try sample train. Add your claim with [/]. Press [Y] to explain its place and [L] to see its links.',
+              'A score supplies cues at the end of a train of thought, connected by a separate link to Retrieval practice.',
+              'Open Maps, then Try sample train. Choose Add notes and add your claim. Tap Why here? to give a reason. Open Links and select Retrieval practice.',
             ],
           ],
         },
         {
           name: 'Flow',
-          label: 'Focused recall',
+          label: 'Explain the connection',
           color: '#27485f',
           wash: '#dfe9ef',
-          lead: 'Give one idea your full attention. Put away the text, explain it from memory, then check what you missed.',
+          lead: 'Take two notes out of the map for a moment. How could the pianist use a hesitation to decide what to rehearse?',
           steps: [
             [
-              'Flow',
-              'Choose an idea',
-              'Choose a note and press [Space] to start. Read it once and think about how you would explain it to a friend.',
-              'Flow’s moonlit introduction with Retrieval practice selected for a study session.',
-              'Choose Retrieval practice. Tap Start session and read the note once. Think of an example you could use to explain it.',
+              'Pair',
+              'Explain from memory',
+              'With Retrieval practice selected in Links, press [F] to take the pair into Flow. Press [Space] and write one sentence.',
+              'The two selected titles and an explanation written with the original notes hidden.',
+              'In Links, select Retrieval practice. Tap Think together. Write one sentence about a place where the pianist might hesitate.',
             ],
             [
-              'Flow-recall',
-              'Close the source',
-              'Press [Space] again. Write a short explanation from memory and add an example. Keep going even if the first draft feels incomplete.',
-              'The source is hidden while the learner writes an explanation.',
-              'Tap Hide note. Write a short explanation from memory and add an example. Include the part you are unsure about.',
+              'Pair-check',
+              'Check the source',
+              'Press [Ctrl / ⌘] + [Enter] to reveal the notes. Check the quotation and your reason for adding the example. Revise what you wrote.',
+              'Flow shows the notes, the placement reason and the quotation from the book for comparison.',
+              'Tap Compare notes. Read both claims, the passage and your reason for adding this example. Revise your explanation.',
             ],
             [
-              'Flow-check',
-              'Find the missing step',
-              'Press [Ctrl / ⌘] + [Enter] to check the original. Revise one detail, then connect the reflection to a second idea and save.',
-              'The original note reappears alongside the learner’s explanation for comparison.',
-              'Tap Check my recall. Revise your answer against the source, then choose Connect ideas. Pick another note and save your reflection.',
+              'Pair-save',
+              'Keep the insight',
+              'Choose Main note. Name the new idea and keep Add to map checked. Try Also make a flashcard. Check the question and save.',
+              'The explanation can become a linked main note, a relationship or a card. Here it becomes a note and a card.',
+              'Select Main note. Add a title and leave Add to map checked. Try Also make a flashcard. Review the question, then tap Save main note.',
             ],
           ],
         },
         {
           name: 'Studio',
-          label: 'Research and writing',
+          label: 'Write and revisit',
           color: '#14644e',
           wash: '#daece2',
-          lead: 'Build an answer from several sources. Put the strongest evidence beside a reason to doubt your first conclusion.',
+          lead: 'Write a short answer to the question that started the map. When should I close the book?',
           steps: [
             [
-              'Studio',
-              'Inspect the evidence',
-              'Open the example board. Use [J] and [K] to explore the claims. Press [Enter] for a source, or [/] to collect another.',
-              'A board on lasting memory with evidence for, complications and open questions.',
-              'Open the board about lasting memory. Tap a claim to inspect it. Use Add material to collect a note or highlight.',
+              'Outline',
+              'Open the same outline',
+              'After saving, press [W] to open Studio. Find your new idea at the end of the outline. Select it to read your explanation.',
+              'The new claim about a pause during practice appears as a step in the Studio outline.',
+              'After saving, tap Write for Studio. Find the new idea at the end of the outline and open it to read your explanation.',
             ],
             [
-              'Studio-recall',
-              'Answer without looking',
-              'Press [Space] to hide the evidence and your earlier draft. Write what you remember and one point you are uncertain about.',
-              'Studio with the sources hidden and an independent first attempt in the writing area.',
-              'Tap Hide sources. Write what you remember and one point you are unsure about. Your earlier draft stays out of view.',
+              'Draft',
+              'Write an answer',
+              'Choose Hide sources. Try a sentence without looking, then use [Ctrl / ⌘] + [Enter] to compare. Press [W] to work on your full draft.',
+              'The full draft uses the pianist as an example. The first attempt stays available for comparison.',
+              'Tap Hide sources and try a sentence. Tap Check against sources, then Write or Resume draft. Use the pianist as an example.',
             ],
             [
-              'Studio-write',
-              'Write a synthesis',
-              'Reveal the board with [Ctrl / ⌘] + [Enter]. Check the evidence. Revise your answer and use Save synthesis to make a linked note and optional card.',
-              'The board and writing pane are visible again with a revised synthesis.',
-              'Tap Check against sources. Read a complication, then tap Resume draft. Revise your answer and choose Save synthesis to make a linked note.',
+              'Synthesis-card',
+              'Return to practice',
+              'Choose Save synthesis. Shorten the review answer. Save note and card keeps the whole draft in the note. Open source map, then [Shift] + [R] to practice.',
+              'The synthesis stays intact while the writer edits a shorter answer for the new review card.',
+              'Tap Save synthesis. Shorten the answer, then tap Save note and card. Choose Open source map and Practice to try the cards without changing due dates.',
             ],
           ],
         },

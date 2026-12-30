@@ -42,9 +42,9 @@ For scheduled review, use **R** on a map or **Space** at your Desk. Grade with *
 
 ## Now try your own material
 
-- Open **Library → Import book** for a PDF or DRM-free EPUB. Drag to select text or press **S** and use the arrow keys. **H** highlights. **M** opens the margin. **Ctrl+Enter** saves a reference note with its source.
-- For a term or formula, press **C** on the selection. From a margin draft, use **Ctrl+Shift+Enter** to save it and start a card. **Ctrl+.** cycles through available ideas. **Ctrl+Shift+.** applies one. Check both sides before saving.
+- Open **Library → Import book** for a PDF or DRM-free EPUB. Drag to select text or press **S** and use the arrow keys. Press **H** to highlight, then **M** to write in the margin. **Ctrl+Enter** saves a reference note with its source. **G O** opens the note.
+- For a term or formula, press **C** on the selection. From a margin draft, use **Ctrl+Shift+Enter** to save it and start a card. **Ctrl+.** cycles through available ideas. **Ctrl+Shift+.** applies one. Check both sides, save the card and press **G O** to practice.
 - Capture a passing thought with **G J**. Open **G I** for the inbox. Press **X** to develop a capture into a main note. **T** adds that note to a map.
-- Open **G A** for your maps. On a step, **B** continues the idea or creates a branch. **U** finds possible links. Try **By meaning**, read the candidates and decide whether you can explain a connection. **G M** opens the larger network in Atlas.
+- Open **G A** for your maps. On a step, **B** continues the idea or creates a branch. **U** finds possible links. Try **By meaning**, read the candidates and decide whether you can explain a connection. Describe a link, then use **Shift+Enter** to place a linked idea from outside this map. **G M** opens the larger network in Atlas.
 
 For daily use, return to the same local address and browser profile. Export a private backup in Settings before changing devices or removing the examples.

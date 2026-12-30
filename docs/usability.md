@@ -1,6 +1,20 @@
 # Lumen through a learner’s eyes
 
-## Follow-up on the six changes
+## Returning to a question in 2.0
+
+Two independent agent walkthroughs used disposable libraries. They check whether a person could follow a sequence through the visible controls. They provide no measurement of learning outcomes.
+
+One exercise began with an illustration of lake ice. A reader wrote a reference, developed a claim, studied the claim, wrote an answer and left an individual Flow session unfinished. The exercise exposed friction on the next visit. Desk now offers separate ways to resume a map, a draft and an individual explanation. New personal questions come before new examples. Due reviews keep their priority. A writer can shorten a review answer without truncating the published paragraph.
+
+A second exercise tried an offline file in Firefox at 1280 × 720 and 360 × 740. A reader marked the delayed response in *Living Systems*, explained a shower tap that gets too hot, wrote a question and linked the idea to *Feedback loops*. Practice from the topic hub showed the reader’s question first. The citation took the reader back to the original sentence. **Esc** returned to the revealed answer.
+
+Three details from that exercise now have regression checks.
+
+1. After a margin save, **G O** opens the reference or starts practice on the new card. Test both title and body focus, a narrow notebook drawer, storage failure and an intervening edit.
+2. **Describe and link** opens the relationship that was just made. A link can refer to a note outside this map. **Shift+Enter** adds that note deliberately.
+3. **H** keeps the marked passage ready for a question or an observation. The test delays the database write, then checks the exported card against the exact highlight ID and both text offsets. Related cases cover a different notebook row, a longer selection with the same starting words and selecting halfway through a long book on a phone.
+
+## Follow-up on the six changes in 1.3
 
 A second learner pass on the 1.3 candidate reached all six outcomes in one fresh browser profile. The first keystrokes stayed in Search. Five of six missed ideas had cards, and the remaining idea could become a map card. Tapping a sentence opened that exact passage in Flow. The chosen question, correction and link to Fluency and familiarity survived a return to the book and a backup. Repeating the Studio save opened one existing synthesis with one review card. The exported library held 13 cards and zero grades.
 

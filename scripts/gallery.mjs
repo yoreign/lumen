@@ -17,17 +17,17 @@ function font(family) {
 const text = file('scripts/gallery.html')
 const names = [
   'Desk',
-  'Passage',
+  'Margin',
   'Practice',
-  'Atlas',
-  'Mind-map',
-  'Map-recall-night',
-  'Flow',
-  'Flow-recall',
-  'Flow-check',
-  'Studio',
-  'Studio-recall',
-  'Studio-write',
+  'Develop',
+  'Claim-mind',
+  'Train-links',
+  'Pair',
+  'Pair-check',
+  'Pair-save',
+  'Outline',
+  'Draft',
+  'Synthesis-card',
 ]
 const images = {}
 for (const entry of names)
