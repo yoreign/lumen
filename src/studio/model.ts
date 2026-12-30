@@ -2,13 +2,12 @@ import { isMain } from '../zettel/branches'
 import { entryForSource, entrySource, sameCitation } from '../zettel/references'
 import { getBoard, putBoard } from './boards'
 export { getBoard, putBoard, newBoard } from './boards'
-import { samePassage } from '../passages'
+import { samePassage, sameSource } from '../passages'
 export { samePassage } from '../passages'
 import { canUseWikiLink, indexNotes, literal, wikiOrText, normalize } from '../links'
 import { createCard } from '../recall/scheduler'
 import type { Board, Evidence, EvidenceLane, Library, Note, Source, Structure } from '../types'
 import { uid } from '../utils'
-import { sameSource } from '../versions'
 
 export type Pin = { noteId: string; source?: never } | { source: Source; noteId?: never }
 export type StudioAction =

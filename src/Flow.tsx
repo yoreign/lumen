@@ -39,7 +39,7 @@ import {
   startTime,
   suggestedQuestion,
 } from './flowSession'
-import { sameSource } from './versions'
+import { sameSource } from './passages'
 import { CitationChange, FlowSourceReview } from './FlowSourceReview'
 import { FlowRelated } from './discovery/FlowRelated'
 import './flow.css'

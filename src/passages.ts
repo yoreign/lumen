@@ -7,6 +7,26 @@ export function fromHighlight(h: Highlight): Source {
   return { ...source, highlightId: id }
 }
 
+// Edits and publication need exact equality, including optional fields.
+// Passage matching below also accepts older, incomplete locators.
+export function sameSource(a?: Source, b?: Source) {
+  return (
+    a === b ||
+    Boolean(
+      a &&
+      b &&
+      a.bookId === b.bookId &&
+      a.page === b.page &&
+      a.fraction === b.fraction &&
+      a.quote === b.quote &&
+      a.start === b.start &&
+      a.end === b.end &&
+      a.highlightId === b.highlightId &&
+      a.entryId === b.entryId,
+    )
+  )
+}
+
 // A margin comment and its highlight share one row only when their
 // saved locations agree. A second comment on an older mark is its own row.
 export function takeHighlight(marks: Map<string, Highlight>, source: Source) {

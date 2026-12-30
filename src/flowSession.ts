@@ -1,4 +1,4 @@
-import { sameSource } from './versions'
+import { sameSource } from './passages'
 import { titleFromText } from './zettel/roles'
 import type { Library, Note } from './types'
 

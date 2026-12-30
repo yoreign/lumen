@@ -12,7 +12,7 @@ import { ArrowDownUp, BookOpen, Brackets, ImagePlus, Undo2, X } from 'lucide-rea
 import { prepareFigure } from '../figures'
 import { useEditorFocus } from '../navigation/useEditorFocus'
 import { modifierKey, uid } from '../utils'
-import { sameSource } from '../versions'
+import { sameSource } from '../passages'
 import { NoteSelect } from '../NoteSelect'
 import { entryForSource, sameCitation, sourcesOf } from '../zettel/references'
 import { useVisibility } from '../assistant/visibility'

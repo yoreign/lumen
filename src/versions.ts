@@ -1,9 +1,11 @@
 import { canUseWikiLink, indexNotes, literal, normalize, removeNote, rename, wiki } from './links'
+import { sameSource } from './passages'
+export { sameSource } from './passages'
 import { deleteEntry } from './zettel/deletion'
 import { entryForSource, sourcesOf, replaceCitation } from './zettel/references'
 import { validPredecessor } from './zettel/branches'
 import { uid } from './utils'
-import type { Library, Note, NoteVersion, Source, LinkDescription } from './types'
+import type { Library, Note, NoteVersion, LinkDescription } from './types'
 
 const maxBytes = 6 * 1024 * 1024
 const sizes = new WeakMap<NoteVersion, number>()
@@ -41,24 +43,6 @@ function remember(d: Library, event: Omit<NoteVersion, 'id' | 'at'>, at = Date.n
 
 function sameList(a: string[], b: string[]) {
   return a.length === b.length && a.every((item, i) => item === b[i])
-}
-
-export function sameSource(a?: Source, b?: Source) {
-  return (
-    a === b ||
-    Boolean(
-      a &&
-      b &&
-      a.bookId === b.bookId &&
-      a.page === b.page &&
-      a.fraction === b.fraction &&
-      a.quote === b.quote &&
-      a.start === b.start &&
-      a.end === b.end &&
-      a.highlightId === b.highlightId &&
-      a.entryId === b.entryId,
-    )
-  )
 }
 
 function sameDescriptions(a: LinkDescription[] = [], b: LinkDescription[] = []) {
