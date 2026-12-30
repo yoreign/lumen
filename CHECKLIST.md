@@ -1,6 +1,8 @@
 # Implementation checklist
 
-## Lumen 2.1 • Moonlight and local setup
+## Lumen 2.1.2 • Moonlight and local setup
+
+The [verification record](docs/review.md) covers the tested release. The [setup request](LOCAL-SETUP.md) works with the combined kit or a Git checkout.
 
 - [x] Confirm the GitHub destination and check the complete publication history for private data
 - [x] Retain the original history locally and verify public attribution, tree contents and dates
@@ -15,8 +17,13 @@
 - [x] Trace the return from drafting to evidence in a short window and verify focus on all three engines
 - [x] Reproduce the delayed recall question focus and redirect it during the form update
 - [x] Reproduce the delayed focus after accepting a card suggestion and share one fix with the note editor
-- [ ] Check rapid question entry, inline links, Flow and card editing in each browser
-- [ ] Complete the browser runs, local setup, offline upgrades and trial on the release build
+- [x] Check rapid question entry, inline links, Flow and card editing in each browser
+- [x] Confirm 2.1.2 serves all 391 responses from each production launcher
+- [x] Verify 2.1.2 offline upgrades directly from 2.0, 2.1.0 and 2.1.1
+- [x] Compare clean 2.1.2 builds from the public repository and from the Codex kit
+- [x] Restore a library from the 2.1.2 offline trial into the portable app
+- [x] Complete all 467 Chromium cases and 466 applicable Firefox cases with the extracted 2.1.2 release
+- [x] Complete the 466 applicable WebKit cases and compare all 467 case names across browsers
 - [x] Push main to the requested repository and verify the remote commit and fresh setup
 
 ## Lumen 2.0 • Verified local release, 30 December 2026

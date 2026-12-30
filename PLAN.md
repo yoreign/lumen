@@ -20,7 +20,9 @@ A separate Firefox check traced 12 returns from writing to evidence. Each restor
 
 ### 2.1.2 • Keep typing in the chosen field
 
-A fast move to a second field could redirect the next keystroke back to a recall question, an inline link or the front of a suggested card. Tests recreated each failure on 2.1.1. The two editors now set focus during the form update. Check the switch before the browser repaints, then repeat the full study path with the released app in all three engines.
+A fast move to a second field could redirect the next keystroke back to a recall question, an inline link or the front of a suggested card. Tests recreated each failure on 2.1.1. Both editors set focus during the form update. All three browsers kept the input in the chosen field when the writer moved before the next repaint. The original Flow exercise also passed in all three. Chromium upgraded offline from 2.0, 2.1.0 and 2.1.1 with the full test library intact. The final run recorded 1,399 passes and two browser-specific skips across the three engines. See the [verification record](docs/review.md).
+
+The [local Codex request](LOCAL-SETUP.md) works with the combined kit or a new Git checkout. The local app and trial are built from the same source. Use **Settings → Appearance → Moonlight** for the Flow palette. Choose **Auto** in the reader to follow it.
 
 ## Lumen 2.0 • Ready to try
 

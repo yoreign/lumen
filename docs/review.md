@@ -1,14 +1,40 @@
 # Independent review and verification
 
-## Lumen 2.1.2 • Keyboard focus in notes
+## Lumen 2.1.2 • Moonlight, note entry and flashcards
 
-The WebKit Flow test uncovered an issue while entering a question and a note in quick succession. A pending focus change could put the next words in the question field after the writer had already moved on. Accepting an inline link could similarly pull typing back from the title into the body.
+The packaged app and browser tests use [`1b3de7f`](https://github.com/yoreign/lumen/commit/1b3de7f6e8225a341e1d9f67408165e923a33a57). All 611 tracked files matched a clean GitHub checkout. The browser runs use the compiled app and tests from the two extracted ZIPs with disposable profiles on Linux. Playwright 1.66.1 runs 467 cases from 118 files in each browser with one worker per browser. Each case has a 135-second limit and each assertion has 20 seconds unless a test sets its own.
+
+| Check | Result |
+| --- | --- |
+| Unit tests | 633 passed in 80 files |
+| Packaging and setup | Eight passed |
+| Chromium | 467 passed |
+| Firefox | 466 passed. One Chromium-specific test skipped. |
+| WebKit | 466 passed. One Chromium-specific test skipped. |
+
+All three case lists matched. The final browser runs recorded 1,399 passes and zero failures. The two exclusions concern a single test that intercepts a worker request to simulate a missing OCR model. Chromium ran that test. All three engines exercised the offline scanner and scanned-page citations.
+
+Each browser checked ten screens with axe in Day, Night and Moonlight. The scans found no serious or critical violations under the tested WCAG 2.0 and 2.1 rules. These scans do not establish full accessibility conformance.
+
+During testing of 2.1.1, the WebKit Flow exercise exposed a problem with entering a question and a note in quick succession. A pending focus change could put the next words in the question field after the writer had already moved on. Accepting an inline link could similarly pull typing back from the title into the body.
 
 The same issue affected typing on the back of a suggested card. Both editors now set focus during the form update. The new tests switch fields before the browser repaints, type into the active field and check both values. They also cover reopening a note, removing and adding a question again, and accepting a link before existing text. Existing notes and cards keep their content.
+
+The three new checks and the original Flow case passed in Chromium, Firefox and WebKit. The Node.js 24.22.3 and Python 3.12.14 servers each served 391 matching responses at `127.0.0.1:4173`.
+
+A fresh install with the lockfile from [GitHub](https://github.com/yoreign/lumen) and an independent build from the extracted kit reproduced the application and trial byte for byte. Both builds used the npm cache on Linux with Node.js 24.22.3. The kit also reproduced the contents of all three ZIPs with installation scripts disabled. The [local setup checks](local-codex.md) passed against the port in use by each test server.
+
+Chromium upgraded offline directly from each of 2.0, 2.1.0 and 2.1.1. All 16 notes and 19,457 bytes of attachments matched in every profile. The original Night preference, the Moonlight launch link and the reader all worked while disconnected.
+
+Firefox and WebKit completed the single-file trial offline, including illustrated EPUBs, English text recognition on scanned pages, Anki import, the local model, paired practice, writing and review. After transfer to the local edition, all 665,299 backup bytes matched in Firefox and 559,515 matched in WebKit. A card opened its original scan on page three. The native storage checks found no changes from the trial.
+
+This environment restricts local HTML files in managed Chromium. The Windows and macOS launchers were not exercised on native systems. These results cover example libraries in clean browser profiles. They cannot tell which version an existing browser has cached.
 
 ## Lumen 2.1.1 • Moonlight and local setup
 
 The 2.1.1 build and browser suite used [`5f29615`](https://github.com/yoreign/lumen/commit/5f296155267f5392e65a028b2392c346a7a36577). A separate GitHub checkout matched all 610 project files in the Codex kit. The local app ran from the extracted portable ZIP. The tests ran from the matching source ZIP on Linux with Node.js 24.22.3 and Playwright 1.66.1.
+
+The 2.1.1 full run recorded 464 passes in Chromium, 463 in Firefox and 462 in WebKit. Firefox and WebKit each skipped one Chromium-specific worker interception test. WebKit also failed the Flow scenario that revealed the field focus issue fixed in 2.1.2.
 
 WebKit caught a contrast problem in 2.1.0. The Night review card and its answer both started at 35% opacity. Pausing the two animations on their first frame reproduced the issue. Version 2.1.1 keeps text fully opaque while the card moves. The paused-frame regression and the original Night scan passed in WebKit.
 
