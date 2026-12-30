@@ -467,13 +467,13 @@
   }
   .hero:before {
     background:
-      linear-gradient(90deg, #fff3ded9 0%, #fff3de75 56%, transparent),
+      linear-gradient(90deg, #fff3ded9 0%, #fff3deb5 63%, transparent 84%),
       url(/valley.webp) 61% bottom / auto 93% no-repeat;
     background-color: #fbeedb;
     mask-image: linear-gradient(transparent 4%, #000 18%);
   }
   .hero h2 {
-    font-size: 29px;
+    font-size: clamp(25px, 7.6vw, 29px);
     margin-top: 12px;
   }
   .hero p {
@@ -523,7 +523,7 @@
 @media (max-width: 640px) {
   :root[data-appearance='night'] .hero:before {
     background:
-      linear-gradient(90deg, #061a299c, #061a295e 55%, transparent 81%),
+      linear-gradient(90deg, #061a29b8, #061a299c 63%, transparent 85%),
       url(/night.webp) 61% center/cover no-repeat;
   }
 }
