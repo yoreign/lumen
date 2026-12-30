@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test'
 import { exportBackup } from '../../src/backup'
+import { newMap } from '../../src/maps/model'
 import { blank } from '../../src/seed'
 import type { Library, Note } from '../../src/types'
 import { deleteNote, restoreVersion, saveNote } from '../../src/versions'
@@ -35,6 +36,54 @@ async function open(page: Page, data: Library, id: string) {
   await page.goto('/#notes/' + id)
   await expect(page.getByRole('article')).toBeVisible()
 }
+
+test('a hidden map-only step survives deletion and a reused title without disclosing evidence', async ({
+  page,
+}) => {
+  const n = idea('old', 'Reading cues', 'Familiar cues can aid recognition.')
+  const board = newMap('A private argument', 'train', [n.id])
+  const reason = 'Explain the gap between the two experiences.'
+  board.structure!.steps[0].reason = reason
+  await open(page, { ...blank(), notes: [n], boards: [{ ...board, hidden: true }] }, n.id)
+  await page.setViewportSize({ width: 320, height: 360 })
+  await button(page, 'Delete note').click()
+  await expect(dialog(page).getByRole('heading', { name: 'Delete this note?' })).toBeInViewport()
+  await expect(dialog(page).getByText(n.title, { exact: true })).toBeInViewport({ ratio: 1 })
+  await expect(dialog(page)).toContainText('1 map')
+  await expect(dialog(page)).toContainText('“Missing note”')
+  await expect(dialog(page)).not.toContainText(board.title)
+  await expect(dialog(page)).not.toContainText(reason)
+  expect(await dialog(page).evaluate((d) => d.scrollWidth - d.clientWidth)).toBeLessThanOrEqual(1)
+  await expect(button(page, 'Cancel')).toBeFocused()
+  await expect(button(page, 'Cancel')).toBeInViewport({ ratio: 1 })
+  await dialog(page).getByRole('button', { name: 'Delete note' }).click()
+  await expect(page.getByText('Note deleted', { exact: true })).toBeVisible()
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await createNote(page, n.title, 'A different idea.')
+  await button(page, 'Studio').click()
+  const outline = page.getByRole('region', { name: 'Map outline' })
+  await expect(button(page, 'Show sources')).toBeVisible()
+  await expect(outline).toHaveCount(0)
+  await expect(page.getByText(reason, { exact: true })).toHaveCount(0)
+  await button(page, 'Show sources').click()
+  await expect(outline).toContainText('Note unavailable')
+  await expect(outline).toContainText(reason)
+  await button(page, 'Note history').click()
+  await button(page, 'Save copy').click()
+  await expect(dialog(page)).toContainText('A copy won’t reconnect missing map steps.')
+  await button(page, 'Cancel').click()
+  await button(page, 'Note history').click()
+  await button(page, 'Restore note').click()
+  await expect(dialog(page)).toContainText('Reading cues (restored)')
+  await expect(dialog(page)).toContainText('Existing map steps reconnect to this note.')
+  await button(page, 'Restore note').click()
+  await expect(page.getByText('Note restored', { exact: true })).toBeVisible()
+  await page.reload()
+  await expect(page.getByRole('article')).toContainText(n.body)
+  await button(page, 'Studio').click()
+  await expect(outline).toContainText('Reading cues (restored)')
+  await expect(outline).toContainText(reason)
+})
 
 test('a narrow deletion review has a safe first action and can lead to a reversible link', async ({
   page,

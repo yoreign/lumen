@@ -1,4 +1,5 @@
 import { indexNotes, normalize, wiki } from '../links'
+import { isMember } from '../maps/model'
 import { samePassage } from '../passages'
 import type { Library, Note } from '../types'
 import { setNoteLink } from '../versions'
@@ -25,19 +26,29 @@ export function removalImpact(data: Library, note: Note) {
       }
     }
   }
+  // A named map is also a Studio board. Count it once even when the same
+  // note is a step, a pin and the synthesis. Never surface hidden evidence.
+  let affected = 0
+  let maps = 0
+  for (const board of boards) {
+    const step = isMember(board, id)
+    if (step) maps++
+    const cited = board.resultId && referring.has(board.resultId)
+    if (
+      step ||
+      board.resultId === id ||
+      board.items.some((pin) => pin.noteId === id || (cited && samePassage(pin.source, note.source)))
+    )
+      affected++
+  }
   return {
     related: index.adjacent.get(id)?.size ?? 0,
     titles,
     redirects: titles > 0 && index.ambiguous.has(name),
     captions,
     cards: cards.filter((c) => c.noteId === id).length,
-    boards: boards.filter((board) => {
-      if (board.resultId === id) return true
-      const cited = board.resultId && referring.has(board.resultId)
-      return board.items.some(
-        (pin) => pin.noteId === id || (cited && samePassage(pin.source, note.source)),
-      )
-    }).length,
+    boards: affected,
+    maps,
     flow: flow?.noteId === id && flow.step < 4,
     second: flow?.link === id && flow.step < 4 && flow.noteId !== id,
     check: forecast?.active?.noteId === id,

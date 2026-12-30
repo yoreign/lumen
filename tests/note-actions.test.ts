@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest'
 import { start } from '../src/forecast/model'
 import { indexNotes } from '../src/links'
+import { isMember, newMap } from '../src/maps/model'
 import { createCard, gradeCard } from '../src/recall/scheduler'
 import { blank } from '../src/seed'
 import { addPin, newBoard, publish } from '../src/studio/model'
@@ -73,6 +74,7 @@ test('an impact preview counts a repeated, mixed and reciprocal link only once p
     captions: 2,
     cards: 1,
     boards: 1,
+    maps: 0,
     flow: false,
     second: true,
     check: true,
@@ -90,6 +92,33 @@ test('an impact preview counts a repeated, mixed and reciprocal link only once p
     titles: 2,
     redirects: true,
   })
+})
+
+test('counts each board once across map steps, pins and results, including hidden map-only use', () => {
+  const data = library()
+  const [a, b] = data.notes
+  const hidden = { ...newMap('Think first', 'train', [a.id]), hidden: true }
+  const mixed = addPin(newMap('Spelling', 'hub', [a.id, b.id]), { noteId: a.id }, 'support')
+  const other = newMap('Only another note', 'train', [b.id])
+  data.boards = [hidden, { ...mixed, resultId: a.id }, other, ...data.boards!]
+  expect(removalImpact(data, a)).toMatchObject({ boards: 3, maps: 2 })
+  expect(removalImpact({ ...data, boards: [hidden] }, a)).toMatchObject({ boards: 1, maps: 1 })
+})
+
+test('only the original restores a missing step, including its position, reason and hidden draft', () => {
+  const a = note('a', 'A cue', 'The original.')
+  const b = note('b', 'Context')
+  const board = newMap('Conditions', 'train', [b.id, a.id])
+  board.structure!.steps[1] = { noteId: a.id, level: 1, reason: 'Consider what disappears.' }
+  const hidden = { ...board, hidden: true, draft: 'A finding.', recall: 'An attempt.' }
+  const deleted = deleteNote({ ...blank(), notes: [a, b], boards: [hidden] }, a.id)
+  const item = deleted.noteHistory![0]
+  const copy = restoreVersion(deleted, item, true)
+  expect(isMember(copy.data.boards![0], copy.note.id)).toBe(false)
+  const recovered = restoreVersion(copy.data, item)
+  expect(recovered.note).toMatchObject({ id: a.id, title: a.title, body: a.body })
+  expect(recovered.data.boards).toEqual([hidden])
+  expect(isMember(recovered.data.boards![0], recovered.note.id)).toBe(true)
 })
 
 test('a deliberate connection changes one note and is reversible independently of studies and grades', () => {

@@ -3,7 +3,25 @@
   line-height: 1.48;
   gap: 14px;
 }
-.manage-note > .inline-action {
+/* Cancel receives focus on open. Let the impact list scroll independently
+   so the name of the note doesn't disappear on a short screen. */
+.modal-removeNote .modal-inner {
+  display: flex;
+  flex-direction: column;
+  max-height: inherit;
+}
+.modal-removeNote .manage-note {
+  min-height: 0;
+}
+.stack.impact-review {
+  gap: inherit;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.impact-review > * {
+  flex: none;
+}
+.impact-review > .inline-action {
   align-self: flex-start;
   color: var(--ring);
   min-height: 30px;
@@ -27,11 +45,12 @@
   border-top: 1px solid var(--line);
 }
 .impact-list li > svg {
+  flex: none;
   color: var(--muted);
   margin-top: 2px;
 }
 .impact-list p,
-.manage-note > .muted,
+.impact-review > .muted,
 .pair-preview small {
   font-size: 13px;
   color: var(--muted);
@@ -78,6 +97,9 @@
   display: none;
 }
 @media (max-height: 640px) {
+  .impact-list li {
+    padding-block: 7px;
+  }
   .manage-note .pair-preview {
     padding: 10px 12px;
   }

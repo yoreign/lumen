@@ -4,6 +4,7 @@ import { Copy, History, RotateCcw, Search, Trash2 } from 'lucide-react'
 import { useWorkspace } from './context'
 import { afterSave, detachChangedEdits } from './drafts'
 import { indexNotes, normalize } from './links'
+import { isMember } from './maps/model'
 import { changesReferences, deletionFor, restoredTitle, restoreVersion, sameContent } from './versions'
 import { roleNames, roleOf, isCapture } from './zettel/roles'
 import './history.css'
@@ -89,6 +90,12 @@ export default function NoteHistory({ id }: { id?: string }) {
     const renamed = !copy && title !== note.title
     const lastTitle = !copy && !current ? deletionFor(data, version)?.note.title : undefined
     const claimed = lastTitle && indexNotes(data.notes).byName.has(normalize(lastTitle))
+    const mapStatus =
+      current || !data.boards?.some((b) => isMember(b, note.id))
+        ? ''
+        : copy
+          ? ' A copy won’t reconnect missing map steps.'
+          : ' Existing map steps reconnect to this note.'
     const label = copy ? 'Save copy' : current ? 'Restore version' : 'Restore note'
     const details = copy
       ? 'The copy will be a separate note. Existing notes and cards will stay in place.'
@@ -109,7 +116,8 @@ export default function NoteHistory({ id }: { id?: string }) {
         (copy ? 'Save a copy as “' : 'Restore as “') +
         title +
         '”. ' +
-        details,
+        details +
+        mapStatus,
       label,
       action: () => {
         if (store.snapshot().data !== data)

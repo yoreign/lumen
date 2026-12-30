@@ -31,6 +31,16 @@ function Preview({ note }: { note: Note }) {
 function Remove({ note }: { note: Note }) {
   const { data, store, show, write, go, toast } = useWorkspace()
   const impact = useMemo(() => removalImpact(data, note), [data, note])
+  const otherBoards = impact.boards - impact.maps
+  const boardSummary = [
+    impact.maps && impact.maps + (impact.maps === 1 ? ' map' : ' maps'),
+    otherBoards &&
+      otherBoards +
+        (impact.maps ? ' other' : '') +
+        (otherBoards === 1 ? ' Studio board' : ' Studio boards'),
+  ]
+    .filter(Boolean)
+    .join(' and ')
   const { id } = note
   function confirm() {
     show(null)
@@ -49,69 +59,74 @@ function Remove({ note }: { note: Note }) {
   return (
     <div className="stack manage-note">
       <h2>Delete this note?</h2>
-      <strong className="retire-title">{note.title || 'Untitled note'}</strong>
-      {!!(impact.related || impact.cards || impact.boards) && (
-        <ul className="impact-list">
-          {!!impact.related && (
-            <li>
-              <GitFork size={17} />
-              <div>
-                <strong>
-                  {impact.related} connected {impact.related === 1 ? 'note' : 'notes'}
-                </strong>
-                <p>Map links{impact.captions ? ' and their explanations' : ''} will be removed.</p>
-                {!!impact.titles && (
-                  <p>
-                    {impact.titles === 1 ? 'One note links' : impact.titles + ' notes link'} by title.{' '}
-                    {impact.redirects
-                      ? 'Those links will immediately point to another note with the same title.'
-                      : 'Reusing this title will redirect those links.'}
-                  </p>
-                )}
-              </div>
-            </li>
-          )}
-          {!!impact.cards && (
-            <li>
-              <Layers size={17} />
-              <div>
-                <strong>
-                  {impact.cards} linked {impact.cards === 1 ? 'card' : 'cards'}
-                </strong>
-                <p>Only the link is removed. Answers and schedules stay intact.</p>
-              </div>
-            </li>
-          )}
-          {!!impact.boards && (
-            <li>
-              <PanelsTopLeft size={17} />
-              <div>
-                <strong>
-                  {impact.boards} Studio {impact.boards === 1 ? 'board' : 'boards'}
-                </strong>
-                <p>Your drafts stay. Check the board’s links and citations after deletion.</p>
-              </div>
-            </li>
-          )}
-        </ul>
-      )}
-      {(impact.check || impact.flow || impact.second) && (
-        <div className="impact-warning">
-          {impact.flow && <p>This ends the open Flow session and removes its response.</p>}
-          {impact.second && <p>Flow will keep your writing without its link to this note.</p>}
-          {impact.check && (
-            <p>This closes your one-day check. Only scores you have already saved will remain.</p>
-          )}
-        </div>
-      )}
-      <p className="muted">
-        Recover recent deletions in Settings → Note history. Backups include this history.
-      </p>
-      {data.notes.length > 1 && (
-        <button className="inline-action" onClick={() => show({ kind: 'linkNote', id })}>
-          <Link2 size={16} /> Keep both and link to another note
-        </button>
-      )}
+      <section className="stack impact-review" aria-label="Deletion impact" tabIndex={0}>
+        <strong className="retire-title">{note.title || 'Untitled note'}</strong>
+        {(impact.check || impact.flow || impact.second) && (
+          <div className="impact-warning">
+            {impact.flow && <p>This ends the open Flow session and removes its response.</p>}
+            {impact.second && <p>Flow will keep your writing without its link to this note.</p>}
+            {impact.check && (
+              <p>This closes your one-day check. Only scores you have already saved will remain.</p>
+            )}
+          </div>
+        )}
+        {!!(impact.related || impact.cards || impact.boards) && (
+          <ul className="impact-list">
+            {!!impact.related && (
+              <li>
+                <GitFork size={17} />
+                <div>
+                  <strong>
+                    {impact.related} connected {impact.related === 1 ? 'note' : 'notes'}
+                  </strong>
+                  <p>Direct links{impact.captions ? ' and their explanations' : ''} will be removed.</p>
+                  {!!impact.titles && (
+                    <p>
+                      {impact.titles === 1 ? 'One note links' : impact.titles + ' notes link'} by title.{' '}
+                      {impact.redirects
+                        ? 'Those links will immediately point to another note with the same title.'
+                        : 'Reusing this title will redirect those links.'}
+                    </p>
+                  )}
+                </div>
+              </li>
+            )}
+            {!!impact.cards && (
+              <li>
+                <Layers size={17} />
+                <div>
+                  <strong>
+                    {impact.cards} linked {impact.cards === 1 ? 'card' : 'cards'}
+                  </strong>
+                  <p>Answers and schedules stay intact.</p>
+                </div>
+              </li>
+            )}
+            {!!impact.boards && (
+              <li>
+                <PanelsTopLeft size={17} />
+                <div>
+                  <strong>{boardSummary}</strong>
+                  {!!impact.maps && (
+                    <p>
+                      Each “Missing note” step keeps its reason. Restore the original to reconnect it.
+                    </p>
+                  )}
+                  <p>Studio drafts stay. Check citations.</p>
+                </div>
+              </li>
+            )}
+          </ul>
+        )}
+        <p className="muted">
+          Recover recent deletions in Settings → Note history. Backups include this history.
+        </p>
+        {data.notes.length > 1 && (
+          <button className="inline-action" onClick={() => show({ kind: 'linkNote', id })}>
+            <Link2 size={16} /> Keep both and link to another note
+          </button>
+        )}
+      </section>
       <div className="modal-actions">
         <button className="btn" data-initial-focus onClick={() => show(null)}>
           Cancel
