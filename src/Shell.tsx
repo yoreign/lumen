@@ -8,7 +8,14 @@ import { TourRibbon } from './tour/run'
 import { useGuide } from './tour/useGuide'
 import { draftCount, watchDraftCount } from './drafts'
 import { modifierKey } from './utils'
-import { useMemo, useEffect, useState, useSyncExternalStore, type ReactNode } from 'react'
+import {
+  useLayoutEffect,
+  useMemo,
+  useEffect,
+  useState,
+  useSyncExternalStore,
+  type ReactNode,
+} from 'react'
 import {
   Home,
   Inbox,
@@ -32,7 +39,7 @@ import {
   TriangleAlert,
   ChevronDown,
 } from 'lucide-react'
-import { color, tagsOf, useWorkspace } from './context'
+import { color, tagsOf, useWorkspace, type Page } from './context'
 import './shell.css'
 
 const nav = [
@@ -92,6 +99,17 @@ export default function Shell({ children }: { children: ReactNode }) {
   const inbox = useMemo(() => data.notes.filter(inInbox).length, [data.notes])
   const selected = page === 'notes' ? data.notes.find((n) => n.id === id) : undefined
   const part = selected ? 'kind:' + roleOf(selected) : id
+  useLayoutEffect(() => {
+    const label = nav.find(([key, , , route]) => key === page && (!route || route === part))?.[1]
+    const other: Partial<Record<Page, string>> = {
+      notes: 'All notes',
+      review: 'Review flashcards',
+      tour: 'Study guide',
+      bridge: 'Connection exercise',
+      compare: 'Compare study modes',
+    }
+    document.title = (label ?? other[page] ?? page[0].toUpperCase() + page.slice(1)) + ' · Lumen'
+  }, [page, part])
   const tags = useMemo(() => tagsOf(data.notes), [data.notes])
   useEffect(() => {
     setMobile(false)

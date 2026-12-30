@@ -2,6 +2,7 @@ import type { Page } from '@playwright/test'
 import { pdfFixture } from '../reader/fixtures'
 import { dailyTitle, longEpub } from '../reader/longBook'
 import { expect, test } from './harness'
+import { downloadBackup } from './download'
 
 test.describe.configure({ timeout: 110_000 })
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
@@ -86,6 +87,29 @@ test('checking a source returns to the same revealed scheduled card and leaves C
   await book.click()
   await expect(area(page).getByRole('heading', { name: 'Fluency and familiarity' })).toBeVisible()
   await noPreview(page)
+})
+
+test('exporting immediately after a scroll includes the latest reading position', async ({ page }) => {
+  await openBook(page, longEpub())
+  // Hold the normal debounce timer so a slow test run cannot mask a missing
+  // flush when Settings opens. Only this scroll is pending.
+  await area(page).evaluate((el) => {
+    const original = window.setTimeout
+    window.setTimeout = new Proxy(original, {
+      apply(timer, receiver, args) {
+        if (args[1] === 240) args[1] = 60_000
+        return Reflect.apply(timer, receiver, args)
+      },
+    })
+    el.scrollTop = (el.scrollHeight - el.clientHeight) * 0.62
+    el.dispatchEvent(new Event('scroll'))
+    window.setTimeout = original
+  })
+  const actual = await position(page)
+  expect(actual).toBeCloseTo(0.62, 2)
+  await button(page, 'Settings').click()
+  const { data } = await downloadBackup(page)
+  expect(data.books.find((b) => b.title === dailyTitle)?.fraction).toBeCloseTo(actual, 3)
 })
 
 test('a long EPUB keeps its original fraction through scroll, bookmark and reload until explicitly adopted', async ({

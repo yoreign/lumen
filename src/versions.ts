@@ -163,14 +163,33 @@ export function restoredTitle(notes: Note[], { id, title }: Note, copy = false) 
   return candidate
 }
 
-function restoredBody(notes: Note[], version: NoteVersion, title: string, links: Set<string>) {
+function restoredBody(
+  notes: Note[],
+  version: NoteVersion,
+  title: string,
+  links: Set<string>,
+  baseline?: Note,
+) {
   const { note, wikiTargets } = version
-  if (!wikiTargets?.length) return note.body
+  if (!note.body.includes('[[')) return note.body
   const targets = new Map(wikiTargets)
   const { byId, byName } = indexNotes(notes)
+  const live = baseline ?? byId.get(note.id)
+  const stillWritten = new Set(
+    live ? [...live.body.matchAll(wiki)].map((m) => byName.get(normalize(m[1]))?.id) : [],
+  )
   return note.body.replace(wiki, (match, name: string) => {
     const key = normalize(name)
     const id = targets.get(key)
+    // A historical draft may predate both the manual unlink and a subsequent
+    // rename. An older entry must not silently gain a new incoming link.
+    const resolved = id ? byId.get(id) : byName.get(key)
+    if (
+      resolved &&
+      (resolved.role === 'reference' || note.role === 'reference') &&
+      !stillWritten.has(resolved.id)
+    )
+      return literal(name)
     if (!id) return match // Unresolved names still work as ordinary wiki links.
     const target = id === note.id ? title : byId.get(id)?.title
     if (target) {
@@ -213,8 +232,18 @@ export function restoreVersion(d: Library, version: NoteVersion, copy = false) {
   const valid = indexNotes(d.notes).byId
   const now = Date.now()
   const title = restoredTitle(d.notes, saved, copy)
-  const links = new Set(saved.links.filter((id) => id !== saved.id && valid.has(id)))
-  const body = restoredBody(d.notes, version, title, links)
+  const baseline = valid.get(saved.id) ?? deletionFor(d, version)?.note
+  const links = new Set(
+    saved.links.filter((id) => {
+      const target = valid.get(id)
+      return (
+        id !== saved.id &&
+        target &&
+        ((target.role !== 'reference' && saved.role !== 'reference') || baseline?.links.includes(id))
+      )
+    }),
+  )
+  const body = restoredBody(d.notes, version, title, links, baseline)
   let candidate: Note = {
     ...saved,
     id: copy ? uid() : saved.id,
@@ -250,7 +279,8 @@ export function restoreVersion(d: Library, version: NoteVersion, copy = false) {
       const s = sources[i]
       if (
         s.entryId &&
-        (!entryForSource(d, s) || (current && !sourcesOf(current).some((x) => x.entryId === s.entryId)))
+        (!entryForSource(d, s) ||
+          (baseline && !sourcesOf(baseline).some((x) => x.entryId === s.entryId)))
       )
         candidate = replaceCitation(candidate, i)
     }

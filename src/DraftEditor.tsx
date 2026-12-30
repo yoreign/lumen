@@ -14,7 +14,7 @@ import { ensureEntry, entryForSource, sourcesOf, replaceCitation } from './zette
 import { roleNames, roleOf } from './zettel/roles'
 import { uid } from './utils'
 import { currentOrigin } from './library/bookRecall'
-import type { Library } from './types'
+import type { Library, Source } from './types'
 import type { Placement } from './maps/model'
 import { decodeFigure } from './figures'
 import CardForm from './recall/CardForm'
@@ -26,21 +26,40 @@ type Draft = Extract<Overlay, { kind: 'note' | 'card' }>
 
 function openEditor(overlay: Draft, data: Library) {
   let o = reopenDraft(overlay, data)
-  // A deleted reference cannot be reintroduced by resuming an old editor.
+  const key = o.resume
+  const held = key ? drafts().find((d) => d.key === key) : undefined
+  // Other tabs cannot inspect this tab's unfinished writing. Keep the
+  // words, but explain that a removed source no longer belongs to the draft.
+  let missing = false
+  function unavailable(source: Source) {
+    if (source.entryId) return !entryForSource(data, source)
+    // Legacy drafts may only have the mark ID. Never borrow a later mark
+    // at the same coordinates, even when it covers exactly the same words.
+    if (!held || !source.highlightId) return false
+    return !data.highlights.some(
+      (h) => h.id === source.highlightId && h.bookId === source.bookId && h.page === source.page,
+    )
+  }
   if (o.kind === 'note') {
     const list = sourcesOf(o.draft)
     for (let i = list.length - 1; i >= 0; i--) {
-      if (list[i].entryId && !entryForSource(data, list[i]))
+      if (unavailable(list[i])) {
+        missing = true
         o = { ...o, draft: replaceCitation(o.draft, i) }
+      }
     }
-  } else if (o.draft.source?.entryId && !entryForSource(data, o.draft.source)) {
-    o = { ...o, draft: { ...o.draft, source: undefined, selection: undefined } }
+    if (held?.kind === 'note' && held.draft.links?.some((id) => !data.notes.some((n) => n.id === id)))
+      missing = true
+  } else {
+    if (held?.kind === 'card' && held.draft.noteId && !o.draft.noteId) missing = true
+    if (o.draft.source && unavailable(o.draft.source)) {
+      missing = true
+      o = { ...o, draft: { ...o.draft, source: undefined, selection: undefined } }
+    }
   }
-  if (o.kind !== 'note' || !o.resume) return { o }
-  const held = drafts().find((d) => d.key === o.resume)
-  if (held?.kind !== 'note' || !held.origin) return { o }
+  if (o.kind !== 'note' || held?.kind !== 'note' || !held.origin) return { o, missing }
   const { origin } = held
-  if (currentOrigin(data, origin)) return { o, origin }
+  if (currentOrigin(data, origin)) return { o, origin, missing }
   // After an intervening restore, the same ID may describe a different
   // source. Retain the learner's text without attaching a stale reference.
   const links = o.draft.links?.filter((id) => id !== origin.noteId)
@@ -52,7 +71,7 @@ function openEditor(overlay: Draft, data: Library) {
 
 export default function DraftEditor({ overlay }: { overlay: Draft }) {
   const { data, show, write, toast, store, page, go } = useWorkspace()
-  const [{ o, origin, detached }] = useState(() => openEditor(overlay, data))
+  const [{ o, origin, detached, missing }] = useState(() => openEditor(overlay, data))
   const close = () => show(null)
   const [key] = useState(() => o.resume || o.kind + '-' + (o.draft.id ?? uid()))
   const needsImage = !!(o.kind === 'card' && o.resume && o.draft.figure && !o.draft.imageData)
@@ -150,6 +169,13 @@ export default function DraftEditor({ overlay }: { overlay: Draft }) {
         <p role="alert" className="resume-message">
           Your book reference changed or is unavailable. Check your text before saving without its
           citation and automatic link.
+        </p>
+      )}
+      {missing && (
+        <p role="alert" className="resume-message">
+          A linked note or reference entry is no longer available. Your writing remains in this draft
+          without the missing link. {o.kind === 'card' ? 'Check both sides' : 'Review the text'} before
+          saving.
         </p>
       )}
       {o.resume && o.draft.id && (

@@ -43,7 +43,7 @@ test('a restored map can practice and schedule the latest synthesis even without
   await expect(page.getByText('Backup loaded', { exact: true })).toBeVisible()
   await page.keyboard.press('g')
   await page.keyboard.press('a')
-  await page.getByRole('button', { name: /Ice and light.*0 notes/ }).click()
+  await page.getByRole('button', { name: /Ice and light.*0 main notes/ }).click()
   await expect(page.getByRole('heading', { name: 'Choose your first main note' })).toBeVisible()
   await expect(button('Review 1')).toBeEnabled()
   await expect(button('Practice 2')).toBeEnabled()
@@ -61,7 +61,7 @@ test('a restored map can practice and schedule the latest synthesis even without
   await page.keyboard.press('Space')
   await page.keyboard.press('4')
   await expect(page.getByRole('region', { name: 'Review summary' })).toContainText(
-    '1 new card in reserve',
+    '1 new flashcard in reserve',
   )
   await button('Done').click()
   await expect(button('Review 0')).toBeDisabled()

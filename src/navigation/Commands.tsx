@@ -6,7 +6,8 @@ import { modifierKey } from '../utils'
 import { useBookSearch, type Scan } from '../bookSearch'
 import { listShelves, shelved, shelfNames } from '../library/shelves'
 import type { Book } from '../types'
-import { latest, pendingAnswer } from '../recentNotes'
+import { latest } from '../recentNotes'
+import { useVisibility } from '../assistant/visibility'
 import { useWorkspace } from '../context'
 import Modal from '../Modal'
 import {
@@ -71,16 +72,11 @@ function Palette({ create }: { create: boolean }) {
     () => commands.map(({ label, detail, aliases }) => ({ label, detail, aliases })),
     [data, held, w.page],
   )
-  const hidden = pendingAnswer(data)
+  const allowed = useVisibility()
   const recent = useMemo<Hit[]>(
     () =>
-      create
-        ? []
-        : latest(data.notes, hidden ? 6 : 5)
-            .filter((n) => n.id !== hidden)
-            .slice(0, 5)
-            .map((item) => ({ kind: 'note', item })),
-    [create, data.notes, hidden],
+      create ? [] : latest(data.notes.filter(allowed.note)).map((item) => ({ kind: 'note', item })),
+    [create, data.notes, allowed],
   )
   const defaults = scope === 'all' && !term
   const { request, rows, loading } = useWorkspaceSearch(

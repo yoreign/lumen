@@ -245,7 +245,7 @@ export default function BookRecall({ book }: { book: Book }) {
           <h2>Your correction is in New</h2>
           <p>Resume to finish editing. Cancel in the editor returns to the comparison.</p>
           <button ref={resume} className="btn primary" onClick={reopen}>
-            Resume note <kbd>N</kbd>
+            Resume main note <kbd>N</kbd>
           </button>
         </div>
       ) : (
@@ -371,7 +371,7 @@ export default function BookRecall({ book }: { book: Book }) {
                           : 'No saved material is available for this book.'}
                       {keepUncited && (
                         <button className="btn" onClick={revise}>
-                          Keep as an uncited note <kbd>N</kbd>
+                          Keep as an uncited main note <kbd>N</kbd>
                         </button>
                       )}
                       {!!matches.length && (
@@ -395,7 +395,7 @@ export default function BookRecall({ book }: { book: Book }) {
                         <BookOpen size={16} /> Open context <kbd>↵</kbd>
                       </button>
                       <button className="btn primary" onClick={revise}>
-                        <NotebookPen size={16} /> Revise in a note <kbd>N</kbd>
+                        <NotebookPen size={16} /> Revise in a main note <kbd>N</kbd>
                       </button>
                     </div>
                     <p className="muted recall-citation">

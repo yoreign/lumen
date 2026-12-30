@@ -125,6 +125,7 @@ export default function NoteHistory({ id }: { id?: string }) {
         title +
         '”. ' +
         details +
+        ' Reference links you removed stay unlinked.' +
         mapStatus,
       label,
       action: () => {

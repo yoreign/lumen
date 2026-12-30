@@ -56,14 +56,19 @@ test('finding a title among 101 newer mentions preserves access to later pages',
   await expect(current).toHaveText(title)
 })
 
-test('J then Enter opens the selected idea after creating the first Atlas branch', async ({ page }) => {
+test('J then Enter opens the selected idea after creating the first Connections branch', async ({
+  page,
+}) => {
   await goToDesk(page)
   await page.getByRole('button', { name: 'Settings', exact: true }).click()
   const dialog = page.getByRole('dialog')
   const remove = dialog.getByRole('button', { name: 'Remove examples' })
   await remove.click()
   await remove.click()
-  await page.getByRole('button', { name: 'Open Connections' }).click()
+  await page
+    .getByRole('navigation', { name: 'Workspace' })
+    .getByRole('button', { name: 'Connections', exact: true })
+    .click()
   await createNote(page, 'Ocean circulation', 'How does water move?')
   const panel = page.getByRole('main').getByRole('complementary')
   await panel.getByRole('button', { name: 'Build on this idea' }).click()

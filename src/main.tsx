@@ -517,8 +517,6 @@ function App({ store, recovered }: { store: Store; recovered: Recovered[] }) {
     return () => window.removeEventListener('beforeunload', block)
   }, [status, operation, changedTrial])
   useLayoutEffect(() => {
-    document.title =
-      (page === 'cards' ? 'Flashcards' : page[0].toUpperCase() + page.slice(1)) + ' · Lumen'
     setNotice((last) => (last?.item ? undefined : last))
   }, [page])
   useLayoutEffect(() => {

@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react'
 import { X } from 'lucide-react'
 import { useWorkspace, type SavedItem } from './context'
 import { inInbox, roleNames, roleOf } from './zettel/roles'
+import { afterSave } from './drafts'
+import { saveNote } from './versions'
 import { setFlag } from './zettel/references'
 
 export type NoticeValue = { text: string; item?: SavedItem }
@@ -14,7 +16,7 @@ export function Notice({
   open: () => void
   dismiss: () => void
 }) {
-  const { data, write, toast } = useWorkspace()
+  const { data, write, toast, store } = useWorkspace()
   const followUp =
     notice.item?.followUp && data.notes.find((n) => n.id === notice.item?.followUp && inInbox(n))
   const [paused, pause] = useState(false)
@@ -53,9 +55,13 @@ export function Notice({
             write((d) =>
               followUp.role === 'reference'
                 ? setFlag(d, followUp.id, false)
-                : { ...d, notes: d.notes.map((n) => (n === followUp ? { ...n, filed: true } : n)) },
+                : saveNote(d, followUp, { ...followUp, filed: true, updated: Date.now() }),
             )
-            toast(followUp.role === 'reference' ? 'Flag removed' : 'Fleeting note filed')
+            afterSave(
+              store,
+              () => toast(followUp.role === 'reference' ? 'Flag removed' : 'Fleeting note filed'),
+              true,
+            )
           }}
         >
           {followUp.role === 'reference' ? 'Remove flag' : 'File fleeting note'}

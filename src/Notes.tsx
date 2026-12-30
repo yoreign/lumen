@@ -632,10 +632,20 @@ function NotesList({ reopened }: { reopened: number }) {
     openNote(next)
   }
   const focus = data.notes.find((n) => n.id === id)
+  const priorFocus = useRef(focus)
   // An edit can remove the active note from the current query or topic.
   // Changing the search itself must still be allowed to narrow the results.
-  useEffect(() => {
+  useLayoutEffect(() => {
+    const previous = priorFocus.current
+    priorFocus.current = focus
     if (focus && !list.includes(focus)) {
+      // Filing from the post-save notice or a second tab should advance the
+      // Inbox too. A deliberate jump to a different note still leaves it.
+      if (type === 'inbox' && previous?.id === focus.id && inInbox(previous) && !inInbox(focus)) {
+        if (list.length) pick(list[0].id)
+        else go('notes', 'inbox:')
+        return
+      }
       if (tag && !focus.tags.includes(tag)) setFilter('')
       if (type && !ordered.includes(focus)) setType('')
       setQuery('')

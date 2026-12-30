@@ -157,6 +157,7 @@ function OpenBook(props: ReaderProps) {
     display.noteMarks && !hidden.size,
   )
   const { scroll, record, preview, snapshot } = usePosition({
+    active,
     loaded,
     location,
     marks: pageMarks,

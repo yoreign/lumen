@@ -1,4 +1,5 @@
-import { latest, pendingAnswer } from './recentNotes'
+import { latest } from './recentNotes'
+import { useVisibility } from './assistant/visibility'
 import { assetUrl } from './edition'
 import {
   ArrowRight,
@@ -272,11 +273,8 @@ export default function Desk({ start }: { start: () => void }) {
     !data.boards?.length &&
     !data.flow
   const books = deskBooks(data.books)
-  const hidden = pendingAnswer(data)
-  const visible = useMemo(
-    () => (hidden ? data.notes.filter((n) => n.id !== hidden) : data.notes),
-    [data.notes, hidden],
-  )
+  const allowed = useVisibility()
+  const visible = useMemo(() => data.notes.filter(allowed.note), [data.notes, allowed])
   const notes = useMemo(() => latest(visible), [visible])
   const count = due.length
   const later = useMemo(() => (!count ? laterToday(data.cards, now) : null), [data.cards, count, now])

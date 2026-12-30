@@ -110,6 +110,7 @@ function scrollAcross(box: HTMLElement) {
 }
 
 export function usePosition({
+  active,
   loaded,
   location,
   marks,
@@ -122,6 +123,7 @@ export function usePosition({
   checkingSource,
   hidden,
 }: {
+  active: boolean
   loaded: LoadedPage | undefined
   location: Location
   marks: ReaderProps['highlights']
@@ -173,6 +175,12 @@ export function usePosition({
     // location before a queued save fires must not consume a new citation.
     pending.current = { timer: window.setTimeout(flush, 240), save: () => onPosition(page, fraction) }
   }
+
+  // A delayed scroll write must settle before Settings enables export.
+  // Temporary citation previews never enqueue a position in the first place.
+  useLayoutEffect(() => {
+    if (!active) flush()
+  }, [active])
 
   useEffect(() => {
     window.addEventListener('pagehide', flush)

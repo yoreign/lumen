@@ -1,13 +1,20 @@
-import { useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { ArrowLeft, ArrowUpRight, ChevronRight, Eye, EyeOff, Link2, Trash2 } from 'lucide-react'
 import { useWorkspace } from '../context'
-import { drafts, hasOpenEdit } from '../drafts'
+import { detachChangedEdits, draftCount, drafts, watchDraftCount } from '../drafts'
 import { NoteSelect } from '../NoteSelect'
 import { fromHighlight } from '../passages'
-import { canUseWikiLink } from '../links'
+import { canUseWikiLink, indexNotes, normalize, wiki } from '../links'
 import type { Library, Note } from '../types'
 import { deleteEntry, hiddenEntries, entryUses, resolveUse, type Use } from './deletion'
-import { entryForSource, ownedMark, saveHighlight, setMarkVisible, sharedMark } from './references'
+import {
+  entryForSource,
+  ownedMark,
+  saveHighlight,
+  setMarkVisible,
+  sharedMark,
+  sourcesOf,
+} from './references'
 import { roleNames, roleOf } from './roles'
 import './deletion.css'
 
@@ -61,6 +68,40 @@ function typeLabel(use: Use, data: Library) {
   return n ? roleNames[roleOf(n)] : 'Note'
 }
 
+// Drafts are private to this tab. Include a draft only when the editor
+// would resume with this entry, never on a title or quotation match alone.
+function pendingDrafts(data: Library, entry: Note) {
+  const { byName, byId } = indexNotes(data.notes)
+  return drafts().flatMap((item) => {
+    const reasons = []
+    if (item.kind === 'card') {
+      if (item.draft.noteId === entry.id) reasons.push('Originating note')
+      if (entryForSource(data, item.draft.source)?.id === entry.id) reasons.push('Flashcard source')
+    } else if (item.draft.id === entry.id) reasons.push('Unfinished edit')
+    else {
+      const note = item.draft
+      const current = note.id && byId.get(note.id)
+      if (
+        note.links?.includes(entry.id) &&
+        (!current || !item.baseLinks?.includes(entry.id) || current.links.includes(entry.id))
+      )
+        reasons.push('Direct link')
+      sourcesOf(note).forEach((s, i) => {
+        if (entryForSource(data, s)?.id === entry.id) reasons.push('Source ' + (i + 1))
+      })
+      // A paused exercise is plain writing until the learner makes a note.
+      if (!item.recall && !item.bridge)
+        for (const [, name] of (note.body ?? '').matchAll(wiki)) {
+          if (byName.get(normalize(name))?.id === entry.id) {
+            reasons.push('Written link')
+            break
+          }
+        }
+    }
+    return reasons.length ? [{ item, reason: reasons.join(' · ') }] : []
+  })
+}
+
 function Usage({
   entry,
   library,
@@ -94,7 +135,10 @@ function Usage({
   const canReplace =
     ['link', 'origin', 'mention', 'citation', 'pin'].includes(part.kind) && options.length > 0
   const replacement = (canReplace && options.find((n) => n.id === replacementId)) || undefined
-  const pending = drafts().some((d) => d.draft.id === use.id || d.draft.id === entry.id)
+  const pending = drafts().some(
+    (d) =>
+      (d.kind === use.kind && d.draft.id === use.id) || (d.kind === 'note' && d.draft.id === entry.id),
+  )
   const explanation =
     part.kind === 'mention'
       ? 'The words stay as plain text.'
@@ -220,6 +264,7 @@ export function EntryReview({
   const { data, show, go, toast, openNote, card, rememberReview, page, id: current } = useWorkspace()
   const { busy, error, save } = useSafeChange()
   const [selected, select] = useState<Use>()
+  useSyncExternalStore(watchDraftCount, draftCount)
   const heading = useRef<HTMLDivElement>(null)
   const { entry, library } = useMemo(() => {
     const mark = markId ? data.highlights.find((h) => h.id === markId) : undefined
@@ -266,14 +311,18 @@ export function EntryReview({
   if (!entry?.source) return <p role="status">This entry is no longer available.</p>
   const mark = ownedMark(library, entry)
   const shared = !!entry.source.highlightId && sharedMark(library, entry.source.highlightId)
-  const pending = hasOpenEdit(entry.id)
+  const pending = pendingDrafts(library, entry)
+  const count = uses.length + pending.length
   const hidden = uses.filter((u) => u.hidden && u.kind !== 'note')
   function done() {
     if (backToBook) backToBook()
     else show(null)
   }
-  function open(u: Use) {
+  function remember() {
     rememberReview(markId ? { kind: 'removeMark', id: markId } : { kind: 'removeNote', id: entry!.id })
+  }
+  function open(u: Use) {
+    remember()
     if (u.hidden && (u.kind === 'forecast' || data.forecast?.active?.noteId === u.id))
       show({ kind: 'forecast' })
     else if (u.kind === 'board') go('studio', u.id)
@@ -342,7 +391,7 @@ export function EntryReview({
             <p className="muted">Changing the color visibility keeps this entry and all its links.</p>
           )}
           <strong role="status">
-            {uses.length} {uses.length === 1 ? 'item still uses' : 'items still use'} this entry
+            {count} {count === 1 ? 'item still uses' : 'items still use'} this entry
           </strong>
           {!!uses.length && <p>Review each item and unlink it or choose a different source first.</p>}
           {!!uses.length && (
@@ -361,8 +410,45 @@ export function EntryReview({
               ))}
             </div>
           )}
-          {pending && (
-            <p role="alert">Finish or discard your draft for this entry under New before deleting it.</p>
+          {!!pending.length && (
+            <>
+              <p role="alert">
+                Finish or discard your {pending.length === 1 ? 'draft' : 'drafts'}, or unlink the entry.
+                In the editor, Cancel discards a draft and Close keeps it.
+              </p>
+              <div className="uses-list">
+                {pending.map(({ item, reason }) => {
+                  const board =
+                    item.kind === 'note' &&
+                    data.boards?.find((b) => b.id === (item.bridge?.boardId ?? item.mapId) && b.hidden)
+                  const kind = item.kind === 'card' ? 'Flashcard' : roleNames[roleOf(item.draft)]
+                  const title = item.kind === 'card' ? item.draft.front : item.draft.title
+                  return (
+                    <button
+                      key={item.key}
+                      onClick={() => {
+                        if (detachChangedEdits(data) && !drafts().some((d) => d.key === item.key))
+                          return toast(
+                            'The saved item changed. Your writing is a separate draft under New.',
+                          )
+                        remember()
+                        if (board) go('studio', board.id)
+                        else show({ ...item, resume: item.key })
+                      }}
+                    >
+                      <span>
+                        <small>
+                          {kind} draft{!board && ' · ' + reason}
+                        </small>
+                        {!board && title && <strong className="truncate">{title}</strong>}
+                        <span>{board ? 'Resume exercise' : 'Review draft'}</span>
+                      </span>
+                      <ChevronRight size={16} />
+                    </button>
+                  )
+                })}
+              </div>
+            </>
           )}
           <p className="muted">
             {shared
@@ -384,15 +470,16 @@ export function EntryReview({
               </button>
               <button
                 className="btn danger"
-                disabled={busy || !!uses.length || pending}
-                onClick={() =>
+                disabled={busy || count > 0}
+                onClick={() => {
+                  if (pendingDrafts(library, entry).length) return
                   void save(deleteEntry(library, entry), () => {
                     done()
                     if (!backToBook && page === 'notes' && current === entry.id)
                       go('notes', 'kind:reference')
                     toast('Reference entry deleted')
                   })
-                }
+                }}
               >
                 <Trash2 size={16} />{' '}
                 {mark ? 'Delete reference entry and highlight' : 'Delete reference entry'}

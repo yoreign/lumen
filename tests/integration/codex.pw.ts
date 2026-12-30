@@ -166,6 +166,15 @@ test('Flow can rank related notes from the current reflection without saving a l
 test('PDF recognition sends only the preview PNG and leaves corrections intact until applied', async ({
   page,
 }) => {
+  // WebKit omits a Blob's postDataBuffer in its network inspector. Compare the
+  // actual body at the fetch boundary with the full preview in every engine.
+  await page.addInitScript(() => {
+    const fetch = window.fetch.bind(window)
+    window.fetch = (url, options) => {
+      if (String(url) === '/api/codex/scan') Reflect.set(window, 'lumenTestScanBody', options?.body)
+      return fetch(url, options)
+    }
+  })
   const sent = await mock(page, () => ({ text: 'Ice reflects light.' }))
   await page.goto('/#library')
   await button(page, 'Import book').click()
@@ -184,10 +193,20 @@ test('PDF recognition sends only the preview PNG and leaves corrections intact u
   await expect(button(page, 'Use transcription')).toBeVisible()
   expect(sent[0].url()).toMatch(/\/scan$/)
   expect(sent[0].headers()['content-type']).toBe('image/png')
-  const size = await page
-    .locator('.scan-proof img')
-    .evaluate(async (el: HTMLImageElement) => (await (await fetch(el.src)).blob()).size)
-  expect(sent[0].postDataBuffer()?.length).toBe(size)
+  const proof = await page.locator('.scan-proof img').evaluate(async (image: HTMLImageElement) => {
+    const sent: unknown = Reflect.get(window, 'lumenTestScanBody')
+    if (!(sent instanceof Blob)) throw Error('Transcription request is missing its image')
+    const preview = new Uint8Array(await (await fetch(image.src)).arrayBuffer())
+    const bytes = new Uint8Array(await sent.arrayBuffer())
+    return {
+      length: bytes.length,
+      same: bytes.length === preview.length && bytes.every((b, i) => b === preview[i]),
+    }
+  })
+  expect(proof.length).toBeGreaterThan(0)
+  expect(proof.same).toBe(true)
+  const wire = sent[0].postDataBuffer()
+  if (wire) expect(wire.length).toBe(proof.length)
   await expect(text).toHaveValue('Hand correction')
   await button(page, 'Use transcription').click()
   await expect(text).toHaveValue('Ice reflects light.')

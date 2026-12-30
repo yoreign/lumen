@@ -25,7 +25,7 @@ export function RecoverWriting({
       : undefined)
   function keep() {
     next()
-    toast('Writing kept in New → Resume note.')
+    toast('Writing kept in New → Resume main note.')
   }
   function resume() {
     // Recheck the live values. A dialog is never permission to replace
@@ -72,8 +72,8 @@ export function RecoverWriting({
           preview
         )}
         <p>
-          To keep a draft, reopen it from <strong>New → Resume note</strong> and save before closing this
-          tab.
+          To keep a draft, reopen it from <strong>New → Resume main note</strong> and save before closing
+          this tab.
         </p>
         <div className="row wrap">
           {canResume && (
