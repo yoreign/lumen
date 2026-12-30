@@ -7,9 +7,10 @@
 - [x] Bring Flow’s visual language into the entire workspace with an independent Moonlight appearance
 - [x] Respect manual reading surfaces, keyboard selection, multiple tabs and first launch
 - [x] Check contrast, focus, zoom controls, narrow screens and keyboard study
+- [ ] Recheck card and answer contrast on the very first frame, including the Night theme
 - [x] Supply an offline Codex kit, source setup guide and non-destructive local checks
 - [ ] Verify clean builds, browser journeys, backups, upgrades and the standalone trial
-- [ ] Push main to the requested repository and verify the remote commit and fresh setup
+- [x] Push main to the requested repository and verify the remote commit and fresh setup
 
 ## Lumen 2.0 • Verified local release, 30 December 2026
 

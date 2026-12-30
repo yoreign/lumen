@@ -8,6 +8,12 @@ The 633 unit tests passed. Eight packaging and preflight tests covered both laun
 
 The Chromium offline upgrade from 2.0 retained the previous Night selection and all 16 notes, including one made during the update. All 19,457 bytes of attachments matched. The Moonlight launch link, artwork and reader worked after disconnecting. A test on a temporary server cannot establish which version is cached in a learner’s own browser. Native Windows and macOS launcher behavior was not tested.
 
+A fresh clone of [the public repository](https://github.com/yoreign/lumen) at `4fea9e1` built the same static files and standalone trial on Node 24.22.3 using the locked packages from the npm cache. Both the Git checkout and the extracted kit passed the local running check. The offline gallery passed seven screen widths, 48 embedded screenshots, keyboard controls and five automated accessibility scans.
+
+For the second rebuild, the source folder came out of the combined ZIP. A clean installation with `npm ci --offline --engine-strict --ignore-scripts` followed by `npm run release` and `npm run trial` reproduced all three archives’ contents, the compiled application and the standalone trial. A populated npm cache made the offline source installation possible. The prebuilt local edition skips that step entirely.
+
+Firefox and WebKit each opened the downloaded trial offline. The full exercise, local model, EPUB illustrations, PDF recognition, Anki import and backup transfer passed. Every exported byte matched after restore and reload in the local edition. The test ran in disposable profiles and checked native browser storage for unexpected changes. This environment restricts opening local files in managed Chromium.
+
 ## Lumen 2.0 • 30 December 2026
 
 The application and checks are frozen at `d564cb9`. The reference run uses a Linux workspace with Node.js 24.22.3 and Playwright 1.66.1. Each engine opens a separate loopback address with disposable profiles. The app comes from the extracted portable edition and the tests come from the corresponding source archive. The release runs use one worker per engine with a 135-second case limit and a 20-second assertion limit unless a test sets its own. Traces are off. The normal development defaults are in [Playwright configuration](../playwright.config.ts).

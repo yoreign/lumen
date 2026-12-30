@@ -69,13 +69,13 @@
     0 12px 26px -18px #4e301326;
   animation: lc-arrive 0.16s ease-out;
 }
+/* Keep the cue, answer and references at full contrast even on the first
+   frame of a reveal. The existing reduced-motion rule also covers this. */
 @keyframes lc-arrive {
   from {
-    opacity: 0.35;
     transform: translateY(4px);
   }
   to {
-    opacity: 1;
     transform: translateY(0);
   }
 }

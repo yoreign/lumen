@@ -8,6 +8,12 @@ Ship a single handoff to Codex containing the ready-to-run local app, exact matc
 
 The first review found two ways setup could appear to work while features were missing. The source build now stages reader assets explicitly, even when npm skips install scripts. The local check requires representative PDF, OCR, theme and search files before comparing every static file with the offline manifest. A second pass compares the running server with the chosen copy. The [Codex guide](docs/local-codex.md) also covers an older build cached by the browser.
 
+The first public checkout at `4fea9e1` rebuilt all 388 app files and the single-file trial identically. The portable and source folders in the combined kit matched the individual editions. The public branch uses GitHub noreply attribution. Keep books, backups, build output and personal configuration outside version control. The standalone guide now shows each step on desktop and phone in both Day and Moonlight. Press **M** to compare the same step.
+
+The offline upgrade preserved the Night setting and the test library. The setup link selected Moonlight and opened the reader with the same stored books while still offline. Rebuilding the combined ZIP from its source folder with install scripts disabled produced the same portable app, archive contents and trial. The full three-browser run uses the compiled files and tests extracted from the release.
+
+WebKit caught a first-frame contrast problem on the Night answer sheet. Both the card and the answer started at 35% opacity. Keep the short vertical movement and remove the fade. Pause both animations on their first frame in a regression test and repeat the three-theme access checks on 2.1.1.
+
 ## Lumen 2.0 • Ready to try
 
 The four workspaces share one library. Start with the [ten-minute exercise](docs/try-lumen.md) or [open a book](docs/reading.md). The [verification record](docs/review.md) covers the full release. The study design and its limits are in [Method](docs/method.md), [Learning science](docs/science.md) and [Models](docs/models.md).

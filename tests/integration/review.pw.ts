@@ -1,5 +1,22 @@
 import { expect, goToDesk, test } from './harness'
 
+test('flashcard text has full contrast from the first animation frame', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('lumen-appearance', 'night'))
+  await goToDesk(page)
+  // Slow rendering can hold the first frame longer than the whole transition.
+  // Stop at that frame so successful tests do not depend on machine speed.
+  await page.addStyleTag({
+    content: '.lc-sheet, .lc-solution { animation-play-state: paused !important }',
+  })
+  await page.keyboard.press('Space')
+  await page.getByRole('button', { name: 'Show answer' }).click()
+  await expect(page.locator('.lc-answer-copy')).toBeVisible()
+  const opacity = await page
+    .locator('.lc-sheet, .lc-solution')
+    .evaluateAll((elements) => elements.map((el) => getComputedStyle(el).opacity))
+  expect(opacity).toEqual(['1', '1'])
+})
+
 test('space starts review and reveals once, number keys grade only shown answers, Z undoes', async ({
   page,
 }) => {
@@ -33,7 +50,9 @@ test('space starts review and reveals once, number keys grade only shown answers
   await expect(prompt).not.toHaveText(original)
 })
 
-test('an answer typed from memory can contain shortcuts without triggering commands', async ({ page }) => {
+test('an answer typed from memory can contain shortcuts without triggering commands', async ({
+  page,
+}) => {
   await goToDesk(page)
   await page.keyboard.press('Space')
   await expect(page.getByRole('button', { name: 'Type answer' })).toBeVisible()
@@ -58,7 +77,9 @@ test('an answer typed from memory can contain shortcuts without triggering comma
   await expect(progress).toHaveAttribute('aria-valuenow', '1')
 })
 
-test('single-card review persists a miss, supports undo, and keeps practice separate', async ({ page }) => {
+test('single-card review persists a miss, supports undo, and keeps practice separate', async ({
+  page,
+}) => {
   await page.goto('/#cards')
   await expect(page.getByRole('heading', { name: 'Flashcards' })).toBeVisible()
   await page.keyboard.press('a')
