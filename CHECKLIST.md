@@ -6,8 +6,19 @@
 - [x] Give new and returning learners direct entry to reading, note development and writing from a named map
 - [x] Validate browser and keyboard continuity from a citation through a paired explanation
 - [x] Document AI support, the offline model evaluation, known limitations and local data handling
+- [x] Walk through a first personal study day and a return visit on the same profile
+- [x] Recover the requested attempt when two answers to the same pair survive an interruption
+- [x] Distinguish links and backlinks from map structure and reveal linked references outside a map
+- [x] Keep validation and Save card visible on a short laptop and small phone
+- [ ] Verify PDF release positions and the end of long margin quotes
+- [ ] Return to unfinished individual Flow answers after writing and paired recall
+- [ ] Put new personal cards ahead of untouched examples in a limited daily plan
+- [ ] Default the Studio review cue to the authored question and improve long note titles
+- [ ] Retry unavailable local model files without losing the rest of the study session
 - [ ] Regenerate the illustrated tour, keyboard guide and complete trial and local downloads
 - [ ] Rehearse the release from the actual downloaded files with no external services
+
+## Integrated study workflow
 
 - [x] Resume the paused checkpoint and run the four book-recall scenarios on three engines
 - [x] Compare the author’s public material with the existing workflow and independent learner critique

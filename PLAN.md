@@ -14,7 +14,15 @@ The 128-dimensional English table in `b12e191` retrieves 31 of 64 independently 
 
 The guide now starts at a sentence in *The Art of Memory*. Reading the source and seeing the example note do not create a map. Explicitly trying the sample brings six notes into a train. Use the same map for a paired explanation, a card and an answer in Studio. A returning writer should see the most recently edited map, an entry to their draft and a count of captures awaiting development. Respect a hidden Studio board at every entry point. Independent review found that the pin dialog could expose membership and that the delete preview missed a note used only in a map. Verify both corrections with recovery and narrow screen cases before packaging.
 
-## Requested pause • 29 December 2026, 21:52 UTC
+### Independent study rehearsal
+
+A reader took notes on lake ice, tried the daily plan, wrote a synthesis and left an individual Flow answer half finished. Follow the five friction points found during this exercise. A saved response needs a visible route back. A first personal card should appear ahead of new example cards. A map should lead back to a claim’s original margin note even before adding it. Dragging into white space at the end of a PDF line should keep the intended range. A short laptop should show feedback and Save together.
+
+Keep the distinction between an ordered map and explicit links visible. Inspect outgoing links and backlinks from the current step, compare the selected pair or add a linked note from outside the map. Use the learner’s own question when suggesting a Studio review card. Make the saved synthesis easy to follow back to the paragraph. Check the complete library under interruptions, restricted storage and offline use.
+
+## Historical checkpoints
+
+### Requested pause • 29 December 2026, 21:52 UTC
 
 The last integrated application checkpoint is `0a777e8`. Development and local test sessions stopped at the user’s request. Current downloads predate this integration. No new release has been published.
 
