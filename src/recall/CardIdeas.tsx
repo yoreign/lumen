@@ -17,7 +17,7 @@ import { suggestCards, type SuggestionKind } from './suggestions'
 import './cardIdeas.css'
 
 const CardAdvisor = lazy(() =>
-  import('../assistant/ModelAid').then(({ CardAdvisor }) => ({ default: CardAdvisor })),
+  import('../assistant/CardAdvisor').then(({ CardAdvisor }) => ({ default: CardAdvisor })),
 )
 
 export type IdeaControls = { next: () => void; apply: () => void }
@@ -25,6 +25,10 @@ type Props = {
   ref: Ref<IdeaControls>
   note?: Note
   quote?: string
+  selected?: boolean
+  copiedFront?: boolean
+  copiedBack?: boolean
+  withholdCoach?: boolean
   differentSource: boolean
   front: string
   back: string
@@ -38,17 +42,33 @@ const labels: Record<SuggestionKind, string> = {
   equation: 'Equation',
   gap: 'Fill the gap',
   explain: 'Explain',
-  fallback: 'Complete the card',
+  fallback: 'Complete the flashcard',
 }
 
-export default function CardIdeas({ ref, note, quote, differentSource, front, back, onUse }: Props) {
+export default function CardIdeas({
+  ref,
+  note,
+  quote,
+  selected,
+  copiedFront,
+  copiedBack,
+  withholdCoach,
+  differentSource,
+  front,
+  back,
+  onUse,
+}: Props) {
   const warningId = useId()
   const body = note?.body.trim() ?? ''
   const passage = quote?.trim() ?? ''
   const both = !!(body && passage && body !== passage)
   // The switch controls the preview only. Neither typing nor applying a suggestion
   // should regenerate or silently advance the choices.
-  const [preferQuote, setQuote] = useState(() => both && back.trim() === passage)
+  // A chosen citation may have a separate personal comment. Start with the
+  // passage even if a handwritten answer was already in the editor.
+  const [preferQuote, setQuote] = useState(
+    () => both && (note?.role === 'reference' || back.trim() === passage),
+  )
   const fromQuote = !body || (both && preferQuote)
   const text = fromQuote ? passage : body
   const context = fromQuote ? undefined : note
@@ -89,24 +109,27 @@ export default function CardIdeas({ ref, note, quote, differentSource, front, ba
   useImperativeHandle(ref, () => ({ next, apply }))
 
   return (
-    <section ref={panel} className="lc-ideas" aria-label="Card ideas">
+    <section ref={panel} className="lc-ideas" aria-label="Flashcard ideas">
       <div className="lc-ideas-bar">
         <strong>
           <Lightbulb size={15} aria-hidden />
-          {current ? labels[current.kind] : 'Card idea'}
+          {current ? labels[current.kind] : 'Flashcard idea'}
         </strong>
+        {selected && <span>From selection</span>}
         {both && (
           <button
             type="button"
             aria-label={
-              fromQuote ? 'From quote, switch ideas to note' : 'From note, switch ideas to quote'
+              fromQuote
+                ? 'From quote, switch ideas to ' + (note?.role === 'reference' ? 'comment' : 'note')
+                : (note?.role === 'reference' ? 'From comment' : 'From note') + ', switch ideas to quote'
             }
             onClick={() => {
               setQuote(!fromQuote)
               setPosition(0)
             }}
           >
-            {fromQuote ? 'From quote' : 'From note'}
+            {fromQuote ? 'From quote' : note?.role === 'reference' ? 'From comment' : 'From note'}
             <ArrowLeftRight size={13} aria-hidden />
           </button>
         )}
@@ -175,15 +198,20 @@ export default function CardIdeas({ ref, note, quote, differentSource, front, ba
           <small>Write a question or select part of the answer and choose Hide selection.</small>
         )}
       </div>
-      <Suspense fallback={null}>
-        <CardAdvisor
-          text={text}
-          front={front}
-          back={back}
-          onUse={onUse}
-          warning={differentSource ? warningId : undefined}
-        />
-      </Suspense>
+      {!withholdCoach && (
+        <Suspense fallback={null}>
+          <CardAdvisor
+            key={fromQuote ? 'quote' : 'writing'}
+            text={text}
+            front={front}
+            back={back}
+            copiedFront={copiedFront}
+            copiedBack={copiedBack}
+            onUse={onUse}
+            warning={differentSource ? warningId : undefined}
+          />
+        </Suspense>
+      )}
     </section>
   )
 }

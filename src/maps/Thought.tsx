@@ -1,8 +1,10 @@
+import { Placement } from '../zettel/Placement'
+import { sourcesOf } from '../zettel/references'
 import { useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react'
 import { ArrowRight, Check, ChevronRight, Eye, Feather, Layers, Link2, RotateCcw } from 'lucide-react'
 import { useWorkspace } from '../context'
 import { hold, discard, drafts, finishDraft, transientOnly } from '../drafts'
-import { indexNotes } from '../links'
+import { indexIdeas } from '../links'
 import { Body, Citation } from '../Notes'
 import { LinkLabel } from '../LinkLabel'
 import { useStudyKeys } from '../navigation/useStudyKeys'
@@ -25,7 +27,7 @@ import {
 import { enterMap, rememberStep, type MapBoard, type PairDraft } from './workspace'
 
 function Compared({ note, board }: { note: Note; board: MapBoard }) {
-  const { openNote } = useWorkspace()
+  const { openNote, openSource } = useWorkspace()
   const reason = pairReason(board, note)
   return (
     <section className="compared-note">
@@ -36,8 +38,12 @@ function Compared({ note, board }: { note: Note; board: MapBoard }) {
         </button>
       </h3>
       {reason && <p className="bridge-reason">{reason}</p>}
-      {note.body && note.body !== note.title && <Body text={note.body} />}
-      {note.source && <Citation source={note.source} />}
+      {note.body && note.body !== note.title && (
+        <Body text={note.body} sources={sourcesOf(note)} onSource={openSource} />
+      )}
+      {sourcesOf(note).map((source, i) => (
+        <Citation key={source.entryId ?? i} source={source} />
+      ))}
     </section>
   )
 }
@@ -75,7 +81,7 @@ function initial(store: Store, visit: number, board: MapBoard, a: Note, b: Note,
 const outputs = [
   ['main', 'Main note', Feather],
   ['link', 'Link', Link2],
-  ['card', 'Card only', Layers],
+  ['card', 'Flashcard only', Layers],
 ] as const
 
 type ThoughtProps = {
@@ -106,7 +112,7 @@ export function Thought({ board, a, b, next, addedStep, draft }: ThoughtProps) {
   const response = useRef<HTMLDivElement>(null)
   const review = useRef<HTMLHeadingElement>(null)
   const message = useRef<HTMLParagraphElement>(null)
-  const idx = indexNotes(data.notes)
+  const idx = indexIdeas(data.notes)
   const prior = idx.labels.get(a.id + '/' + b.id)
   const connected = idx.adjacent.get(a.id)?.has(b.id)
   const compose = t.output === 'main'
@@ -119,7 +125,7 @@ export function Thought({ board, a, b, next, addedStep, draft }: ThoughtProps) {
       ? prior
         ? 'Update link'
         : 'Save link'
-      : 'Create card'
+      : 'Create flashcard'
   const hasContent = (item: PairThought) =>
     !!(
       item.answer.trim() ||
@@ -168,7 +174,7 @@ export function Thought({ board, a, b, next, addedStep, draft }: ThoughtProps) {
       kind: 'confirm',
       title: 'Discard this response?',
       description:
-        'This clears the draft for these two notes. Your saved writing and cards stay in place.',
+        'This clears the draft for these two notes. Your saved writing and flashcards stay in place.',
       label: 'Discard response',
       action: reset,
     })
@@ -203,7 +209,7 @@ export function Thought({ board, a, b, next, addedStep, draft }: ThoughtProps) {
       write(() => result.data)
       setDone({ noteId: result.noteId, cardId: result.cardId, added: compose && submitted.addToMap })
       finishDraft(store, key, () =>
-        toast(link ? 'Connection saved' : compose ? 'Main note saved' : 'Card saved'),
+        toast(link ? 'Connection saved' : compose ? 'Main note saved' : 'Flashcard saved'),
       )
     }
     if (link && prior && (prior.label !== t.label.trim() || prior.reason !== t.answer.trim())) {
@@ -259,7 +265,7 @@ export function Thought({ board, a, b, next, addedStep, draft }: ThoughtProps) {
               ? 'Main note linked to both ideas'
               : link
                 ? 'Link recorded'
-                : 'Card created'
+                : 'Flashcard created'
             : store.snapshot().status === 'saving'
               ? 'Saving your response…'
               : 'This response has not been saved'}
@@ -272,7 +278,7 @@ export function Thought({ board, a, b, next, addedStep, draft }: ThoughtProps) {
           </button>
           {compose && (
             <button className="btn" onClick={() => w.openNote(done.noteId)}>
-              Open new note
+              Open new main note
             </button>
           )}
           {link && (
@@ -396,7 +402,11 @@ export function Thought({ board, a, b, next, addedStep, draft }: ThoughtProps) {
                     maxLength={500}
                   />
                 </label>
-                <small>Your note will link back to both ideas.</small>
+                <small>Your main note will link back to both ideas.</small>
+                <Placement
+                  predecessor={t.predecessor}
+                  onChange={(predecessor) => change({ predecessor })}
+                />
                 <label className="row">
                   <input
                     type="checkbox"
@@ -440,18 +450,18 @@ export function Thought({ board, a, b, next, addedStep, draft }: ThoughtProps) {
             {card && (
               <>
                 <label>
-                  Card question
+                  Flashcard question
                   <textarea
                     rows={2}
-                    aria-label="Card question"
+                    aria-label="Flashcard question"
                     value={t.question}
                     onChange={(e) => change({ question: e.currentTarget.value })}
                     maxLength={4000}
                   />
                 </label>
                 <small>
-                  Your explanation becomes the answer. The card will link to the{' '}
-                  {compose ? 'new note' : 'first idea'}.
+                  Your explanation becomes the answer. The flashcard will link to the{' '}
+                  {compose ? 'new main note' : 'first idea'}.
                 </small>
               </>
             )}

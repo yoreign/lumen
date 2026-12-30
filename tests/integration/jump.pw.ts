@@ -66,7 +66,7 @@ test('Go to stays available for slow chords and does not leak keys into a review
     Date.now = () => now + 60_000
   })
   await page.keyboard.press('d')
-  await expect(page.getByRole('heading', { name: '12 cards to review' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: '12 flashcards to review' })).toBeVisible()
 })
 
 test('go to and contextual help are accessible by keyboard at phone width', async ({ page }) => {
@@ -92,7 +92,7 @@ test('go to and contextual help are accessible by keyboard at phone width', asyn
   }
   await expect(dialog).toBeVisible()
   await check()
-  await dialog.getByRole('button', { name: /Atlas/ }).click()
+  await dialog.getByRole('button', { name: /Connections/ }).click()
   await expect(page).toHaveURL(/#atlas$/)
   await page.keyboard.press('?')
   await expect(dialog.getByText('Follow connected ideas')).toBeVisible()
@@ -100,7 +100,9 @@ test('go to and contextual help are accessible by keyboard at phone width', asyn
   await check()
   const input = dialog.getByLabel('Find a shortcut')
   await input.fill('highlight')
-  const highlight = dialog.locator('.between').filter({ hasText: 'Highlight and keep passage actions' })
+  const highlight = dialog
+    .locator('.between')
+    .filter({ hasText: 'Highlight and save a reference entry' })
   await expect(highlight).toBeVisible()
   await expect(highlight.locator('kbd')).toHaveText('H')
   await input.fill('asdsdds')

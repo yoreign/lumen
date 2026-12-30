@@ -112,7 +112,7 @@ export function Feedback({
               onClick={() => card({ ...noteCard(note), front: c.cue, back: c.reference })}
             >
               <Layers size={16} />
-              Make card
+              Create flashcard
             </button>
           </>
         )}

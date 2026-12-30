@@ -51,7 +51,7 @@ test('removing and adding examples wait for commit and preserve personal work ac
 }) => {
   await page.goto('/#notes')
   await createNote(page, 'Field log', 'A personal observation.')
-  await expect(page.getByText('Note saved', { exact: true })).toBeVisible()
+  await expect(page.getByText('Main note saved', { exact: true })).toBeVisible()
   await page.goto('/#library')
   const files = await stageBooks(page)
   await button(page, 'Add 2 books').click()
@@ -62,7 +62,7 @@ test('removing and adding examples wait for commit and preserve personal work ac
   expect(note).toBeDefined()
   for (const [action, title] of [
     ['Remove examples', 'Build your first deck'],
-    ['Add examples', '12 cards to review'],
+    ['Add examples', '12 flashcards to review'],
   ]) {
     await button(page, 'Settings').click()
     await button(page, action).click()
@@ -153,8 +153,8 @@ for (const group of ['notes', 'cards'] as const) {
       ' import rolls back on failure and reports success only after a retry commits',
     async ({ page }) => {
       const notes = group === 'notes'
-      const action = notes ? 'Import notes' : 'Import 2 cards'
-      const success = notes ? '1 note imported' : '2 cards imported'
+      const action = notes ? 'Import notes' : 'Import 2 flashcards'
+      const success = notes ? '1 main note imported' : '2 flashcards imported'
       async function prepare() {
         if (notes) {
           await button(page, 'Import or export Markdown').click()
@@ -164,8 +164,8 @@ for (const group of ['notes', 'cards'] as const) {
             buffer: Buffer.from('New notes on water level.'),
           })
         } else {
-          await button(page, 'Import or export cards').click()
-          await page.getByLabel('Card file').setInputFiles({
+          await button(page, 'Import or export flashcards').click()
+          await page.getByLabel('Flashcard file').setInputFiles({
             name: 'river.tsv',
             mimeType: 'text/plain',
             buffer: Buffer.from(
@@ -183,7 +183,7 @@ for (const group of ['notes', 'cards'] as const) {
       await button(page, action).click()
       await checkFailure(
         page,
-        notes ? 'Notes could not be imported' : 'Cards could not be imported',
+        notes ? 'Notes could not be imported' : 'Flashcards could not be imported',
         success,
       )
       expect((await snapshot(page)).data).toEqual(before.data)
@@ -205,7 +205,12 @@ for (const group of ['notes', 'cards'] as const) {
           return { saving, reopened }
         }
       })
-      await commitCollection(page, action, notes ? 'Saving your notes' : 'Saving your cards', success)
+      await commitCollection(
+        page,
+        action,
+        notes ? 'Saving your notes' : 'Saving your flashcards',
+        success,
+      )
       await expect(page.getByText(success, { exact: true })).toBeVisible()
       expect(await recapture.evaluate((read) => read())).toEqual({ saving: true, reopened: false })
       await recapture.dispose()
@@ -234,7 +239,7 @@ for (const submitSecond of [true, false]) {
     const edit = button(page, 'Edit')
     const body = page.getByRole('textbox', { name: 'Note', exact: true })
     const status = page.getByRole('status').filter({ hasText: 'Saving… Keep this tab open.' })
-    const saved = page.getByText('Note saved', { exact: true })
+    const saved = page.getByText('Main note saved', { exact: true })
     const first = 'First observation about recall.'
     const second = 'Revised observation about recall.'
     await edit.click()
@@ -255,12 +260,12 @@ for (const submitSecond of [true, false]) {
     await expect(article).toContainText(submitSecond ? second : first)
     await button(page, 'New').click()
     const dialog = page.getByRole('dialog')
-    await expect(dialog.getByRole('button', { name: /^New note/ })).toBeVisible()
-    const resume = dialog.getByRole('button', { name: /^Resume note/ })
+    await expect(dialog.getByRole('button', { name: /^New main note/ })).toBeVisible()
+    const resume = dialog.getByRole('button', { name: /^Resume main note/ })
     await expect(resume).toHaveCount(submitSecond ? 0 : 1)
     if (submitSecond) return
     await resume.click()
-    await expect(heading(page, 'Edit note')).toBeVisible()
+    await expect(heading(page, 'Edit main note')).toBeVisible()
     await expect(body).toHaveValue(second)
     await body.press('Control+Enter')
     await expect(saved).toBeVisible()
@@ -296,7 +301,7 @@ test('cancelling a later edit preserves the recovery copy of an earlier failed s
   await edit.click()
   await expect(body).toHaveValue(first)
   await body.press('Control+Enter')
-  await expect(page.getByText('Note saved', { exact: true })).toBeVisible()
+  await expect(page.getByText('Main note saved', { exact: true })).toBeVisible()
   await page.reload()
   await expect(page.getByRole('article')).toContainText(first)
 })

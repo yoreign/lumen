@@ -9,7 +9,7 @@ const first = 'Under a high sun, open water usually reflects less light than'
 const last = 'snow-covered ice and absorbs more energy.'
 const sentence = first + ' ' + last
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
-const writing = (page: Page) => page.getByRole('textbox', { name: 'Margin note', exact: true })
+const writing = (page: Page) => page.getByRole('textbox', { name: 'Margin comment', exact: true })
 const selected = (page: Page) =>
   page.evaluate(() => window.getSelection()?.toString().replace(/\s+/g, ' ').trim())
 
@@ -81,6 +81,7 @@ test('PDF mouse drags keep the native anchor and stop at the line edge, includin
   await writing(page).fill(thought)
   await writing(page).press('Control+Enter')
   await expect(writing(page)).toHaveValue('')
+  await expect(page.getByText('Comment saved · Page 2', { exact: true })).toBeVisible()
   await button(page, 'Settings').click()
   const { data } = await downloadBackup(page)
   expect(data.notes.find((note) => note.body === thought)?.source).toMatchObject({
@@ -102,7 +103,7 @@ test('a long margin quotation can be inspected to the end without dropping the d
   })
   const quote = (await selected(page))!
   expect(quote.length).toBeGreaterThan(500)
-  await button(page, 'Write in the margin').click()
+  await button(page, 'Add comment').click()
   const draft = 'Check how the positive loop closes.'
   await writing(page).fill(draft)
   const open = page.getByRole('button', { name: /Show full quote/ })

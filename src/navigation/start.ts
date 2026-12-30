@@ -3,12 +3,12 @@ import type { Library } from '../types'
 
 export const starts = [
   ['desk', 'Desk'],
-  ['atlas', 'Atlas'],
+  ['atlas', 'Connections'],
   ['maps', 'Maps'],
   ['flow', 'Flow'],
   ['studio', 'Studio'],
   ['library', 'Library'],
-  ['notes', 'Notes'],
+  ['notes', 'All notes'],
   ['cards', 'Flashcards'],
   ['resume', 'Last workspace'],
 ] as const

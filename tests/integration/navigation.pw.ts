@@ -22,7 +22,7 @@ test('global search focuses immediately, scopes keys to the dialog, and navigate
   await page.getByRole('button', { name: 'New', exact: true }).click()
   await page.keyboard.press('ArrowDown')
   await page.keyboard.press('Enter')
-  await expect(palette.getByRole('heading', { name: 'Add card' })).toBeVisible()
+  await expect(palette.getByRole('heading', { name: 'Create flashcard' })).toBeVisible()
   await expect(palette.getByLabel('Front', { exact: true })).toBeFocused()
   await page.keyboard.press('Escape')
   await expect(palette).toHaveCount(0)
@@ -32,19 +32,21 @@ test('keyboard routes and browser history preserve the selected workspace', asyn
   await goToDesk(page)
   const mode = page.getByRole('navigation', { name: 'Study modes' })
   for (const [letter, label] of [
-    ['m', 'Atlas'],
+    ['m', 'Connections'],
     ['f', 'Flow'],
     ['d', 'Desk'],
   ]) {
     await page.keyboard.press('g')
     await page.keyboard.press(letter)
     await expect(mode.getByRole('button', { name: label })).toHaveAttribute('aria-pressed', 'true')
-    await expect(page).toHaveURL(new RegExp('#' + label.toLowerCase() + '$'))
+    await expect(page).toHaveURL(
+      new RegExp('#' + (label === 'Connections' ? 'atlas' : label.toLowerCase()) + '$'),
+    )
   }
   await page.goBack()
   await expect(mode.getByRole('button', { name: 'Flow' })).toHaveAttribute('aria-pressed', 'true')
   await page.goBack()
-  await expect(mode.getByRole('button', { name: 'Atlas' })).toHaveAttribute('aria-pressed', 'true')
+  await expect(mode.getByRole('button', { name: 'Connections' })).toHaveAttribute('aria-pressed', 'true')
   await page.goForward()
   await expect(mode.getByRole('button', { name: 'Flow' })).toHaveAttribute('aria-pressed', 'true')
 })
@@ -77,8 +79,8 @@ for (const [width, height] of [
       await checkWidth(page)
     }
     const modes = page.getByRole('navigation', { name: 'Study modes' })
-    await modes.getByRole('button', { name: 'Atlas' }).click()
-    await expect(page.getByRole('textbox', { name: 'Find in map' })).toBeVisible()
+    await modes.getByRole('button', { name: 'Connections' }).click()
+    await expect(page.getByRole('textbox', { name: 'Find in Connections' })).toBeVisible()
     await checkWidth(page)
     await modes.getByRole('button', { name: 'Studio' }).click()
     await expect(page.getByRole('heading', { name: 'Studio' })).toBeVisible()
@@ -89,7 +91,7 @@ for (const [width, height] of [
     await expect(page.getByRole('textbox', { name: 'Your explanation' })).toBeVisible()
     await checkWidth(page)
     await open(/^Library$/)
-    await open(/^Notes$/)
+    await open(/^Main notes$/)
     await page
       .getByRole('button', { name: /^Retrieval practice/ })
       .first()
@@ -122,13 +124,13 @@ for (const theme of ['day', 'night', 'moonlight'])
         await expect(page.locator('html')).toHaveAttribute('data-appearance', theme)
       }
       for (const [path, locator] of [
-        ['desk', 'Today'],
+        ['desk', 'Desk'],
         ['tour', 'Study guide'],
-        ['notes', 'Notes'],
+        ['notes', 'All notes'],
         ['library', 'Library'],
         ['cards', 'Flashcards'],
         ['review', 'Show answer'],
-        ['atlas', 'Connected notes'],
+        ['atlas', 'Connected main notes'],
         ['flow', 'Starting note'],
         ['studio', 'What makes a memory last?'],
         ['reader/guide-0', 'Fluency and familiarity'],

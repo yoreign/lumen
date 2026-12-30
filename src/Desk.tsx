@@ -30,7 +30,7 @@ import { openExample, useHomeMap } from './maps/home'
 import { exampleTitle, exampleTrainId } from './maps/example'
 import { mapLabel } from './maps/workspace'
 import { useTour } from './tour/run'
-import { inInbox } from './zettel/roles'
+import { inInbox, jot, roleNames, roleOf } from './zettel/roles'
 import { flowProgress } from './flowSession'
 
 function ContinueStudy() {
@@ -61,9 +61,9 @@ function ContinueStudy() {
     if (sample)
       return {
         icon: Route,
-        label: 'Sample train of thought',
+        label: 'Sample structure note',
         title: exampleTitle,
-        action: 'Add sample map',
+        action: 'Add sample structure note',
         open: () => {
           follow({ board: exampleTrainId })
           openExample(w)
@@ -71,9 +71,9 @@ function ContinueStudy() {
       }
     return {
       icon: Inbox,
-      label: 'Notes to develop',
-      title: inbox === 1 ? 'One note in your inbox' : inbox.toLocaleString() + ' notes in your inbox',
-      action: 'Open inbox',
+      label: 'Inbox',
+      title: inbox === 1 ? 'One item in your Inbox' : inbox.toLocaleString() + ' items in your Inbox',
+      action: 'Open Inbox',
       open: () => w.go('notes', 'inbox:'),
     }
   }
@@ -182,13 +182,77 @@ export function NoteRow({ n }: { n: Note }) {
   return (
     <button className="note-row" onClick={() => openNote(n.id)}>
       <FileText size={17} />
-      <span className="grow truncate">{n.title}</span>
+      <span className="grow truncate">
+        {n.title}
+        {n.role && n.role !== 'main' && <small className="recent-kind">{roleNames[roleOf(n)]}</small>}
+      </span>
       {n.tags[0] && <Tag name={n.tags[0]} />}
       <span className="note-ago">{relative(n.updated, now)}</span>
     </button>
   )
 }
 
+function FirstSteps() {
+  const { show, go, edit, card } = useWorkspace()
+  return (
+    <>
+      <section className="hero first-reading">
+        <div className="eyebrow row">
+          <BookOpen size={17} /> Reading
+        </div>
+        <h2>Start with a passage</h2>
+        <p>Every highlight goes into one reference note for the book.</p>
+        <div className="desk-review-actions">
+          <button className="btn primary" onClick={() => show({ kind: 'import' })}>
+            <Upload size={16} />
+            Import PDF or EPUB
+          </button>
+          <button className="btn desk-review-mine" onClick={() => show(jot())}>
+            <PenLine size={15} />
+            New fleeting note
+          </button>
+        </div>
+      </section>
+      <section className="reading first-actions">
+        <div className="between section-title">
+          <h2>From reading to recall</h2>
+          <button className="inline-action" onClick={() => go('tour')}>
+            View study guide <ArrowRight size={15} />
+          </button>
+        </div>
+        <div className="panel">
+          <button onClick={() => go('library')} aria-label="View library">
+            <BookOpen size={18} />
+            <span>
+              <strong>View library</strong>
+              <small>Flag a passage for your Inbox. Fleeting notes go there automatically.</small>
+            </span>
+            <ArrowRight size={16} />
+          </button>
+          <button onClick={() => edit()} aria-label="New main note">
+            <FileText size={18} />
+            <span>
+              <strong>New main note</strong>
+              <small>
+                Write one idea in your own words. Link it to an earlier idea or start a new train of
+                thought.
+              </small>
+            </span>
+            <ArrowRight size={16} />
+          </button>
+          <button onClick={() => card()} aria-label="Create flashcard">
+            <Layers size={18} />
+            <span>
+              <strong>Create flashcard</strong>
+              <small>Choose what you want to recall. Flashcards due for review will appear here.</small>
+            </span>
+            <ArrowRight size={16} />
+          </button>
+        </div>
+      </section>
+    </>
+  )
+}
 export default function Desk({ start }: { start: () => void }) {
   const {
     data,
@@ -200,6 +264,13 @@ export default function Desk({ start }: { start: () => void }) {
     edit,
     now,
   } = useWorkspace()
+  const fresh =
+    !guidePractice &&
+    !data.books.length &&
+    !data.notes.length &&
+    !data.cards.length &&
+    !data.boards?.length &&
+    !data.flow
   const books = deskBooks(data.books)
   const hidden = pendingAnswer(data)
   const visible = useMemo(
@@ -223,7 +294,7 @@ export default function Desk({ start }: { start: () => void }) {
     <div className="page desk">
       <div className="between today-line">
         <div className="desk-heading row">
-          <h1>Today</h1>
+          <h1>Desk</h1>
           {sample && (
             <button
               className="example-guide"
@@ -241,173 +312,180 @@ export default function Desk({ start }: { start: () => void }) {
         </span>
       </div>
       <Reminder />
-      {guidePractice ? (
-        <section className="hero">
-          <div className="eyebrow row">
-            <Layers size={17} />
-            Guided practice
-          </div>
-          <h2>
-            {guidePractice.count
-              ? guidePractice.count === 1
-                ? 'Practice one card'
-                : 'Practice ' + guidePractice.count + ' cards'
-              : 'Ask a question'}
-          </h2>
-          <p>
-            <span className="truncate" title={guidePractice.title}>
-              {guidePractice.title}
-            </span>
-          </p>
-          <button className="btn primary" onClick={start}>
-            {guidePractice.count ? 'Try practice' : 'Make a card'}
-            <ArrowRight size={17} />
-            <kbd aria-hidden="true">Space</kbd>
-          </button>
-        </section>
+      {fresh ? (
+        <FirstSteps />
       ) : (
-        <section className="hero">
-          <button
-            className="eyebrow desk-plan"
-            title="Daily review plan (D)"
-            aria-label="Daily review plan"
-            aria-keyshortcuts="D"
-            onClick={() => show({ kind: 'plan' })}
-          >
-            <Layers size={17} />
-            Daily review <ChevronDown size={15} />
-          </button>
-          <h2>
-            {count
-              ? count + ' ' + (count === 1 ? 'card' : 'cards') + ' to review'
-              : data.cards.length
-                ? later?.count
-                  ? 'Caught up for now'
-                  : reserve
-                    ? 'Daily plan complete'
-                    : 'All caught up'
-                : 'Build your first deck'}
-          </h2>
-          <p>
-            {count ? (
-              <>
-                {examples
-                  ? examples + (examples === 1 ? ' new example' : ' new examples')
-                  : decks + (decks === 1 ? ' deck' : ' decks')}
-                <i /> About {minutes(count)}
-                {!!reserve && (
-                  <button className="desk-reserve" onClick={() => show({ kind: 'plan' })}>
-                    {reserve.toLocaleString()} in reserve
+        <>
+          {guidePractice ? (
+            <section className="hero">
+              <div className="eyebrow row">
+                <Layers size={17} />
+                Guided practice
+              </div>
+              <h2>
+                {guidePractice.count
+                  ? guidePractice.count === 1
+                    ? 'Practice one flashcard'
+                    : 'Practice ' + guidePractice.count + ' flashcards'
+                  : 'Ask a question'}
+              </h2>
+              <p>
+                <span className="truncate" title={guidePractice.title}>
+                  {guidePractice.title}
+                </span>
+              </p>
+              <button className="btn primary" onClick={start}>
+                {guidePractice.count ? 'Try practice' : 'Create flashcard'}
+                <ArrowRight size={17} />
+                <kbd aria-hidden="true">Space</kbd>
+              </button>
+            </section>
+          ) : (
+            <section className="hero">
+              <button
+                className="eyebrow desk-plan"
+                title="Daily review plan (D)"
+                aria-label="Daily review plan"
+                aria-keyshortcuts="D"
+                onClick={() => show({ kind: 'plan' })}
+              >
+                <Layers size={17} />
+                Daily review <ChevronDown size={15} />
+              </button>
+              <h2>
+                {count
+                  ? count + ' ' + (count === 1 ? 'flashcard' : 'flashcards') + ' to review'
+                  : data.cards.length
+                    ? later?.count
+                      ? 'Caught up for now'
+                      : reserve
+                        ? 'Daily plan complete'
+                        : 'All caught up'
+                    : 'Build your first deck'}
+              </h2>
+              <p>
+                {count ? (
+                  <>
+                    {examples
+                      ? examples + (examples === 1 ? ' new example' : ' new examples')
+                      : decks + (decks === 1 ? ' deck' : ' decks')}
+                    <i /> About {minutes(count)}
+                    {!!reserve && (
+                      <button className="desk-reserve" onClick={() => show({ kind: 'plan' })}>
+                        {reserve.toLocaleString()} in reserve
+                      </button>
+                    )}
+                  </>
+                ) : data.cards.length ? (
+                  later?.count ? (
+                    <>
+                      {later.count} due later today <i /> Next at {shortTime(later.first)}
+                    </>
+                  ) : reserve ? (
+                    <button className="desk-reserve" onClick={() => show({ kind: 'plan' })}>
+                      {reserve.toLocaleString()} new {reserve === 1 ? 'flashcard' : 'flashcards'} in
+                      reserve
+                    </button>
+                  ) : (
+                    'No flashcards due right now.'
+                  )
+                ) : (
+                  'Turn an idea into a question.'
+                )}
+              </p>
+              <div className="desk-review-actions">
+                <button className="btn primary" onClick={start}>
+                  {count ? 'Start review' : 'Flashcards'} <ArrowRight size={17} />
+                  {!!count && <kbd>Space</kbd>}
+                </button>
+                {!!examples && !!mine && (
+                  <button
+                    className="btn desk-review-mine"
+                    onClick={() => review({ skipNewExamples: true })}
+                    title="Keep all scheduled reviews and leave new examples for later"
+                  >
+                    {mineLabel}
+                    <span>{mine.toLocaleString()}</span>
+                    <span className="sr-only">{mine === 1 ? 'flashcard' : 'flashcards'}</span>
                   </button>
                 )}
-              </>
-            ) : data.cards.length ? (
-              later?.count ? (
-                <>
-                  {later.count} due later today <i /> Next at {shortTime(later.first)}
-                </>
-              ) : reserve ? (
-                <button className="desk-reserve" onClick={() => show({ kind: 'plan' })}>
-                  {reserve.toLocaleString()} new {reserve === 1 ? 'card' : 'cards'} in reserve
-                </button>
-              ) : (
-                'No cards due right now.'
-              )
-            ) : (
-              'Turn an idea into a question.'
-            )}
-          </p>
-          <div className="desk-review-actions">
-            <button className="btn primary" onClick={start}>
-              {count ? 'Start review' : 'Flashcards'} <ArrowRight size={17} />
-              {!!count && <kbd>Space</kbd>}
-            </button>
-            {!!examples && !!mine && (
-              <button
-                className="btn desk-review-mine"
-                onClick={() => review({ skipNewExamples: true })}
-                title="Keep all scheduled reviews and leave new examples for later"
-              >
-                {mineLabel}
-                <span>{mine.toLocaleString()}</span>
-                <span className="sr-only">{mine === 1 ? 'card' : 'cards'}</span>
-              </button>
-            )}
-          </div>
-        </section>
-      )}
-      {!guidePractice && <ContinueStudy />}
-      <section className="reading">
-        <div className="between section-title">
-          <h2>{books.length ? 'Continue reading' : 'Start reading'}</h2>
-          <div className="row reading-actions">
-            {books.length === 3 && (
-              <button
-                className="inline-action"
-                aria-label="Import book"
-                title="Import PDF or EPUB"
-                onClick={() => show({ kind: 'import' })}
-              >
-                <Upload size={15} />
-                <span>Import book</span>
-              </button>
-            )}
-            <button className="inline-action" onClick={() => go('library')}>
-              View library <ArrowRight size={15} />
-            </button>
-          </div>
-        </div>
-        <div className="reading-grid">
-          {books.map((b) => (
-            <ReadCard key={b.id} book={b} />
-          ))}
-          {books.length < 3 && (
-            <button className="import-tile" onClick={() => show({ kind: 'import' })}>
-              <Upload size={18} />
-              Import PDF or EPUB
-            </button>
+              </div>
+            </section>
           )}
-        </div>
-      </section>
-      <div className="desk-bottom">
-        <section className="desk-notes">
-          <div className="between section-title">
-            <h2>Recent notes</h2>
-            <button className="inline-action" onClick={() => go('notes')}>
-              View all <ArrowRight size={15} />
-            </button>
-          </div>
-          <div className="panel note-rows">
-            {notes.map((n) => (
-              <NoteRow key={n.id} n={n} />
-            ))}
-            {!notes.length && (
-              <div className="empty-state">
-                <button className="btn" onClick={() => edit()}>
-                  <Plus size={16} />
-                  New note
+          {!guidePractice && <ContinueStudy />}
+          <section className="reading">
+            <div className="between section-title">
+              <h2>{books.length ? 'Continue reading' : 'Start reading'}</h2>
+              <div className="row reading-actions">
+                {books.length === 3 && (
+                  <button
+                    className="inline-action"
+                    aria-label="Import book"
+                    title="Import PDF or EPUB"
+                    onClick={() => show({ kind: 'import' })}
+                  >
+                    <Upload size={15} />
+                    <span>Import book</span>
+                  </button>
+                )}
+                <button className="inline-action" onClick={() => go('library')}>
+                  View library <ArrowRight size={15} />
                 </button>
               </div>
-            )}
+            </div>
+            <div className="reading-grid">
+              {books.map((b) => (
+                <ReadCard key={b.id} book={b} />
+              ))}
+              {books.length < 3 && (
+                <button className="import-tile" onClick={() => show({ kind: 'import' })}>
+                  <Upload size={18} />
+                  Import PDF or EPUB
+                </button>
+              )}
+            </div>
+          </section>
+          <div className="desk-bottom">
+            <section className="desk-notes">
+              <div className="between section-title">
+                <h2>Recent notes</h2>
+                <button className="inline-action" onClick={() => go('notes')}>
+                  View all <ArrowRight size={15} />
+                </button>
+              </div>
+              <div className="panel note-rows">
+                {notes.map((n) => (
+                  <NoteRow key={n.id} n={n} />
+                ))}
+                {!notes.length && (
+                  <div className="empty-state">
+                    <button className="btn" onClick={() => edit()}>
+                      <Plus size={16} />
+                      New main note
+                    </button>
+                  </div>
+                )}
+              </div>
+            </section>
+            <section className="desk-map">
+              <div className="between section-title">
+                <h2>Mind map</h2>
+                <button className="inline-action" onClick={() => go('atlas')}>
+                  Open Connections <ArrowRight size={15} />
+                </button>
+              </div>
+              <div className="panel map-preview">
+                <MiniMap notes={visible} />
+                <button
+                  style={{ position: 'absolute', inset: 0 }}
+                  aria-label="Explore mind map"
+                  onClick={() => go('atlas')}
+                />
+              </div>
+            </section>
           </div>
-        </section>
-        <section className="desk-map">
-          <div className="between section-title">
-            <h2>Mind map</h2>
-            <button className="inline-action" onClick={() => go('atlas')}>
-              Open Atlas <ArrowRight size={15} />
-            </button>
-          </div>
-          <div className="panel map-preview">
-            <MiniMap notes={visible} />
-            <button
-              style={{ position: 'absolute', inset: 0 }}
-              aria-label="Explore mind map"
-              onClick={() => go('atlas')}
-            />
-          </div>
-        </section>
-      </div>
+        </>
+      )}
     </div>
   )
 }

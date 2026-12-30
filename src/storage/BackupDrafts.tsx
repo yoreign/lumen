@@ -12,8 +12,8 @@ export function BackupDrafts() {
         Backups exclude {count} unfinished {count === 1 ? 'draft' : 'drafts'} in this tab.
       </strong>
       <p>
-        Open <b>New</b> to finish notes, cards, margin notes, book recall or paired Flow. Save your work
-        and export again before closing this tab.
+        Open <b>New</b> to finish notes, flashcards, margin comments, book recall or paired Flow. Save
+        your work and export again before closing this tab.
       </p>
       <p>Backups include saved writing from individual Flow and Studio.</p>
     </div>

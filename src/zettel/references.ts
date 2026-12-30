@@ -25,30 +25,42 @@ export function withSources<T extends Partial<Note>>(note: T, sources: Source[])
 // Repeated words are never a sufficient anchor. A precise, complete span can
 // identify the same selection after reflow. Vague page positions cannot.
 function span(s: Source) {
-  if (s.start == null || s.end == null || s.start < 0 || s.end <= s.start) return
+  if (s.start == null || s.end == null || s.start < 0 || s.end <= s.start || !s.quote.trim()) return
   return JSON.stringify([s.bookId, s.page, s.start, s.end, s.quote.trim().replace(/\s+/g, ' ')])
 }
 function entryIndex(notes: Note[]) {
   const entries = new Map<string, Note>()
-  const marks = new Map<string, Note>()
+  const marks = new Map<string, Note | null>()
   const spans = new Map<string, Note | null>()
   for (const n of notes) {
     if (n.role !== 'reference' || !n.source) continue
     entries.set(n.id, n)
-    if (n.source.highlightId) marks.set(n.source.highlightId, n)
+    const mark = n.source.highlightId
+    if (mark) marks.set(mark, marks.has(mark) ? null : n)
     const key = span(n.source)
     if (key) spans.set(key, spans.has(key) ? null : n)
   }
   return { entries, marks, spans }
 }
 const indexes = new WeakMap<Note[], ReturnType<typeof entryIndex>>()
-export function entryForSource(data: Pick<Library, 'notes'>, source?: Source): Note | undefined {
-  if (!source) return
+function entriesIn(data: Pick<Library, 'notes'>) {
   let index = indexes.get(data.notes)
   if (!index) {
     index = entryIndex(data.notes)
     indexes.set(data.notes, index)
   }
+  return index
+}
+
+// Earlier versions allowed more than one independent comment on a mark.
+// A mark with several owners cannot identify one of them by array order.
+export function sharedMark(data: Pick<Library, 'notes'>, id: string) {
+  return entriesIn(data).marks.get(id) === null
+}
+
+export function entryForSource(data: Pick<Library, 'notes'>, source?: Source): Note | undefined {
+  if (!source) return
+  const index = entriesIn(data)
   // Never substitute a newer highlight or a namesake after a deletion.
   const candidate = source.entryId
     ? index.entries.get(source.entryId)
@@ -57,6 +69,13 @@ export function entryForSource(data: Pick<Library, 'notes'>, source?: Source): N
       : index.spans.get(span(source) ?? '')
   if (candidate?.source?.bookId === source.bookId && candidate.source.page === source.page)
     return candidate
+}
+
+export function ownedMark(data: Pick<Library, 'notes' | 'highlights'>, entry: Note) {
+  const id = entry.source?.highlightId
+  if (!id || sharedMark(data, id)) return
+  const mark = data.highlights.find((h) => h.id === id)
+  if (mark && entryForSource(data, fromHighlight(mark))?.id === entry.id) return mark
 }
 export function sameCitation(a: Source, b: Source) {
   if (a.bookId !== b.bookId || a.page !== b.page) return false
@@ -91,21 +110,33 @@ export function ensureEntry(data: Library, source: Source) {
   if (
     source.entryId ||
     !data.books.some((b) => b.id === source.bookId) ||
-    (source.highlightId && !data.highlights.some((h) => h.id === source.highlightId))
+    (source.highlightId &&
+      (sharedMark(data, source.highlightId) ||
+        !data.highlights.some((h) => h.id === source.highlightId)))
   )
     return { data, source }
   const entry = newEntry(data, source, Date.now())
-  return { data: { ...data, notes: [...data.notes, entry] }, source: entry.source! }
+  const highlights = source.highlightId
+    ? data.highlights.map((h) => (h.id === source.highlightId ? { ...h, entryId: entry.id } : h))
+    : data.highlights
+  return { data: { ...data, highlights, notes: [...data.notes, entry] }, source: entry.source! }
 }
 
 export function saveHighlight(data: Library, mark: Highlight): Library {
   const old = data.highlights.find((h) => h.id === mark.id)
+  if (old && (old.bookId !== mark.bookId || old.page !== mark.page)) return data
+  if (old && sharedMark(data, old.id))
+    return {
+      ...data,
+      highlights: data.highlights.map((h) =>
+        h === old ? { ...old, color: mark.color, hidden: false } : h,
+      ),
+    }
   const source = fromHighlight(mark)
   const found =
     entryForSource(data, source) ??
     (!old ? entryForSource(data, { ...source, highlightId: undefined }) : undefined)
   const id = found?.source?.highlightId ?? mark.id
-  if (old && (old.bookId !== mark.bookId || old.page !== mark.page)) return data
   const now = Date.now()
   const entry = found ?? newEntry(data, source, now)
   const savedMark = { ...mark, id, entryId: entry.id, hidden: false }

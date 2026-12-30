@@ -124,3 +124,20 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+.impact-branches ul {
+  margin: 0;
+  padding-left: 22px;
+}
+.impact-branches label {
+  display: flex;
+  align-items: start;
+  gap: 9px;
+  font-weight: 500;
+}
+.impact-branches input[type='checkbox'] {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin-top: 3px;
+  accent-color: var(--ring);
+}

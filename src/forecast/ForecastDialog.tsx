@@ -233,7 +233,7 @@ export default function ForecastDialog({ noteId }: { noteId?: string }) {
           <p>
             {unfinished
               ? 'Remove this question and any response. It won’t count as a miss. Your past scores stay.'
-              : 'Remove all one-day check totals from this library. Your notes and cards will stay.'}
+              : 'Remove all one-day check totals from this library. Your notes and flashcards will stay.'}
           </p>
           <button
             className="btn danger"

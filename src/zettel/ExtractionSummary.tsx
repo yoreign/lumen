@@ -30,7 +30,8 @@ export function ExtractionSummary({
       <div className="row">
         <NotebookPen size={16} />
         <span className="truncate">
-          Linked to <b>{parent.title}</b>
+          {parent.role === 'reference' ? 'From ' : 'Linked to '}
+          <b>{parent.title}</b>
         </span>
       </div>
       <details open={origin.developing || undefined}>
@@ -38,7 +39,7 @@ export function ExtractionSummary({
           {origin.developing
             ? parent.role === 'fleeting'
               ? 'Your fleeting thought'
-              : 'Your reference note'
+              : 'Your reference entry'
             : 'Original passage'}
         </summary>
         <p>{passage.text}</p>
@@ -49,7 +50,7 @@ export function ExtractionSummary({
           </blockquote>
         )}
       </details>
-      {parent.source && (
+      {parent.source && parent.role !== 'reference' && (
         <label>
           <input
             type="checkbox"
@@ -68,7 +69,7 @@ export function ExtractionSummary({
         </label>
       )}
       {origin.developing ? (
-        <small>Your new idea will link back to the original. Its text stays intact.</small>
+        <small>The original stays intact. Write one idea you want to keep.</small>
       ) : span && !locked ? (
         <label>
           <input type="checkbox" checked={move} onChange={(e) => setMove(e.target.checked)} /> Replace

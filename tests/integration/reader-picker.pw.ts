@@ -23,7 +23,15 @@ async function start(page: Page, width = 320, height = 568) {
   await expect(button(page, 'Next passage')).toBeEnabled()
   await expect(button(page, 'Extend selection')).toHaveAttribute('aria-pressed', 'false')
   await expect(page.locator('.reader-notice')).toHaveCount(0)
-  for (const label of ['Highlight', 'Note', 'Card', 'Margin', 'Flow', 'Studio']) {
+  for (const label of [
+    'Highlight',
+    'Entry editor',
+    'Flashcard',
+    'Add comment',
+    'Main note',
+    'Flow',
+    'Studio',
+  ]) {
     const text = actions(page).getByText(label, { exact: true })
     await expect(text).toBeInViewport({ ratio: 1 })
     expect((await text.boundingBox())?.width).toBeGreaterThan(14)
@@ -59,10 +67,10 @@ test('a 320px phone can select a passage by tapping, extend it and make a cited 
   await expect(actions(page)).toBeInViewport({ ratio: 1 })
   await expect.poll(() => selected(page)).toBe(musician + ' ' + next)
   await page.setViewportSize({ width: 320, height: 568 })
-  await actions(page).getByRole('button', { name: 'Note', exact: true }).tap()
+  await actions(page).getByRole('button', { name: 'New reference entry', exact: true }).tap()
   await expect(page.locator('.source-quote')).toContainText(musician + ' ' + next)
   await page.getByLabel('Note title').fill('Fluency can be misleading')
-  await button(page, 'Save note').tap()
+  await button(page, 'Save reference entry').tap()
   await expect(button(page, 'Select text')).toBeVisible()
   await expect(actions(page)).toHaveCount(0)
 })
@@ -89,6 +97,10 @@ test('a 360px phone can move, extend by tap, highlight and cancel with no keyboa
       page.evaluate(() => [...(CSS.highlights.get('reader-yellow') || [])].map((r) => r.toString())),
     )
     .toContain(next)
+  await button(page, 'Change highlight color').tap()
+  await button(page, 'Highlight in rose').tap()
+  await expect.poll(() => page.evaluate(() => CSS.highlights.get('reader-rose')?.size)).toBe(1)
+  await expect(button(page, 'Flag for Inbox')).toBeInViewport({ ratio: 1 })
   await button(page, 'Previous passage').tap()
   await expect.poll(() => selected(page)).toBe(musician)
   await expect(button(page, 'Highlight')).toBeInViewport({ ratio: 1 })

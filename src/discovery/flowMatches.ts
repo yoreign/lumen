@@ -1,4 +1,5 @@
 import type { Note } from '../types'
+import { isMain } from '../zettel/branches'
 import { samePassage } from '../passages'
 import type { Material } from '../FlowMaterial'
 
@@ -33,6 +34,7 @@ export function reflectionQuery(
   }
   const rows = candidates.filter(
     (n) =>
+      isMain(n) &&
       n.id !== material.id &&
       n.id !== waiting &&
       // Studio can generate a source note solely to carry a citation.

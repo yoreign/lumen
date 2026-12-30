@@ -150,7 +150,7 @@ export default function FigureEditor({
   return (
     <section
       className="lc-editor"
-      aria-label="Card image"
+      aria-label="Flashcard image"
       onKeyDown={(event) => {
         if (
           (event.metaKey || event.ctrlKey) &&

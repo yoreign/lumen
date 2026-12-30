@@ -107,7 +107,8 @@ test('book recall keeps a filtered shelf, previews the precise quote and carries
   await expect(book).toBeFocused()
   await expect(shelf(p)).toHaveValue('living')
   await p.keyboard.press('b')
-  const notebook = p.getByRole('region', { name: 'Book notebook' })
+  const notebook = p.getByRole('region', { name: 'Reference note' })
+  await notebook.getByRole('button', { name: /^Main notes/ }).click()
   await expect(notebook).toContainText(label)
   await p.keyboard.press('Escape')
   await expect(notebook).toHaveCount(0)
@@ -115,10 +116,12 @@ test('book recall keeps a filtered shelf, previews the precise quote and carries
   await p.keyboard.press('o')
   await expect(p.getByRole('article')).toContainText(revision)
   await p.keyboard.press('c')
+  await p.getByLabel('Use for this flashcard').selectOption('note')
   await expect(field(p, 'Back')).toHaveValue(revision)
   await button(p, 'Cancel').click()
   const data = await settings(p)
-  expect(data.notes.find((n) => n.title === label)).toMatchObject({
+  const correction = data.notes.find((n) => n.title === label)
+  expect(correction).toMatchObject({
     source: { bookId: 'guide-1', page: 2, quote },
     body: revision,
     links: ['idea-6'],
@@ -127,7 +130,14 @@ test('book recall keeps a filtered shelf, previews the precise quote and carries
   expect(data.books).toEqual(before.books)
   expect(data.cards).toEqual(before.cards)
   expect(data.logs).toEqual(before.logs)
-  expect(data.notes).toHaveLength(before.notes.length + 1)
+  // Saving a correction also files its previously unmarked passage in the
+  // book's reference note. The flashcard draft was cancelled.
+  expect(data.notes).toHaveLength(before.notes.length + 2)
+  expect(data.notes.find((n) => n.id === correction?.source?.entryId)).toMatchObject({
+    role: 'reference',
+    source: correction?.source,
+    body: '',
+  })
 })
 
 test('resume book recall keeps an unfinished answer out of the backup, URL and browser history', async ({
@@ -175,7 +185,8 @@ test('removing a paused reference keeps the attempt and requires an explicit rep
   const note = p.getByRole('article')
   await expect(note).toContainText(quote)
   await note.getByRole('button', { name: 'Edit', exact: true }).click()
-  await button(p, 'Remove citation').click()
+  await button(p, 'Remove source 1').click()
+  await button(p, 'Remove from draft').click()
   await noteTitle(p).press('Control+Enter')
   await expect(dialog(p)).toHaveCount(0)
   await expect(note).not.toContainText(quote)
@@ -236,12 +247,12 @@ test('a failed correction and the next attempt on the same book recover independ
   await p.reload({ waitUntil: 'commit' })
   await expect(response(p)).toHaveValue(second)
   await button(p, 'New').click()
-  await p.getByRole('button', { name: /Resume note/ }).click()
+  await p.getByRole('button', { name: /Resume main note/ }).click()
   await expect(noteTitle(p)).toHaveValue(label)
   await expect(answer(p)).toHaveValue(revision)
   await expect(dialog(p)).toContainText(quote)
   await p.keyboard.press('Control+Enter')
-  await expect(p.getByText('Note saved', { exact: true })).toBeVisible()
+  await expect(p.getByText('Main note saved', { exact: true })).toBeVisible()
   await expect(response(p)).toHaveValue(second)
   await button(p, 'Finish without saving').click()
   const saved = await settings(p)

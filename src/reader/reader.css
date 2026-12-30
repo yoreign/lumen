@@ -689,8 +689,23 @@
 }
 .reader-action-buttons {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: center;
+}
+.reader-actions:has(.reader-action-buttons) {
+  width: min(540px, calc(100% - 12px));
+}
+.reader-actions[data-compact='false'] .reader-action-buttons > button {
+  padding-inline: 7px;
+}
+.reader-create {
+  flex-basis: 100%;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border-top: 1px solid #ffffff35;
+  padding-top: 3px;
+  margin-top: 3px;
 }
 .reader-note-links {
   display: flex;
@@ -762,6 +777,7 @@
   -webkit-line-clamp: 2;
 }
 .reader-action-buttons > button,
+.reader-create > button,
 .reader-already {
   font-size: 13px;
   font-weight: 500;
@@ -775,7 +791,8 @@
   align-items: center;
   color: #aed3bf;
 }
-.reader-action-buttons > button:hover {
+.reader-action-buttons > button:hover,
+.reader-create > button:hover {
   background: #ffffff1c;
 }
 .reader-swatches {
@@ -900,17 +917,24 @@
 .reader-quote {
   margin: 14px 0;
   padding-left: 12px;
-  border-left: 3px solid var(--mark);
+  border-left: 3px solid var(--mark, var(--line));
 }
 .reader-passage {
   padding: 0;
 }
-.reader-passage span {
+.reader-passage > span {
   font: 16px/1.5 var(--serif);
+  color: var(--ink);
   display: -webkit-box;
   -webkit-line-clamp: 5;
   -webkit-box-orient: vertical;
   overflow: hidden;
+}
+.reader-quote .reader-linked {
+  padding-block: 5px 0;
+}
+.reader-quote .reader-linked:hover span {
+  color: var(--ink);
 }
 .reader-passage:hover span {
   text-decoration: underline;
@@ -923,19 +947,11 @@
   gap: 6px;
   margin-top: 7px;
 }
-.reader-quote-options > button {
-  font-size: 12px;
-  color: var(--muted);
-  min-height: 32px;
-}
-.reader-quote-options > button:last-child {
-  margin-left: auto;
+.reader-quote-options button {
   min-width: 32px;
 }
-@media (pointer: coarse) {
-  .reader-quote-options > button {
-    min-height: 40px;
-  }
+.reader-quote-options button[aria-pressed='true'] {
+  color: var(--ink);
 }
 .reader-book-info {
   display: flex;
@@ -1442,11 +1458,17 @@
 
 /* Keep selected words visible by giving the touch picker a row of its own. */
 .reader:has(.reader-actions[data-compact='true'] .reader-already) .reader-notice {
-  bottom: 172px;
+  bottom: 190px;
 }
 #root:has(.reader-actions[data-compact='true']) > .toast {
   top: max(10px, env(safe-area-inset-top));
   bottom: auto;
+}
+@media (max-width: 680px) {
+  #root:has(.reader-panel) > .toast {
+    top: max(10px, env(safe-area-inset-top));
+    bottom: auto;
+  }
 }
 .reader-actions[data-compact='true'] {
   width: min(430px, calc(100% - 12px));
@@ -1460,10 +1482,17 @@
     0 6px 20px #0002;
 }
 .reader[data-picking='true']:has(.reader-already) .reader-notice {
-  bottom: 128px;
+  bottom: 174px;
 }
 .reader[data-picking='true'] .reader-bottom {
   display: none;
+}
+/* In a short viewport, give the selected text the space normally used
+   by the book toolbar. Dismissing the picker brings the toolbar back. */
+@media (max-height: 610px) {
+  .reader[data-picking='true'] .reader-toolbar:not(:has(.reader-display)) {
+    display: none;
+  }
 }
 .reader[data-picking='true'] .reader-actions {
   position: relative;
@@ -1477,10 +1506,31 @@
 .reader-actions[data-compact='true'] .reader-swatches {
   display: none;
 }
+.reader-actions[data-compact='true'] .reader-swatches[data-open='true'] {
+  display: flex;
+  order: 1;
+  flex: 1 0 100%;
+  border-right: 0;
+  border-top: 1px solid #ffffff35;
+  margin: 2px 0 0;
+  padding: 2px 0 0;
+}
+/* Swap rows in place. Growing the dock would move the selected passage
+   and the reader would treat the resulting scroll as a dismissal. */
+.reader-swatches[data-open='true'] ~ .reader-create {
+  display: none;
+}
+.reader-swatches[data-open='true'] button {
+  flex: 1;
+  text-transform: capitalize;
+}
 .reader-actions[data-compact='true'] .reader-action-buttons {
-  display: grid;
-  grid-template-columns: 1.22fr repeat(5, minmax(0, 1fr));
+  justify-content: space-evenly;
   gap: 1px;
+}
+.reader-actions[data-compact='true'] .reader-create {
+  padding-top: 2px;
+  margin-top: 2px;
 }
 .reader-pick-tools {
   display: flex;
@@ -1531,20 +1581,22 @@
   background: #ffffff1c;
 }
 @container reading (width < 490px) {
-  .reader-actions[data-compact='true'] :is(.reader-action-buttons > button, .reader-already) {
+  .reader-actions[data-compact='true'] :is(.reader-action-buttons button, .reader-already) {
     flex-direction: column;
-    min-height: 50px;
-    padding-inline: 0;
+    min-height: 45px;
+    padding-inline: 2px;
     font-size: clamp(11px, 3.4cqw, 12px);
     letter-spacing: -0.01em;
+  }
+  .reader-actions[data-compact='true'] .reader-action-buttons > button {
+    white-space: normal;
+    flex: 1;
+    min-width: max-content;
   }
 }
 @container reading (width >= 490px) {
   .reader-actions[data-compact='true'] {
     width: min(670px, calc(100% - 12px));
-  }
-  .reader-actions[data-compact='true'] .reader-action-buttons {
-    grid-template-columns: repeat(6, minmax(0, 1fr));
   }
 }
 @container reading (490px <= width < 620px) {

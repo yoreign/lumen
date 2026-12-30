@@ -1,3 +1,4 @@
+import { NoteCoach } from '../assistant/Coach'
 import { useState } from 'react'
 import { Feather } from 'lucide-react'
 import { useWorkspace } from '../context'
@@ -60,7 +61,7 @@ export function Fleeting({
       }}
     >
       <h2 className="row">
-        <Feather size={21} /> Fleeting note
+        <Feather size={21} /> New fleeting note
       </h2>
       <textarea
         aria-label="Fleeting thought"
@@ -75,13 +76,22 @@ export function Fleeting({
           onDraft({ role: 'fleeting', body })
         }}
       />
-      <p className="muted">Find it in Notes → Inbox when you’re ready to develop it.</p>
+      <p className="muted">Find this in your Inbox when you’re ready to develop it.</p>
+      <NoteCoach
+        draft={{ role: 'fleeting', body: text }}
+        onChange={(changes) => {
+          if (changes.body !== undefined) {
+            setText(changes.body)
+            onDraft({ role: 'fleeting', body: changes.body })
+          }
+        }}
+      />
       <div className="modal-actions">
         <button className="btn" type="button" onClick={() => onFinish()}>
           Cancel
         </button>
         <button className="btn primary" disabled={!text.trim()}>
-          Save to inbox <kbd aria-hidden>{modifierKey} ↵</kbd>
+          Save to Inbox <kbd aria-hidden>{modifierKey} ↵</kbd>
         </button>
       </div>
     </form>

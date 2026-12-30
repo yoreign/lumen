@@ -1,0 +1,39 @@
+.main-placement {
+  gap: 7px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 12px 14px;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.main-placement strong,
+.address-setting,
+.main-placement > small {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.note-placement .main-placement > .between > strong {
+  display: none;
+}
+.main-placement > small {
+  gap: 12px;
+  color: var(--muted);
+  flex-wrap: wrap;
+}
+.main-placement .note-select,
+.main-placement select {
+  min-width: 0;
+  max-width: 100%;
+}
+.address-setting {
+  font-weight: 500;
+  cursor: pointer;
+  font-size: 12px;
+}
+.address-setting input[type='checkbox'] {
+  width: 15px;
+  height: 15px;
+  margin: 0;
+  accent-color: var(--accent);
+}

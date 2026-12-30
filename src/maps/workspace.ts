@@ -5,8 +5,7 @@ import { getBoard } from '../studio/boards'
 
 export type MapBoard = Board & { structure: Structure }
 export const mapped = (b: Board | undefined): b is MapBoard => !!b?.structure
-export const mapLabel = (kind: Structure['kind']) =>
-  kind === 'train' ? 'Train of thought' : 'Topic hub'
+export const mapLabel = (kind: Structure['kind']) => (kind === 'train' ? 'Structure note' : 'Topic hub')
 
 export type MapAction =
   | {

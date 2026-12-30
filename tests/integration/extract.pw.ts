@@ -64,7 +64,9 @@ test('keyboard extraction preserves source, parent and existing cards, with hist
   const { data } = await downloadBackup(page)
   const original = data.notes.find((n) => n.id === 'idea-0')!
   const added = data.notes.find((n) => n.title === child)!
-  expect(added.source).toEqual(original.source)
+  const reference = data.notes.find((n) => n.id === added.source?.entryId)
+  expect(reference?.role).toBe('reference')
+  expect(added.source).toEqual({ ...original.source, entryId: reference?.id })
   expect(added.links).toEqual([original.id])
   expect(added.tags).toEqual(original.tags)
   expect(original.body).not.toContain(loop)
@@ -133,7 +135,7 @@ test('escaping an extraction never queues a replacement when the held draft resu
   await page.reload()
   await button(page, 'New').click()
   await dialog(page)
-    .getByRole('button', { name: /Resume note.*Recall can guide/ })
+    .getByRole('button', { name: /Resume main note.*Recall can guide/ })
     .click()
   await expect(text(page)).toHaveValue(loop)
   await expect(replace(page)).toHaveCount(0)
@@ -173,7 +175,7 @@ test('a phone can extract a distant Markdown block and see the save controls', a
   await expect(text(page)).toHaveValue('Observation **41** with [[The spacing effect]].')
   await title(page).fill('Spaced observation')
   await replace(page).check()
-  await expect(dialog(page).getByRole('button', { name: /Save note/ })).toBeInViewport()
+  await expect(dialog(page).getByRole('button', { name: /Save main note/ })).toBeInViewport()
   expect(await dialog(page).evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThan(2)
   await button(page, 'Cancel').click()
   await expect(body(page)).toContainText('Observation 41')

@@ -58,7 +58,7 @@ function Picture({ figure, imageData, getBlob, revealed, children }: FigureViewP
   if (failed)
     return (
       <div className="lc-image-error" role="alert">
-        <ImageOff size={17} /> Image unavailable. Replace it in the card editor.
+        <ImageOff size={17} /> Image unavailable. Replace it in the flashcard editor.
       </div>
     )
 

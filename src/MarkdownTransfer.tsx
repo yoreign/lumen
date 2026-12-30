@@ -97,7 +97,7 @@ export function MarkdownTransfer() {
       )}
       <small className="muted">
         The ZIP includes note text, links, topics and quotations. Use a full backup to keep your books,
-        annotations and card schedules.
+        annotations and flashcard schedules.
       </small>
     </div>
   )

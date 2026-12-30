@@ -149,7 +149,7 @@ test('a real delayed check survives desktop backup and a fresh profile, then exp
   await expect(btn(page, 'Start check')).toHaveCount(0)
   await btn(page, 'Settings').click()
   const waiting = await downloadBackup(page)
-  expect(waiting.file.buffer.subarray(0, 8).toString()).toBe('LUMEN-4\n')
+  expect(waiting.file.buffer.subarray(0, 8).toString()).toBe('LUMEN-9\n')
   const first = waiting.data.comparison!.trials[0]
   expect(first.stage).toBe('rest')
   const lesson = reading(first)

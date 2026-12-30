@@ -9,7 +9,7 @@ test('a quick move from a new recall question to the note keeps typing in the no
   const field = (name: string) => page.getByRole('textbox', { name, exact: true })
   const body = field('Note')
   const question = field('Recall question')
-  await button('New note').click()
+  await button('New main note').click()
   await field('Note title').fill('Coastal air')
   // Move on as soon as the new field is mounted, before the next paint.
   await body.evaluate((note) => {
@@ -80,6 +80,7 @@ test('a limits prompt stays with a passage, a suggested note and a card, then re
   await expect(article).toContainText(answer)
   await expect(article.getByRole('heading', { name: /Linked notes .*1/ })).toBeVisible()
   await press('c')
+  await page.getByRole('combobox', { name: 'Use for this flashcard' }).selectOption('note')
   await expect(box('Front')).toHaveValue(
     new RegExp('The Art of Memory.*§ 4[\\s\\S]*Under what conditions'),
   )
@@ -110,10 +111,10 @@ test('write a custom recall question, resume an edit and study that cue without 
   await page.keyboard.press('Escape')
   await page.reload()
   await page.getByRole('button', { name: 'New', exact: true }).click()
-  await page.getByRole('button', { name: /Resume note/ }).click()
+  await page.getByRole('button', { name: /Resume main note/ }).click()
   await expect(textbox('Recall question')).toHaveValue(cue)
   await page.keyboard.press('Control+Enter')
-  await expect(page.getByText('Note saved', { exact: true })).toBeVisible()
+  await expect(page.getByText('Main note saved', { exact: true })).toBeVisible()
   await page.keyboard.press('g')
   await page.keyboard.press('o')
   await expect(page.getByRole('article')).toContainText(cue)
@@ -133,7 +134,7 @@ test('write a custom recall question, resume an edit and study that cue without 
   await expect(textbox('Question')).toHaveValue(cue)
   await expect(textbox('Reference answer')).toHaveValue('Measured as an amount vs an amount per second.')
   await page.keyboard.press('Escape')
-  await page.getByRole('button', { name: 'Make card', exact: true }).click()
+  await page.getByRole('button', { name: 'Create flashcard', exact: true }).click()
   await expect(textbox('Front')).toHaveValue(cue)
   await expect(textbox('Back')).toHaveValue('Measured as an amount vs an amount per second.')
 })

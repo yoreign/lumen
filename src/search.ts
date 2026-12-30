@@ -15,7 +15,7 @@ export function rankedMatches<T>(query: string, limit = Infinity) {
 }
 
 // Prefer the intended reference even when many newer titles start with it.
-export function titleMatches<T extends { id: string; title: string }>(
+export function titleMatches<T extends { id: string; title: string; address?: string }>(
   items: T[],
   query: string,
   limit: number,
@@ -25,8 +25,8 @@ export function titleMatches<T extends { id: string; title: string }>(
   for (const item of items) {
     if (skip?.has(item.id)) continue
     matches.add(
-      item.title,
-      () => '',
+      item.address === query.trim() ? item.address : item.title,
+      () => item.address ?? '',
       () => item,
     )
     if (matches.full()) break

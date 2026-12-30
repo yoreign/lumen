@@ -13,7 +13,7 @@ async function planFive(page: Page) {
   await input.fill('5')
   await input.press('Control+Enter')
   await expect(page.getByRole('dialog')).toHaveCount(0)
-  await expect(hero(page).getByRole('heading')).toHaveText('5 cards to review')
+  await expect(hero(page).getByRole('heading')).toHaveText('5 flashcards to review')
   await expect(hero(page)).not.toContainText('new examples')
 }
 
@@ -43,7 +43,7 @@ test('Desk leads with a new personal card and can leave the examples for later a
     await expect(hero(page)).toBeVisible()
   }
   await page.setViewportSize({ width: 320, height: 712 })
-  const mine = hero(page).getByRole('button', { name: /Review mine 1 card/ })
+  const mine = hero(page).getByRole('button', { name: /Review mine 1 flashcard/ })
   await expect(mine).toBeVisible()
   expect(await hero(page).evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1)
   await mine.press('Enter')
@@ -55,7 +55,7 @@ test('Desk leads with a new personal card and can leave the examples for later a
   await expect(page.getByRole('heading', { name: 'Session complete' })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Review now' })).toHaveCount(0)
   await page.getByRole('button', { name: 'Done' }).click()
-  await expect(hero(page).getByRole('heading')).toHaveText('4 cards to review')
+  await expect(hero(page).getByRole('heading')).toHaveText('4 flashcards to review')
   await expect(hero(page)).toContainText('4 new examples')
   await expect(mine).toHaveCount(0)
 })
@@ -79,7 +79,7 @@ test('leaving new examples for later still brings back an example that is due ag
   await page.clock.fastForward(61_000)
   await expect(hero(page)).toContainText('3 new examples')
   await hero(page)
-    .getByRole('button', { name: /Review mine \+ scheduled 2 cards/ })
+    .getByRole('button', { name: /Review mine \+ scheduled 2 flashcards/ })
     .click()
   await expect(heading).toHaveText(first)
   await expect(review(page).getByRole('progressbar')).toHaveAttribute('aria-valuemax', '2')

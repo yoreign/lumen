@@ -1,3 +1,7 @@
+import { RecallCoach } from '../assistant/Coach'
+import { useVisibility } from '../assistant/visibility'
+import { roleNames, roleOf } from '../zettel/roles'
+import { entryForSource } from '../zettel/references'
 import { trial } from '../edition'
 import { useStudyKeys } from '../navigation/useStudyKeys'
 import { useTour } from '../tour/run'
@@ -27,7 +31,7 @@ import {
   TextQuote,
 } from 'lucide-react'
 import { useWorkspace } from '../context'
-import { indexNotes } from '../links'
+import { indexIdeas, indexNotes } from '../links'
 import { mapLimit } from '../maps/model'
 import { mapLabel, mapped } from '../maps/workspace'
 import { download, editable, modifierKey } from '../utils'
@@ -157,6 +161,42 @@ function BoardHeader({ board, status }: { board?: Board; status?: string }) {
         )}
       </header>
     </>
+  )
+}
+
+// Check only the material revealed on the active tab. Omit missing sources,
+// other hidden exercises and any note text not shown in the excerpt.
+function StudioRecall({ board, outline }: { board: Board; outline: boolean }) {
+  const { data } = useWorkspace()
+  const visible = useVisibility()
+  const reference = useMemo(() => {
+    if (board.hidden) return ''
+    if (outline && mapped(board)) {
+      const { byId } = indexIdeas(data.notes)
+      return board.structure.steps
+        .flatMap(({ noteId, reason }) => {
+          const note = byId.get(noteId)
+          return note && visible.note(note) && visible.text(reason)
+            ? [[note.title, reason].filter(Boolean).join(' · ')]
+            : []
+        })
+        .join('\n')
+    }
+    const { byId } = indexNotes(data.notes)
+    return board.items
+      .flatMap((item) => {
+        const note = item.noteId ? byId.get(item.noteId) : entryForSource(data, item.source)
+        if ((item.noteId && !note) || (note && !visible.note(note)) || !visible.source(item.source))
+          return []
+        const excerpt = [pinLabel(data, item), snippet(pinText(data, item)), item.memo]
+          .filter(Boolean)
+          .join(' · ')
+        return visible.text(excerpt) ? [excerpt] : []
+      })
+      .join('\n')
+  }, [board, data, outline, visible])
+  return (
+    <RecallCoach attempt={board.last || board.first || ''} prompt={board.title} reference={reference} />
   )
 }
 
@@ -401,6 +441,9 @@ function StudioBoard({ board }: { board: Board }) {
     if (over?.lane !== lane || over?.before !== before) setOver({ lane, before })
   }
   function itemView(item: Evidence) {
+    const target = item.noteId
+      ? indexNotes(data.notes).byId.get(item.noteId)
+      : entryForSource(data, item.source)
     const Kind = item.noteId ? FileText : item.source ? Highlighter : Lightbulb
     const desc = snippet(pinText(data, item))
     const label = pinLabel(data, item)
@@ -434,11 +477,13 @@ function StudioBoard({ board }: { board: Board }) {
           <Kind size={14} />
           {item.id === startId
             ? 'Starting note'
-            : item.noteId
-              ? 'Note'
-              : item.source
-                ? 'Passage'
-                : 'Idea'}
+            : target
+              ? roleNames[roleOf(target)]
+              : item.noteId
+                ? 'Removed note'
+                : item.source
+                  ? 'Passage'
+                  : 'Idea'}
           <GripVertical size={15} />
         </span>
         <strong>{label}</strong>
@@ -489,10 +534,10 @@ function StudioBoard({ board }: { board: Board }) {
               </button>
               <button
                 aria-pressed={evidence}
-                title="Evidence columns (V)"
+                title="Sources and ideas (V)"
                 onClick={() => switchMaterial(true)}
               >
-                Evidence <span aria-hidden="true">{board.items.length}</span>
+                Sources and ideas <span aria-hidden="true">{board.items.length}</span>
               </button>
             </div>
           )}
@@ -517,11 +562,11 @@ function StudioBoard({ board }: { board: Board }) {
             <button
               className="btn studio-add"
               onClick={addMaterial}
-              aria-label={outline ? 'Add notes' : 'Add material'}
-              title={outline ? 'Add notes to this map (/)' : 'Add evidence (/)'}
+              aria-label={outline ? 'Add main notes' : 'Add material'}
+              title={outline ? 'Add main notes to this map (/)' : 'Add evidence (/)'}
             >
               <Plus size={16} />
-              <span>{outline ? 'Add notes' : 'Add material'}</span>
+              <span>{outline ? 'Add main notes' : 'Add material'}</span>
             </button>
           )}
           <button
@@ -598,10 +643,10 @@ function StudioBoard({ board }: { board: Board }) {
             {!board.hidden && (
               <button
                 className="inline-action studio-stacked studio-return"
-                aria-label={outline ? 'Back to outline' : 'Back to evidence'}
+                aria-label={outline ? 'Back to outline' : 'Back to sources and ideas'}
                 onClick={backToEvidence}
               >
-                <ArrowUp size={14} /> {outline ? 'Outline' : 'Evidence'}
+                <ArrowUp size={14} /> {outline ? 'Outline' : 'Sources and ideas'}
               </button>
             )}
           </div>
@@ -646,6 +691,7 @@ function StudioBoard({ board }: { board: Board }) {
             <details className="studio-earlier">
               <summary>Compare with first attempt</summary>
               <p>{board.first}</p>
+              <StudioRecall board={board} outline={outline} />
               {board.last && board.last !== board.first && (
                 <>
                   <h4>Latest attempt</h4>

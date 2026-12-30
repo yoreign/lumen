@@ -1,3 +1,6 @@
+import { isMain } from '../zettel/branches'
+import { sourcesOf } from '../zettel/references'
+import { indexNotes } from '../links'
 import type { Flashcard } from '../recall/types'
 import type { Board, Highlight, Library, Note, Source } from '../types'
 
@@ -27,11 +30,13 @@ export function citationIndex({
 }: Pick<Library, 'highlights' | 'notes' | 'cards' | 'boards'>): Map<string, Citations> {
   const index = new Map<string, Citations>()
   if (!highlights.length) return index
+  const byEntry = new Map<string, Highlight>()
   const byId = new Map<string, { mark: Highlight; text: string }>()
   const bySpan = new Map<string, Citations | null>()
   for (const mark of highlights) {
     const hits: Citations = { notes: [], cards: [], boards: [] }
     index.set(mark.id, hits)
+    if (mark.entryId) byEntry.set(mark.entryId, mark)
     const text = quotation(mark)
     byId.set(mark.id, { mark, text })
     const key = occurrence(mark, text)
@@ -43,7 +48,10 @@ export function citationIndex({
     if (!source) return
     const text = quotation(source)
     if (!text) return
-    const linked = source.highlightId !== undefined && byId.get(source.highlightId)
+    const mark = source.entryId && byEntry.get(source.entryId)
+    if (source.entryId && !mark && (!source.highlightId || byId.get(source.highlightId)?.mark.entryId))
+      return
+    const linked = mark ? byId.get(mark.id) : source.highlightId && byId.get(source.highlightId)
     if (linked) {
       // A live ID can disambiguate repeated text. A conflict must never
       // redirect the citation to a different mark, even at an exact span.
@@ -62,8 +70,25 @@ export function citationIndex({
     if (key) return bySpan.get(key)
   }
 
-  for (const note of notes) match(note.source)?.notes.push(note)
-  for (const card of cards) match(card.source)?.cards.push(card)
+  const linked = indexNotes(notes)
+  function direct(id: string) {
+    const entry = linked.byId.get(id)
+    return entry?.role === 'reference' ? match(entry.source) : undefined
+  }
+  for (const n of notes) {
+    if (!isMain(n)) continue
+    const include = (hits?: Citations | null) => {
+      if (hits && hits.notes.at(-1) !== n) hits.notes.push(n)
+    }
+    for (const source of sourcesOf(n)) include(match(source))
+    for (const id of linked.adjacent.get(n.id) ?? []) include(direct(id))
+  }
+  for (const card of cards) {
+    const hits = match(card.source)
+    hits?.cards.push(card)
+    const origin = card.noteId ? direct(card.noteId) : undefined
+    if (origin && origin !== hits) origin.cards.push(card)
+  }
   for (const board of boards ?? []) {
     for (const item of board.items) {
       const hits = match(item.source)

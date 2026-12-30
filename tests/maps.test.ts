@@ -237,6 +237,33 @@ it('retains legacy sample cards by ID without widening the match to page or quot
   expect(cardsForNotes(library, [first.id, 'position'])).toEqual([data.cards[0]])
 })
 
+it('finds manual flashcard links and every exact source including a live page comment, once per idea', () => {
+  const comment = { ...text, quote: '', entryId: 'entry' }
+  const entry = { ...note('entry', comment), role: 'reference' as const }
+  const first = { ...note('a', span), sources: [span, comment], cardIds: ['manual', 'both'] }
+  const second = { ...note('b'), cardIds: ['both'] }
+  const cards = [
+    card('manual'),
+    card('other page', { ...comment, page: 99 }),
+    card('both', comment, 'b'),
+    card('second source', comment),
+    card('different entry', { ...comment, entryId: 'elsewhere' }),
+    card('no entry', { ...comment, entryId: undefined }),
+    card('first source', span),
+  ]
+  const library = { ...blank(), notes: [first, second, entry], cards }
+  const visits: string[] = []
+  const found = cardsForNotes(library, ['a', 'b'], undefined, (id, c) => visits.push(id + '/' + c.id))
+  expect(found).toEqual([cards[0], cards[2], cards[3], cards[6]])
+  expect(visits.sort()).toEqual(['a/both', 'a/first source', 'a/manual', 'a/second source', 'b/both'])
+  expect(mapCards(library, newMap('Review', 'train', ['a', 'b']))).toEqual(found)
+  expect(cardsForNotes({ ...library, notes: [first, second] }, ['a'])).toEqual([
+    cards[0],
+    cards[2],
+    cards[6],
+  ])
+})
+
 it('adds direct synthesis cards in library order without promoting the result, its citation or evidence to steps', () => {
   const resultSource = { ...span, page: 3 }
   const evidenceSource = { ...span, page: 4 }

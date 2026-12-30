@@ -17,11 +17,11 @@ export { expect }
 
 export async function goToDesk(page: Page) {
   await page.goto('/')
-  await expect(page.getByRole('heading', { name: 'Today' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Desk', exact: true })).toBeVisible()
 }
 
 export async function createNote(page: Page, title: string, body: string) {
-  await page.getByRole('button', { name: 'New note', exact: true }).first().click()
+  await page.getByRole('button', { name: 'New main note', exact: true }).first().click()
   await page.getByRole('textbox', { name: 'Note title' }).fill(title)
   await page.getByRole('textbox', { name: 'Note', exact: true }).fill(body)
   await page.keyboard.press('Control+Enter')

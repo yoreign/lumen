@@ -25,6 +25,8 @@ import { useStudyKeys } from '../navigation/useStudyKeys'
 import { fromHighlight } from '../passages'
 import type { Book } from '../types'
 import { editable } from '../utils'
+import { entryForSource } from '../zettel/references'
+import { develop } from '../zettel/roles'
 import { citationIndex } from './citations'
 import {
   readingOrder,
@@ -60,7 +62,7 @@ export function Highlights({
 }) {
   const { data, store, active, edit, card, show, openSource, studyPassage, go } = useWorkspace()
   const { notes, cards, boards } = store.committed()
-  const { highlights } = data
+  const highlights = useMemo(() => data.highlights.filter((h) => !h.hidden), [data.highlights])
   const ordered = useMemo(
     () => readingOrder(books, highlights, citationIndex({ highlights, notes, cards, boards })),
     [books, highlights, notes, cards, boards],
@@ -140,13 +142,17 @@ export function Highlights({
     if (item) openSource(fromHighlight(item.mark), 'preview')
   }
   function note() {
-    if (item) edit({ source: fromHighlight(item.mark), role: 'reference' })
+    if (!item) return
+    const source = fromHighlight(item.mark)
+    const entry = entryForSource(data, source)
+    if (entry) show(develop(entry))
+    else edit({ source })
   }
   function cite() {
     if (item) show({ kind: 'cite', source: fromHighlight(item.mark) })
   }
   function question() {
-    if (item) card({ source: fromHighlight(item.mark), deck: item.book.title })
+    if (item) card({ source: fromHighlight(item.mark), deck: item.book.title, back: item.mark.quote })
   }
   function pin() {
     if (item) show({ kind: 'pin', material: { source: fromHighlight(item.mark) } })
@@ -200,7 +206,7 @@ export function Highlights({
         <h1>Highlights</h1>
         <div className="mode-switch" role="group" aria-label="Citations">
           <button aria-pressed={!view.all} onClick={() => toggle(false)}>
-            No note or card <span>{uncited.length}</span>
+            No main note or flashcard <span>{uncited.length}</span>
           </button>
           <button aria-pressed={view.all} onClick={() => toggle(true)}>
             All highlights <span>{matches.length}</span>
@@ -334,11 +340,11 @@ export function Highlights({
               </button>
               <Quote key={'quote-' + item.mark.id} text={item.mark.quote} />
               <div className="row wrap passage-actions">
-                <button className="btn primary" onClick={note} title="Write a cited note (N)">
-                  <PenLine size={15} /> New note
+                <button className="btn primary" onClick={note} title="Write a cited main note (N)">
+                  <PenLine size={15} /> Create main note
                 </button>
                 <button className="btn" onClick={question} title="Make a cited flashcard (C)">
-                  <Layers size={16} /> New card
+                  <Layers size={16} /> Create flashcard
                 </button>
                 <button className="btn" onClick={pin} title="Pin to Studio (P)">
                   <Pin size={15} /> Pin
@@ -356,10 +362,20 @@ export function Highlights({
                   <BookOpen size={15} /> Check source
                 </button>
                 <button className="inline-action" onClick={cite} title="Add a citation (L)">
-                  <Link2 size={16} /> Cite in existing note
+                  <Link2 size={16} /> Cite in existing main note
                 </button>
-                <span>{item.cited ? 'Cited in your library' : 'No note or card yet'}</span>
+                <span>{item.cited ? 'Cited in your library' : 'No main note or flashcard yet'}</span>
               </div>
+              {item.mark.entryId && (
+                <button
+                  className="inline-action"
+                  onClick={() =>
+                    show({ kind: 'bookNotebook', id: item.book.id, entryId: item.mark.entryId })
+                  }
+                >
+                  <BookOpen size={15} /> Open reference entry
+                </button>
+              )}
               <References
                 key={'links-' + item.mark.id}
                 saved={item.citations}
@@ -399,7 +415,7 @@ export function Highlights({
             ) : (
               <>
                 <h2>Every {view.query.trim() ? 'matching ' : ''}highlight has a citation</h2>
-                <p>You can still read these passages and open their notes and cards.</p>
+                <p>You can still read these passages and open their main notes and flashcards.</p>
                 <button className="btn" onClick={() => toggle(true)}>
                   Show all highlights
                 </button>
@@ -463,14 +479,14 @@ function References({ saved, pending }: { saved: Citations; pending?: Citations 
     ...linked(saved.notes, pending?.notes).map((n) => ({
       id: 'note-' + n.id,
       label: n.title || 'Untitled note',
-      type: 'Open note',
+      type: 'Open main note',
       icon: FileText,
       run: () => openNote(n.id),
     })),
     ...linked(saved.cards, pending?.cards).map((c) => ({
       id: 'card-' + c.id,
       label: c.front,
-      type: 'Edit card',
+      type: 'Edit flashcard',
       icon: Layers,
       run: () => card(c),
     })),

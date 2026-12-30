@@ -103,12 +103,14 @@ export default function LinkedNoteComparison({
           <strong dir="auto">{note.title || 'Untitled note'}</strong>
           {differentSource && (
             <p role="status" className="lc-idea-source">
-              This note doesn’t cite the card’s exact source. Check the citation before saving.
+              This note doesn’t cite the flashcard’s exact source. Check the citation before saving.
             </p>
           )}
           {field('front', front)}
           {field('back', back)}
-          <p>Copying text keeps the card’s source and schedule. Save the card to keep edits.</p>
+          <p>
+            Copying text keeps the flashcard’s source and schedule. Save the flashcard to keep edits.
+          </p>
         </div>
       )}
     </div>

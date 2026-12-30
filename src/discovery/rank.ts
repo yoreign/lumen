@@ -1,3 +1,5 @@
+import { isMain } from '../zettel/branches'
+import { sourcesOf } from '../zettel/references'
 import type { Note } from '../types'
 
 // Compare literal text and the existing graph only. The score orders
@@ -45,7 +47,18 @@ function find(text: string, key: string) {
   return -1
 }
 const read = (n: Note) => clean(n.body.slice(0, textLimit))
-const quote = (n: Note) => clean(n.source?.quote.slice(0, textLimit) ?? '')
+// Apply one scan budget across the citations. Avoid recognizing a title
+// from two unrelated fragments on either side of a passage boundary.
+export function boundedQuotes(note: Note) {
+  let text = ''
+  for (const source of sourcesOf(note)) {
+    if (!source.quote) continue
+    if (text) text += ' … '
+    text += source.quote.slice(0, textLimit)
+    if (text.length >= textLimit) return text.slice(0, textLimit)
+  }
+  return text
+}
 let segmenter: Intl.Segmenter | undefined
 function words(text: string) {
   const picked = new Set<string>()
@@ -64,7 +77,7 @@ function words(text: string) {
 function summarize(n: Note) {
   const title = fold(n.title)
   const body = read(n).toLowerCase()
-  const citation = quote(n).toLowerCase()
+  const citation = fold(boundedQuotes(n))
   const terms = words((title + ' ' + body + ' ' + citation).slice(0, wordLimit))
   return { title, body, citation, terms }
 }
@@ -89,7 +102,7 @@ function sharedNeighbor(net: Network, a: Set<string>, b: Set<string>) {
   let choice: Note | undefined
   let degree = Infinity
   for (const id of small) {
-    if (!big.has(id)) continue
+    if (!big.has(id) || !net.byId.has(id) || !isMain(net.byId.get(id)!)) continue
     const neighbors = net.adjacent.get(id)?.size ?? 0
     // A mutual neighbor that connects only these two notes is a more
     // specific clue than a large index page.
@@ -117,6 +130,9 @@ export function* rank(
   net: Network,
   mode: SuggestionMode = 'top',
 ): Generator<void, Suggestion[]> {
+  // The worker and synchronous fallback rank the same eligible population.
+  // Captures must not contribute to word frequencies or shared neighbors.
+  notes = notes.filter(isMain)
   const all = mode === 'all'
   const selected = summary(note)
   const direct = net.adjacent.get(note.id) ?? noLinks
@@ -187,9 +203,10 @@ export function visible(list: Suggestion[], filter: Filter, query: string) {
     const { n } = h
     return (
       fold(n.title).includes(key) ||
+      fold(n.address ?? '').includes(key) ||
       n.tags.some((t) => fold(t).includes(key)) ||
       fold(n.body).includes(key) ||
-      fold(n.source?.quote ?? '').includes(key)
+      sourcesOf(n).some((s) => fold(s.quote).includes(key))
     )
   })
 }
@@ -201,12 +218,16 @@ export function excerpt(note: Note, keys: string[], query = '', width = 280) {
   // Explicit list searches cover full text, including material beyond
   // the bounded automatic scan. Show the line which matched that search.
   const fields = [
-    { kind: 'Note', text: search ? clean(note.body) : read(note) },
-    { kind: 'Source passage', text: search ? clean(note.source?.quote ?? '') : quote(note) },
+    { kind: 'Note', text: search ? clean(note.body) : read(note), source: undefined },
+    ...sourcesOf(note).map((source) => ({
+      kind: 'Source passage',
+      text: clean(search ? source.quote : source.quote.slice(0, textLimit)),
+      source,
+    })),
   ]
   for (const key of [search, ...keys.map(fold)]) {
     if (!key) continue
-    for (const { kind, text } of fields) {
+    for (const { kind, text, source } of fields) {
       const lowered = text.toLowerCase()
       const start = key === search ? lowered.indexOf(key) : find(lowered, key)
       if (start < 0) continue
@@ -220,15 +241,22 @@ export function excerpt(note: Note, keys: string[], query = '', width = 280) {
       const right = finishAt(text, Math.max(end, left + width))
       return {
         kind,
+        source,
         before: (left ? '…' : '') + text.slice(left, start),
         match: text.slice(start, end),
         after: text.slice(end, right) + (right < text.length ? '…' : ''),
       }
     }
   }
-  const { kind, text } = fields.find((f) => f.text) ?? fields[0]
+  const { kind, text, source } = fields.find((f) => f.text) ?? fields[0]
   const end = finishAt(text, width)
-  return { kind, before: text.slice(0, end) + (text.length > end ? '…' : ''), match: '', after: '' }
+  return {
+    kind,
+    source,
+    before: text.slice(0, end) + (text.length > end ? '…' : ''),
+    match: '',
+    after: '',
+  }
 }
 function finishAt(text: string, cut: number) {
   const next = text.indexOf(' ', cut)
@@ -240,5 +268,5 @@ export function clue(hit: Suggestion) {
   if (hit.mention) return hit.mention === 'both' ? 'Mutual mentions' : 'Title mention'
   if (hit.via) return 'Via ' + hit.via.title
   if (hit.shared.length) return hit.shared.slice(0, 2).join(' · ')
-  return hit.topic ? 'Topic · ' + hit.topic : hit.semantic ? 'Similar language' : 'No shared clues'
+  return hit.topic ? 'Tag · ' + hit.topic : hit.semantic ? 'Similar language' : 'No shared clues'
 }

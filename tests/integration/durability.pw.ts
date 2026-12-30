@@ -46,7 +46,7 @@ test('a diagram draft resumed after restoring a backup stays restorable itself',
   await page.keyboard.press('Escape')
 
   const front = 'Which shape is shaded?'
-  await page.getByRole('button', { name: 'Add card', exact: true }).click()
+  await page.getByRole('button', { name: 'Create flashcard', exact: true }).click()
   await page.getByLabel('Front', { exact: true }).fill(front)
   await page.getByLabel('Back', { exact: true }).fill('A square')
   const png = await page.evaluate(() => {
@@ -59,15 +59,15 @@ test('a diagram draft resumed after restoring a backup stays restorable itself',
     mimeType: 'image/png',
     buffer: Buffer.from(png, 'base64'),
   })
-  await expect(page.getByRole('region', { name: 'Card image' }).locator('img')).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Flashcard image' }).locator('img')).toBeVisible()
   await page.keyboard.press('Escape')
   await settings(page)
   await restore(page, original)
   await page.getByRole('button', { name: 'New', exact: true }).click()
-  await page.getByRole('button', { name: /^Resume card/ }).click()
+  await page.getByRole('button', { name: /^Resume flashcard/ }).click()
   await expect(page.getByLabel('Front', { exact: true })).toHaveValue(front)
   await page.keyboard.press('Control+Enter')
-  await expect(page.getByText('Card saved', { exact: true })).toBeVisible()
+  await expect(page.getByText('Flashcard saved', { exact: true })).toBeVisible()
   await settings(page)
   const copy = await downloadBackup(page)
   const figure = copy.data.cards.find((c) => c.front === front)?.figure
@@ -115,7 +115,7 @@ test('an interrupted note save offers a recovery copy and survives a successful 
   context,
 }) => {
   await page.goto('/#notes')
-  await expect(page.getByRole('heading', { name: 'Notes', exact: true })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'All notes', exact: true })).toBeVisible()
 
   // Interrupt one write after the browser acknowledged the note block.
   // This script is limited to this page and restores the method immediately.
@@ -149,19 +149,19 @@ test('an interrupted note save offers a recovery copy and survives a successful 
   await page.reload()
   await expect(page.getByRole('heading', { name: title })).toBeVisible()
   await page.getByRole('button', { name: 'New', exact: true }).click()
-  await expect(page.getByRole('dialog')).not.toContainText('Resume note')
+  await expect(page.getByRole('dialog')).not.toContainText('Resume main note')
 })
 
 test('a disconnected tab can download its unsaved text as a restorable recovery copy', async ({
   page,
 }) => {
   await page.goto('/#notes')
-  await expect(page.getByRole('heading', { name: 'Notes', exact: true })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'All notes', exact: true })).toBeVisible()
   // A version change closes the older app's handle, as it would during an upgrade.
   await page.evaluate(
     () =>
       new Promise<void>((resolve, reject) => {
-        const opening = indexedDB.open('lumen-library', 6)
+        const opening = indexedDB.open('lumen-library', 7)
         opening.onsuccess = () => {
           opening.result.close()
           resolve()

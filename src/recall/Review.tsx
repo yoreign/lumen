@@ -29,6 +29,7 @@ import { compareText, type TextRun } from './compareText'
 import { earlierAnswer } from './linkedText'
 import FigureView from './FigureView'
 import { MathText } from '../math/MathText'
+import { PracticeCoach, RecallCoach } from '../assistant/Coach'
 import type { Flashcard, Grade, ReviewLog, ReviewOptions, ReviewProps } from './types'
 import './review.css'
 
@@ -161,7 +162,7 @@ export default function Review(props: ReviewProps) {
   const edit = () => {
     if (card) {
       if (compareNote) props.onCompare(card)
-      else onEdit(card)
+      else onEdit(reveal ? card : { ...card, withholdCoach: true })
     }
   }
   const comparison = useMemo(() => {
@@ -359,9 +360,10 @@ export default function Review(props: ReviewProps) {
           <div className="lc-mark">
             <CheckCheck size={32} strokeWidth={1.7} />
           </div>
-          <h1>{completed ? title : 'No cards left'}</h1>
+          <h1>{completed ? title : 'No flashcards left'}</h1>
           <p>
-            {distinct} {distinct === 1 ? 'card' : 'cards'} {pass.practice ? 'practiced' : 'reviewed'}
+            {distinct} {distinct === 1 ? 'flashcard' : 'flashcards'}{' '}
+            {pass.practice ? 'practiced' : 'reviewed'}
             {distinct < grades.length && ' · ' + grades.length + ' attempts'}
             {skipped > 0 && ' · ' + skipped + (pass.practice ? ' skipped' : ' buried until tomorrow')}
           </p>
@@ -369,23 +371,27 @@ export default function Review(props: ReviewProps) {
           {batch && (
             <p role="status">
               {queue.length
-                ? queue.length + (queue.length === 1 ? ' card' : ' cards') + ' left in this queue.'
+                ? queue.length +
+                  (queue.length === 1 ? ' flashcard' : ' flashcards') +
+                  ' left in this queue.'
                 : 'Nothing else is due in this queue.'}
-              {queue.length > 0 && !ready && ' Only new cards remain.'}
+              {queue.length > 0 && !ready && ' Only new flashcards remain.'}
             </p>
           )}
           {pass.practice && <p>Your review schedule is unchanged.</p>}
           {plan.reserve > 0 && (
             <p>
-              {plan.reserve} new {plan.reserve === 1 ? 'card' : 'cards'} in reserve.
+              {plan.reserve} new {plan.reserve === 1 ? 'flashcard' : 'flashcards'} in reserve.
             </p>
           )}
-          {!batch && ready && <p>More cards are ready to review.</p>}
+          {!batch && ready && <p>More flashcards are ready to review.</p>}
           {!ready && Number.isFinite(due) && <p>Next review in {intervalLabel(due - now)}.</p>}
           <div className="lc-summary-actions">
             {ready && (
               <button className="btn" onClick={() => restart(options)}>
-                {batch ? 'Next ' + nextSize + (nextSize === 1 ? ' card' : ' cards') : 'Review now'}
+                {batch
+                  ? 'Next ' + nextSize + (nextSize === 1 ? ' flashcard' : ' flashcards')
+                  : 'Review now'}
               </button>
             )}
             {misses.size > 0 && (
@@ -455,20 +461,25 @@ export default function Review(props: ReviewProps) {
             <div className="lc-toolbar">
               <button
                 className="icon-btn"
-                title="Flag card (F)"
-                aria-label="Flag card"
+                title="Flag flashcard (F)"
+                aria-label="Flag flashcard"
                 aria-pressed={!!card.flagged}
                 onClick={flag}
               >
                 <Flag size={17} fill={card.flagged ? 'currentColor' : 'none'} />
               </button>
-              <button className="icon-btn" title="Edit card (E)" aria-label="Edit card" onClick={edit}>
+              <button
+                className="icon-btn"
+                title="Edit flashcard (E)"
+                aria-label="Edit flashcard"
+                onClick={edit}
+              >
                 <Pencil size={17} />
               </button>
               <button
                 className="icon-btn"
-                title={pass.practice ? 'Skip card (B)' : 'Bury until tomorrow (B)'}
-                aria-label={pass.practice ? 'Skip card' : 'Bury until tomorrow'}
+                title={pass.practice ? 'Skip flashcard (B)' : 'Bury until tomorrow (B)'}
+                aria-label={pass.practice ? 'Skip flashcard' : 'Bury until tomorrow'}
                 onClick={() => finishCard()}
               >
                 {pass.practice ? <SkipForward size={18} /> : <CalendarClock size={18} />}
@@ -546,13 +557,21 @@ export default function Review(props: ReviewProps) {
               )}
               {compareNote && (
                 <div className="lc-earlier">
-                  <span>This card matches an earlier version of the linked note.</span>
+                  <span>This flashcard matches an earlier version of the linked note.</span>
                   <button onClick={edit} aria-keyshortcuts="E">
                     Compare note <kbd aria-hidden="true">E</kbd>
                   </button>
                 </div>
               )}
               <References {...props} card={card} />
+              {!card.figure && (
+                <div className="lc-feedback">
+                  {attempt.typing && (
+                    <RecallCoach attempt={attempt.answer} reference={card.back} prompt={card.front} />
+                  )}
+                  <PracticeCoach front={card.front} back={card.back} edit={edit} />
+                </div>
+              )}
             </div>
           )}
         </article>

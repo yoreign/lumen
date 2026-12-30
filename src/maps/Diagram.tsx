@@ -1,7 +1,8 @@
+import { useAddresses } from '../zettel/useAddresses'
 import { useLayoutEffect, useRef, useState, type PointerEvent, type CSSProperties } from 'react'
 import { LocateFixed, Minus, Plus, Scan, Waypoints } from 'lucide-react'
 import { color, useWorkspace } from '../context'
-import { indexNotes } from '../links'
+import { indexIdeas } from '../links'
 import { useStudyKeys } from '../navigation/useStudyKeys'
 import { editable } from '../utils'
 import { cardWidth, cardHeight, curve, linkCurve, type Diagram as Plan, type Position } from './layout'
@@ -30,7 +31,8 @@ export default function Diagram({
   links: StepLinksState
 }) {
   const { data, active, openNote } = useWorkspace()
-  const notes = indexNotes(data.notes)
+  const notes = indexIdeas(data.notes)
+  const [shown] = useAddresses()
   const members = board.structure.steps
   const { center, edges, vertices, width, height } = plan
   const point = (index: number) => (index < 0 ? center! : vertices[index])
@@ -197,7 +199,10 @@ export default function Diagram({
                     {v.address}
                     <small className="truncate">{note?.tags[0] ?? ''}</small>
                   </span>
-                  <b>{note?.title ?? 'Note missing'}</b>
+                  <b>
+                    {shown && note?.address && note.address + ' · '}
+                    {note?.title ?? 'Note missing'}
+                  </b>
                 </button>
               )
             })}

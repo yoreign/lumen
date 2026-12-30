@@ -13,19 +13,20 @@ import {
 import { useWorkspace } from '../context'
 import { NoteSelect } from '../NoteSelect'
 import { roleOf, roleNames } from '../zettel/roles'
-import { indexNotes } from '../links'
+import { indexNotes, indexIdeas } from '../links'
+import { sourcesOf } from '../zettel/references'
 import type { Note, MapStep } from '../types'
 import type { Diagram } from './layout'
 import './stepLinks.css'
 
-// A map connects neighboring positions. Only explicit links or references in a
-// note's text belong in this second layer. Count a reciprocal pair just once.
+// A map connects neighboring positions. Its idea links also include original
+// branches and written links. Keep supporting material out of both sets.
 export function useStepLinks(steps: MapStep[], note?: Note) {
   const { data } = useWorkspace()
-  const { adjacent, byId } = indexNotes(data.notes)
+  const { adjacent, byId } = indexIdeas(data.notes)
   const [shown, show] = useState(false)
   const [pair, choose] = useState<{ from: string; to: string }>()
-  const { items, indices, matches, reference } = useMemo(() => {
+  const { items, indices, matches, supporting } = useMemo(() => {
     const ids = note && adjacent.get(note.id)
     const items: Note[] = []
     const indices = new Map<string, number>()
@@ -38,17 +39,21 @@ export function useStepLinks(steps: MapStep[], note?: Note) {
         }
       })
     }
-    let reference: Note | undefined
-    // Preserve every direct connection. A newly developed claim often has
-    // a single reference note, still outside its first authored map.
+    const all = indexNotes(data.notes)
+    const cited = new Set(note && sourcesOf(note).map((s) => s.entryId))
+    const supporting = note
+      ? Array.from(all.adjacent.get(note.id) ?? []).flatMap((id) => {
+          const n = all.byId.get(id)
+          return n && !byId.has(id) && !cited.has(id) ? [n] : []
+        })
+      : []
     for (const id of ids ?? []) {
       if (indices.has(id)) continue
       const neighbor = byId.get(id)
       if (!neighbor) continue
       items.push(neighbor)
-      if (roleOf(neighbor) === 'reference') reference ??= neighbor
     }
-    return { items, indices, matches: Array.from(indices.values()), reference }
+    return { items, indices, matches: Array.from(indices.values()), supporting }
   }, [note, steps, adjacent, byId])
   const position = Math.max(
     0,
@@ -75,7 +80,7 @@ export function useStepLinks(steps: MapStep[], note?: Note) {
     target,
     outside,
     within: indices.size,
-    reference,
+    supporting,
     select,
     turn,
     open,
@@ -88,12 +93,21 @@ export type StepLinksState = ReturnType<typeof useStepLinks>
 function Direction({ from, to, incoming = false }: { from: Note; to: Note; incoming?: boolean }) {
   const { data, show } = useWorkspace()
   const { labels, outgoing } = indexNotes(data.notes)
-  if (!outgoing.get(from.id)?.includes(to)) return null
+  if (!outgoing.get(from.id)?.includes(to))
+    return from.predecessor === to.id ? (
+      <p>
+        {from.title} <b>continues from</b> {to.title}
+      </p>
+    ) : null
   const info = labels.get(from.id + '/' + to.id)
   return (
     <button
       className="step-direction"
-      title={info ? 'Edit this relationship or make a card' : 'Explain this relationship or make a card'}
+      title={
+        info
+          ? 'Edit this relationship or make a flashcard'
+          : 'Explain this relationship or make a flashcard'
+      }
       onClick={() => show({ kind: 'describe', from: from.id, to: to.id, directed: true })}
     >
       <span>
@@ -182,7 +196,7 @@ export function StepLinks({
             <strong className="link-only">{target.note.title}</strong>
           ) : (
             <NoteSelect
-              label="Linked note to explore"
+              label="Linked main note to explore"
               items={items}
               value={target.note}
               choose={select}
@@ -192,7 +206,7 @@ export function StepLinks({
             <button className="btn small-btn" title="Follow link (Enter)" onClick={follow}>
               {outside ? (
                 <>
-                  <ArrowUpRight size={14} /> Open note
+                  <ArrowUpRight size={14} /> Open main note
                 </>
               ) : (
                 <>
@@ -227,15 +241,17 @@ export function StepLinks({
               ),
             )}
           </div>
-          <p>Choose a direction to edit its description or make a card.</p>
+          {indexNotes(data.notes).adjacent.get(note.id)?.has(target.note.id) && (
+            <p>Choose a direction to edit its description or make a flashcard.</p>
+          )}
         </>
       ) : (
-        <p>No notes link to or from this idea yet. Find another idea to connect.</p>
+        <p>No main notes link to or from this idea yet. Find another idea to connect.</p>
       )}
       <div className="row wrap step-tail">
         <button className="inline-action" onClick={ideas}>
           <ScanSearch size={15} />
-          Find links
+          Find connections
         </button>
         <button className="inline-action" onClick={() => go('atlas', note.id)}>
           <Waypoints size={15} />

@@ -29,10 +29,13 @@ import {
   Undo2,
 } from 'lucide-react'
 import { getPalette, watchAppearance } from '../appearance'
+import { useWorkspace } from '../context'
 import { useStudyKeys } from '../navigation/useStudyKeys'
-import { fromHighlight } from '../passages'
+import { fromHighlight, samePassage } from '../passages'
 import type { ReaderProps, Source } from '../types'
 import { editable, uid } from '../utils'
+import { entryForSource, entrySource, sourcesOf } from '../zettel/references'
+import { develop } from '../zettel/roles'
 import { DisplayMenu, PagePicker, PassageActions, readDisplay, type Clip } from './Controls'
 import ReaderPanel, { type Panel } from './Panel'
 import { useBookSearch } from './Find'
@@ -96,7 +99,7 @@ function OpenBook(props: ReaderProps) {
   const width = useWidth(root)
   const windowWidth = useWidth(viewport)
   const narrow = width < 880
-  const compactTools = width < 520 || (narrow && navigator.maxTouchPoints > 0)
+  const compactTools = width < 690 || (narrow && navigator.maxTouchPoints > 0)
   const { doc, problem } = useBook(props, attempt)
   const pages = doc?.pages || book.pages
   const search = useBookSearch(doc, book.id, panel === 'search')
@@ -111,24 +114,45 @@ function OpenBook(props: ReaderProps) {
     () => highlights.filter((mark) => mark.bookId === book.id),
     [book.id, highlights],
   )
-  const pageMarks = useMemo(() => marks.filter((mark) => mark.page === page), [marks, page])
+  const { data, show, edit } = useWorkspace()
+  const selectedEntry = clip && entryForSource(data, clip.source)
+  // Hidden color has no paint, tap target or gap in recall mode. Its
+  // original span is still available to the margin and recoloring.
+  const pageMarks = useMemo(
+    () => marks.filter((mark) => mark.page === page && !mark.hidden),
+    [marks, page],
+  )
   const related = useMemo(
-    () => notes.filter((note) => note.source?.bookId === book.id),
+    () => notes.filter((note) => sourcesOf(note).some((source) => source.bookId === book.id)),
     [book.id, notes],
   )
   const pageNotes = useMemo(
     () =>
       related
-        .filter((note) => note.source?.page === page)
+        .flatMap((note) =>
+          sourcesOf(note)
+            .filter((source) => source.bookId === book.id && source.page === page)
+            .map((source) => (source === note.source ? note : { ...note, source })),
+        )
         .sort(
           (a, b) =>
             (a.source?.start ?? Infinity) - (b.source?.start ?? Infinity) || b.updated - a.updated,
         ),
-    [related, page],
+    [related, book.id, page],
+  )
+  // A bare mark already has its own tap target. Only comments need
+  // an additional note underline over the same words.
+  const annotated = useMemo(
+    () =>
+      pageNotes.filter(
+        (note) =>
+          note.role !== 'reference' || note.body.trim() || note.question || !note.source?.highlightId,
+      ),
+    [pageNotes],
   )
   const anchors = useNoteAnchors(
     loaded?.page === page ? loaded.index : undefined,
-    pageNotes,
+    annotated,
     book.format,
     display.noteMarks && !hidden.size,
   )
@@ -137,6 +161,7 @@ function OpenBook(props: ReaderProps) {
     location,
     marks: pageMarks,
     query: panel === 'search' ? search.query : '',
+    panelOpen: !!panel,
     viewport,
     fraction: initial ? (initial.fraction ?? 0) : book.fraction,
     onPosition,
@@ -146,6 +171,19 @@ function OpenBook(props: ReaderProps) {
   })
   const checking = preview !== undefined
   const currentFraction = preview ?? (page === book.page ? book.fraction : 0)
+
+  // Opening the review dialog or hiding a color leaves the current passage
+  // intact. Drop the temporary focus only after its saved record disappears.
+  useLayoutEffect(() => {
+    const source = location.focus
+    if (
+      (source?.entryId && !entryForSource(data, source)) ||
+      (source?.highlightId && !marks.some((mark) => mark.id === source.highlightId))
+    )
+      locate({ ...location, focus: undefined })
+    if (hidden.size && [...hidden].some((id) => !pageMarks.some((mark) => mark.id === id)))
+      setHidden(new Set(pageMarks.filter((mark) => hidden.has(mark.id)).map((mark) => mark.id)))
+  }, [location, marks, notes, pageMarks, hidden])
 
   useEffect(() => {
     if (!notice) return
@@ -177,6 +215,7 @@ function OpenBook(props: ReaderProps) {
   }
 
   function closeActions() {
+    setNotice('')
     clearClip()
     if (choices) viewport.current?.focus({ preventScroll: true })
   }
@@ -188,7 +227,7 @@ function OpenBook(props: ReaderProps) {
     clearClip()
     setPreferences(false)
     if (narrow) setPanel(undefined)
-    setChoices({ notes: pageNotes })
+    setChoices({ notes: [...new Map(pageNotes.map((note) => [note.id, note])).values()] })
   }
 
   function pageSource(): Source {
@@ -231,7 +270,9 @@ function OpenBook(props: ReaderProps) {
       return
     }
     const { page, focus, anchor, fraction, across } = step.dest
-    const deleted = focus?.highlightId && !marks.some((mark) => mark.id === focus.highlightId)
+    const deleted =
+      (focus?.highlightId && !marks.some((mark) => mark.id === focus.highlightId)) ||
+      (focus?.entryId && !notes.some((note) => note.id === focus.entryId))
     setTrail(step.next)
     visit({ page, focus: deleted ? undefined : focus, anchor, restoreAcross: across }, fraction)
     viewport.current?.focus({ preventScroll: true })
@@ -356,7 +397,7 @@ function OpenBook(props: ReaderProps) {
       cursor.current,
     )
     if (!cursor.current) {
-      setNotice('No selectable text. Press N to write a page note.')
+      setNotice('No selectable text. Press M to add a page comment.')
       return
     }
     const selected = liveSelection()
@@ -394,25 +435,30 @@ function OpenBook(props: ReaderProps) {
     const selected = clip || liveSelection()
     if (!selected) return
     const { source, rect } = selected
-    if (source.highlightId) return setNotice('Already highlighted')
-    const duplicate = pageMarks.find(
-      (mark) => mark.start === source.start && mark.end === source.end && mark.quote === source.quote,
-    )
+    const entry = entryForSource(data, source)
+    const duplicate = entry
+      ? marks.find((mark) => mark.id === entry.source?.highlightId)
+      : marks.find((mark) => samePassage(fromHighlight(mark), source))
     // Keep the passage available immediately, including while IndexedDB
     // is busy. Only a completed write should announce that it was saved.
-    const mark = duplicate ?? { ...source, id: uid(), color }
+    const mark = duplicate
+      ? { ...duplicate, color, hidden: undefined }
+      : { ...source, entryId: entry?.id ?? source.entryId, id: uid(), color }
     // Keep the touch picker docked. Replacing it with the footer would
     // reflow a long chapter and dismiss the mark as if the user scrolled.
     clearClip(compactTools)
     setExtending(false)
     setClip({ source: fromHighlight(mark), rect })
-    if (duplicate) return setNotice('Already highlighted')
     setNotice('')
-    onHighlight(mark, () => setNotice('Highlight saved to notebook'))
+    const place = (book.format === 'pdf' ? 'p. ' : 'Section ') + source.page
+    onHighlight(mark, () => setNotice('Saved to this book’s reference note · ' + place))
   }
 
-  function create(kind: 'note' | 'card' | 'margin' | 'study' | 'pin' | 'cite') {
-    const passage = (clip || liveSelection())?.source
+  function create(kind: 'note' | 'main' | 'card' | 'margin' | 'study' | 'pin' | 'cite') {
+    const selection = (clip || liveSelection())?.source
+    const entry = selection && entryForSource(data, selection)
+    const passage = (entry && entrySource(entry)) ?? selection
+    setNotice('')
     clearClip()
     if (kind === 'margin') {
       setPreferences(false)
@@ -434,7 +480,8 @@ function OpenBook(props: ReaderProps) {
       return
     }
     const source = passage || pageSource()
-    if (kind === 'note') onNote(source)
+    if (kind === 'main') entry ? show(develop(entry)) : edit({ source })
+    else if (kind === 'note') onNote(source)
     else onCard(source)
   }
 
@@ -500,6 +547,7 @@ function OpenBook(props: ReaderProps) {
   }
 
   function toggle(name: Panel) {
+    setNotice('')
     if (clip?.source.highlightId) clearClip()
     setChoices(undefined)
     setPreferences(false)
@@ -531,7 +579,7 @@ function OpenBook(props: ReaderProps) {
     // a passage that hasn't appeared yet or silently create a page-only note.
     if (
       waiting &&
-      (['arrowup', 'arrowdown', 'h', 'm', 'l', 'p', 'c'].includes(key) ||
+      (['arrowup', 'arrowdown', 'h', 'm', 'l', 'p', 'c', 'x'].includes(key) ||
         (key === 'n' && !e.shiftKey) ||
         (key === 'f' && e.shiftKey)) &&
       !liveSelection()
@@ -565,6 +613,7 @@ function OpenBook(props: ReaderProps) {
       press(() => chooseText(key === 'arrowup' ? -1 : 1, e.shiftKey || (compactTools && extending)))
     else if (key === 'z') press(focus)
     else if (key === 'm') press(() => create('margin'))
+    else if (key === 'x' && (clip || liveSelection())) press(() => create('main'))
     else if (key === 'n' && e.shiftKey) press(linkedNotes)
     else if (key === 'l' && (clip || liveSelection())) press(() => create('cite'))
     else if (key === 'p' && (clip || liveSelection())) press(() => create('pin'))
@@ -709,14 +758,14 @@ function OpenBook(props: ReaderProps) {
           )}
         </div>
         <button
-          aria-label="Notebook"
+          aria-label="Margin"
           aria-pressed={panel === 'notebook'}
           className="btn reader-toggle"
-          title="Notebook · Write in the margin (M)"
+          title="Margin · Add comment (M)"
           onClick={() => toggle('notebook')}
         >
           <NotebookPen size={16} />
-          <span>Notebook</span>
+          <span>Margin</span>
         </button>
         <button
           className={focused ? 'btn reader-exit' : 'icon-btn reader-focus'}
@@ -770,9 +819,9 @@ function OpenBook(props: ReaderProps) {
             ref={viewport}
             tabIndex={0}
             aria-label="Reading area"
-            aria-keyshortcuts={'S M Shift+N Shift+F I , .' + (checking ? ' Shift+R' : '')}
+            aria-keyshortcuts={'S H M N X C P Shift+N Shift+F I , .' + (checking ? ' Shift+R' : '')}
             aria-describedby={checking ? 'reader-check-place' : undefined}
-            aria-description="Comma goes back after a jump, period goes forward. S selects a passage or opens the crop on a scanned page. Use up and down to move. Hold Shift to extend. H highlights, N adds a note, Shift+N lists linked notes here, M writes in the margin, C makes a card, P sends it to Studio and Shift+F studies a selection in Flow. I captures a diagram. In PDF capture, T reads printed English."
+            aria-description="Comma goes back after a jump, period goes forward. S selects a passage or opens the crop on a scanned page. Use up and down to move. Hold Shift to extend. H highlights and saves a reference entry, N opens the reference entry editor, Shift+N lists linked notes here, M adds a comment, X creates a main note, C creates a flashcard, P sends the passage to Studio and Shift+F studies a selection in Flow. I captures a diagram. In PDF capture, T reads printed English."
             role="region"
             onScroll={() => {
               scroll()
@@ -932,7 +981,7 @@ function OpenBook(props: ReaderProps) {
                   title={
                     pdf
                       ? 'Capture a diagram (I) or read text (I then T)'
-                      : 'Capture diagram for a card (I)'
+                      : 'Capture diagram for a flashcard (I)'
                   }
                   disabled={!loaded || !media.length}
                   onClick={() => captureDiagram()}
@@ -981,10 +1030,6 @@ function OpenBook(props: ReaderProps) {
               page={page}
               anchor={location.anchor}
               pageSource={pageSource}
-              onDeleteHighlight={(id) => {
-                if (location.focus?.highlightId === id) locate({ page })
-                props.onDeleteHighlight(id)
-              }}
               current={current}
               jump={jump}
               toggleBookmark={toggleBookmark}
@@ -1010,6 +1055,7 @@ function OpenBook(props: ReaderProps) {
       {(clip || choices) && root.current && active && (
         <PassageActions
           clip={clip}
+          entry={selectedEntry}
           choices={choices}
           compact={compactTools}
           picker={
@@ -1026,6 +1072,7 @@ function OpenBook(props: ReaderProps) {
           bounds={root.current.getBoundingClientRect()}
           highlight={highlight}
           note={() => create('note')}
+          main={() => create('main')}
           card={() => create('card')}
           margin={() => create('margin')}
           study={() => create('study')}

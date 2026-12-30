@@ -11,6 +11,7 @@ import { BackupTable } from './BackupTable'
 export type Replacement = {
   name: string
   bytes: number
+  moved?: number
   before: Library
   incoming: Library
   apply: () => void
@@ -66,6 +67,13 @@ export function RestorePreview({
       </div>
       <BackupTable local={local} file={file} replacing />
       <div className="restore-advice">
+        {!!proposal.moved && (
+          <p>
+            {proposal.moved} {proposal.moved === 1 ? 'older outline step' : 'older outline steps'} will
+            move to <b>Sources and ideas</b> on the same Studio board, with the original reasons. Only
+            main notes are numbered.
+          </p>
+        )}
         <p>Equal counts can hide changes. Export this library first to keep both copies.</p>
         {lost > 0 && (
           <label className="row danger-text">
@@ -100,8 +108,8 @@ export function RestorePreview({
           </p>
         )}
         <p className="muted">
-          Save unfinished notes and cards first to keep citations and links. Their text stays in separate
-          drafts in this tab.
+          Save unfinished notes and flashcards first to keep citations and links. Their text stays in
+          separate drafts in this tab.
         </p>
       </div>
       {outdated ? (

@@ -5,6 +5,8 @@ import type { Point } from './types'
 
 type Props = {
   edges: [string, string][]
+  maps: ReadonlyMap<string, unknown>
+  predecessors: ReadonlyMap<string, string>
   points: Record<string, Point>
   current: string
   path: Map<string, number>
@@ -20,7 +22,18 @@ function isActive(a: string, b: string, current: string, path: Map<string, numbe
     : a === current || b === current
 }
 
-export function MapEdges({ edges, points, current, path, colors, tree, narrow, dragging }: Props) {
+export function MapEdges({
+  edges,
+  points,
+  current,
+  path,
+  colors,
+  tree,
+  narrow,
+  dragging,
+  maps,
+  predecessors,
+}: Props) {
   const marker = useId()
   const routes = useMemo(() => {
     if (narrow || tree || dragging) return
@@ -37,6 +50,8 @@ export function MapEdges({ edges, points, current, path, colors, tree, narrow, d
   const selected: ReactNode[] = []
   edges.forEach(([a, b], i) => {
     const direct = isActive(a, b, current, path)
+    const membership = maps.has(a) || maps.has(b)
+    const original = predecessors.get(a) === b || predecessors.get(b) === a
     const s = points[a],
       t = points[b]
     const lane = direct ? 0 : (i % 2 ? 1 : -1) * (5 + (i % 3))
@@ -49,6 +64,8 @@ export function MapEdges({ edges, points, current, path, colors, tree, narrow, d
       <path
         key={a + '/' + b}
         className={direct ? 'selected-edge' : undefined}
+        data-kind={membership ? 'membership' : original ? 'branch' : 'link'}
+        strokeDasharray={membership ? '6 5' : undefined}
         data-from={a}
         data-to={b}
         fill="none"
@@ -58,7 +75,7 @@ export function MapEdges({ edges, points, current, path, colors, tree, narrow, d
           `M${s.x} ${s.y} C${mid} ${s.y} ${mid} ${t.y} ${t.x} ${t.y}`
         }
         stroke={stroke}
-        strokeWidth={tree ? 3 : direct ? 2.5 : 1.5}
+        strokeWidth={original ? (direct ? 4 : 3) : tree ? 3 : direct ? 2.5 : 1.5}
         markerStart={tree ? undefined : dot}
         markerEnd={dot}
       />,

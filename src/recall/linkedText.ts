@@ -1,4 +1,3 @@
-import { noteCard } from '../context'
 import { formulas } from '../math/syntax'
 import type { Note, NoteVersion } from '../types'
 import type { Flashcard } from './types'
@@ -10,7 +9,8 @@ export function plainCardText(text: string) {
 
 // Only text is eligible for copying. The card owns its deck and citation.
 export function linkedNoteText(note: Note) {
-  const { front, back } = noteCard(note)
+  const front = note.question?.trim()
+  const back = note.body.trim() || note.source?.quote
   const part = (label: string, text?: string) =>
     text?.trim() ? { label, text, plain: plainCardText(text) } : undefined
   return {

@@ -1,3 +1,4 @@
+import { sourcesOf } from '../zettel/references'
 import { fromHighlight } from '../passages'
 import { bookEntries, matches, type Entry } from '../reader/bookLog'
 import { pendingAnswer } from '../recentNotes'
@@ -9,8 +10,7 @@ const words = (text: string) => text.replace(/\s+/g, ' ').trim()
 
 function eligibility(data: Library) {
   const id = pendingAnswer(data)
-  const hidden = id ? data.notes.find((note) => note.id === id)?.source : undefined
-  const quote = hidden && words(hidden.quote)
+  const hiddenSources = sourcesOf(id ? (data.notes.find((n) => n.id === id) ?? {}) : {})
   const reference = id && words(data.forecast?.active?.reference ?? '')
   return (source: Source, note?: Note) => {
     if (!source.quote.trim() && !note?.body.trim()) return
@@ -22,7 +22,10 @@ function eligibility(data: Library) {
       return 'withheld'
     // A second copy can reveal the same answer even when its offsets differ.
     // Never group unrelated page notes just because both lack a quotation.
-    if (hidden && hidden.bookId === source.bookId && hidden.page === source.page) {
+    for (const hidden of hiddenSources) {
+      if (hidden.bookId !== source.bookId || hidden.page !== source.page) continue
+      if (hidden.entryId && hidden.entryId === source.entryId) return 'withheld'
+      const quote = words(hidden.quote)
       if (hidden.highlightId && hidden.highlightId === source.highlightId) return 'withheld'
       if (
         hidden.start != null &&
@@ -38,15 +41,14 @@ function eligibility(data: Library) {
   }
 }
 
-/** Index the whole library once, without sorting a notebook for each tile. */
+/** Index the whole library once without sorting each book's reference note. */
 export function recallBooks(data: Library): Set<string> {
   const live = new Set(data.books.map((book) => book.id))
   const ids = new Set<string>()
   const check = eligibility(data)
   for (const note of data.notes) {
-    const s = note.source
-    if (s && live.has(s.bookId) && !ids.has(s.bookId) && check(s, note) === 'available')
-      ids.add(s.bookId)
+    for (const s of sourcesOf(note))
+      if (live.has(s.bookId) && !ids.has(s.bookId) && check(s, note) === 'available') ids.add(s.bookId)
   }
   for (const mark of data.highlights) {
     if (live.has(mark.bookId) && !ids.has(mark.bookId) && check(fromHighlight(mark)) === 'available')
@@ -98,7 +100,16 @@ export function identity(item: RecallEntry): string {
     item.kind === 'note'
       ? [item.note.created, item.note.updated, item.note.body, item.note.question, item.note.tags]
       : item.color,
-    [s.bookId, s.page, s.fraction, s.start, s.end, s.highlightId, s.quote],
+    [
+      s.bookId,
+      s.page,
+      s.fraction,
+      s.start,
+      s.end,
+      s.highlightId,
+      s.quote,
+      ...(s.entryId ? [s.entryId] : []),
+    ],
   ])
   let a = 2166136261,
     b = 5381
@@ -114,7 +125,7 @@ export function correction(item: RecallEntry, attempt: string): Partial<Note> {
   return {
     body: attempt,
     source: { ...item.source },
-    links: item.kind === 'note' ? [item.id] : [],
+    links: item.kind === 'note' && item.note.role !== 'reference' ? [item.id] : [],
     tags: item.kind === 'note' ? [...item.note.tags] : [],
   }
 }

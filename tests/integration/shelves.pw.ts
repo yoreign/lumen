@@ -25,7 +25,7 @@ async function addPair(page: Page) {
   await expect(button(page, 'Edit shelf')).toBeVisible()
   await expect(page.getByRole('article')).toHaveCount(2)
   await expect(page.getByRole('status').filter({ hasText: '2 books' })).toHaveText(
-    '2 books · 10 notes · 7 cards',
+    '2 books · 10 main notes · 7 flashcards',
   )
 }
 
@@ -94,7 +94,7 @@ test('keyboard practice and scheduled review use matching sources and keep the f
   await start(page)
   await addPair(page)
   const group = page.getByRole('group', { name: 'Study these books' })
-  await expect(group.getByRole('button', { name: /Review 7 cards/ })).toBeVisible()
+  await expect(group.getByRole('button', { name: /Review 7 flashcards/ })).toBeVisible()
   await page.keyboard.press('Shift+r')
   const practice = page.getByRole('region', { name: 'Practice', exact: true })
   await expect(practice.getByRole('progressbar')).toHaveAttribute('aria-valuemax', '7')
@@ -103,7 +103,7 @@ test('keyboard practice and scheduled review use matching sources and keep the f
   await expect(practice.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '1')
   await page.keyboard.press('Escape')
   await expect(button(page, 'Edit shelf')).toBeVisible()
-  await expect(group.getByRole('button', { name: /Review 7 cards/ })).toBeVisible()
+  await expect(group.getByRole('button', { name: /Review 7 flashcards/ })).toBeVisible()
   await page.keyboard.press('/')
   const search = page.getByRole('textbox', { name: 'Search books' })
   await search.fill('focused')
@@ -111,7 +111,7 @@ test('keyboard practice and scheduled review use matching sources and keep the f
   await button(page, 'Close reader').click()
   await expect(search).toHaveValue('focused')
   await expect(open(page, focus)).toBeFocused()
-  await expect(group.getByRole('button', { name: /Review 2 cards/ })).toBeVisible()
+  await expect(group.getByRole('button', { name: /Review 2 flashcards/ })).toBeVisible()
   await page.keyboard.press('r')
   const scheduled = page.getByRole('region', { name: 'Review', exact: true })
   await expect(scheduled.getByRole('progressbar')).toHaveAttribute('aria-valuemax', '2')
@@ -119,7 +119,7 @@ test('keyboard practice and scheduled review use matching sources and keep the f
   await page.keyboard.press('4')
   await expect(scheduled.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '1')
   await page.keyboard.press('Escape')
-  await expect(group.getByRole('button', { name: /Review 1 card/ })).toBeVisible()
+  await expect(group.getByRole('button', { name: /Review 1 flashcard/ })).toBeVisible()
   await button(page, 'Settings').click()
   const { data } = await downloadBackup(page)
   expect(data.logs).toHaveLength(1)

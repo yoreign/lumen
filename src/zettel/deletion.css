@@ -1,0 +1,133 @@
+.entry-review {
+  min-width: 0;
+  gap: 13px;
+  font-size: 14px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.entry-review:focus {
+  outline: none;
+}
+.modal-removeNote .modal-inner:has(.entry-review) {
+  display: block;
+}
+.entry-review > .inline-action {
+  align-self: flex-start;
+  color: var(--ring);
+  min-height: 32px;
+}
+.entry-review .btn {
+  white-space: normal;
+  height: auto;
+  padding-block: 9px;
+}
+.entry-review .btn svg {
+  flex: none;
+}
+.entry-review h2 {
+  padding-right: 24px;
+}
+.entry-review .muted {
+  font-size: 13px;
+}
+.entry-review summary {
+  cursor: pointer;
+}
+.delete-source,
+.delete-context,
+.delete-excerpt {
+  background: var(--soft);
+  padding: 13px 16px;
+  border-radius: 11px;
+  max-height: min(200px, 30dvh);
+  overflow: auto;
+  white-space: pre-wrap;
+}
+.delete-context,
+.delete-source blockquote {
+  font: 16px/1.52 var(--serif);
+}
+.delete-source strong {
+  color: var(--muted);
+  font-size: 12px;
+}
+.delete-source blockquote {
+  border-left: 2px solid var(--accent);
+  padding-left: 12px;
+  margin: 9px 0;
+}
+.delete-source p {
+  margin-top: 8px;
+}
+.delete-excerpt {
+  font-size: 13px;
+}
+.uses-list {
+  border-block: 1px solid var(--line);
+  max-height: 36dvh;
+  overflow: auto;
+}
+.uses-list button {
+  display: flex;
+  width: 100%;
+  padding: 11px 7px;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  text-align: left;
+}
+.uses-list button + button {
+  border-top: 1px solid var(--line);
+}
+.uses-list button:hover,
+.uses-list button:focus-visible {
+  background: var(--soft);
+}
+.uses-list button:focus-visible {
+  outline-offset: -2px;
+}
+.uses-list button svg {
+  flex: none;
+}
+.uses-list button > span {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+.uses-list small,
+.uses-list span span {
+  color: var(--muted);
+  font-size: 12px;
+}
+.uses-list small {
+  color: var(--ring);
+  font-weight: 600;
+}
+.return-review {
+  position: fixed;
+  bottom: max(18px, env(safe-area-inset-bottom));
+  right: 20px;
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  padding: 4px;
+  border-radius: 12px;
+  background: var(--paper);
+  box-shadow: var(--shadow);
+  border: 1px solid var(--line);
+  z-index: 12;
+}
+@media (max-width: 680px) {
+  .return-review {
+    bottom: max(75px, calc(65px + env(safe-area-inset-bottom)));
+    right: 10px;
+  }
+  .entry-review .modal-actions {
+    align-items: stretch;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .entry-review .modal-actions button {
+    min-height: 40px;
+  }
+}

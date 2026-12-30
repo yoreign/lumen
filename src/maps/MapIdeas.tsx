@@ -5,6 +5,7 @@ import { useMeaning } from '../assistant/useMeaning'
 import { LinkAdvisor, useCodexRanking } from '../assistant/ModelAid'
 import { useWorkspace } from '../context'
 import { useFiltered, useSuggestions } from '../discovery/useSuggestions'
+import { useTopicHub } from '../discovery/useTopicHub'
 import { clue, excerpt } from '../discovery/rank'
 import { PageButtons } from '../Paged'
 import { putBoard } from '../studio/boards'
@@ -31,15 +32,14 @@ export function MapIdeas({
   const [text, search] = useState('')
   const [index, setIndex] = useState(0)
   const rows = useRef<HTMLDivElement>(null)
-  const found = useSuggestions(note, w.data.notes, 'all')
+  const all = useSuggestions(note, w.data.notes, 'all')
+  const { found, filterHub } = useTopicHub(all, () => setIndex(0))
   const members = useMemo(() => new Set(board.structure.steps.map((s) => s.noteId)), [board.structure])
   const semantic = scope === 'By meaning'
   const choices = useMemo(() => {
-    // A learner can deliberately place a capture on a map. Elsewhere,
-    // propose only developed ideas so a citation isn't mistaken for a claim.
     return found?.filter((h) => {
       const inside = members.has(h.n.id)
-      if (!inside && isCapture(h.n)) return false
+      if (isCapture(h.n)) return false
       if (scope === 'By meaning') return true
       if (scope === 'Related') return h.score > 0 || inside
       return scope === 'On this map' ? inside : !inside
@@ -97,9 +97,9 @@ export function MapIdeas({
         }
       }}
     >
-      <h2>Find links</h2>
+      <h2>Find connections</h2>
       <p>
-        Compare <strong>{note.title}</strong> with unlinked notes.{' '}
+        Compare <strong>{note.title}</strong> with unlinked main notes.{' '}
         {semantic
           ? 'An offline English model ranks similar language. Check the context before linking.'
           : 'Look for a common term, topic or mutual connection.'}
@@ -119,11 +119,12 @@ export function MapIdeas({
           </button>
         ))}
       </div>
+      {filterHub}
       <label className="row field-search">
         <Search size={16} />
         <input
           aria-label="Filter possible links"
-          placeholder="Filter notes…"
+          placeholder="Filter main notes…"
           data-initial-focus
           value={text}
           onChange={(e) => {
@@ -141,7 +142,7 @@ export function MapIdeas({
       <div className="between">
         <small className="muted" role="status">
           {busy
-            ? 'Comparing notes…'
+            ? 'Comparing main notes…'
             : list.length + ' ' + (list.length === 1 ? 'possibility' : 'possibilities')}
         </small>
         <PageButtons
@@ -174,7 +175,7 @@ export function MapIdeas({
             <button
               type="button"
               className="inline-action"
-              title="Open note"
+              title="Open main note"
               onClick={() => w.openNote(hit.n.id)}
             >
               {hit.n.title}
@@ -223,8 +224,8 @@ export function MapIdeas({
                 : semantic
                   ? 'No close matches. Try Related or Elsewhere.'
                   : scope === 'Related'
-                    ? 'No unlinked notes share a clue yet. Choose Elsewhere to look farther.'
-                    : 'No unlinked notes in this group.'}
+                    ? 'No unlinked main notes share a clue yet. Choose Elsewhere to look farther.'
+                    : 'No unlinked main notes in this group.'}
           </p>
         )
       )}

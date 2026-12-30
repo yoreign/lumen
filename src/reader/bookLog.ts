@@ -1,13 +1,15 @@
-import { fromHighlight } from '../passages'
+import { fromHighlight, samePassage } from '../passages'
 import type { Flashcard } from '../recall/types'
-import type { Book, Library, Note, Source } from '../types'
+import type { Book, Highlight, Library, Note, Source } from '../types'
 import { download } from '../utils'
+import { entrySource, sourcesOf } from '../zettel/references'
+import { titleFromText } from '../zettel/roles'
 import type { Bookmark } from './Bookmarks'
 
 export type Entry = { id: string; title: string; source: Source } & (
   | { kind: 'highlight'; color: string }
   | { kind: 'bookmark' }
-  | { kind: 'note'; note: Note }
+  | { kind: 'note'; note: Note; mark?: Highlight }
   | { kind: 'card'; card: Flashcard }
 )
 
@@ -16,22 +18,22 @@ export function bookmarkSource(bookId: string, { page, fraction }: Bookmark): So
   return { bookId, page, fraction, quote: '' }
 }
 
+// Keep the reading-log order at a shared location. Book recall uses that
+// order when switching between a passage and the notes that cite it.
+function order(row: Entry) {
+  if (row.kind === 'highlight' || (row.kind === 'note' && row.mark)) return 0
+  return row.kind === 'bookmark' ? 1 : row.kind === 'note' ? 2 : 3
+}
+
 export function bookEntries(
   book: Book,
   { notes, cards, highlights }: Pick<Library, 'notes' | 'cards' | 'highlights'>,
 ) {
   const rows: Entry[] = []
   const citations = new Map<string, Source>()
-  for (const mark of highlights) {
-    if (mark.bookId === book.id)
-      rows.push({
-        id: mark.id,
-        kind: 'highlight',
-        color: mark.color,
-        title: mark.quote,
-        source: fromHighlight(mark),
-      })
-  }
+  const marks = new Map(
+    highlights.filter((mark) => mark.bookId === book.id).map((mark) => [mark.id, mark]),
+  )
   for (const place of book.bookmarks ?? []) {
     rows.push({
       id: place.page + '-' + place.fraction,
@@ -41,14 +43,32 @@ export function bookEntries(
     })
   }
   for (const note of notes) {
-    if (note.source?.bookId !== book.id) continue
-    citations.set(note.id, note.source)
+    const reference = note.role === 'reference'
+    const source = reference ? entrySource(note) : sourcesOf(note).find((s) => s.bookId === book.id)
+    if (source?.bookId !== book.id) continue
+    citations.set(note.id, source)
+    // A highlight and its comment form a single reference entry. A main
+    // note citing that same passage must never consume the highlight.
+    const candidate = reference && source.highlightId ? marks.get(source.highlightId) : undefined
+    const mark = candidate && samePassage(fromHighlight(candidate), source) ? candidate : undefined
+    if (mark) marks.delete(mark.id)
     rows.push({
       id: note.id,
       kind: 'note',
       note,
-      title: note.title || 'Untitled note',
-      source: note.source,
+      title: note.title || source.quote || 'Untitled note',
+      source,
+      mark,
+    })
+  }
+  // Preserve independent marks from older reading logs and imported data.
+  for (const mark of marks.values()) {
+    rows.push({
+      id: mark.id,
+      kind: 'highlight',
+      color: mark.color,
+      title: mark.quote,
+      source: fromHighlight(mark),
     })
   }
   // A card may cite a passage directly, through its note, or both. Prefer its
@@ -62,7 +82,8 @@ export function bookEntries(
     (a, b) =>
       a.source.page - b.source.page ||
       (a.source.fraction ?? 0) - (b.source.fraction ?? 0) ||
-      (a.source.start ?? 0) - (b.source.start ?? 0),
+      (a.source.start ?? 0) - (b.source.start ?? 0) ||
+      order(a) - order(b),
   )
 }
 
@@ -72,6 +93,7 @@ export function matches(row: Entry, query: string) {
   if (row.source.quote.toLowerCase().includes(query)) return true
   if (row.kind === 'note')
     return (
+      row.mark?.color.toLowerCase().includes(query) ||
       row.note.body.toLowerCase().includes(query) ||
       row.note.question?.toLowerCase().includes(query) ||
       row.note.tags.some((t) => t.toLowerCase().includes(query))
@@ -97,7 +119,7 @@ function literal(text: string) {
 const line = (value: string) => literal(value.replace(/\s+/g, ' ').trim())
 const quote = (value: string) => '> ' + literal(value).replaceAll('\n', '\n> ')
 
-export function downloadLog(book: Book, rows: Entry[]) {
+export function readingLog(book: Book, rows: Entry[]) {
   const result = [
     '# ' + line(book.title),
     [line(book.author), book.format.toUpperCase()].filter(Boolean).join(' · '),
@@ -115,16 +137,26 @@ export function downloadLog(book: Book, rows: Entry[]) {
       result.push('- Bookmark · ' + percent + '% · ' + line(row.title))
     }
     if (row.kind === 'note') {
-      result.push('### ' + line(row.title))
+      result.push(
+        '### ' +
+          (row.note.role === 'reference'
+            ? 'Reference entry' +
+              (row.title === titleFromText(row.source.quote) ? '' : ' · ' + line(row.title))
+            : line(row.title)),
+      )
       if (row.source.quote) result.push(quote(row.source.quote))
       if (row.note.question) result.push('**Recall question**\n\n' + literal(row.note.question))
       if (row.note.body) result.push(literal(row.note.body))
       if (row.note.tags.length) result.push(row.note.tags.map(line).join(' · '))
     }
   }
+  return result.join('\n\n') + '\n'
+}
+
+export function downloadLog(book: Book, rows: Entry[]) {
   const name = Array.from(book.title.trim().replace(/\s+/g, ' ')).slice(0, 65).join('')
   download(
-    new Blob([result.join('\n\n') + '\n'], { type: 'text/markdown;charset=utf-8' }),
+    new Blob([readingLog(book, rows)], { type: 'text/markdown;charset=utf-8' }),
     'Reading log - ' + name + '.md',
   )
 }

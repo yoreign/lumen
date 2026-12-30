@@ -10,6 +10,8 @@ import {
   finishDraft,
   draftFigure,
 } from './drafts'
+import { ensureEntry, entryForSource, sourcesOf, replaceCitation } from './zettel/references'
+import { roleNames, roleOf } from './zettel/roles'
 import { uid } from './utils'
 import { currentOrigin } from './library/bookRecall'
 import type { Library } from './types'
@@ -23,7 +25,17 @@ import Modal from './Modal'
 type Draft = Extract<Overlay, { kind: 'note' | 'card' }>
 
 function openEditor(overlay: Draft, data: Library) {
-  const o = reopenDraft(overlay, data)
+  let o = reopenDraft(overlay, data)
+  // A deleted reference cannot be reintroduced by resuming an old editor.
+  if (o.kind === 'note') {
+    const list = sourcesOf(o.draft)
+    for (let i = list.length - 1; i >= 0; i--) {
+      if (list[i].entryId && !entryForSource(data, list[i]))
+        o = { ...o, draft: replaceCitation(o.draft, i) }
+    }
+  } else if (o.draft.source?.entryId && !entryForSource(data, o.draft.source)) {
+    o = { ...o, draft: { ...o.draft, source: undefined, selection: undefined } }
+  }
   if (o.kind !== 'note' || !o.resume) return { o }
   const held = drafts().find((d) => d.key === o.resume)
   if (held?.kind !== 'note' || !held.origin) return { o }
@@ -32,7 +44,10 @@ function openEditor(overlay: Draft, data: Library) {
   // After an intervening restore, the same ID may describe a different
   // source. Retain the learner's text without attaching a stale reference.
   const links = o.draft.links?.filter((id) => id !== origin.noteId)
-  return { o: { ...o, draft: { ...o.draft, source: undefined, links } }, detached: true }
+  return {
+    o: { ...o, draft: { ...o.draft, source: undefined, sources: undefined, links } },
+    detached: true,
+  }
 }
 
 export default function DraftEditor({ overlay }: { overlay: Draft }) {
@@ -54,13 +69,29 @@ export default function DraftEditor({ overlay }: { overlay: Draft }) {
       return (opened ??= store.getBlob(id))
     }
   })
-  const finish = (savedId?: string) => {
+  const finish = (savedId?: string, undo?: () => void) => {
     if (savedId) {
       const kind = o.kind
       const offer = !o.draft.id && page !== 'review'
-      finishDraft(store, key, () =>
-        toast(kind === 'note' ? 'Note saved' : 'Card saved', offer ? { kind, id: savedId } : undefined),
-      )
+      finishDraft(store, key, () => {
+        const live = store.committed()
+        const saved =
+          kind === 'note'
+            ? live.notes.find((n) => n.id === savedId)
+            : live.cards.find((c) => c.id === savedId)
+        const followUp =
+          o.kind === 'note'
+            ? o.extraction?.parent.id
+            : saved && 'front' in saved
+              ? (saved.source?.entryId ?? saved.noteId)
+              : undefined
+        const label = undo
+          ? 'Two main notes saved'
+          : o.kind === 'note'
+            ? roleNames[roleOf(saved && 'body' in saved ? saved : o.draft)] + ' saved'
+            : 'Flashcard saved'
+        toast(label, offer || undo ? { kind, id: savedId, undo, followUp } : undefined)
+      })
     } else {
       discard(key)
       if (overlay.kind === 'note') overlay.onCancel?.()
@@ -146,7 +177,7 @@ export default function DraftEditor({ overlay }: { overlay: Draft }) {
           }
         />
       ) : needsImage && !recovery ? (
-        <p role="status">Recovering the card image…</p>
+        <p role="status">Recovering the flashcard image…</p>
       ) : (
         <CardForm
           compareLinked={o.compareLinked}
@@ -157,7 +188,11 @@ export default function DraftEditor({ overlay }: { overlay: Draft }) {
           getBlob={loadImage}
           onSave={(c, imageData) => {
             const files = c.figure && imageData ? { [c.figure.id]: decodeFigure(imageData) } : undefined
-            write((d) => ({ ...d, cards: replace(d.cards, c) }), files)
+            write((d) => {
+              const bound = c.source && ensureEntry(d, c.source)
+              const saved = bound ? { ...c, source: bound.source } : c
+              return { ...(bound?.data ?? d), cards: replace(d.cards, saved) }
+            }, files)
             finish(c.id)
           }}
           onClose={() => finish()}

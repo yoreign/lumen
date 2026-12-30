@@ -37,7 +37,7 @@ async function makeCard(page: Page) {
   await page.keyboard.press('f')
   await expect(frame).toHaveAttribute('data-full', 'true')
   await page.keyboard.press('Enter')
-  const editor = page.getByRole('region', { name: 'Card image' })
+  const editor = page.getByRole('region', { name: 'Flashcard image' })
   await expect(editor.locator('img')).toBeVisible({ timeout: 15_000 })
   const layer = editor.locator('.lc-mask-layer')
   await layer.scrollIntoViewIfNeeded()
@@ -52,7 +52,7 @@ async function makeCard(page: Page) {
   await page.getByLabel('Front', { exact: true }).fill(front)
   await page.getByLabel('Back', { exact: true }).fill(back)
   await page.keyboard.press('Control+Enter')
-  await expect(page.getByText('Card saved', { exact: true })).toBeVisible()
+  await expect(page.getByText('Flashcard saved', { exact: true })).toBeVisible()
   return labelBox
 }
 
@@ -77,7 +77,7 @@ async function reveal(page: Page, session: 'Review' | 'Practice', labelBox: Labe
 
 async function expandCard(page: Page) {
   await button(page, 'Flashcards').click()
-  await page.getByRole('textbox', { name: 'Search cards' }).fill(front)
+  await page.getByRole('textbox', { name: 'Search flashcards' }).fill(front)
   await page.getByRole('button', { name: /In the lake ice loop/ }).click()
   await expect(page.getByRole('img', { name: description })).toBeVisible()
 }
@@ -92,7 +92,7 @@ test('a field guide diagram, its review schedule and the cited page survive a po
   await button(page, 'Settings').click()
   await button(page, 'Remove examples').click()
   await button(page, 'Remove examples').click()
-  await expect(page.getByRole('heading', { name: 'Build your first deck' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Start with a passage' })).toBeVisible()
   await button(page, 'View library').click()
   await button(page, 'Import book').click()
   await button(page, 'Try the field guide').click()
@@ -111,8 +111,11 @@ test('a field guide diagram, its review schedule and the cited page survive a po
   // Park on a different page to distinguish following the source from resuming the book.
   await button(page, 'Next page').click()
   await expect(reader(page).getByText('Where do the watts go?')).toBeVisible()
-  await button(page, 'Desk').click()
-  await expect(page.getByRole('heading', { name: '1 card to review' })).toBeVisible()
+  await page
+    .getByRole('navigation', { name: 'Study modes' })
+    .getByRole('button', { name: 'Desk' })
+    .click()
+  await expect(page.getByRole('heading', { name: '1 flashcard to review' })).toBeVisible()
   await page.keyboard.press('Space')
   await reveal(page, 'Review', labelBox)
   await page.keyboard.press('4')

@@ -1,3 +1,4 @@
+import { inInbox, roleOf } from './zettel/roles'
 import { TimerButton } from './FocusClock'
 import { activeMap } from './maps/workspace'
 import { trial, assetUrl } from './edition'
@@ -10,6 +11,9 @@ import { modifierKey } from './utils'
 import { useMemo, useEffect, useState, useSyncExternalStore, type ReactNode } from 'react'
 import {
   Home,
+  Inbox,
+  Feather,
+  BookOpenText,
   Map as MapIcon,
   Compass,
   PanelLeft,
@@ -32,16 +36,19 @@ import { color, tagsOf, useWorkspace } from './context'
 import './shell.css'
 
 const nav = [
-  ['desk', 'Home', Home],
+  ['desk', 'Desk', Home],
   ['library', 'Library', LibraryBig],
-  ['notes', 'Notes', NotebookPen],
+  ['notes', 'Inbox', Inbox, 'inbox:'],
+  ['notes', 'Fleeting notes', Feather, 'kind:fleeting'],
+  ['notes', 'Reference notes', BookOpenText, 'kind:reference'],
+  ['notes', 'Main notes', NotebookPen, 'kind:main'],
   ['atlas', 'Connections', Waypoints],
   ['maps', 'Maps', MapIcon],
   ['cards', 'Flashcards', Layers],
 ] as const
 const modes = [
   ['desk', 'Desk', LayoutDashboard],
-  ['atlas', 'Atlas', Waypoints],
+  ['atlas', 'Connections', Waypoints],
   ['flow', 'Flow', Moon],
   ['studio', 'Studio', PanelsTopLeft],
 ] as const
@@ -82,6 +89,9 @@ export default function Shell({ children }: { children: ReactNode }) {
     unfinished + ' unfinished ' + (unfinished === 1 ? 'draft' : 'drafts') + ' in this tab'
   const chosen =
     page === 'discover' ? 'atlas' : page === 'reader' ? 'library' : page === 'review' ? 'cards' : page
+  const inbox = useMemo(() => data.notes.filter(inInbox).length, [data.notes])
+  const selected = page === 'notes' ? data.notes.find((n) => n.id === id) : undefined
+  const part = selected ? 'kind:' + roleOf(selected) : id
   const tags = useMemo(() => tagsOf(data.notes), [data.notes])
   useEffect(() => {
     setMobile(false)
@@ -148,30 +158,29 @@ export default function Shell({ children }: { children: ReactNode }) {
           Search<kbd aria-hidden="true">{modifierKey} K</kbd>
         </button>
         <nav aria-label="Workspace" className="rail-nav">
-          {nav.map(([p, label, Icon]) => (
+          {nav.map(([p, label, Icon, target]) => (
             <button
               onClick={() => {
-                go(p)
+                go(p, target)
                 setMobile(false)
               }}
-              key={p}
-              aria-current={
-                chosen === p && !(p === 'notes' && id.startsWith('tag:')) ? 'page' : undefined
-              }
+              key={target ?? p}
+              aria-current={chosen === p && (!target || part === target) ? 'page' : undefined}
             >
               <Icon size={19} />
               {label}
+              {target === 'inbox:' && inbox > 0 && <span className="due-pill">{inbox}</span>}
               {p === 'cards' && due.length > 0 && <span className="due-pill">{due.length}</span>}
             </button>
           ))}
         </nav>
         <div className="rail-topics">
           <div className="between">
-            <h2 className="eyebrow">Topics</h2>
+            <h2 className="eyebrow">Tags</h2>
             <button
               className="icon-btn"
-              title="Add a note with a topic"
-              aria-label="Add note with topic"
+              title="New main note with a tag"
+              aria-label="New main note with tag"
               onClick={() => {
                 setMobile(false)
                 show({ kind: 'note', draft: { tags: [''] } })
@@ -198,7 +207,7 @@ export default function Shell({ children }: { children: ReactNode }) {
           {tags.length > 7 && (
             <button onClick={() => setExpand(!expand)}>
               <ChevronDown size={15} />
-              {expand ? 'Fewer topics' : 'All topics'}
+              {expand ? 'Fewer tags' : 'All tags'}
             </button>
           )}
         </div>
@@ -260,7 +269,7 @@ export default function Shell({ children }: { children: ReactNode }) {
                 }}
               >
                 <Icon size={16} />
-                {label}
+                <span>{k === 'atlas' && map ? 'Maps' : label}</span>
               </button>
             ))}
           </nav>

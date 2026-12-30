@@ -220,6 +220,15 @@ export function watchInterruptions(store: Store) {
   return () => window.removeEventListener('pagehide', save)
 }
 
+export function clearInterrupted() {
+  try {
+    sessionStorage.removeItem(name)
+    sessionStorage.removeItem('lumen-comparison-sample-1')
+  } catch {
+    // Some browsers disable per-tab storage.
+  }
+}
+
 export function takeInterrupted(data: Library): Recovered[] {
   const result: Recovered[] = []
   try {

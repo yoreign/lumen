@@ -195,3 +195,6 @@
     padding-inline: 11px;
   }
 }
+.board-panel .board-types {
+  grid-template-columns: 1fr 1fr;
+}

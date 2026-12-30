@@ -1,3 +1,7 @@
+import { Placement } from '../zettel/Placement'
+import { validPredecessor, isMain } from '../zettel/branches'
+import { entrySource, entryForSource } from '../zettel/references'
+import { develop, roleNames, roleOf } from '../zettel/roles'
 import { useState, useMemo, useContext } from 'react'
 import { EditControls as Controls } from '../EditGuard'
 import {
@@ -138,7 +142,7 @@ function ChooseBoard() {
         New board
       </button>
       <button className="inline-action" onClick={() => go('maps')}>
-        <MapIcon size={15} /> Explore maps in Atlas
+        <MapIcon size={15} /> Explore Maps
       </button>
     </section>
   )
@@ -180,7 +184,7 @@ function NameBoard({ board }: { board?: Board }) {
       <h2>{board ? 'Edit board' : 'New board'}</h2>
       <p>
         {board?.structure
-          ? 'This title is shared with the map in Atlas.'
+          ? 'This title also appears in Maps.'
           : 'Start with a question that invites more than one explanation.'}
       </p>
       <label className="board-field">
@@ -213,8 +217,13 @@ function NameBoard({ board }: { board?: Board }) {
     </form>
   )
 }
-function PinToBoard({ material }: { material: Pin }) {
+function PinToBoard({ material: original }: { material: Pin }) {
   const { data, show, write, go, toast, store, page, id: visible } = useWorkspace()
+  const target = original.noteId
+    ? indexNotes(data.notes).byId.get(original.noteId)
+    : entryForSource(data, original.source)
+  const source = target && entrySource(target)
+  const material: Pin = source ? { source } : original
   const { ask } = useContext(Controls)
   const boards = (data.boards ?? []).slice().sort(byDate)
   const [id, setId] = useState(() =>
@@ -323,8 +332,14 @@ function PinToBoard({ material }: { material: Pin }) {
 function Collect({ board, initial }: { board: Board; initial: EvidenceLane }) {
   const { data, write, show, toast, store } = useWorkspace()
   const [lane, place] = useState(initial)
-  const [mode, switchMode] = useState<'notes' | 'highlights' | 'idea'>(
-    data.notes.length ? 'notes' : data.highlights.length ? 'highlights' : 'idea',
+  const [mode, switchMode] = useState<'notes' | 'fleeting' | 'highlights' | 'idea'>(() =>
+    data.notes.some(isMain)
+      ? 'notes'
+      : data.notes.some((n) => n.role === 'fleeting')
+        ? 'fleeting'
+        : data.notes.length || data.highlights.length
+          ? 'highlights'
+          : 'idea',
   )
   const [q, set] = useState('')
   const [cursor, move] = useState(0)
@@ -333,20 +348,35 @@ function Collect({ board, initial }: { board: Board; initial: EvidenceLane }) {
   const { matches, total } = useMemo(() => {
     const rank = rankedMatches<Pin>(q, 48)
     let total = 0
-    if (mode === 'notes') {
+    if (mode === 'notes' || mode === 'fleeting') {
       const used = new Set(board.items.map((i) => i.noteId))
       for (const n of data.notes.slice().sort(byDate)) {
-        if (used.has(n.id)) continue
+        if (used.has(n.id) || (mode === 'notes' ? !isMain(n) : n.role !== 'fleeting')) continue
         total++
         rank.add(
           n.title,
-          () => n.body + ' ' + n.tags.join(' '),
+          () => [n.address, n.body, n.tags.join(' ')].join(' '),
           () => ({ noteId: n.id }),
         )
       }
     } else if (mode === 'highlights') {
+      const used = new Set(board.items.map((i) => i.noteId ?? i.source?.entryId))
+      for (const note of data.notes.slice().sort(byDate)) {
+        if (note.role !== 'reference' || used.has(note.id)) continue
+        const source = entrySource(note)
+        const pin: Pin = source ? { source } : { noteId: note.id }
+        if (hasPin(board, pin)) continue
+        total++
+        rank.add(
+          note.title,
+          () => pinLabel(data, pin) + ' ' + pinText(data, pin),
+          () => pin,
+        )
+      }
+      // A legacy highlight without a reference entry remains usable once.
       for (const mark of data.highlights) {
         const pin = { source: fromHighlight(mark) }
+        if (entryForSource(data, pin.source)) continue
         if (hasPin(board, pin)) continue
         total++
         rank.add(
@@ -372,8 +402,8 @@ function Collect({ board, initial }: { board: Board; initial: EvidenceLane }) {
       <h2>Add material</h2>
       <LanePicker lane={lane} select={place} />
       <div className="board-types" role="group" aria-label="Material type">
-        {(['notes', 'highlights', 'idea'] as const).map((m, i) => {
-          const Icon = [FileText, Highlighter, Lightbulb][i]
+        {(['notes', 'fleeting', 'highlights', 'idea'] as const).map((m, i) => {
+          const Icon = [FileText, FileText, Highlighter, Lightbulb][i]
           return (
             <button
               key={m}
@@ -386,7 +416,7 @@ function Collect({ board, initial }: { board: Board; initial: EvidenceLane }) {
               }}
             >
               <Icon size={15} />
-              {['Notes', 'Highlights', 'Own idea'][i]}
+              {['Main notes', 'Fleeting notes', 'Reference entries', 'Own idea'][i]}
             </button>
           )
         })}
@@ -399,7 +429,9 @@ function Collect({ board, initial }: { board: Board; initial: EvidenceLane }) {
               autoFocus
               data-initial-focus
               aria-label="Find material"
-              placeholder={mode === 'notes' ? 'Find a note or topic…' : 'Find a passage or book…'}
+              placeholder={
+                mode === 'highlights' ? 'Find a passage, comment or book…' : 'Find a note, ID or tag…'
+              }
               value={q}
               onChange={(e) => {
                 set(e.target.value)
@@ -425,7 +457,7 @@ function Collect({ board, initial }: { board: Board; initial: EvidenceLane }) {
           <div className="board-results">
             {matches.map((m, i) => (
               <button
-                key={m.noteId || m.source?.highlightId}
+                key={m.noteId || m.source?.entryId || m.source?.highlightId}
                 type="button"
                 aria-current={i === cursor ? 'true' : undefined}
                 onClick={() => save(m)}
@@ -443,8 +475,8 @@ function Collect({ board, initial }: { board: Board; initial: EvidenceLane }) {
                 {total
                   ? 'No matches. Try another phrase.'
                   : mode === 'highlights'
-                    ? 'No more highlights to add. Select a passage in the reader and press H to save one.'
-                    : 'No more notes to add. Write your own idea or try a highlight.'}
+                    ? 'No more reference entries to add. Highlight a passage in the reader to save one.'
+                    : 'No more notes to add. Try a reference entry or write your own idea.'}
               </p>
             )}
           </div>
@@ -488,7 +520,9 @@ function Inspect({ board, item }: { board: Board; item: Evidence }) {
   const [lane, place] = useState(item.lane)
   const [title, set] = useState(item.title)
   const [memo, comment] = useState(item.memo || '')
-  const note = item.noteId ? indexNotes(data.notes).byId.get(item.noteId) : undefined
+  const note = item.noteId
+    ? indexNotes(data.notes).byId.get(item.noteId)
+    : entryForSource(data, item.source)
   const onMap = item.noteId && isMember(board, item.noteId)
   const source = item.source ?? note?.source
   const original = !!source && data.books.some((b) => b.id === source.bookId)
@@ -548,7 +582,20 @@ function Inspect({ board, item }: { board: Board; item: Evidence }) {
                 }}
               >
                 <FileText size={15} />
-                Open note
+                Open {roleNames[roleOf(note)].toLowerCase()}
+              </button>
+            )}
+            {note && !isMain(note) && (
+              <button
+                type="button"
+                className="inline-action"
+                onClick={() => {
+                  save()
+                  show(develop(note))
+                }}
+              >
+                <Plus size={15} />
+                Create main note
               </button>
             )}
             {source && original && (
@@ -605,6 +652,7 @@ function Inspect({ board, item }: { board: Board; item: Evidence }) {
 function Publish({ board, repairOf }: { board: Board; repairOf?: string }) {
   const { data, store, write, openNote, toast } = useWorkspace()
   const [initialTitle] = useState(() => suggestTitle(data, board))
+  const [predecessor, setPredecessor] = useState<string>()
   const [title, rename] = useState(initialTitle)
   const [outline, include] = useState(board.publication?.includeOutline ?? true)
   const [initialQuestion] = useState(() => synthesisQuestion(board))
@@ -636,6 +684,7 @@ function Publish({ board, repairOf }: { board: Board; repairOf?: string }) {
   }, [board, data.notes, repairOf])
   const ok =
     !stale &&
+    validPredecessor(data.notes, undefined, predecessor) &&
     !!cleanTitle(title) &&
     !!board.draft.trim() &&
     (!create || (!!q.trim() && !!answer.trim() && !duplicate))
@@ -646,6 +695,7 @@ function Publish({ board, repairOf }: { board: Board; repairOf?: string }) {
       return toast('The board or its sources changed. Check the citations and try again.')
     const result = publish(latest, board, {
       title,
+      predecessor,
       includeOutline: outline,
       question: create ? q : undefined,
       answer: create ? answer : undefined,
@@ -653,7 +703,9 @@ function Publish({ board, repairOf }: { board: Board; repairOf?: string }) {
     })
     if (result.data !== latest) {
       write(() => result.data)
-      afterSave(store, () => toast(create ? 'Synthesis and card saved' : 'Synthesis saved'))
+      afterSave(store, () =>
+        toast(create ? 'Main note and flashcard saved' : 'Synthesis saved as a main note'),
+      )
     }
     openNote(result.note.id)
   }
@@ -674,8 +726,8 @@ function Publish({ board, repairOf }: { board: Board; repairOf?: string }) {
           {repairOf
             ? 'The new version uses your board draft. The earlier note keeps your edits and review schedule.'
             : board.resultId
-              ? 'This creates a separate note. Earlier notes and review schedules stay as they are.'
-              : 'Save a new note linked to your material. Your board stays available.'}
+              ? 'This creates a separate main note. Earlier main notes and review schedules stay as they are.'
+              : 'Save a new main note linked to your material. Your board stays available.'}
         </p>
       )}
       {!!notes && (
@@ -688,16 +740,16 @@ function Publish({ board, repairOf }: { board: Board; repairOf?: string }) {
         <small className="board-info">
           {relink}{' '}
           {relink === 1
-            ? 'passage will link to an existing source note.'
-            : 'passages will link to existing source notes.'}
+            ? 'passage will link to an existing reference entry.'
+            : 'passages will link to existing reference entries.'}
         </small>
       )}
       {!stale && !!sources && (
         <small className="board-info">
           {sources}{' '}
           {sources === 1
-            ? 'passage will become a new source note'
-            : 'passages will become new source notes'}{' '}
+            ? 'passage will become a new reference entry'
+            : 'passages will become new reference entries'}{' '}
           with the original citation.
         </small>
       )}
@@ -708,9 +760,10 @@ function Publish({ board, repairOf }: { board: Board; repairOf?: string }) {
         </small>
       )}
       <label className="board-field">
-        Note title
+        Main note title
         <input data-initial-focus value={title} onChange={(e) => rename(e.target.value)} />
       </label>
+      <Placement predecessor={predecessor} onChange={setPredecessor} />
       <label className="row">
         <input type="checkbox" checked={outline} onChange={(e) => include(e.target.checked)} />
         Include the outline and comments
@@ -723,7 +776,7 @@ function Publish({ board, repairOf }: { board: Board; repairOf?: string }) {
       )}
       <label className="row">
         <input type="checkbox" checked={create} onChange={(e) => make(e.target.checked)} />
-        Also make a review card
+        Also create a flashcard
       </label>
       {create && (
         <>
@@ -738,8 +791,8 @@ function Publish({ board, repairOf }: { board: Board; repairOf?: string }) {
           </label>
           {duplicate && (
             <small className="board-info" role="status">
-              This question and answer already exist in Synthesis. Edit either side or leave the card
-              unchecked.
+              This question and answer already exist in Synthesis. Edit either side or leave the
+              flashcard unchecked.
             </small>
           )}
           <div className="board-field">
@@ -761,14 +814,14 @@ function Publish({ board, repairOf }: { board: Board; repairOf?: string }) {
               onChange={(e) => setEdited(e.target.value)}
             />
             <small id="synthesis-answer-hint" className="muted">
-              Keep one idea on this card in the Synthesis deck. Your full draft stays in the note.
+              Keep one idea on this flashcard in the Synthesis deck. Your full draft stays in the note.
             </small>
           </div>
         </>
       )}
       <div className="board-submit between wrap sticky-actions">
         <small className="muted">{modifierKey} + Enter</small>
-        <Submit label={create ? 'Save note and card' : 'Save note'} disabled={!ok} />
+        <Submit label={create ? 'Save main note and flashcard' : 'Save main note'} disabled={!ok} />
       </div>
     </form>
   )

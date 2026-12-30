@@ -158,7 +158,7 @@
   );
   background-size: 18px 18px;
 }
-.map-plane {
+.map-stage .map-plane {
   flex: 1;
   cursor: grab;
   touch-action: none;
@@ -168,10 +168,10 @@
   position: relative;
   min-height: 170px;
 }
-.map-plane:active {
+.map-stage .map-plane:active {
   cursor: grabbing;
 }
-.map-world {
+.map-stage .map-world {
   position: absolute;
   left: 0;
   top: 0;
@@ -618,4 +618,13 @@
   .map-title p {
     margin-top: 6px;
   }
+}
+.map-visibility {
+  gap: 6px 14px;
+  margin-top: 8px;
+}
+.map-visibility label {
+  cursor: pointer;
+  font-weight: 550;
+  font-size: 13px;
 }

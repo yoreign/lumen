@@ -1,7 +1,8 @@
 import type { KeyboardEvent, ReactNode } from 'react'
-import { Layers, NotebookPen, Pin, Split } from 'lucide-react'
+import { Flag, Highlighter, Layers, NotebookPen, Pin, Split, Trash2 } from 'lucide-react'
 import { noteCard, useWorkspace } from '../context'
 import type { Note, Source } from '../types'
+import { setFlag, setMarkVisible } from '../zettel/references'
 import { develop, isCapture, roleNames, roleOf } from '../zettel/roles'
 import './bookNotebook.css'
 
@@ -46,7 +47,7 @@ export function rowKey(event: KeyboardEvent<HTMLElement>) {
 // the keyboard cannot invoke a hidden or unavailable action.
 export function rowShortcut(event: KeyboardEvent<HTMLElement>) {
   const key = rowKey(event)?.toUpperCase()
-  if (!key || !['N', 'X', 'C', 'P'].includes(key)) return
+  if (!key || !['N', 'X', 'C', 'P', 'M'].includes(key)) return
   const action = event.currentTarget.querySelector<HTMLButtonElement>(
     '.book-row-actions button[aria-keyshortcuts="' + key + '"]',
   )
@@ -56,60 +57,89 @@ export function rowShortcut(event: KeyboardEvent<HTMLElement>) {
   if (!event.repeat) action.click()
 }
 
+export function FlagEntry({ entry }: { entry: Note }) {
+  const { write } = useWorkspace()
+  const label = entry.flagged ? 'Remove flag' : 'Flag for Inbox'
+  return (
+    <button
+      type="button"
+      title={label}
+      aria-label={label}
+      aria-pressed={!!entry.flagged}
+      onClick={() => write((data) => setFlag(data, entry.id, !entry.flagged))}
+    >
+      <Flag size={15} fill={entry.flagged ? 'currentColor' : 'none'} />
+      <span>{label}</span>
+    </button>
+  )
+}
+
 export function NotebookActions({
   bookTitle,
   source,
   note,
   compact = false,
+  colorHidden,
+  comment,
+  remove,
   children,
 }: {
   bookTitle: string
   source: Source
   note?: Note
   compact?: boolean
+  colorHidden?: boolean
+  comment?: () => void
+  remove?: () => void
   children?: ReactNode
 }) {
-  const { card, edit, show } = useWorkspace()
+  const { card, edit, show, write } = useWorkspace()
+  const reference = note?.role === 'reference'
   const capture = note && isCapture(note)
-  const kind = note ? 'note' : 'highlight'
+  const kind = note ? roleNames[roleOf(note)].toLowerCase() : 'highlight'
+  const editLabel = note?.body.trim() ? 'Edit comment' : 'Add comment'
   return (
     <div
       className="book-row-actions"
       role="group"
       aria-label={
-        note
-          ? 'Note actions for ' + snippet(note.title)
-          : 'Highlight actions for ' + snippet(source.quote, '', 96)
+        kind[0].toUpperCase() +
+        kind.slice(1) +
+        ' actions for ' +
+        snippet(source.quote || note?.title || '', '', 96)
       }
       data-compact={compact}
     >
-      {note ? (
-        (capture || !!note.body.trim()) && (
-          <button
-            type="button"
-            title={capture ? 'Develop a linked main note (X)' : 'Extract an idea from this note (X)'}
-            aria-label={capture ? 'Develop a main note' : 'Extract idea'}
-            aria-keyshortcuts="X"
-            onClick={() => show(capture ? develop(note) : { kind: 'extract', id: note.id })}
-          >
-            <Split size={14} /> {capture ? 'Develop' : 'Extract'}
-            {!compact && <kbd aria-hidden>X</kbd>}
-          </button>
-        )
-      ) : (
+      {(reference || !note) && (
         <button
           type="button"
-          title="Write a reference note about this highlight (N)"
-          aria-keyshortcuts="N"
-          onClick={() => edit({ source, role: 'reference' })}
+          title={editLabel + (comment ? ' (M)' : ' (N)')}
+          aria-keyshortcuts={comment ? 'M' : 'N'}
+          onClick={comment ?? (() => edit(note ?? { source, role: 'reference' }))}
         >
-          <NotebookPen size={14} /> {compact ? 'Note' : 'Reference note'}
+          <NotebookPen size={14} /> {editLabel}
           {!compact && <kbd aria-hidden>N</kbd>}
+        </button>
+      )}
+      {reference && <FlagEntry entry={note} />}
+      {(!note || capture || !!note.body.trim()) && (
+        <button
+          type="button"
+          title={!note || capture ? 'Create main note (X)' : 'Extract an idea from this main note (X)'}
+          aria-label={!note || capture ? 'Create main note' : 'Extract idea'}
+          aria-keyshortcuts="X"
+          onClick={() =>
+            !note ? edit({ source }) : show(capture ? develop(note) : { kind: 'extract', id: note.id })
+          }
+        >
+          <Split size={14} /> {!note || capture ? 'Create main note' : 'Extract idea'}
+          {!compact && <kbd aria-hidden>X</kbd>}
         </button>
       )}
       <button
         type="button"
-        title={'Make a card from this ' + kind + ' (C)'}
+        title={'Create flashcard from this ' + kind + ' (C)'}
+        aria-label="Create flashcard"
         aria-keyshortcuts="C"
         onClick={() =>
           card(
@@ -117,7 +147,7 @@ export function NotebookActions({
           )
         }
       >
-        <Layers size={14} /> {compact ? 'Card' : 'Make card'}
+        <Layers size={14} /> Create flashcard
         {!compact && <kbd aria-hidden>C</kbd>}
       </button>
       {children}
@@ -136,6 +166,26 @@ export function NotebookActions({
           </>
         )}
       </button>
+      {reference && colorHidden && (
+        <button
+          type="button"
+          title="Show highlight color"
+          aria-label="Show highlight color"
+          onClick={() => write((data) => setMarkVisible(data, note.id, true))}
+        >
+          <Highlighter size={14} /> Show color
+        </button>
+      )}
+      {(reference || remove) && (
+        <button
+          type="button"
+          title="Review removal of this reference entry"
+          aria-label="Review removal of reference entry"
+          onClick={remove ?? (() => note && show({ kind: 'removeNote', id: note.id }))}
+        >
+          <Trash2 size={14} />
+        </button>
+      )}
     </div>
   )
 }

@@ -170,6 +170,8 @@
   cursor: default;
 }
 .lc-form-source {
+  flex-wrap: wrap;
+  row-gap: 2px;
   background: var(--soft);
   border-radius: 8px;
   padding: 8px 12px;
@@ -179,13 +181,34 @@
   flex-shrink: 0;
 }
 .lc-form-source span {
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
+  flex: 1 1 0%;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  line-height: 1.45;
 }
 .lc-form-source button {
   margin-left: auto;
   padding: 4px;
+}
+.lc-form-source details {
+  flex-basis: 100%;
+  min-width: 0;
+  padding-inline-start: 26px;
+}
+.lc-form-source summary {
+  cursor: pointer;
+  border-radius: 5px;
+  color: var(--muted);
+  font-size: 12px;
+  padding-block: 4px;
+}
+.lc-form-source blockquote {
+  margin: 6px 0;
+  padding-inline-start: 10px;
+  border-inline-start: 2px solid var(--line);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.55;
 }
 .lc-form p {
   color: var(--muted);
@@ -227,6 +250,17 @@
   }
   .lc-form textarea {
     max-height: 26vh;
+  }
+  /* The material picker adds a row. Keep the actions below the answer in
+     reach on a phone without shrinking text or disabling resizing. */
+  .lc-form:has(.lc-origin) {
+    gap: 12px;
+  }
+  .lc-form:has(.lc-origin) .lc-front {
+    height: calc(2lh + 22px);
+  }
+  .lc-form:has(.lc-origin) .lc-back {
+    height: calc(3lh + 22px);
   }
   .lc-form label,
   .lc-form .lc-note-field {
@@ -294,4 +328,15 @@
   background: var(--soft);
   color: var(--ink);
   border-color: color-mix(in srgb, var(--line), var(--ink) 25%);
+}
+
+.lc-origin {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 5px;
+  margin-block: -6px -4px;
+}
+.lc-origin small {
+  color: var(--muted);
+  font-size: 12px;
 }

@@ -1,3 +1,5 @@
+import { indexIdeas } from '../links'
+import { isMain } from '../zettel/branches'
 import { useMemo } from 'react'
 import { ArrowUpRight, Layers, Map as MapIcon, Plus, Route, Waypoints, PenLine } from 'lucide-react'
 import { useWorkspace, byDate } from '../context'
@@ -47,11 +49,12 @@ export function NoteMaps({ noteId }: { noteId: string }) {
         .sort(byDate),
     [w.data.boards, noteId],
   )
+  if (!indexIdeas(w.data.notes).byId.has(noteId)) return null
   return (
     <div className="note-maps row wrap">
       <button
         className="inline-action"
-        title="Add to a topic hub or train of thought (T)"
+        title="Add to a Topic hub or structure note (T)"
         aria-keyshortcuts="T"
         onClick={() => w.show({ kind: 'placeOnMap', noteIds: [noteId] })}
       >
@@ -79,8 +82,9 @@ export function NoteMaps({ noteId }: { noteId: string }) {
 
 export function TopicStudy({ topic, notes }: { topic: string; notes: Note[] }) {
   const { active, show } = useWorkspace()
-  const ids = useMemo(() => notes.map((n) => n.id), [notes])
-  const { study, due, available } = useStudy(ids)
+  const ids = useMemo(() => notes.filter(isMain).map((n) => n.id), [notes])
+  const all = useMemo(() => notes.map((n) => n.id), [notes])
+  const { study, due, available } = useStudy(all)
   useStudyKeys(active, (e) => {
     if (e.ctrlKey || e.altKey || e.metaKey || editable(e.target)) return
     if (e.key.toLowerCase() === 'r') {
@@ -115,12 +119,12 @@ export function TopicStudy({ topic, notes }: { topic: string; notes: Note[] }) {
         title={
           ids.length > mapLimit
             ? 'Filter to ' + mapLimit + ' notes or fewer'
-            : 'Start a topic hub from the current results'
+            : 'Create a Topic hub from the current results'
         }
         onClick={() => show({ kind: 'mapDetails', noteIds: ids, title: topic })}
       >
         <Plus size={15} />
-        Map {ids.length} {ids.length === 1 ? 'note' : 'notes'}
+        Create Topic hub · {ids.length}
       </button>
     </div>
   )

@@ -4,7 +4,7 @@ import { downloadBackup } from './download'
 import { expect, goToDesk, test } from './harness'
 
 const incoming = 'incoming-volume'
-const restoredHeading = '1 card to review'
+const restoredHeading = '1 flashcard to review'
 
 async function settings(page: Page) {
   await page.getByRole('button', { name: 'Settings', exact: true }).click()
@@ -132,7 +132,7 @@ test('a quota failure rolls back the library and keeps the unfinished edit attac
   await edit.click()
   await expect(body).toHaveValue(draft)
   await body.press('Control+Enter')
-  await expect(page.getByText('Note saved', { exact: true })).toBeVisible()
+  await expect(page.getByText('Main note saved', { exact: true })).toBeVisible()
   await page.reload()
   await expect(page.getByRole('article')).toContainText(draft)
 })

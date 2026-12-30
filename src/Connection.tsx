@@ -1,7 +1,10 @@
 import { useMemo, useState } from 'react'
 import { Link2, Waypoints, ArrowRight, ArrowLeftRight, FileText, Layers, Shuffle } from 'lucide-react'
 import { color, useWorkspace } from './context'
-import { normalize, indexNotes } from './links'
+import { normalize, indexIdeas } from './links'
+import { Placement } from './zettel/Placement'
+import { validPredecessor } from './zettel/branches'
+import { sourcesOf } from './zettel/references'
 import { NoteSelect } from './NoteSelect'
 import { Paged } from './Paged'
 import { shortestPath } from './layout'
@@ -12,9 +15,9 @@ import type { Note } from './types'
 
 export function Connection({ left, right }: { left: string; right?: string }) {
   const { data, write, openNote, show, toast, store } = useWorkspace()
-  const { byId, adjacent, labels } = indexNotes(data.notes)
+  const { byId, adjacent, labels } = indexIdeas(data.notes)
   const a = byId.get(left)
-  const others = useMemo(() => data.notes.filter((n) => n.id !== left), [data.notes, left])
+  const others = useMemo(() => [...byId.values()].filter((n) => n.id !== left), [byId, left])
   const [id, setId] = useState(right)
   const candidates = useMemo(() => {
     // Prefer a different topic with a two-step connection. This makes the
@@ -37,6 +40,7 @@ export function Connection({ left, right }: { left: string; right?: string }) {
   const [answer, setAnswer] = useState('')
   const [shown, reveal] = useState(false)
   const [make, setMake] = useState(true)
+  const [predecessor, setPredecessor] = useState<string>()
   const [key] = useState(() => uid())
   const route = useMemo(
     () => (a && b && shown ? shortestPath(data.notes, a.id, b.id) : []),
@@ -68,12 +72,13 @@ export function Connection({ left, right }: { left: string; right?: string }) {
     [route, labels, byId],
   )
 
-  if (!a || !b) return <p>Make at least two notes to try this exercise.</p>
+  if (!a || !b) return <p>Make at least two main notes to try this exercise.</p>
   const title = a.title + ' × ' + b.title
   const prompt = 'How does “' + a.title + '” relate to “' + b.title + '”?'
   const content = (text: string) => ({
     title,
     body: text,
+    predecessor,
     links: [a.id, b.id],
     tags: [...new Set([...a.tags, ...b.tags])],
   })
@@ -84,6 +89,7 @@ export function Connection({ left, right }: { left: string; right?: string }) {
   }
   function save() {
     if (!answer.trim()) return
+    if (!validPredecessor(data.notes, undefined, predecessor)) return
     const t = Date.now()
     const note: Note = { ...content(answer.trim()), id: uid(), updated: t, created: t }
     let i = 1
@@ -108,7 +114,9 @@ export function Connection({ left, right }: { left: string; right?: string }) {
           ]
         : d.cards,
     }))
-    finishDraft(store, key, () => toast(make ? 'Linked note and card saved' : 'Linked note saved'))
+    finishDraft(store, key, () =>
+      toast(make ? 'Linked main note and flashcard saved' : 'Linked main note saved'),
+    )
     openNote(note.id)
   }
   return (
@@ -124,7 +132,7 @@ export function Connection({ left, right }: { left: string; right?: string }) {
     >
       <div className="eyebrow">
         <Waypoints size={17} />
-        Atlas exercise
+        Connections exercise
       </div>
       <h2>How do these ideas relate?</h2>
       <div className="pair">
@@ -189,7 +197,11 @@ export function Connection({ left, right }: { left: string; right?: string }) {
           {[a, b].map((n) => (
             <details key={n.id}>
               <summary>{n.title}</summary>
-              <Body text={n.body || n.source?.quote || 'No details yet.'} preview />
+              <Body
+                text={n.body || n.source?.quote || 'No details yet.'}
+                preview
+                sources={sourcesOf(n)}
+              />
             </details>
           ))}
           <p>
@@ -206,11 +218,21 @@ export function Connection({ left, right }: { left: string; right?: string }) {
         placeholder="In my own words…"
       />
       {shown && (
-        <label className="row">
-          <input type="checkbox" checked={make} onChange={(e) => setMake(e.target.checked)} />
-          <Layers size={16} />
-          Add a question to the Connections deck
-        </label>
+        <>
+          <Placement
+            predecessor={predecessor}
+            onChange={(id) => {
+              setPredecessor(id)
+              if (answer.trim())
+                hold({ key, kind: 'note', draft: { ...content(answer), predecessor: id } })
+            }}
+          />
+          <label className="row">
+            <input type="checkbox" checked={make} onChange={(e) => setMake(e.target.checked)} />
+            <Layers size={16} />
+            Add a flashcard to the Connections deck
+          </label>
+        </>
       )}
       <div className="between wrap">
         <button
@@ -230,11 +252,11 @@ export function Connection({ left, right }: { left: string; right?: string }) {
           {shown ? (
             <>
               <FileText size={16} />
-              Save linked note
+              Save linked main note
             </>
           ) : (
             <>
-              Compare notes
+              Compare main notes
               <ArrowRight size={15} />
             </>
           )}

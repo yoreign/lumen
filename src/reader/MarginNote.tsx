@@ -1,7 +1,9 @@
 import { useId, useLayoutEffect, useMemo, useReducer, useRef, useState } from 'react'
 import { ArrowUpRight, ChevronDown, ChevronUp, Layers, MapPin, Split, X } from 'lucide-react'
 import { noteCard, useWorkspace } from '../context'
+import { PassageCoach } from '../assistant/Coach'
 import { captureTitle, develop } from '../zettel/roles'
+import { entryForSource } from '../zettel/references'
 import { afterSave, discard, drafts, finishDraft, hold, isDraftHeld, transientOnly } from '../drafts'
 import { normalize } from '../links'
 import { samePassage } from '../passages'
@@ -80,14 +82,20 @@ export function MarginNote({ book, page, pageSource, visit, request, onHandled, 
   // copy when returning to the reader, including tags and explicit links.
   const [, refresh] = useReducer((value) => value + 1, 0)
   const held = drafts().find((item) => item.key === key)
-  const draft = held?.kind === 'note' ? held.draft : {}
+  // Opening a saved entry is read-only until the reader actually types.
+  // In particular it shouldn't register a draft that blocks removal.
+  const [selected, select] = useState<string>()
+  const selectedEntry = selected && data.notes.find((entry) => entry.id === selected)
+  const draft = held?.kind === 'note' ? held.draft : selectedEntry || {}
   const { title = '', body = '', source = { bookId: book.id, page, quote: '' } } = draft
+  const original = draft.id ? data.notes.find((note) => note.id === draft.id) : undefined
   const label = (book.format === 'pdf' ? 'Page ' : 'Section ') + source.page
   const input = useRef<HTMLTextAreaElement>(null)
   const pending = useRef<Note | null>(null)
   const writing = !!draft.id && store.snapshot().status === 'saving'
   const question = draft.question?.trim() || undefined
   const empty = !title.trim() && !body.trim() && !question
+  const canSave = !!held && (!empty || !!(original && source.quote))
   const names = useMemo(
     () =>
       new Set(data.notes.filter((note) => note.id !== draft.id).map((note) => normalize(note.title))),
@@ -116,6 +124,7 @@ export function MarginNote({ book, page, pageSource, visit, request, onHandled, 
       ...fields,
     }
     if (
+      !next.id &&
       !next.title &&
       !next.body &&
       !next.question?.trim() &&
@@ -124,30 +133,56 @@ export function MarginNote({ book, page, pageSource, visit, request, onHandled, 
       !next.tags?.some(Boolean)
     )
       discard(key)
-    else hold({ key, kind: 'note', draft: next })
+    else hold({ key, kind: 'note', draft: next }, original)
     refresh()
   }
 
   useLayoutEffect(() => {
     if (!request) return
     if (request.source) {
+      const entry = entryForSource(data, request.source)
+      const editing =
+        entry && drafts().find((d) => d.kind === 'note' && d.draft.id === entry.id && d.key !== key)
+      if (entry && editing) {
+        onHandled()
+        show({ kind: 'note', resume: editing.key, draft: entry })
+        return
+      }
       // A writer can add evidence to a note on the same page. Never silently
       // move an existing idea to a different page or replace its citation.
-      const blank = empty && !draft.links?.length && !draft.tags?.some(Boolean)
-      if (blank || (!source.quote && request.source.page === source.page))
+      const blank = !held || (!draft.id && empty && !draft.links?.length && !draft.tags?.some(Boolean))
+      if (blank) {
+        if (held) discard(key)
+        select(entry?.id)
+        if (!entry) hold({ key, kind: 'note', draft: { role: 'reference', source: request.source } })
+        refresh()
+      } else if (!entry && !draft.id && !source.quote && request.source.page === source.page)
         change({ source: request.source })
       else if (!samePassage(request.source, source))
         toast('Resuming your draft at ' + label + '. Save it before adding a new passage.')
-    }
+    } else if (!held) select(undefined)
     input.current?.focus()
     onHandled()
   }, [request])
 
+  function followUp(saved: Note, next?: 'card' | 'main') {
+    if (next === 'card') card({ ...noteCard(saved), deck: saved.tags[0] || book.title })
+    else if (next === 'main') show(develop(saved))
+  }
+
   function save(next?: 'card' | 'main') {
-    if (empty || writing || error) return
+    if (writing || error) return
+    if (!held && original) return followUp(original, next)
+    if (!canSave) return
     const focus = document.activeElement
-    const old = data.notes.find((note) => note.id === draft.id)
-    const name = title.trim() || captureTitle(body.trim() || question || '', names, label)
+    const old =
+      original ??
+      (!draft.id && (source.quote || source.entryId) ? entryForSource(data, source) : undefined)
+    if (!old && (draft.id || source.entryId || source.highlightId)) {
+      toast('This entry is no longer available. Your draft is still here.')
+      return
+    }
+    const name = title.trim() || captureTitle(body.trim() || question || source.quote, names, label)
     const now = Date.now()
     const note: Note = {
       ...old,
@@ -156,7 +191,7 @@ export function MarginNote({ book, page, pageSource, visit, request, onHandled, 
       title: name,
       body: body.trim(),
       question,
-      source,
+      source: old?.source ?? source,
       tags: [...new Set((draft.tags || []).map((t) => t.trim().replace(/^#/, '')).filter(Boolean))],
       links: (draft.links || []).filter((id) => data.notes.some((n) => n.id === id)),
       created: old?.created ?? now,
@@ -164,11 +199,12 @@ export function MarginNote({ book, page, pageSource, visit, request, onHandled, 
     }
     pending.current = note
     // If the write fails, a retry updates the in-memory note without duplicating it.
-    hold({ key, kind: 'note', draft: { ...draft, id: note.id, source } })
+    hold({ key, kind: 'note', draft: { ...draft, id: note.id, source: note.source } }, old)
     write((d) => saveNote(d, old, note))
     finishDraft(store, key, () => {
       refresh()
-      toast('Note saved · ' + label, { kind: 'note', id: note.id })
+      select(undefined)
+      toast('Comment saved · ' + label, { kind: 'note', id: note.id })
     })
     // Only the first attempt may move focus or open a follow-up. A retry
     // still confirms the saved note without interrupting another draft.
@@ -187,8 +223,7 @@ export function MarginNote({ book, page, pageSource, visit, request, onHandled, 
       // Native dialogs restore this target on close. G O must also work
       // immediately after saving a card or a developed main note.
       onSaved(saved.id)
-      if (next === 'card') card({ ...noteCard(saved), deck: saved.tags[0] || book.title })
-      else if (next === 'main') show(develop(saved))
+      followUp(saved, next)
     })
   }
 
@@ -199,146 +234,171 @@ export function MarginNote({ book, page, pageSource, visit, request, onHandled, 
     </>
   )
   return (
-    <form
-      aria-label="Margin note"
-      className="reader-margin"
-      onSubmit={(e) => {
-        e.preventDefault()
-        save()
-      }}
-      onKeyDown={(e) => {
-        if (e.nativeEvent.isComposing) return
-        if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === 'enter') {
+    <>
+      <form
+        aria-label="Margin comment"
+        className="reader-margin"
+        onSubmit={(e) => {
           e.preventDefault()
-          if (!e.repeat) save('card')
-          return
-        }
-        if (e.key !== 'Enter') return
-        if (e.ctrlKey || e.metaKey) {
-          e.preventDefault()
-          if (!e.repeat) save()
-        } else if (e.target instanceof HTMLInputElement) {
-          e.preventDefault()
-          input.current?.focus()
-        }
-      }}
-    >
-      <div className="reader-margin-header">
-        {held || source.quote || page !== source.page ? (
-          <button type="button" title={'Go to ' + label} onClick={() => visit(source.page, source)}>
-            {location}
-          </button>
-        ) : (
-          <span>{location}</span>
+          save()
+        }}
+        onKeyDown={(e) => {
+          if (e.nativeEvent.isComposing) return
+          if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === 'enter') {
+            e.preventDefault()
+            if (!e.repeat) save('card')
+            return
+          }
+          if (e.key !== 'Enter') return
+          if (e.ctrlKey || e.metaKey) {
+            e.preventDefault()
+            if (!e.repeat) save()
+          } else if (e.target instanceof HTMLInputElement) {
+            e.preventDefault()
+            input.current?.focus()
+          }
+        }}
+      >
+        <div className="reader-margin-header">
+          {held || original || source.quote || page !== source.page ? (
+            <button type="button" title={'Go to ' + label} onClick={() => visit(source.page, source)}>
+              {location}
+            </button>
+          ) : (
+            <span>{location}</span>
+          )}
+          {original && !writing && (
+            <button
+              type="button"
+              onClick={() => {
+                if (held) discard(key)
+                select(undefined)
+                refresh()
+                input.current?.focus()
+              }}
+            >
+              {held ? 'Discard edits' : 'Done'}
+            </button>
+          )}
+          {held ? (
+            <small>
+              {writing ? 'Saving…' : transientOnly() ? 'Draft · until reload' : 'Draft · this tab'}
+            </small>
+          ) : (
+            !original && <kbd title="Add comment">M</kbd>
+          )}
+        </div>
+        {source.quote && (
+          <div className="reader-margin-quote">
+            <MarginQuote key={source.quote} quote={source.quote} />
+            {!draft.id && !source.entryId && !source.highlightId && (
+              <button
+                type="button"
+                disabled={writing}
+                aria-label="Remove quoted passage"
+                title="Remove quoted passage"
+                onClick={() =>
+                  change({
+                    source:
+                      source.page === page
+                        ? pageSource()
+                        : { bookId: book.id, page: source.page, quote: '' },
+                  })
+                }
+              >
+                <X size={14} />
+              </button>
+            )}
+          </div>
         )}
-        {held ? (
-          <small>
-            {writing ? 'Saving…' : transientOnly() ? 'Draft · until reload' : 'Draft · this tab'}
+        <input
+          type="text"
+          value={title}
+          readOnly={writing}
+          aria-label="Reference entry title"
+          aria-invalid={!!error}
+          aria-describedby={error ? 'reader-margin-error' : undefined}
+          placeholder="Title (optional)"
+          onChange={(e) => change({ title: e.target.value })}
+        />
+        {question && (
+          <small className="reader-margin-question" title={question}>
+            <strong>Recall question</strong> · {question}
           </small>
-        ) : (
-          <kbd title="Write in the margin">M</kbd>
         )}
-      </div>
-      {source.quote && (
-        <div className="reader-margin-quote">
-          <MarginQuote key={source.quote} quote={source.quote} />
+        <textarea
+          ref={input}
+          rows={4}
+          value={body}
+          readOnly={writing}
+          aria-label="Margin comment"
+          aria-keyshortcuts="M"
+          placeholder="Add a comment. What stands out?"
+          onChange={(e) => change({ body: e.target.value })}
+        />
+        {error && (
+          <small id="reader-margin-error" role="alert">
+            {error}
+          </small>
+        )}
+        <div className="reader-margin-tools">
           <button
             type="button"
             disabled={writing}
-            aria-label="Remove quoted passage"
-            title="Remove quoted passage"
+            title="Open the reference entry editor"
             onClick={() =>
-              change({
-                source:
-                  source.page === page
-                    ? pageSource()
-                    : { bookId: book.id, page: source.page, quote: '' },
+              show({
+                kind: 'note',
+                resume: key,
+                draft: { role: 'reference', ...draft, source: draft.source ?? pageSource() },
               })
             }
           >
-            <X size={14} />
-          </button>
-        </div>
-      )}
-      <input
-        type="text"
-        value={title}
-        readOnly={writing}
-        aria-label="Title for margin note"
-        aria-invalid={!!error}
-        aria-describedby={error ? 'reader-margin-error' : undefined}
-        placeholder="Title (optional)"
-        onChange={(e) => change({ title: e.target.value })}
-      />
-      {question && (
-        <small className="reader-margin-question" title={question}>
-          <strong>Recall question</strong> · {question}
-        </small>
-      )}
-      <textarea
-        ref={input}
-        rows={4}
-        value={body}
-        readOnly={writing}
-        aria-label="Margin note"
-        aria-keyshortcuts="M"
-        placeholder="Write a margin note…"
-        onChange={(e) => change({ body: e.target.value })}
-      />
-      {error && (
-        <small id="reader-margin-error" role="alert">
-          {error}
-        </small>
-      )}
-      <div className="reader-margin-tools">
-        <button
-          type="button"
-          disabled={writing}
-          title="Add links, tags or preview your note"
-          onClick={() =>
-            show({
-              kind: 'note',
-              resume: key,
-              draft: { role: 'reference', ...draft, source: draft.source ?? pageSource() },
-            })
-          }
-        >
-          Full editor <ArrowUpRight size={15} />
-        </button>
-        <button
-          type="submit"
-          className="btn"
-          disabled={empty || writing || !!error}
-          title={'Save note (' + modifierKey + '+Enter)'}
-          aria-keyshortcuts="Control+Enter Meta+Enter"
-        >
-          Save <kbd>{modifierKey} ↵</kbd>
-        </button>
-      </div>
-      {!empty && (
-        <div className="reader-margin-next">
-          <span>Save and</span>
-          <button
-            type="button"
-            disabled={writing || !!error}
-            title={'Make a card (' + modifierKey + '+Shift+Enter)'}
-            aria-keyshortcuts="Control+Shift+Enter Meta+Shift+Enter"
-            onClick={() => save('card')}
-          >
-            <Layers size={14} />
-            Make card
+            Full editor <ArrowUpRight size={15} />
           </button>
           <button
-            type="button"
-            disabled={writing || !!error}
-            title="Write a linked main note"
-            onClick={() => save('main')}
+            type="submit"
+            className="btn"
+            disabled={!canSave || writing || !!error}
+            title={'Save comment (' + modifierKey + '+Enter)'}
+            aria-label="Save comment"
+            aria-keyshortcuts="Control+Enter Meta+Enter"
           >
-            <Split size={14} />
-            Develop
+            Save comment
           </button>
         </div>
+        {(canSave || (!held && original)) && (
+          <div className="reader-margin-next">
+            {held && <span>Save and</span>}
+            <button
+              type="button"
+              disabled={writing || !!error}
+              title={'Create flashcard (' + modifierKey + '+Shift+Enter)'}
+              aria-keyshortcuts="Control+Shift+Enter Meta+Shift+Enter"
+              onClick={() => save('card')}
+            >
+              <Layers size={14} />
+              Create flashcard
+            </button>
+            <button
+              type="button"
+              disabled={writing || !!error}
+              title="Create a linked main note"
+              onClick={() => save('main')}
+            >
+              <Split size={14} />
+              Create main note
+            </button>
+          </div>
+        )}
+      </form>
+      {source.quote && (
+        <PassageCoach
+          key={source.entryId ?? source.highlightId ?? [source.page, source.start, source.end].join('/')}
+          quote={source.quote}
+          comment={body}
+        />
       )}
-    </form>
+    </>
   )
 }

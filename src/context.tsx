@@ -1,4 +1,5 @@
 import { createContext, useContext, useLayoutEffect, type RefObject } from 'react'
+import { entrySource } from './zettel/references'
 import type { Book, Library, Note, Source, Write } from './types'
 import type { dailyPlan } from './recall/daily'
 import type { ReviewOptions, CardDraft } from './recall/types'
@@ -20,11 +21,12 @@ export type Page =
   | 'compare'
   | 'discover'
 export const collectionActions = {
+  fresh: { busy: 'Starting a fresh library', failed: 'Library could not be cleared' },
   backup: { busy: 'Restoring your library', failed: 'Backup was not restored' },
   examples: { busy: 'Updating examples', failed: 'Examples could not be updated' },
   books: { busy: 'Saving your books', failed: 'Books could not be added' },
   notes: { busy: 'Saving your notes', failed: 'Notes could not be imported' },
-  cards: { busy: 'Saving your cards', failed: 'Cards could not be imported' },
+  cards: { busy: 'Saving your flashcards', failed: 'Flashcards could not be imported' },
 }
 export type CollectionUpdate = keyof typeof collectionActions
 export type Overlay =
@@ -38,7 +40,7 @@ export type Overlay =
   | { kind: 'restoreFailure'; changed: boolean; operation: CollectionUpdate; reason?: string }
   | { kind: 'bookDetails'; id: string }
   | { kind: 'shelf'; name: string; onSave: (key: string) => void }
-  | { kind: 'bookNotebook'; id: string }
+  | { kind: 'bookNotebook'; id: string; entryId?: string }
   | { kind: 'cite'; source: Source }
   | { kind: 'mapCard'; id: string; hide?: string }
   | {
@@ -53,7 +55,7 @@ export type Overlay =
   | { kind: 'recallMap'; id: string }
   | { kind: 'connection'; left: string; right?: string }
   | { kind: 'extract'; id: string }
-  | { kind: 'linkNote' | 'removeNote'; id: string }
+  | { kind: 'linkNote' | 'removeNote' | 'removeMark' | 'removeBook'; id: string }
   | {
       kind: 'note'
       quick?: boolean
@@ -75,12 +77,15 @@ export type Overlay =
       action: () => void
       tone?: 'primary' | 'danger'
     }
-export type SavedItem = { kind: 'note' | 'card'; id: string }
+export type SavedItem = { kind: 'note' | 'card'; id: string; undo?: () => void; followUp?: string }
+export type DeletionTarget = { kind: 'removeNote' | 'removeMark'; id: string }
 export interface Workspace {
+  rememberReview: (target: DeletionTarget) => void
   guidePractice?: { title: string; count: number }
   data: Library
   write: Write
   store: Store
+  startFresh: () => void
   restoreBackup: (next: { data: Library; files: Record<string, Blob> }) => void
   updateExamples: (next: { data: Library; files: Record<string, Blob> }) => void
   importNotes: (notes: Note[]) => void
@@ -142,10 +147,16 @@ export function relative(t: number, now = Date.now()) {
   if (minutes < 10080) return Math.floor(minutes / 1440) + 'd ago'
   return new Date(t).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
 }
-export const noteCard = (n: Note) => ({
-  front: n.question?.trim() || undefined,
-  deck: n.tags[0],
-  noteId: n.id,
-  source: n.source,
-  back: n.body.trim() || n.source?.quote || '',
-})
+export function noteCard(n: Note): CardDraft {
+  const deck = n.tags[0]
+  if (n.role === 'reference')
+    return {
+      deck,
+      source: entrySource(n),
+      front: n.question || undefined,
+      back: n.body.trim() || n.source?.quote,
+    }
+  if (n.role === 'fleeting')
+    return { deck, noteId: n.id, front: n.question || undefined, back: n.body.trim() }
+  return { deck, noteId: n.id }
+}

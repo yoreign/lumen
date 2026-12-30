@@ -310,3 +310,99 @@
   width: 100%;
   min-height: 4.7em;
 }
+
+.note-index-heading {
+  gap: 2px;
+}
+.note-index-heading h1 {
+  font-size: clamp(21px, 1.9vw, 25px);
+  overflow-wrap: anywhere;
+  line-height: 1.18;
+}
+.new-specific-note {
+  background: var(--soft);
+}
+.inbox-review {
+  background: var(--peach);
+  color: var(--ring);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  font-size: 13px;
+  font-weight: 600;
+  text-align: left;
+  padding: 11px 12px;
+  border-radius: 10px;
+}
+.inbox-review svg {
+  flex: none;
+}
+.inbox-review svg:last-child {
+  margin-left: auto;
+}
+.inbox-review:hover {
+  box-shadow: inset 0 0 0 1px var(--ring);
+}
+.note-kind {
+  color: var(--ring);
+  margin-bottom: 12px;
+}
+.note-buttons {
+  gap: 6px;
+}
+.note-buttons .small-btn {
+  padding-inline: 10px;
+}
+.idea-train {
+  border-top: 1px solid var(--line);
+  padding-top: 22px;
+  gap: 8px;
+}
+.idea-train .between {
+  gap: 8px;
+}
+.idea-train .inline-action {
+  color: var(--ring);
+  min-height: 32px;
+}
+.idea-train .related-line {
+  font-size: 14px;
+  gap: 8px;
+  text-align: left;
+  justify-content: flex-start;
+  white-space: normal;
+}
+.idea-train .related-line svg {
+  flex: none;
+  color: var(--muted);
+}
+.idea-train p {
+  font-size: 13px;
+}
+.note-detail > .inline-action {
+  color: var(--ring);
+  display: flex;
+  width: 100%;
+  justify-content: flex-start;
+}
+@media (max-width: 520px) {
+  .note-buttons {
+    width: 100%;
+  }
+  .note-buttons .small-btn {
+    flex: 1 1 auto;
+    height: auto;
+    min-height: 39px;
+    padding: 7px;
+    white-space: normal;
+    gap: 5px;
+  }
+  .note-detail > .between .row:not(.note-buttons) {
+    gap: 5px;
+  }
+  .note-detail > .between .icon-btn {
+    min-height: 36px;
+    width: 36px;
+  }
+}

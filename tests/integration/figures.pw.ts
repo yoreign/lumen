@@ -39,18 +39,18 @@ async function diagram(page: Page, second = false) {
 
 async function newCard(page: Page) {
   await page.goto('/#cards')
-  await page.getByRole('button', { name: 'Add card', exact: true }).click()
+  await page.getByRole('button', { name: 'Create flashcard', exact: true }).click()
   await page.getByLabel('Front', { exact: true }).fill(front)
   await page.getByLabel('Back', { exact: true }).fill(back)
   await page.getByLabel('Deck', { exact: true }).fill('Geography')
   await page.getByLabel('Image file').setInputFiles(await diagram(page))
-  const editor = page.getByRole('region', { name: 'Card image' })
+  const editor = page.getByRole('region', { name: 'Flashcard image' })
   await expect(editor.locator('img')).toBeVisible()
   return editor
 }
 
 async function beginReview(page: Page) {
-  await page.getByRole('textbox', { name: 'Search cards' }).fill(front)
+  await page.getByRole('textbox', { name: 'Search flashcards' }).fill(front)
   await page.getByRole('button', { name: 'Review now 1', exact: true }).click()
   const review = page.getByRole('region', { name: 'Review', exact: true })
   await expect(review.getByRole('heading', { name: front })).toBeVisible()
@@ -77,9 +77,9 @@ test('keyboard masks survive reload, support description search and stay hidden 
   await editor.getByRole('button', { name: 'Undo mask change' }).click()
   await expect(editor.getByRole('button', { name: 'Mask 2' })).toHaveCount(0)
   await page.keyboard.press('Control+Enter')
-  await expect(page.getByText('Card saved', { exact: true })).toBeVisible()
+  await expect(page.getByText('Flashcard saved', { exact: true })).toBeVisible()
   await page.reload()
-  await page.getByRole('textbox', { name: 'Search cards' }).fill('horizontal line')
+  await page.getByRole('textbox', { name: 'Search flashcards' }).fill('horizontal line')
   await page.getByLabel('Filter by status').selectOption('With images')
   await page.getByRole('button', { name: /Which line divides/ }).click()
   await expect(page.getByRole('img', { name: description })).toBeVisible()
@@ -153,7 +153,7 @@ test('pasting an image preserves a fresh draft, rejects malformed replacements a
   page,
 }) => {
   await page.goto('/#cards')
-  await page.getByRole('button', { name: 'Add card', exact: true }).click()
+  await page.getByRole('button', { name: 'Create flashcard', exact: true }).click()
   const frontBox = page.getByLabel('Front', { exact: true })
   await frontBox.evaluate(
     (input, bytes) => {
@@ -165,15 +165,15 @@ test('pasting an image preserves a fresh draft, rejects malformed replacements a
     },
     Array.from((await diagram(page)).buffer),
   )
-  const editor = page.getByRole('region', { name: 'Card image' })
+  const editor = page.getByRole('region', { name: 'Flashcard image' })
   await expect(editor.locator('img')).toBeVisible()
   await page.keyboard.press('Escape')
   await page.reload()
   await page.getByRole('button', { name: 'New', exact: true }).click()
-  await page.getByRole('button', { name: /Resume card/ }).click()
+  await page.getByRole('button', { name: /Resume flashcard/ }).click()
   await expect(editor.locator('img')).toBeVisible()
   await expect(frontBox).toHaveValue('')
-  await page.getByRole('button', { name: 'Save card' }).click()
+  await page.getByRole('button', { name: 'Save flashcard' }).click()
   await expect(page.getByRole('alert')).toContainText('both a prompt and an answer')
   const original = await editor.locator('img').getAttribute('src')
   await page
@@ -200,7 +200,7 @@ test.describe('touch cards', () => {
     await expect(editor.getByRole('button', { name: 'Mask 1' })).toBeVisible()
     const dialog = page.getByRole('dialog')
     expect(await dialog.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1)
-    await page.getByRole('button', { name: 'Save card' }).tap()
+    await page.getByRole('button', { name: 'Save flashcard' }).tap()
     const session = await beginReview(page)
     await expect(session.locator('.lc-mask.is-hidden')).toHaveCount(1)
     await session.getByRole('button', { name: 'Show answer' }).tap()

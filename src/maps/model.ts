@@ -1,4 +1,5 @@
 import { isMain } from '../zettel/branches'
+import { entryForSource, sourcesOf } from '../zettel/references'
 import { samePassage } from '../passages'
 import type { Flashcard } from '../recall/types'
 import { getBoard, newBoard } from '../studio/boards'
@@ -139,20 +140,22 @@ export function removeStep(structure: Structure, noteId: string): Structure {
 
 // A page position or repeated wording alone cannot place a card in a map.
 // Keep raw offsets even when the reader has collapsed whitespace in a quote.
-function precise(source?: Source) {
+function precise(data: Library, source?: Source) {
   if (!source) return
   const { bookId, page, start, end, highlightId } = source
   if (!bookId || !Number.isSafeInteger(page) || page < 1) return
-  if (!highlightId && (start === undefined || end === undefined)) return
+  if (source.entryId && !entryForSource(data, source)) return
+  if (!source.entryId && !highlightId && (start === undefined || end === undefined)) return
   if (start !== undefined && (!Number.isSafeInteger(start) || start < 0)) return
   if (end !== undefined && (!Number.isSafeInteger(end) || end <= (start ?? 0))) return
   const quote = source.quote.replace(/\s+/g, ' ').trim()
-  if (quote) return quote === source.quote ? source : { ...source, quote }
+  if (quote || source.entryId) return quote === source.quote ? source : { ...source, quote }
 }
 
 function keys(source: Source) {
   const { bookId, page, start, end, highlightId } = source
   const result = highlightId ? ['mark/' + highlightId] : []
+  if (source.entryId) result.push('entry/' + source.entryId)
   if (start !== undefined && end !== undefined) result.push(JSON.stringify([bookId, page, start, end]))
   return result
 }
@@ -165,7 +168,14 @@ function matches(a: Source, b: Source) {
   return start === undefined || end === undefined || end > start
 }
 
-export function cardsForNotes(data: Library, noteIds: string[], resultId?: string): Flashcard[] {
+// Preserve library order and return each card only once. A map recall
+// exercise also needs to know which individual ideas each card can cover.
+export function cardsForNotes(
+  data: Library,
+  noteIds: string[],
+  resultId?: string,
+  onMatch?: (noteId: string, card: Flashcard) => void,
+): Flashcard[] {
   if (!data.cards.length || (!noteIds.length && !resultId)) return []
   const wanted = new Set(noteIds)
   // A published synthesis contributes direct cards only. Its own citation
@@ -173,26 +183,46 @@ export function cardsForNotes(data: Library, noteIds: string[], resultId?: strin
   const directOnly = resultId && !wanted.has(resultId) ? resultId : undefined
   if (directOnly) wanted.add(directOnly)
   const live = new Set<string>()
-  const sources = new Map<string, Source[]>()
+  const linked = new Map<string, string[]>()
+  const sources = new Map<string, { ref: Source; noteId: string }[]>()
   for (const note of data.notes) {
     if (!wanted.has(note.id)) continue
     live.add(note.id)
-    const source = note.id === directOnly ? undefined : precise(note.source)
-    if (source) {
+    for (const id of note.cardIds ?? []) {
+      const group = linked.get(id)
+      if (group) group.push(note.id)
+      else linked.set(id, [note.id])
+    }
+    for (const raw of note.id === directOnly ? [] : sourcesOf(note)) {
+      const source = precise(data, raw)
+      if (!source) continue
+      const item = { ref: source, noteId: note.id }
       for (const key of keys(source)) {
         const group = sources.get(key)
-        if (group) group.push(source)
-        else sources.set(key, [source])
+        if (group) group.push(item)
+        else sources.set(key, [item])
       }
     }
     if (live.size === wanted.size) break
   }
   if (!live.size) return []
   return data.cards.filter((card) => {
-    if (card.noteId && live.has(card.noteId)) return true
-    if (!sources.size) return false
-    const source = precise(card.source)
-    return source && keys(source).some((key) => sources.get(key)?.some((ref) => matches(ref, source)))
+    const direct = card.noteId && live.has(card.noteId)
+    const ids = linked.get(card.id)
+    if (!onMatch && (direct || ids)) return true
+    const hits = onMatch ? new Set(ids) : undefined
+    if (direct) hits?.add(card.noteId!)
+    const source = sources.size ? precise(data, card.source) : undefined
+    if (source)
+      for (const key of keys(source)) {
+        for (const { ref, noteId } of sources.get(key) ?? []) {
+          if (!matches(ref, source)) continue
+          if (!hits) return true
+          hits.add(noteId)
+        }
+      }
+    hits?.forEach((id) => onMatch!(id, card))
+    return !!hits?.size
   })
 }
 

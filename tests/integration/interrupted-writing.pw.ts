@@ -114,7 +114,8 @@ test('Save reflection waits for the edited cue, including a deliberate clear', a
     await cue.press('Control+Enter')
     await expect(button(p, 'Saving…')).toBeDisabled()
   })
-  await button(p, 'Make card').click()
+  await button(p, 'Create flashcard').click()
+  await p.getByRole('combobox', { name: 'Use for this flashcard' }).selectOption('note')
   await expect(box(p, 'Front')).toHaveValue(final)
 })
 
@@ -128,7 +129,10 @@ test('editing a pending Flow submission cancels it and a failed note can be retr
     await cue.press('Control+Enter')
     await expect(button(p, 'Saving…')).toBeDisabled()
     await expect(button(p, 'End session')).toBeDisabled()
-    await button(p, 'Desk').click()
+    await p
+      .getByRole('navigation', { name: 'Study modes' })
+      .getByRole('button', { name: 'Desk' })
+      .click()
     await button(p, 'Flow').click()
     await expect(button(p, 'End session')).toBeDisabled()
     await button(p, 'Back').click()
@@ -146,9 +150,10 @@ test('editing a pending Flow submission cancels it and a failed note can be retr
   await expect(button(p, 'Finish')).toBeDisabled()
   await p.keyboard.press('Space')
   await button(p, 'Retry').click()
-  await expect(button(p, 'Make card')).toBeVisible()
+  await expect(button(p, 'Create flashcard')).toBeVisible()
   await p.reload()
-  await button(p, 'Make card').click()
+  await button(p, 'Create flashcard').click()
+  await p.getByRole('combobox', { name: 'Use for this flashcard' }).selectOption('note')
   await expect(box(p, 'Front')).toHaveValue(final)
 })
 
@@ -174,7 +179,7 @@ test('interrupted Studio writing stays under New after dismissal, separate from 
   await expect(editor).toHaveValue(previous)
   await expect(dialog(p)).toHaveCount(0)
   await button(p, 'New').click()
-  await p.getByRole('button', { name: /Resume note .*Recovered Studio writing/ }).click()
+  await p.getByRole('button', { name: /Resume main note .*Recovered Studio writing/ }).click()
   await expect(box(p, 'Note')).toHaveValue('Your writing\n' + later)
 })
 
@@ -193,7 +198,7 @@ test('hiding an unsaved synthesis keeps it separate from a blind trial', async (
   await button(p, 'Keep as draft').click()
   await expect(editor).toHaveValue('')
   await button(p, 'New').click()
-  await p.getByRole('button', { name: /Resume note .*Recovered Studio writing/ }).click()
+  await p.getByRole('button', { name: /Resume main note .*Recovered Studio writing/ }).click()
   await expect(box(p, 'Note')).toHaveValue('Your writing\n' + synthesis)
 })
 

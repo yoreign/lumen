@@ -6,13 +6,25 @@ import Modal from '../Modal'
 import { fromHighlight, samePassage } from '../passages'
 import { titleMatches } from '../search'
 import type { Note, Source } from '../types'
+import { isMain } from '../zettel/branches'
+import { addCitation, ensureEntry, entryForSource, sourcesOf, sameCitation } from '../zettel/references'
+import { pendingAnswer } from '../recentNotes'
 import { saveNote } from '../versions'
 import './citePassage.css'
 
 export default function CitePassage({ source }: { source: Source }) {
   const { data, store, show, toast, write, edit } = useWorkspace()
   const book = data.books.find((b) => b.id === source.bookId)
-  const options = useMemo(() => data.notes.filter((n) => !n.source).sort(byDate), [data.notes])
+  const hidden = pendingAnswer(data)
+  const options = useMemo(
+    () =>
+      data.notes
+        .filter(
+          (n) => isMain(n) && n.id !== hidden && !sourcesOf(n).some((s) => sameCitation(s, source)),
+        )
+        .sort(byDate),
+    [data.notes, source, hidden],
+  )
   const [query, setQuery] = useState('')
   const matches = useMemo(() => titleMatches(options, query, 6), [options, query])
   const [index, setIndex] = useState(0)
@@ -40,13 +52,21 @@ export default function CitePassage({ source }: { source: Source }) {
       !live.books.some((b) => b.id === book.id) ||
       (source.highlightId && (!mark || !samePassage(source, fromHighlight(mark)))) ||
       !live.notes.includes(selected) ||
-      selected.source ||
+      (source.entryId && !entryForSource(live, source)) ||
+      !options.includes(selected) ||
       hasOpenEdit(selected.id)
     ) {
       setError('This note or passage changed. Close and reopen the citation to check it.')
       return
     }
-    write((d) => saveNote(d, selected, { ...selected, source, updated: Date.now() }))
+    write((d) => {
+      const bound = ensureEntry(d, source)
+      return saveNote(
+        bound.data,
+        selected,
+        addCitation({ ...selected, updated: Date.now() }, bound.source),
+      )
+    })
     show(null)
     afterSave(store, () => toast('Citation added', { kind: 'note', id: selected.id }), true)
   }
@@ -63,20 +83,22 @@ export default function CitePassage({ source }: { source: Source }) {
             </span>
           </div>
           <blockquote className="source-quote" tabIndex={0}>
-            {source.quote}
+            {source.quote || entryForSource(data, source)?.body || 'Page comment'}
           </blockquote>
         </div>
         {!selected ? (
           <>
             {options.length ? (
               <div className="stack cite-search">
-                <label htmlFor="cite-title">Only notes without a source appear here.</label>
+                <label htmlFor="cite-title">
+                  Choose a main note that doesn’t cite this passage yet.
+                </label>
                 <input
                   ref={input}
                   data-initial-focus
                   id="cite-title"
-                  aria-label="Find a note by title"
-                  placeholder="Find a note by title…"
+                  aria-label="Find a main note by title"
+                  placeholder="Find a main note by title…"
                   type="text"
                   role="combobox"
                   autoComplete="off"
@@ -115,7 +137,7 @@ export default function CitePassage({ source }: { source: Source }) {
                 <div
                   role="listbox"
                   id="cite-options"
-                  aria-label="Notes without a source"
+                  aria-label="Available main notes"
                   hidden={!matches.length}
                 >
                   {matches.map((note, i) => (
@@ -142,17 +164,17 @@ export default function CitePassage({ source }: { source: Source }) {
               </div>
             ) : (
               <p role="status">
-                {data.notes.length
-                  ? 'All your notes already have a source. To replace one, edit the note and remove its citation first.'
-                  : 'Write your first note about this passage.'}
+                {data.notes.some(isMain)
+                  ? 'No other main notes are available for this passage.'
+                  : 'Write your first main note about this passage.'}
               </p>
             )}
             <button
               data-initial-focus={options.length ? undefined : true}
               className="inline-action cite-new"
-              onClick={() => edit({ source, role: 'reference' })}
+              onClick={() => edit({ source })}
             >
-              <PenLine size={15} /> Write a new note
+              <PenLine size={15} /> Create main note
             </button>
           </>
         ) : (
@@ -169,7 +191,7 @@ export default function CitePassage({ source }: { source: Source }) {
               </p>
             ) : (
               <p className="muted">
-                Only the note’s source will change. Existing cards keep their own sources and schedules.
+                This passage will appear under Sources. Existing citations and flashcards stay in place.
               </p>
             )}
             {error && (
@@ -185,7 +207,7 @@ export default function CitePassage({ source }: { source: Source }) {
                   setError('')
                 }}
               >
-                Change note
+                Change main note
               </button>
               <button
                 className="btn primary"
@@ -197,7 +219,7 @@ export default function CitePassage({ source }: { source: Source }) {
               >
                 {locked ? (
                   <>
-                    <PenLine size={16} /> Resume note
+                    <PenLine size={16} /> Resume main note
                   </>
                 ) : (
                   <>

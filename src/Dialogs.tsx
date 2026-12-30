@@ -1,3 +1,5 @@
+import { separateMapSources } from './maps/legacy'
+import { EntryReview, BookReview } from './zettel/DeletionReview'
 import { RestorePreview, type Replacement } from './storage/RestorePreview'
 import { BackupDrafts } from './storage/BackupDrafts'
 import { trial, assetUrl } from './edition'
@@ -107,7 +109,7 @@ function LastBackupCheck() {
 }
 
 function Settings() {
-  const { data, updateExamples, show, store, restoreBackup } = useWorkspace()
+  const { data, updateExamples, show, store, restoreBackup, startFresh } = useWorkspace()
   const [status, setStatus] = useState('')
   const [busy, setBusy] = useState(false)
   const input = useRef<HTMLInputElement>(null)
@@ -200,12 +202,14 @@ function Settings() {
       // storage between selecting a file and confirming the replacement.
       setStatus('')
       setRecover(false)
+      const adapted = separateMapSources(next.data)
       setProposal({
         name: file.name,
         bytes: file.size,
         before: data,
-        incoming: next.data,
-        apply: () => restoreBackup(next),
+        incoming: adapted.data,
+        moved: adapted.moved,
+        apply: () => restoreBackup({ ...next, data: adapted.data }),
       })
     } catch (err) {
       setStatus(err instanceof Error ? err.message : 'Restore failed.')
@@ -250,7 +254,7 @@ function Settings() {
           {trial ? 'Temporary library' : 'Local library'}
         </h3>
         <p>
-          {data.books.length} books · {data.notes.length} notes · {data.cards.length} cards ·{' '}
+          {data.books.length} books · {data.notes.length} notes · {data.cards.length} flashcards ·{' '}
           {data.logs.length} reviews
         </p>
         {!trial && saveState === 'saved' && <LastBackupCheck />}
@@ -275,8 +279,8 @@ function Settings() {
           </p>
         )}
         <p className="muted">
-          Backups are unencrypted. They include your books, saved responses and recent note history, even
-          deleted text. Unfinished drafts stay in this tab.
+          Backups are unencrypted. They include your books, saved responses, recent note history and
+          deleted reference entries. Unfinished drafts stay in this tab.
         </p>
         <BackupDrafts />
         <div className="row wrap">
@@ -309,7 +313,7 @@ function Settings() {
         {recover && (
           <div className="stack">
             <p>
-              Recover notes, highlights, cards, schedules and any readable files. Missing books and
+              Recover notes, highlights, flashcards, schedules and any readable files. Missing books and
               diagrams will be left out.
             </p>
             <button className="btn" onClick={() => backup(true)}>
@@ -339,8 +343,8 @@ function Settings() {
       <div className="stack">
         <h3>Example library</h3>
         <p className="muted">
-          The three Lumen Editions guides include linked notes, cards and a Studio board. Initial reading
-          positions and note dates are examples. Review history starts empty.
+          The three Lumen Editions guides include linked main notes, flashcards and a Studio board.
+          Initial reading positions and note dates are examples. Review history starts empty.
         </p>
         {checked?.notice && <p role="status">{checked.notice}</p>}
         <button className="btn" onClick={sampleChange} disabled={!checked || busy}>
@@ -360,13 +364,38 @@ function Settings() {
         <Keyboard size={17} />
         Keyboard shortcuts <ArrowRight size={15} />
       </button>
+      {!trial && (
+        <details className="fresh-library">
+          <summary>Start fresh</summary>
+          <p className="muted">
+            Create an empty library in this browser. This removes your books, notes, flashcards, study
+            history, maps and this tab’s drafts. Keep a backup first if you need one.
+          </p>
+          <button
+            className="btn"
+            disabled={busy || saveState !== 'saved'}
+            onClick={() =>
+              show({
+                kind: 'confirm',
+                title: 'Start with an empty library?',
+                description:
+                  'This permanently removes all study material in this local library, including deleted reference entries and unfinished drafts in this tab. Your appearance, study preferences and Codex sign-in stay as they are. You’ll need a backup to restore your work.',
+                label: 'Erase library and start fresh',
+                action: startFresh,
+              })
+            }
+          >
+            <Trash2 size={15} /> Clear local library…
+          </button>
+        </details>
+      )}
       <small className="muted">Lumen {import.meta.env.LUMEN_VERSION} · Local library</small>
     </div>
   )
 }
 
 export default function Dialogs({ overlay: o }: { overlay: Overlay }) {
-  const { show, store } = useWorkspace()
+  const { show, store, data } = useWorkspace()
   const close = () => show(null)
   const editGuard = useRef<{ cancel: () => void }>(null)
   const dismiss = () => {
@@ -426,15 +455,22 @@ export default function Dialogs({ overlay: o }: { overlay: Overlay }) {
         )
       case 'extract':
         return <PassagePicker id={o.id} />
+      case 'removeBook':
+        return <BookReview id={o.id} />
+      case 'removeMark':
+        return <EntryReview markId={o.id} />
       case 'removeNote':
+        if (data.notes.some((n) => n.id === o.id && n.role === 'reference' && n.source))
+          return <EntryReview id={o.id} />
+        return <NoteActions key={o.kind + o.id} id={o.id} remove />
       case 'linkNote':
-        return <NoteActions key={o.kind + o.id} id={o.id} remove={o.kind === 'removeNote'} />
+        return <NoteActions key={o.kind + o.id} id={o.id} remove={false} />
       case 'bookDetails':
         return <BookDetails id={o.id} />
       case 'shelf':
         return <ShelfForm previous={o.name} onSave={o.onSave} />
       case 'bookNotebook':
-        return <BookNotebook id={o.id} />
+        return <BookNotebook id={o.id} entryId={o.entryId} />
       case 'history':
         return <NoteHistory id={o.id} />
       case 'recallMap':
@@ -451,7 +487,7 @@ export default function Dialogs({ overlay: o }: { overlay: Overlay }) {
             <h2>Finish your diagram draft first</h2>
             <p role="alert">
               Lumen couldn’t keep a separate copy of an image you’re editing. Your library is unchanged.
-              Resume the card under New, then save or discard the draft before trying again.
+              Resume the flashcard under New, then save or discard the draft before trying again.
             </p>
             <div className="modal-actions">
               <button
@@ -544,7 +580,15 @@ export default function Dialogs({ overlay: o }: { overlay: Overlay }) {
     }
   }
   return (
-    <Modal kind={o.kind} dismiss={dismiss} guard={editGuard}>
+    <Modal
+      kind={o.kind}
+      dismiss={dismiss}
+      guard={editGuard}
+      saving={
+        ['removeBook', 'removeNote', 'removeMark', 'history'].includes(o.kind) &&
+        store.snapshot().status === 'restoring'
+      }
+    >
       {body()}
     </Modal>
   )

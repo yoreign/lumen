@@ -1,13 +1,23 @@
 import { useEffect, useMemo, useState } from 'react'
 import type { Note } from '../types'
 import { suggestionIndex, recommendationPass, suggestions } from '../links'
-import { textLimit, visible, type Suggestion, type SuggestionMode, type Filter } from './rank'
+import { isMain } from '../zettel/branches'
+import {
+  boundedQuotes,
+  textLimit,
+  visible,
+  type Suggestion,
+  type SuggestionMode,
+  type Filter,
+} from './rank'
+import { sourcesOf } from '../zettel/references'
 import type { ScanMessage, Scored } from './scanner.worker'
 
 // Copy only the bounded text needed for discovery. Links in this private
 // message are adjacency lists, including incoming and wiki references.
 function row(n: Note, links?: Set<string>): Note {
-  const { id, title, body, tags, created, updated, source } = n
+  const { id, title, body, tags, created, updated } = n
+  const source = sourcesOf(n)[0]
   return {
     id,
     title: title.slice(0, textLimit + 1),
@@ -15,7 +25,7 @@ function row(n: Note, links?: Set<string>): Note {
     tags,
     created,
     updated,
-    source: source ? { ...source, quote: source.quote.slice(0, textLimit) } : undefined,
+    source: source ? { ...source, quote: boundedQuotes(n) } : undefined,
     links: links ? [...links] : [],
   }
 }
@@ -81,6 +91,7 @@ function compare(note: Note, notes: Note[], mode: SuggestionMode, done: (items: 
         let bytes = 0
         while (index < notes.length && rows.length < 256 && bytes < 512 * 1024) {
           const original = notes[index++]
+          if (!isMain(original)) continue
           const entry = row(original, adjacent.get(original.id))
           bytes += 2 * (entry.body.length + entry.title.length + (entry.source?.quote.length ?? 0))
           rows.push(entry)
@@ -105,10 +116,15 @@ function compare(note: Note, notes: Note[], mode: SuggestionMode, done: (items: 
 export function useSuggestions(note: Note, notes: Note[], mode: SuggestionMode = 'top') {
   const immediate = useMemo(
     () =>
-      notes.length <= 120 &&
-      notes.reduce((size, n) => size + n.body.length + (n.source?.quote.length ?? 0), 0) < 90000
-        ? suggestions(note, notes, mode)
-        : undefined,
+      !isMain(note)
+        ? empty
+        : notes.length <= 120 &&
+            notes.reduce(
+              (size, n) => sourcesOf(n).reduce((sum, s) => sum + s.quote.length, size + n.body.length),
+              0,
+            ) < 90000
+          ? suggestions(note, notes, mode)
+          : undefined,
     [note, notes, mode],
   )
   const [later, setLater] = useState<{

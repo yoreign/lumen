@@ -23,9 +23,9 @@ import Transfer from './Transfer'
 import type { Flashcard, FlashcardsProps, ReviewBatch } from './types'
 import './browser.css'
 
-const tabs = ['Decks', 'Cards', 'Insights'] as const
+const tabs = ['Decks', 'Flashcards', 'Insights'] as const
 const states = [
-  'All cards',
+  'All flashcards',
   'Due now',
   'New',
   'Learning',
@@ -95,7 +95,7 @@ export default function Flashcards(props: FlashcardsProps) {
   })
   const [tab, setTab] = useState<Tab>(view?.tab ?? 'Decks')
   const [search, setSearch] = useState(view?.search ?? '')
-  const [filter, setFilter] = useState<Filter>(view?.filter ?? 'All cards')
+  const [filter, setFilter] = useState<Filter>(view?.filter ?? 'All flashcards')
   const [deck, setDeck] = useState(view?.deck ?? '')
   const [page, setPage] = useState(view?.page ?? 0)
   const [visibleDecks, setVisibleDecks] = useState(view?.visibleDecks ?? 12)
@@ -138,10 +138,10 @@ export default function Flashcards(props: FlashcardsProps) {
     return result
   }, [cards])
   const selectedDeck = groups.has(deck) ? deck : ''
-  const deckFilter = tab === 'Cards' ? selectedDeck : ''
+  const deckFilter = tab === 'Flashcards' ? selectedDeck : ''
   const query = search.trim().toLowerCase()
   const byRecency = useMemo(() => {
-    if (tab !== 'Cards') return cards
+    if (tab !== 'Flashcards') return cards
     if (filter === 'Delayed misses') {
       return cards
         .filter((card) => delays.misses.has(card.id))
@@ -150,7 +150,7 @@ export default function Flashcards(props: FlashcardsProps) {
     return [...cards].sort((a, b) => b.created - a.created)
   }, [cards, tab, filter, delays])
   const results =
-    tab === 'Cards'
+    tab === 'Flashcards'
       ? byRecency.filter(
           (card) =>
             (!deckFilter || card.deck === deckFilter) &&
@@ -218,7 +218,7 @@ export default function Flashcards(props: FlashcardsProps) {
     setExpanded('')
   }
 
-  function navigate(nextTab: Tab, nextDeck = '', nextFilter: Filter = 'All cards') {
+  function navigate(nextTab: Tab, nextDeck = '', nextFilter: Filter = 'All flashcards') {
     resetList()
     setShort(false)
     setSearch('')
@@ -229,7 +229,7 @@ export default function Flashcards(props: FlashcardsProps) {
 
   const focusMiss = useRef(false)
   useLayoutEffect(() => {
-    if (focusMiss.current && tab === 'Cards') {
+    if (focusMiss.current && tab === 'Flashcards') {
       focusMiss.current = false
       focusEntry(1)
     }
@@ -242,14 +242,14 @@ export default function Flashcards(props: FlashcardsProps) {
       now={now}
       showMisses={(status) => {
         focusMiss.current = true
-        navigate('Cards', '', status)
+        navigate('Flashcards', '', status)
       }}
     />
   )
 
   function startSession(practice = !due.length, batch?: ReviewBatch, includeReserve = false) {
     if (!available.length) return
-    const filtered = tab === 'Cards' && (query || filter !== 'All cards')
+    const filtered = tab === 'Flashcards' && (query || filter !== 'All flashcards')
     onReview({
       practice,
       allDue: includeReserve || undefined,
@@ -302,7 +302,7 @@ export default function Flashcards(props: FlashcardsProps) {
     setTransfer(false)
     setShort(!short)
     if (short) {
-      if (tab !== 'Cards') setDeck('')
+      if (tab !== 'Flashcards') setDeck('')
       toggleShort.current?.focus()
     }
   }
@@ -320,7 +320,7 @@ export default function Flashcards(props: FlashcardsProps) {
       if (index < 0) return false
       editRow(index)
     } else if (key === '/') {
-      setTab('Cards')
+      setTab('Flashcards')
       searchBox.current?.focus()
       searchBox.current?.select()
     } else if (key === 'k' || key === 'j') focusEntry(key === 'j' ? 1 : -1)
@@ -332,9 +332,9 @@ export default function Flashcards(props: FlashcardsProps) {
     return true
   })
 
-  const deckPicker = (short || tab === 'Cards') && (
+  const deckPicker = (short || tab === 'Flashcards') && (
     <select
-      aria-label={tab === 'Cards' ? 'Filter by deck' : 'Deck'}
+      aria-label={tab === 'Flashcards' ? 'Filter by deck' : 'Deck'}
       value={selectedDeck}
       onChange={(e) => {
         resetList()
@@ -359,13 +359,13 @@ export default function Flashcards(props: FlashcardsProps) {
             <button
               className="icon-btn lc-import-toggle"
               ref={toggleTransfer}
-              aria-label="Import or export cards"
-              title="Import or export cards"
+              aria-label="Import or export flashcards"
+              title="Import or export flashcards"
               aria-expanded={transfer}
               aria-controls={transfer ? 'lc-transfer' : undefined}
               onClick={() => {
                 setShort(false)
-                if (tab !== 'Cards') setDeck('')
+                if (tab !== 'Flashcards') setDeck('')
                 setTransfer(!transfer)
               }}
             >
@@ -374,11 +374,11 @@ export default function Flashcards(props: FlashcardsProps) {
           )}
           <button
             className="btn"
-            title="Add card (A)"
+            title="Create flashcard (A)"
             onClick={() => onEdit({ deck: deckFilter || undefined })}
           >
             <Plus size={16} />
-            Add card
+            Create flashcard
           </button>
           {available.length > 0 && (
             <button className="btn primary" aria-keyshortcuts="R" onClick={() => startSession()}>
@@ -406,8 +406,8 @@ export default function Flashcards(props: FlashcardsProps) {
             <Layers size={33} />
             <h2>Start a deck</h2>
             <p>
-              Add a card here or select a passage in a book. Ask a question you can answer without
-              looking at the text.
+              Create a flashcard here or select a passage in a book. Ask a question you can answer
+              without looking at the text.
             </p>
           </div>
           {logs.length > 0 && insights}
@@ -418,7 +418,7 @@ export default function Flashcards(props: FlashcardsProps) {
             <nav className="mode-switch" aria-label="Flashcard views">
               {tabs.map((name) => (
                 <button key={name} aria-pressed={name === tab} onClick={() => navigate(name)}>
-                  {name}
+                  {name === 'Flashcards' ? 'Browse flashcards' : name}
                 </button>
               ))}
             </nav>
@@ -438,12 +438,12 @@ export default function Flashcards(props: FlashcardsProps) {
                 <Search size={16} />
                 <input
                   ref={searchBox}
-                  aria-label="Search cards"
-                  placeholder="Search cards"
+                  aria-label="Search flashcards"
+                  placeholder="Search flashcards"
                   value={search}
                   onChange={(e) => {
                     resetList()
-                    setTab('Cards')
+                    setTab('Flashcards')
                     setSearch(e.target.value)
                   }}
                   onKeyDown={(e) => {
@@ -477,7 +477,7 @@ export default function Flashcards(props: FlashcardsProps) {
             </div>
           </div>
 
-          {tab === 'Cards' && (
+          {tab === 'Flashcards' && (
             <div className="lc-filters">
               {deckPicker}
               <select
@@ -493,7 +493,7 @@ export default function Flashcards(props: FlashcardsProps) {
                 ))}
               </select>
               <span className="muted" role="status">
-                {results.length} {results.length === 1 ? 'card' : 'cards'}
+                {results.length} {results.length === 1 ? 'flashcard' : 'flashcards'}
               </span>
               {available.length > 0 && due.length > 0 && (
                 <button className="inline-action" onClick={() => startSession(true)}>
@@ -519,7 +519,7 @@ export default function Flashcards(props: FlashcardsProps) {
               <div>
                 <strong>
                   {plan.reviews} {plan.reviews === 1 ? 'review' : 'reviews'} ·{' '}
-                  {dailyNew === 0 ? 'New cards paused' : plan.newCards + ' new in plan'}
+                  {dailyNew === 0 ? 'New flashcards paused' : plan.newCards + ' new in plan'}
                 </strong>
                 <span>
                   {dailyNew !== 0 && (
@@ -533,7 +533,7 @@ export default function Flashcards(props: FlashcardsProps) {
               <button
                 className="inline-action"
                 onClick={() => startSession(false, undefined, true)}
-                title="Include all new cards in this selection, beyond today's limit."
+                title="Include all new flashcards in this selection, beyond today's limit."
               >
                 All due {allDue.length.toLocaleString()} <ArrowRight size={15} />
               </button>
@@ -543,13 +543,13 @@ export default function Flashcards(props: FlashcardsProps) {
             <ShortReview
               formRef={shortForm}
               due={
-                tab !== 'Cards' && selectedDeck
+                tab !== 'Flashcards' && selectedDeck
                   ? allDue.filter((card) => card.deck === selectedDeck)
                   : allDue
               }
               introduced={introduced}
               dailyNew={dailyNew}
-              deckPicker={tab === 'Cards' ? undefined : deckPicker}
+              deckPicker={tab === 'Flashcards' ? undefined : deckPicker}
               onClose={toggleShortReview}
               onStart={(batch, includeReserve) => startSession(false, batch, includeReserve)}
             />
@@ -569,7 +569,7 @@ export default function Flashcards(props: FlashcardsProps) {
                         now={now}
                         introduced={introduced}
                         dailyNew={dailyNew}
-                        open={() => navigate('Cards', name)}
+                        open={() => navigate('Flashcards', name)}
                         review={onReview}
                       />
                     ))}
@@ -586,7 +586,9 @@ export default function Flashcards(props: FlashcardsProps) {
                     <h2>{plan.reserve ? 'Ready to study' : allDue.length ? 'Due now' : 'Coming up'}</h2>
                     <button
                       className="inline-action"
-                      onClick={() => navigate('Cards', '', allDue.length ? 'Due now' : 'All cards')}
+                      onClick={() =>
+                        navigate('Flashcards', '', allDue.length ? 'Due now' : 'All flashcards')
+                      }
                     >
                       View all <ArrowRight size={15} />
                     </button>
@@ -614,14 +616,14 @@ export default function Flashcards(props: FlashcardsProps) {
                 </div>
               ) : (
                 <div className="panel empty-state">
-                  <h3>{tab === 'Decks' ? 'No active cards' : 'No matches'}</h3>
-                  <button className="inline-action" onClick={() => navigate('Cards')}>
-                    See all cards <ArrowRight size={15} />
+                  <h3>{tab === 'Decks' ? 'No active flashcards' : 'No matches'}</h3>
+                  <button className="inline-action" onClick={() => navigate('Flashcards')}>
+                    See all flashcards <ArrowRight size={15} />
                   </button>
                 </div>
               )}
 
-              {tab === 'Cards' && pages > 1 && (
+              {tab === 'Flashcards' && pages > 1 && (
                 <div className="lc-pagination">
                   <button
                     className="btn"

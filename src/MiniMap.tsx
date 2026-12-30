@@ -1,10 +1,14 @@
 import { latest } from './recentNotes'
 import { useMemo } from 'react'
-import { graph } from './links'
+import { indexIdeas } from './links'
 import { color } from './context'
 import type { Note } from './types'
 export function MiniMap({ notes }: { notes: Note[] }) {
-  const list = useMemo(() => (notes.length > 28 ? latest(notes, 28) : notes), [notes])
+  const { byId, edges } = indexIdeas(notes)
+  const list = useMemo(() => {
+    const ideas = [...byId.values()]
+    return ideas.length > 28 ? latest(ideas, 28) : ideas
+  }, [byId])
   const nodes = useMemo(() => {
     const groups = [...new Set(list.map((n) => n.tags[0]))]
     return Object.fromEntries(
@@ -33,21 +37,24 @@ export function MiniMap({ notes }: { notes: Note[] }) {
       }),
     )
   }, [notes])
-  if (!notes.length) return <span className="muted">Connect your first notes</span>
-  const edges = graph(list)
+  if (!list.length) return <span className="muted">Connect your first main notes</span>
   return (
     <svg viewBox="0 0 420 246" aria-hidden="true">
-      {edges.map(([a, b]) => (
-        <line
-          key={a + '/' + b}
-          stroke="light-dark(#c9c9bf,#5b696e)"
-          strokeWidth="1.1"
-          x1={nodes[a].x}
-          y1={nodes[a].y}
-          x2={nodes[b].x}
-          y2={nodes[b].y}
-        />
-      ))}
+      {edges.map(
+        ([a, b]) =>
+          nodes[a] &&
+          nodes[b] && (
+            <line
+              key={a + '/' + b}
+              stroke="light-dark(#c9c9bf,#5b696e)"
+              strokeWidth="1.1"
+              x1={nodes[a].x}
+              y1={nodes[a].y}
+              x2={nodes[b].x}
+              y2={nodes[b].y}
+            />
+          ),
+      )}
       {list.map((n) => {
         const { x, y, c, main } = nodes[n.id]
         return (
@@ -65,7 +72,7 @@ export function MiniMap({ notes }: { notes: Note[] }) {
                 strokeWidth="4"
                 paintOrder="stroke"
               >
-                {(n.tags[0] || n.title).slice(0, 16)}
+                {n.title.slice(0, 16)}
               </text>
             )}
           </g>

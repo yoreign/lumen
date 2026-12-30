@@ -11,14 +11,14 @@ const prompt = 'Name the term for sample '
 async function review(page: Page, answers: string[]) {
   await page.goto('/#cards')
   for (const [i, answer] of answers.entries()) {
-    await button(page, 'Add card').click()
+    await button(page, 'Create flashcard').click()
     await page.getByLabel('Front', { exact: true }).fill(prompt + (i + 1))
     const back = page.getByLabel('Back', { exact: true })
     await back.fill(answer)
     await back.press('Control+Enter')
     await expect(back).toHaveCount(0)
   }
-  await page.getByRole('textbox', { name: 'Search cards' }).fill(prompt)
+  await page.getByRole('textbox', { name: 'Search flashcards' }).fill(prompt)
   await button(page, 'Review now ' + answers.length).click()
   await expect(button(page, 'Type answer')).toBeVisible()
   await page.keyboard.press('t')
@@ -112,7 +112,7 @@ test('blank, multiline, long and mathematical responses keep ordinary review', a
   for (const typed of [' ', 'a\nb', 'x'.repeat(81), String.raw`\(2x\)`]) {
     await input(page).fill(typed)
     await input(page).press('Enter')
-    await expect(button(page, 'Edit card')).toBeVisible()
+    await expect(button(page, 'Edit flashcard')).toBeVisible()
     await expect(page.locator('.lc-answer-copy')).toBeVisible()
     await expect(compare(page)).toHaveCount(0)
     await page.keyboard.press('t')

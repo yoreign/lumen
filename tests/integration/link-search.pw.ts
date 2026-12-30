@@ -20,7 +20,7 @@ test('exact older titles stay reachable in Flow and Atlas with hundreds of relat
   await expect(page.getByRole('article').getByRole('heading', { level: 1 })).toHaveText(
     /Wind mixing in lake/,
   )
-  await page.getByRole('button', { name: 'Show in Atlas' }).click()
+  await page.getByRole('button', { name: 'Show in Connections' }).click()
   await page.getByRole('button', { name: /Explain a connection/ }).click()
   const compare = dialog.getByRole('combobox', { name: 'Compare with' })
   expect(await compare.locator('option').count()).toBeLessThanOrEqual(61)

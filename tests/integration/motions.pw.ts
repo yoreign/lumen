@@ -52,7 +52,7 @@ test('changing a Flow source protects an unfinished explanation', async ({ page 
   await page.getByRole('button', { name: 'Hide note' }).click()
   const draft = page.getByRole('textbox', { name: 'Your explanation' })
   await draft.fill('An attempt, in progress.')
-  await page.getByRole('button', { name: 'Notes', exact: true }).click()
+  await page.getByRole('button', { name: 'Main notes', exact: true }).click()
   await page
     .locator('.notes-list')
     .getByRole('button', { name: /^Feedback loops/ })
@@ -62,7 +62,7 @@ test('changing a Flow source protects an unfinished explanation', async ({ page 
   await dialog.getByRole('button', { name: 'Cancel' }).click()
   await page.getByRole('button', { name: 'Flow', exact: true }).click()
   await expect(draft).toHaveValue('An attempt, in progress.')
-  await page.getByRole('button', { name: 'Notes', exact: true }).click()
+  await page.getByRole('button', { name: 'Main notes', exact: true }).click()
   await page
     .locator('.notes-list')
     .getByRole('button', { name: /^Feedback loops/ })

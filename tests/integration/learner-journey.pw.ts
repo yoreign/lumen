@@ -21,8 +21,9 @@ const draft = 'I would give each section a different initial so a reader can loc
 
 async function saveNote(p: Page, title: string, body: string) {
   await field(p, 'Note title').fill(title)
-  await field(p, 'Note').fill(body)
-  await field(p, 'Note').press('Control+Enter')
+  const text = field(p, title === reference ? 'Comment' : 'Note')
+  await text.fill(body)
+  await text.press('Control+Enter')
   await expect(p.getByRole('dialog')).toBeHidden()
 }
 
@@ -37,10 +38,15 @@ async function followCitation(p: Page) {
   await expect(cited).toHaveCount(2)
   await cited.last().click()
   await expect(note.getByRole('heading', { name: claim })).toBeVisible()
-  await note.getByRole('button', { name: reference, exact: true }).click()
   await expect(note).toContainText(gloss)
-  await expect(note.getByRole('button', { name: front })).toBeVisible()
-  await button(p, 'Recall reader · p. 1').click()
+  await note.getByRole('button', { name: 'Open reference entry' }).click()
+  const book = p.getByRole('region', { name: 'Reference note' })
+  const entry = book.getByRole('listitem').filter({ hasText: reference })
+  await expect(entry).toContainText(gloss)
+  await book.getByRole('button', { name: 'Flashcards 1' }).click()
+  await expect(book.getByRole('button', { name: front })).toBeVisible()
+  await book.getByRole('button', { name: 'Reference entries 1' }).click()
+  await entry.getByRole('button', { name: 'Page 1' }).click()
   await expect(p.getByRole('region', { name: 'Reading area' })).toContainText(quote)
   // Page 1 has two selectable lines. A mere page jump would lose the precise citation.
   await expect
@@ -62,7 +68,7 @@ test('a PDF annotation becomes a reviewed card, mapped argument and recoverable 
     await button(p, 'Settings').click()
     await button(p, 'Remove examples').click()
     await button(p, 'Remove examples').click()
-    await expect(p.getByRole('heading', { name: 'Build your first deck' })).toBeVisible()
+    await expect(p.getByRole('heading', { name: 'Start with a passage' })).toBeVisible()
     await button(p, 'View library').click()
     await button(p, 'Import book').click()
     await p.getByLabel('Import book file').setInputFiles(pdf)
@@ -72,17 +78,17 @@ test('a PDF annotation becomes a reviewed card, mapped argument and recoverable 
     await expect(p.getByRole('group', { name: 'Passage actions' })).toBeVisible()
     await p.keyboard.press('ArrowDown')
     await p.keyboard.press('h')
-    await expect(p.getByText('Highlight saved to notebook')).toBeVisible()
-    await button(p, 'Notebook').click()
-    await button(p, 'Note').click()
+    await expect(p.getByText(/Saved to this book’s reference note/)).toBeVisible()
+    await button(p, 'Margin').click()
+    await button(p, 'Edit reference entry').click()
     await expect(p.getByRole('dialog')).toContainText(quote)
     await saveNote(p, reference, gloss)
     await p.getByRole('button').filter({ hasText: reference }).click()
-    await expect(article(p)).toContainText('Reference note')
+    await expect(article(p)).toContainText('Reference entry')
   })
 
   await test.step('Edit a card independently and develop the reference into a claim', async () => {
-    await button(p, 'Make card').click()
+    await button(p, 'Create flashcard').click()
     await expect(field(p, 'Back')).toHaveValue(gloss)
     await field(p, 'Front').fill(front)
     await field(p, 'Back').fill(back)
@@ -98,10 +104,11 @@ test('a PDF annotation becomes a reviewed card, mapped argument and recoverable 
   await test.step('Build a map, then grade the card linked through the shared passage', async () => {
     await p.keyboard.press('t')
     await button(p, 'New map').click()
+    await p.getByRole('button', { name: /^Structure note Develop/ }).click()
     await field(p, 'Map title').fill(map)
-    await button(p, 'Create map').click()
+    await button(p, 'Create structure note').click()
     await expect(selected(p)).toContainText(claim)
-    await button(p, 'Add notes').click()
+    await button(p, 'Add main notes').click()
     await button(p, 'Write a new main note').click()
     await saveNote(p, second, 'Three identical signs would not tell me which turn to take.')
     await expect(selected(p)).toContainText(second)
@@ -142,9 +149,9 @@ test('a PDF annotation becomes a reviewed card, mapped argument and recoverable 
     await expect(button(p, 'Edit evidence · Supports')).toBeVisible()
     await field(p, 'Your synthesis').fill(draft)
     await field(p, 'Your synthesis').press('Control+Enter')
-    await field(p, 'Note title').fill(synthesis)
-    await p.getByLabel('Also make a review card').uncheck()
-    await button(p, 'Save note').click()
+    await field(p, 'Main note title').fill(synthesis)
+    await p.getByLabel('Also create a flashcard').uncheck()
+    await button(p, 'Save main note').click()
     await followCitation(p)
   })
 
@@ -155,10 +162,15 @@ test('a PDF annotation becomes a reviewed card, mapped argument and recoverable 
   expect(data.highlights).toMatchObject([{ bookId: data.books[0].id, quote, page: 1 }])
   const note = (title: string) => data.notes.find((n) => n.title === title)!
   const source = note(reference).source
-  expect(source).toMatchObject({ quote, highlightId: data.highlights[0].id })
-  expect(note(claim)).toMatchObject({ source, links: [note(reference).id] })
+  expect(source).toMatchObject({
+    quote,
+    highlightId: data.highlights[0].id,
+    entryId: note(reference).id,
+  })
+  expect(note(claim)).toMatchObject({ source, links: [] })
   expect([...note(connection).links].sort()).toEqual([note(claim).id, note(second).id].sort())
-  expect(data.cards).toMatchObject([{ front, back, noteId: note(reference).id, source }])
+  expect(data.cards).toMatchObject([{ front, back, source }])
+  expect(data.cards[0].noteId).toBeUndefined()
   expect(data.logs).toMatchObject([{ cardId: data.cards[0].id, grade: 4 }])
   expect(data.boards).toMatchObject([
     {

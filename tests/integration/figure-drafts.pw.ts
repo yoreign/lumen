@@ -13,7 +13,7 @@ const clue = 'One square on a colored ground.'
 const description = 'A white square on red.'
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
 const front = (page: Page) => page.getByLabel('Front', { exact: true })
-const editor = (page: Page) => page.getByRole('region', { name: 'Card image' })
+const editor = (page: Page) => page.getByRole('region', { name: 'Flashcard image' })
 const copies = (page: Page) =>
   page.evaluate(
     () => Object.keys(sessionStorage).filter((key) => key.startsWith('lumen-tab-figure-v1-')).length,
@@ -91,7 +91,7 @@ async function edit(page: Page) {
 }
 
 async function resume(page: Page) {
-  await page.getByRole('button', { name: /^Resume card/ }).click()
+  await page.getByRole('button', { name: /^Resume flashcard/ }).click()
   await expect(front(page)).toHaveValue(edited)
   await expect(page.getByLabel('Clues before reveal')).toHaveValue(clue)
   await expect(page.getByLabel('Image description')).toHaveValue(description)
@@ -110,11 +110,11 @@ test('an edited saved image detaches from a same-ID restore, retaining exact byt
   await page.reload()
   await button(page, 'New').click()
   await resume(page)
-  await expect(page.getByRole('heading', { name: 'Add card' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Create flashcard' })).toBeVisible()
   await expect(button(page, 'Mask 1')).toBeVisible()
   await expect(editor(page).locator('img')).toBeVisible()
   await page.keyboard.press('Control+Enter')
-  await expect(page.getByText('Card saved', { exact: true })).toBeVisible()
+  await expect(page.getByText('Flashcard saved', { exact: true })).toBeVisible()
   expect(await copies(page)).toBe(0)
   await button(page, 'Settings').click()
   const { data, files } = await downloadBackup(page)
@@ -143,7 +143,7 @@ test('a separate tab can replace the library without changing the earlier draft 
   await page.reload()
   await button(page, 'New').click()
   await resume(page)
-  await expect(page.getByRole('heading', { name: 'Add card' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Create flashcard' })).toBeVisible()
   await expect(editor(page).locator('img')).toHaveAttribute(
     'src',
     'data:image/png;base64,' + red.bytes.toString('base64'),
@@ -168,13 +168,13 @@ test('a full tab keeps the draft in memory, blocks replacement, and lets the lea
   await restore(page, blue, true)
   await button(page, 'Open drafts').click()
   await resume(page)
-  await expect(page.getByRole('heading', { name: 'Edit card' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Edit flashcard' })).toBeVisible()
   await expect(editor(page).locator('img')).toHaveAttribute(
     'src',
     'data:image/png;base64,' + red.bytes.toString('base64'),
   )
-  await button(page, 'Save card').click()
-  await expect(page.getByText('Card saved', { exact: true })).toBeVisible()
+  await button(page, 'Save flashcard').click()
+  await expect(page.getByText('Flashcard saved', { exact: true })).toBeVisible()
   await button(page, 'Settings').click()
   const { data, files } = await downloadBackup(page)
   expect(data.cards).toHaveLength(1)
@@ -198,7 +198,7 @@ test('a missing private image keeps its masks for explicit reattachment and refu
   await button(page, 'Open drafts').click()
   await resume(page)
   await expect(page.getByText(/original image is missing/)).toBeVisible()
-  await expect(button(page, 'Save card')).toBeDisabled()
+  await expect(button(page, 'Save flashcard')).toBeDisabled()
   await page.keyboard.press('Control+Enter')
   await expect(front(page)).toBeVisible()
   await page.getByLabel('Image file').setInputFiles(await diagram(page, 'red', 200))
@@ -207,6 +207,6 @@ test('a missing private image keeps its masks for explicit reattachment and refu
   await expect(editor(page).locator('img')).toBeVisible()
   await expect(button(page, 'Mask 1')).toBeVisible()
   await expect(page.getByLabel('Clues before reveal')).toHaveValue(clue)
-  await button(page, 'Save card').click()
-  await expect(page.getByText('Card saved', { exact: true })).toBeVisible()
+  await button(page, 'Save flashcard').click()
+  await expect(page.getByText('Flashcard saved', { exact: true })).toBeVisible()
 })

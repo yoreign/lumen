@@ -96,12 +96,12 @@ export function FlowRelated({
     e.preventDefault()
   })
   return (
-    <Modal kind="related" label="Related notes" dismiss={close}>
+    <Modal kind="related" label="Related main notes" dismiss={close}>
       <div className="flow-matches stack">
         <h2 tabIndex={-1} data-initial-focus>
-          <ScanSearch size={19} aria-hidden="true" /> Related notes
+          <ScanSearch size={19} aria-hidden="true" /> Related main notes
         </h2>
-        <div className="row wrap" role="group" aria-label="Match notes by">
+        <div className="row wrap" role="group" aria-label="Match main notes by">
           <button
             type="button"
             className="btn small-btn"

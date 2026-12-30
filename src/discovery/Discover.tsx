@@ -7,10 +7,11 @@ import { color, useWorkspace } from '../context'
 import { NoteSelect } from '../NoteSelect'
 import { PageButtons } from '../Paged'
 import { editable } from '../utils'
-import { indexNotes } from '../links'
+import { indexIdeas } from '../links'
 import { setNoteLink } from '../versions'
 import type { Note } from '../types'
 import { useFiltered, useSuggestions } from './useSuggestions'
+import { useTopicHub } from './useTopicHub'
 import { clue, type Filter } from './rank'
 import { Pair } from './Pair'
 import './discover.css'
@@ -23,13 +24,15 @@ const filters: { key: Choice; name: string }[] = [
   { key: 'mentions', name: 'Unlinked mentions' },
   { key: 'across', name: 'Across topics' },
   { key: 'path', name: 'Shared connections' },
-  { key: 'all', name: 'All unconnected notes' },
+  { key: 'all', name: 'All unconnected main notes' },
 ]
 function Explore({ start }: { start: Note }) {
   const { data, active, openNote, show, go, write, back } = useWorkspace()
-  const { notes } = data
-  const found = useSuggestions(start, notes, 'all')
+  const network = indexIdeas(data.notes)
+  const notes = useMemo(() => [...network.byId.values()], [network.byId])
+  const all = useSuggestions(start, data.notes, 'all')
   const [filter, setFilter] = useState<Choice>('suggestions')
+  const { found, filterHub } = useTopicHub(all, () => changeFilter(filter))
   const [query, setQuery] = useState('')
   const [chosen, choose] = useState('')
   const [swapped, swap] = useState('')
@@ -38,7 +41,6 @@ function Explore({ start }: { start: Note }) {
   const search = useRef<HTMLInputElement>(null)
   const details = useRef<HTMLDivElement>(null)
   const confirmation = useRef<HTMLDivElement>(null)
-  const network = indexNotes(notes)
   const added =
     last && network.byId.get(last.from)?.links.includes(last.to) && network.byId.has(last.to)
       ? last
@@ -90,7 +92,10 @@ function Explore({ start }: { start: Note }) {
     if (!from || !to || busy) return
     const a = from.id,
       b = to.id
-    write((d) => (indexNotes(d.notes).adjacent.get(a)?.has(b) ? d : setNoteLink(d, a, b)))
+    write((d) => {
+      const { byId, adjacent } = indexIdeas(d.notes)
+      return !byId.has(a) || !byId.has(b) || adjacent.get(a)?.has(b) ? d : setNoteLink(d, a, b)
+    })
     remember({ from: a, to: b })
     setPosition(index)
     choose('')
@@ -99,7 +104,7 @@ function Explore({ start }: { start: Note }) {
   function undo() {
     if (!added || label) return
     write((d) =>
-      indexNotes(d.notes).labels.has(added.from + '/' + added.to)
+      indexIdeas(d.notes).labels.has(added.from + '/' + added.to)
         ? d
         : setNoteLink(d, added.from, added.to, false),
     )
@@ -151,24 +156,24 @@ function Explore({ start }: { start: Note }) {
     <div className="page discovery stack">
       <header className="find-intro">
         <button className="inline-action" onClick={() => go('atlas', start.id)}>
-          <ArrowLeft size={15} /> Atlas
+          <ArrowLeft size={15} /> Connections
         </button>
-        <h1>Discover connections</h1>
+        <h1>Find connections</h1>
         <p>Look for a mention, a shared idea or a mutual link.</p>
       </header>
       <div className="find-source">
         <span className="eyebrow">
           <Waypoints size={16} />
-          Starting note
+          Starting main note
         </span>
         <NoteSelect
           items={notes}
           value={start}
-          label="Starting note"
+          label="Starting main note"
           choose={(id) => go('discover', id)}
         />
         <button className="inline-action" onClick={() => openNote(start.id)}>
-          Open note
+          Open main note
         </button>
       </div>
       {added && (
@@ -198,7 +203,8 @@ function Explore({ start }: { start: Note }) {
         </div>
       )}
       <div className="find-layout">
-        <aside className="find-list stack" aria-label="Other notes">
+        <aside className="find-list stack" aria-label="Other main notes">
+          {filterHub}
           <select
             onKeyDown={(e) => {
               if (e.key === 'Escape') {
@@ -247,7 +253,9 @@ function Explore({ start }: { start: Note }) {
           </div>
           <div className="between">
             <span className="muted" role="status">
-              {busy ? 'Comparing notes…' : list.length + ' ' + (list.length === 1 ? 'pair' : 'pairs')}
+              {busy
+                ? 'Comparing main notes…'
+                : list.length + ' ' + (list.length === 1 ? 'pair' : 'pairs')}
             </span>
             <PageButtons
               label="connection suggestions"
@@ -259,7 +267,12 @@ function Explore({ start }: { start: Note }) {
           {ranking}
           <LinkAdvisor
             from={start}
-            candidates={list.slice(page * pageSize, (page + 1) * pageSize).map((hit) => hit.n)}
+            candidates={(!list.length && !query && filter === 'suggestions' && !busy
+              ? (found ?? [])
+              : list
+            )
+              .slice(page * pageSize, (page + 1) * pageSize)
+              .map((hit) => hit.n)}
             onReview={(note, reason) => {
               select(list.findIndex((hit) => hit.n === note))
               show({ kind: 'describe', from: start.id, to: note.id, proposed: reason })
@@ -295,8 +308,8 @@ function Explore({ start }: { start: Note }) {
             </p>
             <p>
               Direct links in either direction are excluded. Across topics shows notes with different
-              topic tags. Choose All unconnected notes to browse beyond the suggestions. Only you decide
-              which links to keep.
+              topic tags. Choose All unconnected main notes to browse beyond the suggestions. Only you
+              decide which links to keep.
             </p>
           </details>
         </aside>
@@ -323,7 +336,7 @@ function Explore({ start }: { start: Note }) {
               ) : found?.length ? (
                 <>
                   <h2>{unavailable ? 'The local model could not open' : 'No pairs match this view'}</h2>
-                  <p>Look through all unconnected notes to find a connection of your own.</p>
+                  <p>Look through all unconnected main notes to find a connection of your own.</p>
                   <button
                     className="btn"
                     onClick={() => {
@@ -336,10 +349,10 @@ function Explore({ start }: { start: Note }) {
                 </>
               ) : (
                 <>
-                  <h2>All notes already connected</h2>
-                  <p>This note has a direct link with every other note in the library.</p>
+                  <h2>All main notes already connected</h2>
+                  <p>This note has a direct link with every other main note in the library.</p>
                   <button className="btn" onClick={() => go('atlas', start.id)}>
-                    Explore Atlas
+                    Explore Connections
                   </button>
                 </>
               )}
@@ -353,20 +366,21 @@ function Explore({ start }: { start: Note }) {
 
 export default function Discover() {
   const { data, id, edit, go } = useWorkspace()
-  const start = indexNotes(data.notes).byId.get(id) ?? data.notes[0]
-  return start && data.notes.length > 1 ? (
+  const { byId } = indexIdeas(data.notes)
+  const start = byId.get(id) ?? byId.values().next().value
+  return start && byId.size > 1 ? (
     <Explore key={start.id} start={start} />
   ) : (
     <div className="page discovery stack">
       <header className="find-intro">
         <button className="inline-action" onClick={() => go('atlas')}>
-          <ArrowLeft size={15} /> Atlas
+          <ArrowLeft size={15} /> Connections
         </button>
-        <h1>Discover connections</h1>
-        <p>Add two notes to compare their words, topics and links.</p>
+        <h1>Find connections</h1>
+        <p>Add two main notes to compare their words, tags and links.</p>
       </header>
       <button className="btn primary" style={{ alignSelf: 'start' }} onClick={() => edit()}>
-        New note
+        New main note
       </button>
     </div>
   )

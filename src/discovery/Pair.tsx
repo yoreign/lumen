@@ -26,8 +26,7 @@ function Passage({
   query?: string
 }) {
   const { openNote, openSource, data } = useWorkspace()
-  const { kind, before, match, after } = excerpt(note, keys, query)
-  const source = note.source
+  const { kind, before, match, after, source = note.source } = excerpt(note, keys, query)
   const book = source && data.books.find((b) => b.id === source.bookId)
   return (
     <article className="find-passage stack">
@@ -36,7 +35,7 @@ function Passage({
         {caption}
       </div>
       <h3>
-        <button type="button" title="Open note" onClick={() => openNote(note.id)}>
+        <button type="button" title="Open main note" onClick={() => openNote(note.id)}>
           {note.title}
           <ArrowUpRight size={17} />
         </button>
@@ -202,7 +201,7 @@ export function Pair({
       <div className="find-actions row wrap">
         <button type="button" className="btn primary" onClick={link}>
           <Link2 size={17} />
-          Link notes<kbd aria-hidden="true">L</kbd>
+          Link main notes<kbd aria-hidden="true">L</kbd>
         </button>
         <button
           type="button"

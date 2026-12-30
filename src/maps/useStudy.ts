@@ -17,10 +17,12 @@ export function useStudy(scope: string[] | MapBoard) {
     return { due, available: cards.reduce((sum, c) => sum + Number(canPractice(c, at)), 0) }
   }, [cards, data.logs, data.dailyNew, now])
   function study(practice = false) {
-    if (!cards.length) return toast('Make a card from a note or its cited passage first.')
+    if (!cards.length) return toast('Create a flashcard from a note or its cited passage first.')
     if (practice ? !available : !due)
       return toast(
-        practice ? 'No active cards here.' : 'Nothing due here. Try untimed practice with Shift + R.',
+        practice
+          ? 'No active flashcards here.'
+          : 'Nothing due here. Try untimed practice with Shift + R.',
       )
     review({ ids: cards.map((c) => c.id), practice })
   }

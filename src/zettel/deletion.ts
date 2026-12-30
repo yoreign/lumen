@@ -1,10 +1,10 @@
-import { indexNotes, literal, normalize, removeNote, wiki } from '../links'
+import { canUseWikiLink, indexNotes, literal, normalize, removeNote, wiki } from '../links'
 import { removeStep } from '../maps/model'
 import type { DeletedEntry, Library, Note, Source } from '../types'
 import { uid } from '../utils'
 import { saveNote } from '../versions'
 import { captureTitle } from './roles'
-import { entryForSource, entrySource, marker, replaceCitation, sourcesOf } from './references'
+import { entryForSource, entrySource, marker, ownedMark, replaceCitation, sourcesOf } from './references'
 
 type Part = {
   kind:
@@ -12,6 +12,7 @@ type Part = {
     | 'link'
     | 'mention'
     | 'outgoing'
+    | 'outgoingMention'
     | 'origin'
     | 'pin'
     | 'step'
@@ -31,6 +32,66 @@ export interface Use {
   hidden?: boolean
 }
 
+/** Prevent a removal preview or replacement picker from giving the learner
+ * an answer. One pass collects all the material concealed by current sessions. */
+export function hiddenEntries(data: Library) {
+  const hidden = new Map<string, Use>()
+  const { byId, adjacent } = indexNotes(data.notes)
+  function addSource(source: Source | undefined, exercise: Use) {
+    if (!source) return
+    const entry = entryForSource(data, source)
+    if (entry) hidden.set(entry.id, exercise)
+    if (source.highlightId) hidden.set('mark:' + source.highlightId, exercise)
+  }
+  function addNote(id: string | undefined, exercise: Use) {
+    const note = id && byId.get(id)
+    if (!note) return
+    if (note.role === 'reference') hidden.set(note.id, exercise)
+    for (const s of sourcesOf(note)) addSource(s, exercise)
+    for (const linked of adjacent.get(note.id) ?? []) {
+      if (byId.get(linked)?.role === 'reference') hidden.set(linked, exercise)
+    }
+  }
+  const parts: Part[] = [{ kind: 'session', label: 'Current exercise' }]
+  for (const b of data.boards ?? [])
+    if (b.hidden) {
+      const exercise: Use = {
+        kind: 'board',
+        id: b.id,
+        title: 'Hidden sources in Studio',
+        parts,
+        hidden: true,
+      }
+      for (const i of b.items) {
+        addNote(i.noteId, exercise)
+        addSource(i.source, exercise)
+      }
+      for (const step of b.structure?.steps ?? []) addNote(step.noteId, exercise)
+    }
+  if (data.flow?.step === 1) {
+    const exercise: Use = { kind: 'flow', id: 'flow', title: 'Flow', parts, hidden: true }
+    addNote(data.flow.noteId, exercise)
+    addSource(data.flow.passage, exercise)
+  }
+  const active = data.forecast?.active
+  if (active && ['waiting', 'answering'].includes(active.phase))
+    addNote(active.noteId, {
+      kind: 'forecast',
+      id: active.id,
+      title: 'One-day check',
+      parts,
+      hidden: true,
+    })
+  if (hidden.size) {
+    for (const n of data.notes) {
+      const mark = n.role === 'reference' && n.source?.highlightId
+      const exercise = mark && hidden.get('mark:' + mark)
+      if (exercise && !hidden.has(n.id)) hidden.set(n.id, exercise)
+    }
+  }
+  return hidden
+}
+
 /** A use always points to a live, independently editable object. The owning
  * book, its mark, history and computed backlinks aren't extra dependencies. */
 export function entryUses(data: Library, entry: Note): Use[] {
@@ -39,6 +100,15 @@ export function entryUses(data: Library, entry: Note): Use[] {
   const index = indexNotes(data.notes)
   const references = (source?: Source) => entryForSource(data, source)?.id === id
   const ownsTitle = index.byName.get(normalize(entry.title))?.id === id
+  const outgoing = new Set(entry.links)
+  const written = new Map<string, string[]>()
+  for (const match of entry.body.matchAll(wiki)) {
+    const target = index.byName.get(normalize(match[1]))
+    if (!target || target.id === id) continue
+    const context = written.get(target.id) ?? []
+    context.push(entry.body.slice(Math.max(0, match.index! - 55), match.index! + match[0].length + 55))
+    written.set(target.id, context)
+  }
   const forecast = data.forecast?.active
   const flow = data.flow
   const active = (target?: string) =>
@@ -49,7 +119,9 @@ export function entryUses(data: Library, entry: Note): Use[] {
     if (n.id === id) continue
     const parts: Part[] = []
     sourcesOf(n).forEach((s, i) => {
-      if (!references(s)) return
+      // A reference's location belongs to that record. Two comments on one
+      // older mark are never editable citations of each other.
+      if (n.role === 'reference' || !references(s)) return
       const context = [...n.body.matchAll(marker)]
         .filter((m) => Number(m[1]) === i + 1)
         .map((m) => n.body.slice(Math.max(0, m.index! - 90), m.index! + m[0].length + 38))
@@ -72,15 +144,17 @@ export function entryUses(data: Library, entry: Note): Use[] {
         .map((m) => n.body.slice(Math.max(0, m.index! - 55), m.index! + m[0].length + 55))
       if (context.length) parts.push({ kind: 'mention', label: 'Written link in the text', context })
     }
-    if (entry.links.includes(n.id) || index.outgoing.get(id)?.includes(n))
-      parts.push({ kind: 'outgoing', label: 'Linked from this entry' })
+    if (outgoing.has(n.id)) parts.push({ kind: 'outgoing', label: 'Direct link from this entry' })
+    const mentions = written.get(n.id)
+    if (mentions)
+      parts.push({ kind: 'outgoingMention', label: 'Written link in the comment', context: mentions })
     if (n.predecessor === id) parts.push({ kind: 'branch', label: 'Original predecessor' })
     if (parts.length)
       hits.push({
         kind: 'note',
         id: n.id,
         title: active(n.id) ? 'Active exercise' : n.title,
-        parts,
+        parts: active(n.id) ? [{ kind: 'session', label: 'Current exercise' }] : parts,
         hidden: active(n.id),
       })
   }
@@ -129,6 +203,9 @@ export function entryUses(data: Library, entry: Note): Use[] {
       parts: [{ kind: 'session', label: 'Current exercise' }],
       hidden: true,
     })
+  const hidden = hiddenEntries(data).get(id)
+  if (hidden && !hits.some((h) => h.hidden && h.kind === hidden.kind && h.id === hidden.id))
+    hits.push(hidden)
   return hits
 }
 
@@ -164,19 +241,35 @@ export function resolveUse(
     if (!note) return data
     const revise = (old: Note, changes: Partial<Note>) =>
       saveNote(data, old, { ...old, ...changes, updated: now })
-    if (part.kind === 'citation' && part.index !== undefined)
-      return revise(note, replaceCitation(note, part.index, source))
-    if (part.kind === 'mention') return revise(note, { body: unlinkText(note.body, entry, replacement) })
+    if (part.kind === 'citation' && part.index !== undefined) {
+      if (
+        note.role === 'reference' ||
+        entryForSource(data, sourcesOf(note)[part.index])?.id !== entry.id
+      )
+        return data
+      const change = replaceCitation(note, part.index, source)
+      return revise(note, note.role === 'fleeting' ? { ...change, sources: undefined } : change)
+    }
+    if (part.kind === 'mention') {
+      if (
+        indexNotes(data.notes).byName.get(normalize(entry.title))?.id !== entry.id ||
+        (replacement && !canUseWikiLink(replacement.title, data.notes))
+      )
+        return data
+      return revise(note, { body: unlinkText(note.body, entry, replacement) })
+    }
     if (part.kind === 'link') {
       const links = note.links.filter((id) => id !== entry.id)
       if (replacement && !links.includes(replacement.id)) links.push(replacement.id)
       return revise(note, { links })
     }
     if (part.kind === 'outgoing')
-      return revise(entry, {
-        links: entry.links.filter((id) => id !== note.id),
-        body: unlinkText(entry.body, note),
-      })
+      return revise(entry, { links: entry.links.filter((id) => id !== note.id) })
+    if (
+      part.kind === 'outgoingMention' &&
+      indexNotes(data.notes).byName.get(normalize(note.title))?.id === note.id
+    )
+      return revise(entry, { body: unlinkText(entry.body, note) })
     if (part.kind === 'branch') return revise(note, { predecessor: undefined })
   }
   if (use.kind === 'card') {
@@ -238,9 +331,13 @@ export function deleteEntry(data: Library, note: Note): Library {
     entryUses(data, note).length
   )
     return data
-  const highlight = data.highlights.find((h) => h.id === note.source?.highlightId)
+  const highlight = ownedMark(data, note)
   const bookTitle = data.books.find((b) => b.id === note.source?.bookId)?.title
-  const recovery: DeletedEntry = { id: uid(), at: Date.now(), note, highlight, bookTitle }
+  const saved =
+    !highlight && note.source.highlightId
+      ? { ...note, source: { ...note.source, highlightId: undefined } }
+      : note
+  const recovery: DeletedEntry = { id: uid(), at: Date.now(), note: saved, highlight, bookTitle }
   const next = removeNote(data, note.id)
   // The last version has its own unlimited lifetime. Expiring a rolling edit
   // or restoring an old note must not become another way to recover this entry.
@@ -257,6 +354,20 @@ export function deleteEntry(data: Library, note: Note): Library {
     noteHistory: data.noteHistory
       ?.filter((v) => v.note.id !== note.id)
       .map((v) => {
+        // Bind an older citation while its unique mark or precise span is
+        // still verifiable. History can display it until permanently cleared,
+        // but restoring the older prose must never revive a removed source.
+        if (v.note.role !== 'reference') {
+          const sources = sourcesOf(v.note)
+          const tagged = sources.map((s) =>
+            !s.entryId && entryForSource(data, s)?.id === note.id ? { ...s, entryId: note.id } : s,
+          )
+          if (tagged.some((s, i) => s !== sources[i]))
+            v = {
+              ...v,
+              note: { ...v.note, source: tagged[0], sources: v.note.sources ? tagged : undefined },
+            }
+        }
         // Never leave an active [[name]] in a restorable version after the
         // reader explicitly unlinked it. A new entry can reuse the old title.
         if (!v.wikiTargets?.some(([, id]) => id === note.id)) return v
@@ -338,7 +449,10 @@ export function forgetEntries(data: Library, items: DeletedEntry[]): Library {
         const sources = sourcesOf(note)
         for (let i = sources.length - 1; i >= 0; i--) {
           const s = sources[i]
-          if ((s.entryId && ids.has(s.entryId)) || (s.highlightId && marks.has(s.highlightId)))
+          if (
+            v.note.role !== 'reference' &&
+            (s.entryId ? ids.has(s.entryId) : s.highlightId && marks.has(s.highlightId))
+          )
             note = replaceCitation(note, i)
         }
         return note === v.note ? v : { ...v, note }

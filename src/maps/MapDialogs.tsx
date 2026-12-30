@@ -14,11 +14,13 @@ import {
 import { useWorkspace, byDate } from '../context'
 import { MapIdeas } from './MapIdeas'
 import { EditControls } from '../EditGuard'
-import { indexNotes, normalize } from '../links'
+import { Paged } from '../Paged'
+import { indexIdeas, indexNotes, normalize } from '../links'
 import { rankedMatches } from '../search'
 import { getBoard, putBoard } from '../studio/boards'
 import { modifierKey } from '../utils'
-import { roleNames, roleOf, isCapture } from '../zettel/roles'
+import { roleNames, roleOf, isCapture, develop } from '../zettel/roles'
+import { sourcesOf } from '../zettel/references'
 import type { Board, Note, Structure } from '../types'
 import { appendSteps, mapLimit, newMap } from './model'
 import { enterMap, lastStep, mapped, mapLabel, type MapAction, type MapBoard } from './workspace'
@@ -55,14 +57,16 @@ function Details({
 }) {
   const w = useWorkspace()
   const { ask } = useContext(EditControls)
-  const ids = action.noteIds ?? []
+  const starting = action.noteIds ?? []
+  const [skip, setSkip] = useState<string[]>([])
+  const ids = starting.filter((id) => !skip.includes(id))
   const title = board?.title ?? action.title ?? ''
   const kind = board?.structure?.kind ?? action.layout ?? 'hub'
   const initial = board?.structure?.premise ?? ''
   const [name, setName] = useState(title)
   const [layout, setLayout] = useState(kind)
   const [premise, setPremise] = useState(initial)
-  const dirty = name !== title || layout !== kind || premise !== initial
+  const dirty = name !== title || layout !== kind || premise !== initial || skip.length > 0
   const editing = !!board?.structure
   const full = ids.length > mapLimit
   function save() {
@@ -73,6 +77,10 @@ function Details({
           title: name.trim(),
           structure: {
             kind: layout,
+            showInConnections:
+              layout === 'train' && board.structure?.kind === 'train'
+                ? board.structure.showInConnections
+                : undefined,
             premise: premise.trim() || undefined,
             steps: board.structure?.steps ?? [],
           },
@@ -136,14 +144,33 @@ function Details({
           onChange={(e) => setPremise(e.currentTarget.value)}
         />
       </label>
+      {starting.length > 0 && (
+        <div className="map-starting stack">
+          <strong>Choose main notes · {ids.length}</strong>
+          <Paged label="starting main notes" items={starting} size={6}>
+            {(id) => (
+              <label key={id} className="row">
+                <input
+                  type="checkbox"
+                  checked={!skip.includes(id)}
+                  onChange={(e) =>
+                    setSkip(e.target.checked ? skip.filter((k) => k !== id) : [...skip, id])
+                  }
+                />
+                <span>{indexIdeas(w.data.notes).byId.get(id)?.title}</span>
+              </label>
+            )}
+          </Paged>
+        </div>
+      )}
       <p className="muted">
         {full
-          ? 'Choose up to ' + mapLimit + ' notes.'
+          ? 'Choose up to ' + mapLimit + ' main notes.'
           : ids.length
-            ? 'Start with ' + ids.length + (ids.length === 1 ? ' note.' : ' notes.')
+            ? 'Start with ' + ids.length + (ids.length === 1 ? ' main note.' : ' main notes.')
             : board
               ? 'Your Studio draft and evidence stay with this map.'
-              : 'Add notes next. You can switch map type at any time.'}
+              : 'Add main notes next. You can switch map type at any time.'}
       </p>
       {editing && (
         <button
@@ -154,7 +181,7 @@ function Details({
               kind: 'confirm',
               title: 'Remove the map from this board?',
               description:
-                'The map order, branches, and reasons will be removed. Your Studio board, writing, evidence, notes and cards will stay in your library.',
+                'The map order, branches, and reasons will be removed. Your Studio board, writing, evidence, main notes and flashcards will stay in your library.',
               label: 'Remove map',
               action: () => {
                 w.write((d) => putBoard(d, { ...board, structure: undefined }))
@@ -167,7 +194,10 @@ function Details({
           Remove map
         </button>
       )}
-      <Actions label={editing ? 'Save map' : 'Create map'} disabled={!name.trim() || full} />
+      <Actions
+        label={editing ? 'Save map' : layout === 'train' ? 'Create structure note' : 'Create Topic hub'}
+        disabled={!name.trim() || full}
+      />
     </form>
   )
 }
@@ -237,7 +267,7 @@ function Place({ noteIds, layout }: { noteIds: string[]; layout?: Structure['kin
   const title =
     noteIds.length === 1
       ? indexNotes(w.data.notes).byId.get(noteIds[0])?.title
-      : noteIds.length + ' notes'
+      : noteIds.length + ' main notes'
   return (
     <div className="map-form stack">
       <h2>Add to map</h2>
@@ -295,10 +325,10 @@ function Place({ noteIds, layout }: { noteIds: string[]; layout?: Structure['kin
                 <b>{b.title}</b>
                 <small>
                   {full
-                    ? 'Too many notes'
+                    ? 'Too many main notes'
                     : b.structure
-                      ? mapLabel(b.structure.kind) + ' · ' + ids.size + ' notes'
-                      : 'Studio board · create a topic hub'}
+                      ? mapLabel(b.structure.kind) + ' · ' + ids.size + ' main notes'
+                      : 'Studio board · create a Topic hub'}
                 </small>
               </span>
               {!add.length ? (
@@ -314,7 +344,7 @@ function Place({ noteIds, layout }: { noteIds: string[]; layout?: Structure['kin
         })}
       </div>
       <p className="muted">
-        A note can be on several maps. Adding it here won’t classify it as evidence.
+        A main note can be on several maps. Adding it here won’t classify it as evidence.
       </p>
     </div>
   )
@@ -323,7 +353,6 @@ function Place({ noteIds, layout }: { noteIds: string[]; layout?: Structure['kin
 function Members({ board }: { board: MapBoard }) {
   const w = useWorkspace()
   const [query, setQuery] = useState('')
-  const [all, setAll] = useState(false)
   const [chosen, setChosen] = useState<string[]>([])
   const [limit, setLimit] = useState(40)
   const members = useMemo(
@@ -332,36 +361,29 @@ function Members({ board }: { board: MapBoard }) {
   )
   const remaining = mapLimit - members.size
   const from = lastStep(w.store, board)
-  const links = from ? indexNotes(w.data.notes).adjacent.get(from) : undefined
+  const links = from ? indexIdeas(w.data.notes).adjacent.get(from) : undefined
   const ordered = useMemo(
     () =>
       w.data.notes
-        .filter((n) => !members.has(n.id))
+        .filter((n) => !isCapture(n) && !members.has(n.id))
         .sort((a, b) => Number(!!links?.has(b.id)) - Number(!!links?.has(a.id)) || byDate(a, b)),
     [w.data.notes, members, links],
   )
-  const { matches, hidden, kind } = useMemo(() => {
+  const matches = useMemo(() => {
     const results = rankedMatches<Note>(query, limit + 1)
-    // Show linked reference and fleeting notes beside connected claims.
-    // Search also accounts for matches currently hidden by the role filter.
-    let hidden = 0
-    let kind = ''
-    const term = normalize(query)
     for (const n of ordered) {
-      const body = () => [n.tags.join(' '), n.body, n.question, n.source?.quote].join(' ')
-      if (!all && isCapture(n) && !links?.has(n.id)) {
-        if (term && (normalize(n.title).includes(term) || normalize(body()).includes(term))) {
-          hidden++
-          const name = roleNames[roleOf(n)].toLowerCase()
-          kind = !kind || name === kind ? name : 'other note'
-        }
-        continue
-      }
-      results.add(n.title, body, () => n)
-      if (results.full() && (!term || all)) break
+      results.add(
+        n.title,
+        () =>
+          [n.address, n.tags.join(' '), n.body, n.question, ...sourcesOf(n).map((s) => s.quote)].join(
+            ' ',
+          ),
+        () => n,
+      )
+      if (results.full()) break
     }
-    return { matches: results.results(), hidden, kind }
-  }, [ordered, query, all, limit, links])
+    return results.results()
+  }, [ordered, query, limit])
   const selected = new Set(chosen)
   function toggle(id: string) {
     if (selected.has(id)) setChosen(chosen.filter((i) => i !== id))
@@ -382,15 +404,15 @@ function Members({ board }: { board: MapBoard }) {
         save(chosen)
       }}
     >
-      <h2>Add notes</h2>
+      <h2>Add main notes</h2>
       <p>
-        Choose notes in the order you want them to appear in <b>{board.title}</b>.
+        Choose main notes in the order you want them to appear in <b>{board.title}</b>.
       </p>
       <label className="field-search row">
         <Search size={17} />
         <input
-          aria-label="Find notes to add"
-          placeholder="Search titles, topics and text"
+          aria-label="Find main notes to add"
+          placeholder="Search titles, IDs, tags and text"
           value={query}
           onChange={(e) => {
             setQuery(e.currentTarget.value)
@@ -406,34 +428,18 @@ function Members({ board }: { board: MapBoard }) {
               e.preventDefault()
               if (e.repeat) return
               if (matches[0]) toggle(matches[0].id)
-              else if (hidden) setAll(true)
             }
           }}
         />
       </label>
       <div className="between wrap">
-        <label className="row">
-          <input type="checkbox" checked={all} onChange={(e) => setAll(e.currentTarget.checked)} />
-          Include all reference and fleeting notes
-        </label>
         <small className="muted">
           {chosen.length}/{remaining} · {modifierKey} ↵ to add
         </small>
+        <button type="button" className="inline-action" onClick={() => w.go('studio', board.id)}>
+          Sources and ideas in Studio <ArrowRight size={14} />
+        </button>
       </div>
-      {hidden > 0 && (
-        <div role="status" className="map-filtered">
-          <span>
-            {hidden === 1
-              ? 'One ' + kind + ' matches'
-              : hidden.toLocaleString() + ' ' + kind + 's match'}{' '}
-            the search.
-          </span>
-          <button type="button" className="inline-action" onClick={() => setAll(true)}>
-            Show {hidden === 1 ? 'it' : 'all'}
-            <ArrowRight size={14} />
-          </button>
-        </div>
-      )}
       <div className="map-results">
         {matches.slice(0, limit).map((n) => (
           <button
@@ -459,16 +465,13 @@ function Members({ board }: { board: MapBoard }) {
         ))}
         {matches.length > limit && (
           <button type="button" onClick={() => setLimit(limit + 40)}>
-            Show more notes
+            Show more main notes
           </button>
         )}
-        {!matches.length && !hidden && (
+        {!matches.length && (
           <p className="muted">
-            {ordered.length
-              ? query
-                ? 'No matching notes.'
-                : 'Include reference and fleeting notes or develop a main note first.'
-              : 'No more notes to add.'}
+            {ordered.length ? 'No matching main notes.' : 'No more main notes to add.'} Keep reference
+            entries and fleeting notes in Studio or create a main note from one first.
           </p>
         )}
       </div>
@@ -485,7 +488,7 @@ function Members({ board }: { board: MapBoard }) {
       <Actions
         label={
           chosen.length
-            ? 'Add ' + chosen.length + (chosen.length === 1 ? ' note' : ' notes')
+            ? 'Add ' + chosen.length + (chosen.length === 1 ? ' main note' : ' main notes')
             : 'Add to map'
         }
         disabled={!chosen.length}
@@ -495,7 +498,26 @@ function Members({ board }: { board: MapBoard }) {
 }
 
 export default function MapDialogs({ action }: { action: MapAction }) {
-  const { data } = useWorkspace()
+  const { data, show } = useWorkspace()
+  if ('noteIds' in action && action.noteIds?.some((id) => !indexIdeas(data.notes).byId.has(id))) {
+    const capture = action.noteIds
+      .map((id) => indexNotes(data.notes).byId.get(id))
+      .find((n) => n && isCapture(n))
+    return (
+      <section className="map-form stack">
+        <h2>Choose main notes for Maps</h2>
+        <p>
+          Keep reference entries and fleeting notes in Sources and ideas in Studio, or create a main note
+          from one first.
+        </p>
+        {capture && (
+          <button className="btn primary" onClick={() => show(develop(capture))}>
+            Create main note
+          </button>
+        )}
+      </section>
+    )
+  }
   if (action.kind === 'placeOnMap') return <Place noteIds={action.noteIds} layout={action.layout} />
   const board = action.boardId ? getBoard(data, action.boardId) : undefined
   if (board?.hidden) return <p>Show sources in Studio to work with this map.</p>
@@ -503,7 +525,7 @@ export default function MapDialogs({ action }: { action: MapAction }) {
   if (action.kind === 'mapDetails') return <Details action={action} board={board} />
   if (!mapped(board)) return <p>This map is unavailable.</p>
   if (action.kind === 'mapIdeas') {
-    const note = indexNotes(data.notes).byId.get(action.noteId)
+    const note = indexIdeas(data.notes).byId.get(action.noteId)
     if (!note || !board.structure.steps.some((s) => s.noteId === note.id))
       return <p>This step is no longer available.</p>
     return <MapIdeas board={board} note={note} onLinked={action.onLinked} />

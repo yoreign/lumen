@@ -1,3 +1,4 @@
+import { isMain } from '../zettel/branches'
 import type { Note, LinkDescription } from '../types'
 import type { Mask } from '../recall/types'
 import { descriptionFor } from '../descriptions'
@@ -22,8 +23,10 @@ const short = (s: string, max: number) =>
 // Always position the target in the frame, including when the chosen note
 // has many neighbors. Keep the other branches in the same order.
 export function compose(notes: Note[], origin: Note, neighbors: Note[], target?: Note): Diagram {
-  const group = neighbors.slice(0, maxBranches)
-  if (target && !group.includes(target)) group[maxBranches - 1] = target
+  if (!isMain(origin)) throw new Error('Choose a main note for the diagram.')
+  const eligible = neighbors.filter(isMain)
+  const group = eligible.slice(0, maxBranches)
+  if (target && eligible.includes(target) && !group.includes(target)) group[maxBranches - 1] = target
   const half = Math.ceil(group.length / 2)
   const width = group.length <= 1 ? 1210 : 1800
   const height = Math.max(500, half * 310 + 76)

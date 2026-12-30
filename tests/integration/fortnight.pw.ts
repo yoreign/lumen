@@ -232,7 +232,7 @@ test('two weeks with all eight shuffled readings, interruptions, delayed checks 
       await press('Escape')
       await press('g')
       await press('d')
-      await expect(heading(page)).toHaveText('Today')
+      await expect(heading(page)).toHaveText('Desk')
       await press('g')
       await press('p')
       await expect(row(i)).toHaveAttribute('aria-current', 'step')

@@ -136,7 +136,7 @@ export function parseDeck(text: string): TextDeck {
     if (!fields[front] || !fields[back]) {
       throw Error('Line ' + row.line + ' needs a front and a back separated by a tab.')
     }
-    if (cards.length === maxRows) throw Error('Import at most 50,000 cards at a time.')
+    if (cards.length === maxRows) throw Error('Import at most 50,000 flashcards at a time.')
     if (fields.some((value, i) => value && i !== front && i !== back && i !== deckColumn)) {
       ignoredFields = true
     }

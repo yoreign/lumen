@@ -14,7 +14,7 @@ test('an authored link between non-adjacent steps follows Flow into Studio but s
   page: p,
 }) => {
   await p.goto('/#maps')
-  await btn(p, 'Try sample train').click()
+  await btn(p, 'Add sample structure note').click()
   await btn(p, 'Think').click()
   await p.getByLabel('First idea').selectOption('idea-0')
   await p.getByLabel('Second idea').selectOption('idea-5')
@@ -44,7 +44,7 @@ test('an authored link between non-adjacent steps follows Flow into Studio but s
   await btn(p, 'Edit in Maps').click()
   await expect(btn(p, 'Think')).toBeVisible()
   await p.keyboard.press('l')
-  await p.getByLabel('Linked note to explore').selectOption('idea-5')
+  await p.getByLabel('Linked main note to explore').selectOption('idea-5')
   await btn(p, 'Write').click()
   await expect(relation(p)).toContainText(answer)
   await btn(p, 'Settings').click()
@@ -66,7 +66,7 @@ for (const [width, height] of [
     async ({ page: p }) => {
       await p.setViewportSize({ width, height })
       await p.goto('/#maps')
-      await btn(p, 'Try sample train').click()
+      await btn(p, 'Add sample structure note').click()
       await expect(btn(p, 'Think')).toBeVisible()
       await p.keyboard.press('k')
       await expect(
@@ -93,7 +93,7 @@ for (const [width, height] of [
 test('Studio keeps a backlink in the original direction at phone width', async ({ page: p }) => {
   await p.setViewportSize({ width: 320, height: 660 })
   await p.goto('/#maps')
-  await btn(p, 'Try sample train').click()
+  await btn(p, 'Add sample structure note').click()
   await btn(p, 'Think').waitFor()
   await btn(p, 'Write').click()
   await expect(relation(p)).toContainText('Connection · 2 → 1')
@@ -104,7 +104,7 @@ test('Studio keeps a backlink in the original direction at phone width', async (
   await btn(p, 'Think').waitFor()
   await p.keyboard.press('j')
   await p.keyboard.press('l')
-  await p.getByLabel('Linked note to explore').selectOption('idea-1')
+  await p.getByLabel('Linked main note to explore').selectOption('idea-1')
   await p.getByRole('group', { name: 'Map outline' }).locator('[aria-current]').click()
   await btn(p, 'Write').click()
   await expect(relation(p)).toContainText('Connection · 2 → 4')

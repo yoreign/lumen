@@ -14,7 +14,7 @@ export function PlanSetting() {
   return (
     <button className="inline-action" onClick={() => show({ kind: 'plan' })}>
       <CalendarDays size={17} /> Daily review plan
-      <span className="muted">· {limit === null ? 'All new cards' : limit + ' new per day'}</span>
+      <span className="muted">· {limit === null ? 'All new flashcards' : limit + ' new per day'}</span>
     </button>
   )
 }
@@ -100,10 +100,10 @@ export function ReviewPlan() {
         </div>
       </div>
       <div className="stack plan-control">
-        <h3>New cards per day</h3>
+        <h3>New flashcards per day</h3>
         <p>
-          Choose how many unseen cards to introduce across all decks. Every scheduled review stays in the
-          queue.
+          Choose how many unseen flashcards to introduce across all decks. Every scheduled review stays
+          in the queue.
         </p>
         <div role="group" aria-label="Suggested daily limits" className="plan-presets">
           {presets.map((p) => (

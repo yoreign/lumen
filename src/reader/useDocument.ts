@@ -114,6 +114,7 @@ export function usePosition({
   location,
   marks,
   query,
+  panelOpen,
   viewport,
   fraction,
   onPosition,
@@ -126,6 +127,7 @@ export function usePosition({
   marks: ReaderProps['highlights']
   hidden: Set<string>
   query: string
+  panelOpen: boolean
   viewport: RefObject<HTMLElement | null>
   fraction: number
   onPosition: ReaderProps['onPosition']
@@ -137,6 +139,7 @@ export function usePosition({
   const visibleAcross = useRef(0)
   const horizontalLimit = useRef(0)
   const followTarget = useRef(false)
+  const updateLayout = useRef<(() => void) | undefined>(undefined)
   const previous = useRef<Location | undefined>(undefined)
   const pending = useRef<{ timer: number; save: () => void } | undefined>(undefined)
   // A citation check has its own scroll position for the progress indicator,
@@ -246,11 +249,20 @@ export function usePosition({
       box.scrollTop = visibleFraction.current * scrollLimit.current
       box.scrollLeft = visibleAcross.current * horizontalLimit.current
     }
-    if (fresh && (rect || (initial && focus)))
-      record(loaded.page, scrollLimit.current > 0 ? scrollFraction(box) : visibleFraction.current)
+    if (fresh && (rect || (initial && focus))) {
+      // A jump resolves its actual location only after the section mounts.
+      // Commit that position immediately, so a reload after following a
+      // chapter link cannot restore the temporary top-of-page position.
+      const jump = (anchor || point) && preview === undefined && !checkingSource
+      record(
+        loaded.page,
+        scrollLimit.current > 0 ? scrollFraction(box) : visibleFraction.current,
+        jump ? 'read' : 'scroll',
+      )
+    }
     // Typography, images, the notebook and focus mode can change the length of
     // a section without replacing its DOM. Do not persist a temporary clamp.
-    const observer = new ResizeObserver(() => {
+    const resize = () => {
       const limit = box.scrollHeight - box.clientHeight
       if (limit !== scrollLimit.current) {
         scrollLimit.current = limit
@@ -269,11 +281,23 @@ export function usePosition({
         horizontalLimit.current = horizontal
         box.scrollLeft = visibleAcross.current * horizontal
       }
-    })
+    }
+    updateLayout.current = resize
+    const observer = new ResizeObserver(resize)
     observer.observe(box)
     observer.observe(loaded.content)
-    return () => observer.disconnect()
+    return () => {
+      updateLayout.current = undefined
+      observer.disconnect()
+    }
   }, [viewport, loaded, location])
+
+  // Opening or closing a drawer reflows an EPUB immediately. Resolve the new
+  // scroll range before the user can scroll again, otherwise the next resize
+  // notification can snap the reader back to an earlier search match.
+  useLayoutEffect(() => {
+    updateLayout.current?.()
+  }, [panelOpen])
 
   useLayoutEffect(() => {
     if (loaded?.page === location.page)

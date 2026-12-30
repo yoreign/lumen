@@ -206,6 +206,8 @@ function editorFields(item: Note | Flashcard) {
           item.body,
           item.tags,
           item.source,
+          ...(item.sources ? [item.sources] : []),
+          ...(item.predecessor ? [item.predecessor] : []),
           ...(item.question ? [item.question] : []),
           ...(item.role && item.role !== 'main' ? [{ role: item.role }] : []),
         ]
@@ -272,7 +274,7 @@ export function reopenDraft(request: Overlay, data: Library): Overlay {
   if (!held) return request
   const valid = new Set(data.notes.map((n) => n.id))
   if (held.kind === 'card') {
-    const { front, back, deck, source, noteId, id, figure } = held.draft
+    const { front, back, deck, source, noteId, id, figure, selection } = held.draft
     const imageData = held.imageKey
       ? (pictures.get(held.imageKey)?.temporary ?? storedImage(held.imageKey))
       : held.draft.imageData
@@ -293,6 +295,8 @@ export function reopenDraft(request: Overlay, data: Library): Overlay {
         imageData,
         deck,
         source,
+        selection,
+        withholdCoach: request.kind === 'card' ? request.draft.withholdCoach : undefined,
         noteId: noteId && valid.has(noteId) ? noteId : undefined,
       },
     }
@@ -327,6 +331,8 @@ export function reopenDraft(request: Overlay, data: Library): Overlay {
       question,
       tags,
       source,
+      sources: held.draft.sources,
+      predecessor: existing ? existing.predecessor : held.draft.predecessor,
       links: [...combined].filter((k) => valid.has(k)),
     },
   }
@@ -344,7 +350,11 @@ function asNew(item: Draft): Draft {
     const body = item.placement
       ? detachedBody(item.draft.body ?? '', item.placement.reason)
       : item.draft.body
-    return { key: uid(), kind: 'note', draft: { title, body, question, tags, role } }
+    return {
+      key: uid(),
+      kind: 'note',
+      draft: { title, body, question, tags, role: role === 'reference' ? 'fleeting' : role },
+    }
   }
   const { front, back, deck, figure, imageData } = item.draft
   // Never look up this figure by its old ID again. Even if its bytes are
@@ -362,6 +372,20 @@ function asNew(item: Draft): Draft {
     },
   }
 }
+// Used only after the user explicitly replaces this library with an empty one.
+// A failed replacement leaves this tab's text and temporary images untouched.
+export function clearStudyDrafts() {
+  const before = heldDrafts()
+  submitted.clear()
+  store([], before)
+  pictures.clear()
+  try {
+    sessionStorage.removeItem(name)
+  } catch {
+    // Restricted browser storage already uses the in-memory copy.
+  }
+}
+
 // Preserve writing as independent drafts when a new library takes over.
 export function detachDrafts() {
   const held = heldDrafts()

@@ -420,8 +420,10 @@
     width: 100%;
   }
   .lc-browse-tools nav button {
-    flex: 1;
+    flex: 1 0 auto;
     font-size: 13px;
+    white-space: nowrap;
+    text-align: center;
   }
   .lc-search {
     width: 100%;
@@ -651,6 +653,15 @@
   }
 }
 @container (max-width: 330px) {
+  .lc-browse-tools nav button {
+    padding-inline: 4px;
+  }
+  .lc-search input::placeholder {
+    font-size: 13px;
+  }
+  .page-head .btn {
+    padding-inline: 6px;
+  }
   .lc-short-toggle svg {
     display: none;
   }

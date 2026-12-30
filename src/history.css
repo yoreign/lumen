@@ -198,3 +198,48 @@ dialog.modal-history {
     display: none;
   }
 }
+
+.versions .deleted-entries,
+.recovery header .inline-action {
+  min-height: 32px;
+  color: var(--ring);
+}
+.recovery-row {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr);
+  align-items: center;
+  padding-left: 12px;
+}
+.recovery-row button {
+  padding-left: 10px;
+}
+.recovery-row:has([aria-pressed='true']) {
+  background: var(--peach);
+  box-shadow: inset 3px 0 var(--accent);
+}
+.versions .recovery-row button[aria-pressed='true'] {
+  box-shadow: none;
+}
+.versions .recovery-row input[type='checkbox'] {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--ring);
+}
+.versions-confirm ul {
+  padding-left: 24px;
+  max-height: 32dvh;
+  overflow: auto;
+}
+.versions-confirm li,
+.versions-preview,
+.versions-confirm {
+  overflow-wrap: anywhere;
+}
+.recovery .versions-preview .muted {
+  margin-top: 12px;
+}
+.recovery .versions-actions .btn {
+  white-space: normal;
+  height: auto;
+  padding-block: 8px;
+}

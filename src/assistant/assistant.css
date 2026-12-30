@@ -77,7 +77,10 @@
   font-size: 13px;
 }
 .model-result .btn.small-btn {
-  border-color: color-mix(in srgb, var(--accent) 60%, var(--line));
+  border-color: var(--control-line, var(--line));
+}
+.model-result .btn.small-btn:hover {
+  border-color: var(--accent);
 }
 @media (pointer: coarse) {
   .model-aid > .inline-action,
@@ -115,4 +118,211 @@
 .model-result ol {
   margin: 0;
   padding-inline-start: 22px;
+}
+
+/* Follow the page's paper, ink and focus colors, including Flow's permanent
+   dark surround even when the workspace itself is in Day mode. */
+.flow .model-aid,
+.modal-related .model-aid {
+  --ink: #fcf4dc;
+  --muted: var(--night-muted, #b5c0d0);
+  --line: var(--night-line, #ffffff26);
+  --paper: var(--night-paper, #1d2d43);
+  --bg: #101c2d;
+  --accent: var(--gold, #ffdb96);
+  --soft: #24364f;
+  --ring: #f8ca7d;
+}
+.model-aid {
+  font-family: 'Inter Variable', system-ui, sans-serif;
+  font-weight: 450;
+  letter-spacing: normal;
+  text-align: left;
+}
+.model-aid > button.inline-action:has(.lucide-cloud) {
+  color: color-mix(in srgb, var(--accent), var(--ink) 14%);
+}
+.model-aid > button.inline-action:hover {
+  color: var(--ink);
+}
+.model-aid .model-panel {
+  max-width: 100%;
+  gap: 9px;
+  padding: 4px 0 8px;
+}
+.model-panel > * {
+  min-width: 0;
+  max-width: 100%;
+}
+.model-panel > p,
+.model-panel > span[role='status'] {
+  color: var(--muted);
+}
+.model-aid .model-panel :is(p, li) {
+  font-size: inherit;
+  line-height: 1.55;
+  text-align: start;
+  letter-spacing: normal;
+}
+.model-aid .model-input {
+  background: var(--paper);
+  border-color: var(--line);
+  color: var(--ink);
+}
+.model-aid .model-input[open] summary {
+  margin-bottom: 6px;
+}
+.model-aid .model-input p {
+  margin: 2px 0 7px;
+  color: var(--muted);
+}
+.model-aid .model-input li {
+  margin-bottom: 5px;
+}
+.model-panel label {
+  display: grid;
+  gap: 5px;
+  width: 100%;
+  min-width: 0;
+  font:
+    560 12px/1.5 'Inter Variable',
+    system-ui,
+    sans-serif;
+  text-align: left;
+  color: var(--ink);
+}
+.model-aid .model-panel :is(select, input:not([type='checkbox']), textarea) {
+  display: block;
+  min-width: 0;
+  width: 100%;
+  max-width: 100%;
+  border: 1px solid var(--control-line, var(--line));
+  background-color: var(--paper);
+  font:
+    450 13px/1.5 'Inter Variable',
+    system-ui,
+    sans-serif;
+  padding: 7px 9px;
+  border-radius: 9px;
+  color: var(--ink);
+  height: auto;
+  text-overflow: ellipsis;
+}
+.model-aid .model-panel textarea {
+  resize: vertical;
+  min-height: 74px;
+}
+.model-aid .model-panel :is(input, select, textarea, summary):focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 1px;
+}
+.model-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(168px, 100%), 1fr));
+  width: 100%;
+  gap: 9px;
+}
+.model-adjust {
+  width: 100%;
+  min-width: 0;
+}
+.model-adjust summary {
+  font-weight: 560;
+  line-height: 28px;
+  color: var(--ink);
+  cursor: pointer;
+}
+.model-adjust[open] > :is(label, .model-scope, .model-choices) {
+  margin-top: 6px;
+}
+.model-scope .row {
+  margin-top: 7px;
+}
+.model-segments,
+.model-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  align-items: center;
+  max-width: 100%;
+}
+.model-segments button {
+  padding: 5px 9px;
+  min-height: 30px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background-color: var(--paper);
+}
+.model-segments button[aria-pressed='true'] {
+  color: var(--ink);
+  background: var(--soft);
+  border-color: var(--accent);
+  font-weight: 600;
+}
+.model-aid .model-choices {
+  display: grid;
+  gap: 6px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  margin: 0;
+  min-width: 0;
+  padding: 8px;
+}
+.model-choices label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 450;
+}
+.model-choices input[type='checkbox'] {
+  flex: none;
+  height: 16px;
+  width: 16px;
+  margin: 0;
+  accent-color: var(--accent);
+}
+.model-hint {
+  display: block;
+  margin: 4px 0;
+}
+.model-aid .model-result {
+  width: 100%;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+.model-aid .model-result p {
+  color: var(--ink);
+  margin: 0;
+}
+.model-aid .model-result del {
+  color: var(--muted);
+}
+.model-aid .model-result ins {
+  text-decoration-color: var(--accent);
+  text-underline-offset: 3px;
+}
+.model-result .inline-action {
+  min-height: 30px;
+  font-size: 12px;
+}
+.model-actions .inline-action {
+  margin-inline-end: 6px;
+}
+.model-related {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+@media (max-width: 600px), (pointer: coarse) {
+  .model-aid .model-panel :is(select, input:not([type='checkbox']), textarea) {
+    font-size: 16px;
+  }
+  .model-aid > .inline-action,
+  .model-aid .model-panel :is(button, summary, .model-choices label) {
+    min-height: 40px;
+  }
+  .model-aid .model-panel summary {
+    line-height: 40px;
+  }
 }

@@ -1,5 +1,5 @@
 import { useWorkspace } from '../context'
-import { indexNotes } from '../links'
+import { indexIdeas } from '../links'
 import { starterNote } from '../seedContent'
 import { useTour, type Step } from './run'
 
@@ -8,10 +8,12 @@ import { useTour, type Step } from './run'
 export function useGuide() {
   const { data, page, go, openNote, openSource, show } = useWorkspace()
   const { run, update } = useTour()
-  const index = page === 'tour' ? indexNotes(data.notes) : undefined
+  const index = page === 'tour' ? indexIdeas(data.notes) : undefined
   const example = index?.byId.get('idea-0')
   const note =
-    index && (index.byId.get(run.id) ?? (example && starterNote(example) ? example : data.notes[0]))
+    index &&
+    (index.byId.get(run.id) ??
+      (example && starterNote(example) ? example : index.byId.values().next().value))
   const visited = note?.id === run.id ? run.visited : []
   const book = note?.source && data.books.find((b) => b.id === note.source?.bookId)
   const linked = (note && index?.adjacent.get(note.id)?.size) ?? 0

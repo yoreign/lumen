@@ -20,15 +20,13 @@ test('expand a hub, reconstruct a sample and zoom into the live overview without
   })
   await goToDesk(page)
   await page.getByRole('button', { name: 'Settings', exact: true }).click()
-  await page
-    .getByLabel('Backup file')
-    .setInputFiles({
-      name: 'Study.lumen',
-      mimeType: 'application/octet-stream',
-      buffer: Buffer.from(await file.arrayBuffer()),
-    })
+  await page.getByLabel('Backup file').setInputFiles({
+    name: 'Study.lumen',
+    mimeType: 'application/octet-stream',
+    buffer: Buffer.from(await file.arrayBuffer()),
+  })
   await page.getByRole('dialog').getByRole('button', { name: 'Restore backup' }).click()
-  await page.getByRole('button', { name: 'Open Atlas' }).click()
+  await page.getByRole('button', { name: 'Open Connections' }).click()
   const pane = page.getByRole('main').getByRole('complementary')
   const nodes = page.locator('.atlas-node')
   await expect(nodes).toHaveCount(17)
@@ -71,7 +69,7 @@ test('expand a hub, reconstruct a sample and zoom into the live overview without
   await page.keyboard.press('0')
   await expect(nodes).toHaveCount(0)
   await page.keyboard.press('/')
-  const search = page.getByRole('textbox', { name: 'Find in map' })
+  const search = page.getByRole('textbox', { name: 'Find in Connections' })
   await search.fill('Current 39')
   await search.press('Enter')
   await expect(pane.getByRole('heading', { level: 1 })).toHaveText('Current 39')

@@ -97,6 +97,18 @@ it('bounds scans while keeping longer text reachable through explicit search', (
   expect(window.after.endsWith('…')).toBe(true)
   expect(window.before.length + window.after.length + window.match.length).toBeLessThan(155)
 })
+it('finds a secondary passage and shows the citation that actually matched', () => {
+  const anchor = make('Flood patterns')
+  const candidate = make('Changing shorelines')
+  const first = { bookId: 'book', page: 1, quote: 'At low tide.' }
+  const second = { bookId: 'book', page: 40, quote: 'Watch for flood patterns in the estuary.' }
+  candidate.source = first
+  candidate.sources = [first, second]
+  const options = suggestions(anchor, [anchor, candidate], 'all')
+  expect(visible(options, 'mentions', 'estuary').map((x) => x.n)).toEqual([candidate])
+  expect(excerpt(candidate, [anchor.title])).toMatchObject({ source: second, match: 'flood patterns' })
+})
+
 it('returns a late match among 10,000 different notes with the same choice in quick picks and discovery', () => {
   const start = make('Enclosed courtyard', 'Why does a wall affect shade?')
   const others = Array.from({ length: 9999 }, (_, i) =>

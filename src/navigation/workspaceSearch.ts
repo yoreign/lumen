@@ -1,3 +1,4 @@
+import { sourcesOf } from '../zettel/references'
 import type { Flashcard } from '../recall/types'
 import type { Bookmark } from '../reader/Bookmarks'
 import type { Board, Book, Highlight, Library, Note } from '../types'
@@ -114,6 +115,13 @@ export function prepareSearch(data: Snapshot) {
     if (scope === 'all' || scope === 'highlight') {
       let missing = 0
       for (const item of data.highlights) {
+        if (
+          item.hidden ||
+          (scope === 'all' && item.entryId && (yield* note(item.entryId))?.role === 'reference')
+        ) {
+          if (++missing % 128 === 0) yield
+          continue
+        }
         const source = yield* book(item.bookId)
         if (source) yield { kind: 'highlight', item, book: source }
         else if (++missing % 128 === 0) yield
@@ -161,12 +169,13 @@ export function prepareSearch(data: Snapshot) {
     const { kind, item } = hit
     if (kind === 'note') {
       yield ['title', item.title]
+      if (item.address) yield ['title', item.address]
       for (const tag of item.tags) yield ['context', tag]
       if (item.question) yield ['context', item.question]
-      if (item.source) yield ['book', item.source.bookId]
+      for (const source of sourcesOf(item)) yield ['book', source.bookId]
       for (const link of item.descriptions ?? []) yield ['context', link.label]
       yield ['text', item.body]
-      if (item.source) yield ['text', item.source.quote]
+      for (const source of sourcesOf(item)) yield ['text', source.quote]
       for (const link of item.descriptions ?? []) yield ['text', link.reason]
     } else if (kind === 'card') {
       yield ['title', item.front]

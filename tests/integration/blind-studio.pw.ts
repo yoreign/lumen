@@ -61,7 +61,7 @@ test('a reader can choose a different board or start a new one while a mapped bo
   page: p,
 }) => {
   await p.goto('/#maps')
-  await button(p, 'Try sample train').click()
+  await button(p, 'Add sample structure note').click()
   await button(p, 'Write').click()
   await conceal(p)
   await p.goto('/#reader/guide-0')
@@ -113,8 +113,8 @@ test('New groups paused drafts by hidden board until I explicitly show its sourc
   const response = 'Closing the book removes hints.'
   const append = 'Find a quiet corner'
   await p.goto('/#maps')
-  await button(p, 'Try sample train').click()
-  await button(p, 'Continue thought').click()
+  await button(p, 'Add sample structure note').click()
+  await button(p, 'Build on this idea').click()
   await field('Note title').fill(continuation)
   await field('Note title').press('Escape')
   await button(p, 'Think').click()
@@ -124,10 +124,10 @@ test('New groups paused drafts by hidden board until I explicitly show its sourc
   await conceal(p)
 
   await p.goto('/#maps')
-  await button(p, 'Start a hub for Memory').click()
+  await button(p, 'Create Topic hub for Memory').click()
   await field('Map title').fill(hub)
-  await button(p, 'Create map').click()
-  await button(p, 'Add notes').click()
+  await button(p, 'Create Topic hub').click()
+  await button(p, 'Add main notes').click()
   await button(p, 'Write a new main note').click()
   await field('Note title').fill(append)
   await field('Note title').press('Escape')
@@ -168,7 +168,7 @@ test('New groups paused drafts by hidden board until I explicitly show its sourc
   await expect(field('Your explanation')).toHaveValue(response)
   await menu.click()
   await dialog(p)
-    .getByRole('button', { name: /Resume note/ })
+    .getByRole('button', { name: /Resume main note/ })
     .click()
   await expect(field('Note title')).toHaveValue(continuation)
   await field('Note title').press('Escape')
@@ -179,7 +179,7 @@ test('New groups paused drafts by hidden board until I explicitly show its sourc
   await menu.click()
   await expect(sealed).toHaveCount(0)
   await dialog(p)
-    .getByRole('button', { name: /Resume note/ })
+    .getByRole('button', { name: /Resume main note/ })
     .filter({ hasText: append })
     .click()
   await expect(dialog(p)).toContainText('Adding to ' + hub)

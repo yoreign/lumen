@@ -6,11 +6,11 @@ test('an interrupted new note can be resumed in the same tab after reload', asyn
   context,
 }) => {
   await page.goto('/#notes')
-  const notes = page.getByRole('heading', { name: 'Notes', exact: true })
+  const notes = page.getByRole('heading', { name: 'All notes', exact: true })
   await expect(notes).toBeVisible()
   const title = 'An interrupted idea'
   const body = 'A thought worth keeping through a reload.'
-  const saved = page.getByText('Note saved', { exact: true })
+  const saved = page.getByText('Main note saved', { exact: true })
   const heading = page.getByRole('heading', { name: title, exact: true })
 
   // A separate same-origin reader keeps the write pending across navigation.
@@ -30,7 +30,7 @@ test('an interrupted new note can be resumed in the same tab after reload', asyn
   const menu = page.getByRole('button', { name: 'New', exact: true })
   await expect(menu).toHaveAccessibleDescription(/1 unfinished draft in this tab/i)
   await menu.click()
-  await page.getByRole('button', { name: /^Resume note/ }).click()
+  await page.getByRole('button', { name: /^Resume main note/ }).click()
   await expect(page.getByRole('textbox', { name: 'Note title' })).toHaveValue(title)
   const editor = page.getByRole('textbox', { name: 'Note', exact: true })
   await expect(editor).toHaveValue(body)
@@ -55,8 +55,8 @@ test('a margin draft updates the New badge live across a reader exit and save', 
   const indicator = page.locator('#new-drafts')
   const newButton = page.getByRole('button', { name: 'New', exact: true })
   const margin = page
-    .getByRole('form', { name: 'Margin note' })
-    .getByRole('textbox', { name: 'Margin note', exact: true })
+    .getByRole('form', { name: 'Margin comment' })
+    .getByRole('textbox', { name: 'Margin comment', exact: true })
   await open()
   await margin.fill('An idea in the margin')
   await expect(indicator).toHaveText('1 unfinished draft in this tab')
@@ -66,7 +66,7 @@ test('a margin draft updates the New badge live across a reader exit and save', 
   await open()
   await expect(margin).toHaveValue('An idea in the margin')
   await margin.press('Control+Enter')
-  await expect(page.getByText(/Note saved ·/).first()).toBeVisible()
+  await expect(page.getByText(/Comment saved ·/).first()).toBeVisible()
   await expect(indicator).toHaveCount(0)
   await exit()
   await expect(newButton).not.toHaveAccessibleDescription(/unfinished draft/)

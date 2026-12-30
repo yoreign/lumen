@@ -1,9 +1,16 @@
+import { ReferenceShelf } from './zettel/ReferenceShelf'
+import { NoteSources } from './zettel/Sources'
+import { RelatedFlashcards } from './zettel/RelatedFlashcards'
+import { sourcesOf, marker, entryForSource, setFlag } from './zettel/references'
+import { isMain } from './zettel/branches'
+import { useAddresses } from './zettel/useAddresses'
+import { Flag, GitBranch } from 'lucide-react'
 import { NoteMaps, SynthesisOrigin, TopicStudy } from './maps/NoteMaps'
 import { useStudyKeys } from './navigation/useStudyKeys'
 import { LinkLabel, DescribeButton } from './LinkLabel'
 import { searchDescriptions } from './descriptions'
 import { ArrowLeftRight } from 'lucide-react'
-import { useEffect, useLayoutEffect, useMemo, useState, useId } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useState, useId, useRef } from 'react'
 import Markdown from 'react-markdown'
 import gfm from 'remark-gfm'
 import { remarkStudyMath, mathComponents } from './math/markdown'
@@ -36,7 +43,7 @@ import {
 import { byDate, color, noteCard, relative, replace, useWorkspace, useSelectedNote } from './context'
 import { afterSave } from './drafts'
 import { editable } from './utils'
-import { indexNotes, normalize, wiki } from './links'
+import { indexIdeas, indexNotes, normalize, wiki } from './links'
 import { useSuggestions } from './discovery/useSuggestions'
 import { clue } from './discovery/rank'
 import { setNoteLink, saveNote } from './versions'
@@ -47,14 +54,24 @@ import type { Note, Source } from './types'
 import { canPractice } from './recall/scheduler'
 import { Tag } from './Desk'
 import './notes.css'
-import { ExtractAction } from './zettel/Extract'
+import { ExtractAction, selectedInArticle } from './zettel/Extract'
 
 function notePreview(n: Note) {
   if (isCapture(n) && n.body === n.title) return n.source?.quote
   return n.body || n.source?.quote || 'Empty note'
 }
 
-export function Body({ text, preview = false }: { text: string; preview?: boolean }) {
+export function Body({
+  text,
+  preview = false,
+  sources = [],
+  onSource,
+}: {
+  text: string
+  preview?: boolean
+  sources?: Source[]
+  onSource?: (source: Source) => void
+}) {
   const { data, openNote, edit } = useWorkspace()
   return (
     <div className="prose">
@@ -64,6 +81,27 @@ export function Body({ text, preview = false }: { text: string; preview?: boolea
           ...mathComponents,
           img: ({ alt }) => <span>{alt}</span>,
           a: ({ href, children }) => {
+            if (href?.startsWith('#source-')) {
+              const number = Number(href.slice(8))
+              if (!Number.isInteger(number) || !sources[number - 1]) return <>{children}</>
+              return preview ? (
+                <sup>{number}</sup>
+              ) : (
+                <button
+                  type="button"
+                  className="source-reference"
+                  aria-label={'Open source ' + number}
+                  onClick={() => {
+                    if (onSource) return onSource(sources[number - 1])
+                    const item = document.getElementById('source-' + number)
+                    item?.focus({ preventScroll: true })
+                    item?.scrollIntoView({ block: 'nearest' })
+                  }}
+                >
+                  {number}
+                </button>
+              )
+            }
             if (href?.startsWith('#wiki-')) {
               let title
               try {
@@ -95,15 +133,17 @@ export function Body({ text, preview = false }: { text: string; preview?: boolea
           },
         }}
       >
-        {text.replace(
-          wiki,
-          (_, name: string) =>
-            '[link](#wiki-' +
-            encodeURIComponent(name.trim().replace(/[\uD800-\uDFFF]/gu, '�'))
-              .replaceAll('(', '%28')
-              .replaceAll(')', '%29') +
-            ')',
-        )}
+        {text
+          .replace(marker, (m, i) => (sources[Number(i) - 1] ? '[' + i + '](#source-' + i + ')' : m))
+          .replace(
+            wiki,
+            (_, name: string) =>
+              '[link](#wiki-' +
+              encodeURIComponent(name.trim().replace(/[\uD800-\uDFFF]/gu, '�'))
+                .replaceAll('(', '%28')
+                .replaceAll(')', '%29') +
+              ')',
+          )}
       </Markdown>
     </div>
   )
@@ -170,10 +210,22 @@ export function NoteDetail({
     [n.body],
   )
   const forward = index.outgoing.get(n.id) ?? []
-  const back = index.incoming.get(n.id) ?? []
+  const back = [...(index.incoming.get(n.id) ?? [])]
+  if (n.role === 'reference') {
+    for (const idea of data.notes)
+      if (
+        isMain(idea) &&
+        !back.includes(idea) &&
+        sourcesOf(idea).some((s) => entryForSource(data, s)?.id === n.id)
+      )
+        back.push(idea)
+  }
+  const [addresses] = useAddresses()
+  const parent = n.predecessor && index.byId.get(n.predecessor)
+  const children = data.notes.filter((item) => item.predecessor === n.id)
+  const selected = useRef('')
+  const makeFlashcard = useRef<HTMLButtonElement>(null)
   const recommended = useSuggestions(n, data.notes) ?? []
-  const cards = data.cards.filter((c) => c.noteId === n.id)
-  const playable = cards.filter((c) => canPractice(c))
   function update(partial: Partial<Note>) {
     write((d) => ({ ...d, notes: replace(d.notes, { ...n, ...partial }) }))
   }
@@ -181,9 +233,21 @@ export function NoteDetail({
     show({ kind: 'removeNote', id: n.id })
   }
   function file() {
-    write((d) => saveNote(d, n, { ...n, filed: !n.filed || undefined, updated: Date.now() }))
-    if (!n.filed) afterFile?.()
-    afterSave(store, () => toast(n.filed ? 'Returned to inbox' : 'Filed in Notes'))
+    const waiting = inInbox(n)
+    if (n.role === 'reference') write((d) => setFlag(d, n.id, !waiting))
+    else write((d) => saveNote(d, n, { ...n, filed: !n.filed || undefined, updated: Date.now() }))
+    if (waiting) afterFile?.()
+    afterSave(store, () =>
+      toast(
+        n.role === 'reference'
+          ? waiting
+            ? 'Flag removed'
+            : 'Flagged for Inbox'
+          : waiting
+            ? 'Fleeting note filed'
+            : 'Returned to Inbox',
+      ),
+    )
   }
   useStudyKeys(active && isCapture(n), (e) => {
     if (
@@ -234,17 +298,24 @@ export function NoteDetail({
           >
             <History size={17} />
           </button>
-          <button className="icon-btn" title="Delete note" aria-label="Delete note" onClick={remove}>
-            <Trash2 size={17} />
-          </button>
           <button
             className="icon-btn"
-            title="Show in Atlas"
-            aria-label="Show in Atlas"
-            onClick={() => go('atlas', n.id)}
+            title={'Delete ' + roleNames[roleOf(n)].toLowerCase()}
+            aria-label={'Delete ' + roleNames[roleOf(n)].toLowerCase()}
+            onClick={remove}
           >
-            <Waypoints size={18} />
+            <Trash2 size={17} />
           </button>
+          {isMain(n) && (
+            <button
+              className="icon-btn"
+              title="Show in Connections"
+              aria-label="Show in Connections"
+              onClick={() => go('atlas', n.id)}
+            >
+              <Waypoints size={18} />
+            </button>
+          )}
           <button
             className="icon-btn"
             title="Study in Flow"
@@ -254,18 +325,26 @@ export function NoteDetail({
             <Moon size={17} />
           </button>
         </div>
-        <div className="row">
+        <div className="row wrap note-buttons">
           <button className="btn small-btn" onClick={() => edit(n)}>
             <PenLine size={15} />
-            Edit
+            {n.role === 'reference' && !n.body ? 'Add comment' : 'Edit'}
           </button>
           <ExtractAction note={n} afterFile={afterFile} />
           <button
             className={'btn small-btn' + (isCapture(n) ? '' : ' primary')}
-            onClick={() => card(noteCard(n))}
+            ref={makeFlashcard}
+            onPointerDown={() => {
+              selected.current = selectedInArticle(makeFlashcard.current)
+            }}
+            onClick={(e) => {
+              const text = (e.detail && selected.current) || selectedInArticle(makeFlashcard.current)
+              selected.current = ''
+              card(text && isMain(n) ? { ...noteCard(n), selection: text } : noteCard(n))
+            }}
           >
             <Layers size={15} />
-            Make card
+            Create flashcard
           </button>
         </div>
       </div>
@@ -275,30 +354,36 @@ export function NoteDetail({
             <span className="eyebrow">
               {n.role === 'fleeting' ? <Feather size={15} /> : <BookOpen size={15} />}
               {roleNames[roleOf(n)]}
-              {n.filed ? ' · Filed' : ' · Inbox'}
+              {inInbox(n) ? ' · Inbox' : n.role === 'fleeting' ? ' · Filed' : ''}
             </span>
             <button
               className="inline-action"
-              title={
-                n.filed
-                  ? 'Review this again in the inbox (F)'
-                  : 'Keep the note and remove it from your inbox (F)'
-              }
+              title={inInbox(n) ? 'Remove from Inbox (F)' : 'Add to Inbox (F)'}
               aria-keyshortcuts="F"
               onClick={file}
             >
-              {n.filed ? (
+              {n.role === 'reference' ? (
+                <>
+                  <Flag size={15} />
+                  {n.flagged ? 'Remove flag' : 'Flag for Inbox'}
+                </>
+              ) : n.filed ? (
                 <>
                   <Undo2 size={15} />
-                  Return to inbox
+                  Return to Inbox
                 </>
               ) : (
                 <>
                   <CheckCheck size={16} />
-                  File note
+                  File fleeting note
                 </>
               )}
             </button>
+          </div>
+        )}
+        {isMain(n) && (
+          <div className="eyebrow note-kind">
+            Main note {addresses && n.address ? ' · ' + n.address : ''}
           </div>
         )}
         <h1>{n.title}</h1>
@@ -308,6 +393,7 @@ export function NoteDetail({
               <Tag name={t} />
             </button>
           ))}
+          {isMain(n) && <span>Created {new Date(n.created).toLocaleDateString()}</span>}
           <span>Edited {relative(n.updated)}</span>
         </div>
       </div>
@@ -330,9 +416,50 @@ export function NoteDetail({
           )}
         </div>
       )}
-      {n.source && <Citation source={n.source} />}
-      {(!isCapture(n) || n.body !== n.title) && <Body text={n.body} />}
-      <NoteMaps noteId={n.id} />
+      {n.source && !isMain(n) && <Citation source={n.source} />}
+      {n.role === 'reference' && n.source && data.books.some((b) => b.id === n.source?.bookId) && (
+        <button
+          className="inline-action"
+          onClick={() => show({ kind: 'bookNotebook', id: n.source!.bookId, entryId: n.id })}
+        >
+          <BookOpen size={16} /> Open reference note
+        </button>
+      )}
+      {(!isCapture(n) || n.body !== n.title) && <Body text={n.body} sources={sourcesOf(n)} />}
+      {isMain(n) && (
+        <>
+          <NoteSources note={n} />
+          <section className="idea-train stack">
+            <div className="between wrap">
+              <h3 className="row">
+                <GitBranch size={16} /> Train of thought
+              </h3>
+              <button
+                className="inline-action"
+                onClick={() => edit({ predecessor: n.id, tags: n.tags })}
+              >
+                <Plus size={15} /> Build on this idea
+              </button>
+            </div>
+            {parent && (
+              <button className="related-line" onClick={() => openNote(parent.id)}>
+                Continues from {parent.title}
+              </button>
+            )}
+            {children.map((child) => (
+              <button className="related-line" key={child.id} onClick={() => openNote(child.id)}>
+                <GitBranch size={15} />
+                {addresses && child.address ? child.address + ' · ' : ''}
+                {child.title}
+              </button>
+            ))}
+            {!parent && !children.length && (
+              <p className="muted">Start a branch when another idea follows from this one.</p>
+            )}
+          </section>
+          <NoteMaps noteId={n.id} />
+        </>
+      )}
       <div className="connection-area stack">
         <div className="between wrap">
           <h3>Linked notes · {forward.length}</h3>
@@ -348,10 +475,12 @@ export function NoteDetail({
                 Link existing
               </button>
             )}
-            <button className="inline-action" onClick={() => edit({ links: [n.id], tags: n.tags })}>
-              <Plus size={15} />
-              New linked note
-            </button>
+            {isMain(n) && (
+              <button className="inline-action" onClick={() => edit({ links: [n.id], tags: n.tags })}>
+                <Plus size={15} />
+                New linked main note
+              </button>
+            )}
           </div>
         </div>
         <Paged label="linked notes" items={forward}>
@@ -382,7 +511,7 @@ export function NoteDetail({
             </div>
           )}
         </Paged>
-        {data.notes.length > index.adjacent.get(n.id)!.size + 1 && (
+        {isMain(n) && indexIdeas(data.notes).byId.size > 1 && (
           <>
             <div className="between wrap">
               <h3 className="row">
@@ -391,10 +520,10 @@ export function NoteDetail({
               </h3>
               <button
                 className="inline-action"
-                title="Discover connections (U)"
+                title="Find connections (U)"
                 onClick={() => go('discover', n.id)}
               >
-                Discover <ArrowUpRight size={15} />
+                Find connections <ArrowUpRight size={15} />
               </button>
             </div>
             {recommended.map((hit) => {
@@ -421,36 +550,19 @@ export function NoteDetail({
             })}
           </>
         )}
-        {cards.length > 0 && (
-          <>
-            <div className="between">
-              <h3>Flashcards · {cards.length}</h3>
-              {playable.length > 0 && (
-                <button
-                  className="inline-action"
-                  onClick={() => review({ ids: playable.map((c) => c.id), practice: true })}
-                >
-                  Practice <ChevronRight size={15} />
-                </button>
-              )}
-            </div>
-            <Paged label="cards for this note" items={cards}>
-              {(c) => (
-                <button key={c.id} className="related-line" onClick={() => card(c)}>
-                  <Layers size={16} />
-                  {c.front}
-                </button>
-              )}
-            </Paged>
-          </>
-        )}
+        <RelatedFlashcards note={n} />
       </div>
     </article>
   )
 }
 
 export default function Notes({ reopened }: { reopened: number }) {
-  const { data, id, edit, openNote, go, active, card, show } = useWorkspace()
+  const { id } = useWorkspace()
+  return id === 'kind:reference' ? <ReferenceShelf /> : <NotesList reopened={reopened} />
+}
+function NotesList({ reopened }: { reopened: number }) {
+  const { data, id, edit, openNote, go, active, card, show, plan, review } = useWorkspace()
+  const [addresses] = useAddresses()
   const [query, setQuery] = useState('')
   const [filter, setFilter] = useState('')
   const [lastType, setType] = useState('')
@@ -488,7 +600,12 @@ export default function Notes({ reopened }: { reopened: number }) {
             (!tag || n.tags.includes(tag)) &&
             (!type || (type === 'inbox' ? inInbox(n) : roleOf(n) === type)),
         )
-        .sort((a, b) => Number(!!b.pinned) - Number(!!a.pinned) || byDate(a, b)),
+        .sort(
+          (a, b) =>
+            Number(!!b.pinned) - Number(!!a.pinned) ||
+            byDate(a, b) ||
+            Number(isMain(b)) - Number(isMain(a)),
+        ),
     [data.notes, tag, type],
   )
   const list = useMemo(() => {
@@ -497,7 +614,15 @@ export default function Notes({ reopened }: { reopened: number }) {
     for (const n of ordered)
       rank.add(
         n.title,
-        () => [n.body, n.question, n.tags.join(' '), n.source?.quote, searchDescriptions(n)].join(' '),
+        () =>
+          [
+            n.address,
+            n.body,
+            n.question,
+            n.tags.join(' '),
+            ...sourcesOf(n).map((s) => s.quote),
+            searchDescriptions(n),
+          ].join(' '),
         () => n,
       )
     return rank.results()
@@ -550,10 +675,10 @@ export default function Notes({ reopened }: { reopened: number }) {
     } else if (e.key === 'l' && data.notes.length > 1) {
       e.preventDefault()
       if (!e.repeat) show({ kind: 'linkNote', id: current.id })
-    } else if (e.key === 'u') {
+    } else if (e.key === 'u' && isMain(current)) {
       e.preventDefault()
       if (!e.repeat) go('discover', current.id)
-    } else if (e.key === 't') {
+    } else if (e.key === 't' && isMain(current)) {
       e.preventDefault()
       if (!e.repeat) show({ kind: 'placeOnMap', noteIds: [current.id] })
     } else if (e.key === 'p') {
@@ -564,7 +689,10 @@ export default function Notes({ reopened }: { reopened: number }) {
       edit(current)
     } else if (e.key === 'c') {
       e.preventDefault()
-      card(noteCard(current))
+      const selected = selectedInArticle(document.querySelector('.note-detail .note-buttons button'))
+      card(
+        selected && isMain(current) ? { ...noteCard(current), selection: selected } : noteCard(current),
+      )
     } else if (e.key === 'Escape' && id) {
       if (compact()) toList()
       else go('notes')
@@ -576,8 +704,23 @@ export default function Notes({ reopened }: { reopened: number }) {
   return (
     <div className={'notebook ' + (focus && !browsing ? 'note-open' : '')}>
       <section className="notes-index">
-        <div className="between">
-          <h1 className="truncate">{tag || (type === 'inbox' ? 'Inbox' : 'Notes')}</h1>
+        {type === 'inbox' && plan.cards.length > 0 && (
+          <button className="inbox-review" onClick={() => review()}>
+            <Layers size={17} /> Review {plan.cards.length}{' '}
+            {plan.cards.length === 1 ? 'flashcard' : 'flashcards'} <ChevronRight size={15} />
+          </button>
+        )}
+        <div className="between note-index-heading">
+          <h1>
+            {tag ||
+              (type === 'inbox'
+                ? 'Inbox'
+                : type === 'main'
+                  ? 'Main notes'
+                  : type === 'fleeting'
+                    ? 'Fleeting notes'
+                    : 'All notes')}
+          </h1>
           <button
             className="icon-btn"
             style={{ marginLeft: 'auto' }}
@@ -587,9 +730,13 @@ export default function Notes({ reopened }: { reopened: number }) {
           >
             <ArrowLeftRight size={17} />
           </button>
-          <button className="btn primary small-btn" onClick={() => edit()}>
-            <Plus size={16} />
-            New note
+          <button
+            className="icon-btn new-specific-note"
+            title={type === 'inbox' || type === 'fleeting' ? 'New fleeting note' : 'New main note'}
+            aria-label={type === 'inbox' || type === 'fleeting' ? 'New fleeting note' : 'New main note'}
+            onClick={() => (type === 'inbox' || type === 'fleeting' ? show(jot()) : edit())}
+          >
+            <Plus size={18} />
           </button>
         </div>
         <label className="row field-search">
@@ -651,7 +798,7 @@ export default function Notes({ reopened }: { reopened: number }) {
         {tag && (
           <button className="inline-action" onClick={() => go('notes')}>
             <X size={15} />
-            Clear topic
+            Clear tag
           </button>
         )}
         <PageButtons label="notes" page={page} total={Math.ceil(list.length / size)} jump={jump} />
@@ -668,7 +815,10 @@ export default function Notes({ reopened }: { reopened: number }) {
                 ) : (
                   <i className="dot" style={{ background: color(n.tags[0]) }} />
                 )}
-                <strong className="truncate">{n.title}</strong>
+                <strong className="truncate">
+                  {addresses && n.address ? n.address + ' · ' : ''}
+                  {n.title}
+                </strong>
               </span>
               {notePreview(n) && <span className="truncate">{notePreview(n)}</span>}
               <span className="between">
@@ -684,7 +834,7 @@ export default function Notes({ reopened }: { reopened: number }) {
           {!list.length && (
             <p className="empty-state">
               {type === 'inbox' && !query
-                ? 'Your inbox is clear. Jot a thought or write in a book’s margin.'
+                ? 'Your Inbox is clear. Jot a fleeting note or flag an entry in a book.'
                 : data.notes.length
                   ? 'No matching notes'
                   : 'Create your first idea above.'}
@@ -711,8 +861,8 @@ export default function Notes({ reopened }: { reopened: number }) {
       ) : type === 'inbox' ? (
         <div className="empty-state">
           <Inbox size={30} />
-          <h2>No captures waiting</h2>
-          <p>Your filed references and fleeting notes are in All notes.</p>
+          <h2>Inbox clear</h2>
+          <p>Only flagged reference entries and unfiled fleeting notes appear here.</p>
           <button className="btn" onClick={() => changeType('')}>
             Show all notes
           </button>
@@ -720,10 +870,14 @@ export default function Notes({ reopened }: { reopened: number }) {
       ) : (
         <div className="empty-state">
           <NotebookPen size={32} />
-          <h2>One idea per note</h2>
-          <p>Capture a claim, then use [[links]] to connect it to another idea.</p>
-          <button className="btn" onClick={() => edit()}>
-            New note
+          <h2>{type === 'fleeting' ? 'Catch a thought' : 'One idea per main note'}</h2>
+          <p>
+            {type === 'fleeting'
+              ? 'Save a quick thought for your Inbox.'
+              : 'Explain one idea in your own words. Type [[ to link it to another note.'}
+          </p>
+          <button className="btn" onClick={() => (type === 'fleeting' ? show(jot()) : edit())}>
+            {type === 'fleeting' ? 'New fleeting note' : 'New main note'}
           </button>
         </div>
       )}

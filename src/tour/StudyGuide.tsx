@@ -1,3 +1,4 @@
+import { isMain } from '../zettel/branches'
 import { useStudyKeys } from '../navigation/useStudyKeys'
 import { hasExamples } from '../seed'
 import { pendingChecks } from '../lab/records'
@@ -28,10 +29,10 @@ const entries = [
     name: 'Desk',
     icon: Layers,
     headline: 'Test your recall',
-    body: 'Think of an answer, then flip the card to check. Your review schedule stays unchanged.',
+    body: 'Think of an answer, then flip the flashcard to check. Your review schedule stays unchanged.',
   },
   {
-    name: 'Atlas',
+    name: 'Connections',
     icon: Waypoints,
     headline: 'Rebuild the map',
     body: 'Follow a branch, then hide the linked ideas and recall them from memory.',
@@ -57,8 +58,8 @@ export default function StudyGuide() {
   const playable = n && practiceFor(data, n.id).length
   const cue = {
     desk: playable
-      ? playable + (playable === 1 ? ' card' : ' cards') + ' · Ungraded practice'
-      : 'Make your first card',
+      ? playable + (playable === 1 ? ' flashcard' : ' flashcards') + ' · Ungraded practice'
+      : 'Create your first flashcard',
     atlas: linked ? linked + (linked === 1 ? ' connected idea' : ' connected ideas') : 'Create a branch',
     flow: 'Write, check and revise',
     studio: board?.title ?? 'Start a research board',
@@ -94,14 +95,19 @@ export default function StudyGuide() {
       </header>
 
       <NextStudy />
-      <h2 className="tour-divider">Practice with one note</h2>
+      <h2 className="tour-divider">Practice with one main note</h2>
       {n ? (
         <section className="tour-choice" aria-label="Starting material">
           <div className="tour-choice-title">
             <FileText size={18} />
-            <strong>Starting note</strong>
+            <strong>Starting main note</strong>
           </div>
-          <NoteSelect label="Starting note" items={data.notes} value={n} choose={choose} />
+          <NoteSelect
+            label="Starting main note"
+            items={data.notes.filter(isMain)}
+            value={n}
+            choose={choose}
+          />
           <button className="inline-action" onClick={() => start('read')}>
             <BookOpen size={16} />
             {book ? 'Read source' : 'Read note'} <ArrowRight size={14} />
@@ -109,13 +115,13 @@ export default function StudyGuide() {
         </section>
       ) : (
         <section className="tour-empty between wrap">
-          <p>Start with one note. You can add the example library in Settings.</p>
+          <p>Start with one main note. You can add the example library in Settings.</p>
           <div className="row wrap">
             <button className="btn" onClick={() => show({ kind: 'settings' })}>
               Library settings
             </button>
             <button className="btn primary" onClick={() => edit()}>
-              Create a note
+              Create main note
             </button>
           </div>
         </section>
@@ -129,7 +135,7 @@ export default function StudyGuide() {
             n && mode === 'desk' && !playable
               ? 'Create a question from this note, then try it in ungraded practice.'
               : n && mode === 'atlas' && !linked
-                ? 'Create a branch or connect a note. Explain why the two ideas belong together.'
+                ? 'Branch from a main note or link two main notes. Explain why the two ideas belong together.'
                 : n && mode === 'studio' && !board
                   ? 'Start a board with this note. Add another perspective before writing your answer.'
                   : body
@@ -152,7 +158,7 @@ export default function StudyGuide() {
                 </div>
                 <h2>{headline}</h2>
                 <p className="tour-description">{help}</p>
-                <p className="tour-cue">{n ? cue[mode] : 'Add a note to begin'}</p>
+                <p className="tour-cue">{n ? cue[mode] : 'Add a main note to begin'}</p>
                 <button
                   className="inline-action"
                   disabled={!n}

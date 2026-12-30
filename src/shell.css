@@ -363,3 +363,53 @@
   pointer-events: none;
   font-size: 12px;
 }
+/* Keep all study destinations within reach at laptop and touch widths. */
+@media (min-width: 901px) and (max-height: 965px) {
+  .rail {
+    gap: 14px;
+  }
+  .rail-nav button {
+    min-height: 37px;
+  }
+  .rail-topics > button {
+    min-height: 32px;
+  }
+  .rail-foot {
+    padding-top: 10px;
+  }
+}
+@media (max-width: 1100px) {
+  .rail-nav button {
+    gap: 9px;
+    padding-inline: 10px;
+  }
+}
+@media (max-width: 450px) {
+  .app-top .mode-switch {
+    flex: 1;
+    min-width: 0;
+  }
+  .app-top .mode-switch button {
+    flex: 1;
+    padding-inline: 3px;
+    font-size: 11.5px;
+  }
+  .app-top .mode-switch button:nth-child(2) {
+    flex: auto;
+  }
+}
+@media (max-width: 375px) {
+  .app-top .mode-switch button:nth-child(2) span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+    overflow: hidden;
+  }
+  .app-top .mode-switch button:nth-child(2) svg {
+    display: block;
+  }
+  .app-top .mode-switch button:nth-child(2) {
+    flex: 1;
+  }
+}

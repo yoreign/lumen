@@ -1,3 +1,7 @@
+import { OutlineCoach } from '../assistant/Coach'
+import { sourcesOf } from '../zettel/references'
+import { useAddresses } from '../zettel/useAddresses'
+import { afterSave } from '../drafts'
 import { useLayoutEffect, useMemo, useReducer, useRef, useState } from 'react'
 import {
   ArrowDown,
@@ -26,7 +30,7 @@ import {
   Waypoints,
 } from 'lucide-react'
 import { color, noteCard, useSelectedNote, useWorkspace } from '../context'
-import { indexNotes } from '../links'
+import { indexIdeas } from '../links'
 import { Body, Citation } from '../Notes'
 import { useStudyKeys } from '../navigation/useStudyKeys'
 import { getBoard, putBoard, pinLabel } from '../studio/model'
@@ -53,10 +57,11 @@ const movements = [
 
 function MapView({ board }: { board: MapBoard }) {
   const w = useWorkspace()
-  const { data, write, show, store, go, openNote, card, active, toast } = w
+  const { data, write, show, store, go, openNote, openSource, card, active, toast } = w
   const { structure } = board
   const { steps, kind, premise } = structure
-  const notes = indexNotes(data.notes)
+  const notes = indexIdeas(data.notes)
+  const [shown] = useAddresses()
   const ids = useMemo(() => steps.map((s) => s.noteId), [steps])
   const removed = ids.filter((id) => !notes.byId.has(id)).length
   const { cards, study, due, available } = useStudy(board)
@@ -110,7 +115,7 @@ function MapView({ board }: { board: MapBoard }) {
       description:
         '“' +
         title +
-        '” and its reason will leave this map. Any child branches move up a level. Your notes, cards, evidence and links stay intact.',
+        '” and its reason will leave this map. Any child branches move up a level. Your main notes, flashcards, evidence and links stay intact.',
       action: () => {
         const next = removeStep(structure, step.noteId)
         const adjacent = next.steps[Math.min(selected, next.steps.length - 1)]
@@ -130,7 +135,7 @@ function MapView({ board }: { board: MapBoard }) {
       kind: 'note',
       mapId: board.id,
       continueFrom: note.id,
-      draft: { role: 'main', links: [note.id] },
+      draft: { role: 'main', predecessor: note.id },
     })
   }
   function ideas() {
@@ -141,7 +146,7 @@ function MapView({ board }: { board: MapBoard }) {
       noteId: note.id,
       onLinked(id) {
         links.select(id)
-        // The old Find links control is removed when the inspector opens.
+        // The old Find connections control is removed when the inspector opens.
         // Return keyboard focus to the relationship the learner just chose.
         requestAnimationFrame(() => {
           const section = details.current?.querySelector<HTMLElement>('.step-links')
@@ -171,7 +176,7 @@ function MapView({ board }: { board: MapBoard }) {
   }
   function think() {
     if (links.outside) return toast('Add the linked note to this map before thinking through the pair.')
-    if (!ready) return toast('Choose at least two notes to think through a connection.')
+    if (!ready) return toast('Choose at least two main notes to think through a connection.')
     go('bridge', board.id)
   }
   useStudyKeys(active, (e) => {
@@ -278,11 +283,34 @@ function MapView({ board }: { board: MapBoard }) {
         <div className="map-title">
           <span className="eyebrow">
             <Icon size={15} />
-            {mapLabel(kind)} · {steps.length} {steps.length === 1 ? 'note' : 'notes'}
+            {mapLabel(kind)} · {steps.length} {steps.length === 1 ? 'main note' : 'main notes'}
             {removed ? ' · ' + removed + ' missing' : ''}
           </span>
           <h1>{board.title}</h1>
           {premise && <p>{premise}</p>}
+          {kind === 'train' && (
+            <div className="row wrap map-visibility">
+              <label className="row">
+                <input
+                  type="checkbox"
+                  checked={!!structure.showInConnections}
+                  onChange={(e) => {
+                    const visible = e.target.checked
+                    save({ ...structure, showInConnections: visible })
+                    afterSave(store, () =>
+                      toast(
+                        visible
+                          ? 'Structure note shown in Connections'
+                          : 'Structure note hidden from Connections',
+                      ),
+                    )
+                  }}
+                />
+                Show in Connections
+              </label>
+              <small className="muted">Display this outline as one expandable item.</small>
+            </div>
+          )}
         </div>
       </header>
       <div className="map-toolbar between wrap">
@@ -302,10 +330,10 @@ function MapView({ board }: { board: MapBoard }) {
             onClick={add}
             disabled={steps.length >= mapLimit}
             aria-keyshortcuts="/"
-            title="Choose or write notes (/)"
+            title="Choose or write main notes (/)"
           >
             <Plus size={16} />
-            Add notes
+            Add main notes
           </button>
         </div>
         {(steps.length > 0 || cards.length > 0) && (
@@ -314,7 +342,7 @@ function MapView({ board }: { board: MapBoard }) {
               className="btn small-btn"
               aria-keyshortcuts="R"
               disabled={!due}
-              title="Review due cards for map notes, their passages and the latest Studio synthesis (R)"
+              title="Review due flashcards for main notes, their passages and the latest Studio synthesis (R)"
               onClick={() => study()}
             >
               <Layers size={15} />
@@ -323,7 +351,7 @@ function MapView({ board }: { board: MapBoard }) {
             <button
               className="btn small-btn"
               aria-keyshortcuts="Shift+R"
-              title="Practice map cards and the latest Studio synthesis without scheduling (Shift + R)"
+              title="Practice map flashcards and the latest Studio synthesis without scheduling (Shift + R)"
               disabled={!available}
               onClick={() => study(true)}
             >
@@ -335,7 +363,7 @@ function MapView({ board }: { board: MapBoard }) {
       {!step ? (
         <div className="map-empty">
           <Icon size={33} />
-          <h2>Choose your first note</h2>
+          <h2>Choose your first main note</h2>
           <p>
             {kind === 'hub'
               ? 'What should someone see first when they come to this topic?'
@@ -344,11 +372,11 @@ function MapView({ board }: { board: MapBoard }) {
           <div className="row wrap">
             <button className="btn primary" onClick={add}>
               <Plus size={15} />
-              Choose notes
+              Choose main notes
             </button>
             <button className="btn" onClick={() => show({ kind: 'note', mapId: board.id, draft: {} })}>
               <PenLine size={15} />
-              Write a note
+              Write a main note
             </button>
           </div>
         </div>
@@ -376,6 +404,7 @@ function MapView({ board }: { board: MapBoard }) {
                     <span>
                       <b>
                         {!n ? 'Missing · ' : ''}
+                        {shown && n?.address && n.address + ' · '}
                         {pinLabel(data, { noteId: s.noteId })}
                       </b>
                       {s.reason && <small>{s.reason}</small>}
@@ -430,7 +459,9 @@ function MapView({ board }: { board: MapBoard }) {
             <div className="step-content" key={step.noteId} ref={details}>
               <div className="between step-label">
                 <span className="eyebrow">
-                  {note ? roleNames[roleOf(note)] : 'Missing note'} · {plan.vertices[selected].address}
+                  {note ? roleNames[roleOf(note)] : 'Missing note'} · Step{' '}
+                  {plan.vertices[selected].address}
+                  {shown && note?.address && ' · ID ' + note.address}
                 </span>
                 {note && (outline || links.open) && (
                   <button
@@ -483,16 +514,16 @@ function MapView({ board }: { board: MapBoard }) {
                     <>
                       <div className="step-note-actions">
                         <button className="btn small-btn" onClick={() => openNote(note.id)}>
-                          Open note
+                          Open main note
                           <ArrowUpRight size={15} />
                         </button>
                         <button
                           className="btn small-btn"
-                          title="Make a card (C)"
+                          title="Create a flashcard (C)"
                           onClick={() => card(noteCard(note))}
                         >
                           <Layers size={15} />
-                          Make card
+                          Create flashcard
                         </button>
                         <button
                           className="btn small-btn"
@@ -501,32 +532,38 @@ function MapView({ board }: { board: MapBoard }) {
                           disabled={steps.length >= mapLimit}
                           onClick={continueStep}
                         >
-                          <GitBranch size={15} /> Continue thought
+                          <GitBranch size={15} /> Build on this idea
                         </button>
                         <button
                           className="btn small-btn"
                           aria-keyshortcuts="U"
-                          title="Find related notes (U)"
+                          title="Find related main notes (U)"
                           onClick={ideas}
                         >
-                          <ScanSearch size={15} /> Find links
+                          <ScanSearch size={15} /> Find connections
                         </button>
                       </div>
-                      {links.reference && (
+                      {links.supporting.map((material) => (
                         <button
                           className="step-outside"
-                          onClick={() => links.select(links.reference!.id)}
+                          key={material.id}
+                          onClick={() => openNote(material.id)}
                         >
                           <Link2 size={15} />
                           <span>
-                            <small>Linked reference · Outside map</small>
-                            <b className="truncate">{links.reference.title}</b>
+                            <small>Linked {roleNames[roleOf(material)].toLowerCase()}</small>
+                            <b className="truncate">{material.title}</b>
                           </span>
                           <ChevronRight size={15} />
                         </button>
+                      ))}
+                      {note.body && note.body !== note.title && (
+                        <Body text={note.body} sources={sourcesOf(note)} onSource={openSource} />
                       )}
-                      {note.body && note.body !== note.title && <Body text={note.body} />}
-                      {note.source && <Citation source={note.source} />}
+                      {sourcesOf(note).map((source, i) => (
+                        <Citation key={source.entryId ?? i} source={source} />
+                      ))}
+                      <OutlineCoach board={board} notes={data.notes} />
                       <div className="row wrap step-tail">
                         <button className="inline-action" onClick={() => go('atlas', note.id)}>
                           <Waypoints size={16} />

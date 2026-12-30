@@ -102,6 +102,11 @@ function citation(s?: Source) {
   return s && [s.bookId, s.page, s.fraction, s.quote, s.start, s.end, s.highlightId]
 }
 
+function noteCitations(note?: Note) {
+  // Keep existing single-passage fingerprints valid after migration.
+  return note?.sources && note.sources.length > 1 ? note.sources.map(citation) : citation(note?.source)
+}
+
 function materialStamp(data: Library, board: Board) {
   const notes = indexNotes(data.notes).byId
   // Follow the visible order in each column. Ignore internal pin IDs,
@@ -118,7 +123,7 @@ function materialStamp(data: Library, board: Board) {
           citation(i.source),
           note?.title,
           note?.body,
-          citation(note?.source),
+          noteCitations(note),
         ]
       }),
   )
@@ -128,7 +133,7 @@ function materialStamp(data: Library, board: Board) {
     const { kind, premise, steps } = board.structure
     const ordered = steps.map(({ noteId, level = 0, reason }) => {
       const note = notes.get(noteId)
-      return [noteId, level, reason?.trim() || '', note?.title, note?.body, citation(note?.source)]
+      return [noteId, level, reason?.trim() || '', note?.title, note?.body, noteCitations(note)]
     })
     inputs.push([kind, premise?.trim() || '', ordered])
   }

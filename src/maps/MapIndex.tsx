@@ -18,7 +18,7 @@ import { useWorkspace, byDate, tagsOf, relative, color } from '../context'
 import { useStudyKeys } from '../navigation/useStudyKeys'
 import { useWorkspaceSearch } from '../navigation/useWorkspaceSearch'
 import type { BoardHit, SearchAction } from '../navigation/workspaceSearch'
-import { indexNotes, normalize } from '../links'
+import { indexIdeas, normalize } from '../links'
 import { openExample } from './home'
 import { editable } from '../utils'
 import { canIllustrate, exampleTitle } from './example'
@@ -32,7 +32,7 @@ const noActions: SearchAction[] = []
 
 function Sketch({ board }: { board: MapBoard }) {
   const { data } = useWorkspace()
-  const byId = indexNotes(data.notes).byId
+  const byId = indexIdeas(data.notes).byId
   const { center, vertices, edges, width, height } = useMemo(
     () => arrange({ ...board.structure, steps: board.structure.steps.slice(0, 16) }),
     [board.structure],
@@ -89,7 +89,7 @@ function Card({ hit, visit }: { hit: BoardHit; visit: (hit: BoardHit) => void })
       </button>
     )
   }
-  const { byId } = indexNotes(data.notes)
+  const { byId } = indexIdeas(data.notes)
   const { steps, kind, premise } = board.structure
   const missing = steps.filter((s) => !byId.has(s.noteId)).length
   const Icon = kind === 'hub' ? Waypoints : Route
@@ -116,7 +116,7 @@ function Card({ hit, visit }: { hit: BoardHit; visit: (hit: BoardHit) => void })
       </span>
       <span className="map-card-count">
         <span>
-          {steps.length} {steps.length === 1 ? 'note' : 'notes'}
+          {steps.length} {steps.length === 1 ? 'main note' : 'main notes'}
           {missing ? ' · ' + missing + ' missing' : ''} · {relative(board.updated)}
         </span>
         <ArrowUpRight size={17} />
@@ -134,7 +134,7 @@ export default function MapIndex({ missing = false }: { missing?: boolean }) {
   const input = useRef<HTMLInputElement>(null)
   const grid = useRef<HTMLDivElement>(null)
   const maps = useMemo(() => (data.boards ?? []).filter(mapped).sort(byDate), [data.boards])
-  const topics = useMemo(() => tagsOf(data.notes), [data.notes])
+  const topics = useMemo(() => tagsOf([...indexIdeas(data.notes).byId.values()]), [data.notes])
   // One extra note flags an oversized topic without keeping the full list.
   // Defer sorting until the user asks to start a particular hub.
   const members = useMemo(() => {
@@ -207,7 +207,7 @@ export default function MapIndex({ missing = false }: { missing?: boolean }) {
         <div>
           <span className="eyebrow">
             <MapIcon size={15} />
-            Atlas
+            Connections
           </span>
           <h1>Maps</h1>
         </div>
@@ -229,15 +229,15 @@ export default function MapIndex({ missing = false }: { missing?: boolean }) {
         <section className="map-invitation">
           <img src={assetUrl('/atlas.webp')} alt="" />
           <div>
-            <span className="eyebrow">{canTry ? 'A sample train of thought' : 'Your own index'}</span>
+            <span className="eyebrow">{canTry ? 'A sample structure note' : 'Your own index'}</span>
             <h2>{canTry ? exampleTitle : 'Give an idea somewhere to go.'}</h2>
             <p>
               {canTry
-                ? 'Follow six notes from the illusion of knowing to a better way to check your memory.'
-                : 'Collect related notes in a topic hub, or arrange an argument as a train of thought. The same notes can appear in both.'}
+                ? 'Follow six main notes from the illusion of knowing to a better way to check your memory.'
+                : 'Group main notes in a Topic hub or arrange them into an argument in a structure note. The same ideas can appear in both.'}
             </p>
             <button className="btn" onClick={canTry ? () => openExample(w) : newMap}>
-              {canTry ? 'Try sample train' : 'Start a map'} <ArrowRight size={16} />
+              {canTry ? 'Add sample structure note' : 'Start a map'} <ArrowRight size={16} />
             </button>
           </div>
         </section>
@@ -246,9 +246,9 @@ export default function MapIndex({ missing = false }: { missing?: boolean }) {
         <Search size={17} />
         <input
           ref={input}
-          aria-label="Search maps and topics"
+          aria-label="Search maps and tags"
           value={query}
-          placeholder="Find a map or topic"
+          placeholder="Find a map or tag"
           onBlur={() => {
             pending.current = undefined
           }}
@@ -306,7 +306,7 @@ export default function MapIndex({ missing = false }: { missing?: boolean }) {
       )}
       {term && !loading && !entries.length && !matches.length && (
         <div className="stack empty-index">
-          <p>No maps or topics found.</p>
+          <p>No maps or tags found.</p>
           <button className="btn" onClick={newMap}>
             <Plus size={16} />
             Create map from search
@@ -317,10 +317,12 @@ export default function MapIndex({ missing = false }: { missing?: boolean }) {
         <section>
           <div className="between">
             <h2>
-              Topics <small>{matches.length}</small>
+              Tags <small>{matches.length}</small>
             </h2>
           </div>
-          <p className="muted">Explore a topic or start a hub with its main notes.</p>
+          <p className="muted">
+            Choose tagged main notes to start a Topic hub. Changing tags later leaves your hub intact.
+          </p>
           <div className="atlas-topics">
             {matches.slice(0, topicLimit).map(([topic, count]) => {
               const notes = members.get(topic) ?? []
@@ -335,9 +337,9 @@ export default function MapIndex({ missing = false }: { missing?: boolean }) {
                   </button>
                   <button
                     className="icon-btn"
-                    aria-label={'Start a hub for ' + topic}
+                    aria-label={'Create Topic hub for ' + topic}
                     title={
-                      'New hub · ' +
+                      'New Topic hub · ' +
                       (fits
                         ? notes.length + (notes.length === 1 ? ' main note' : ' main notes')
                         : 'choose notes')
@@ -358,7 +360,7 @@ export default function MapIndex({ missing = false }: { missing?: boolean }) {
           </div>
           {matches.length > topicLimit && (
             <button className="btn more-maps" onClick={() => more(topicLimit + 12)}>
-              Show more topics
+              Show more tags
             </button>
           )}
         </section>

@@ -4,15 +4,15 @@ import { rejectWrite, withBlockedWrite } from './blocked'
 import { downloadBackup } from './download'
 
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
-const deleted = (page: Page) => page.getByText('Note deleted', { exact: true })
+const deleted = (page: Page) => page.getByText('Main note deleted', { exact: true })
 async function deleteNote(page: Page) {
-  await button(page, 'Delete note').click()
-  await page.getByRole('dialog').getByRole('button', { name: 'Delete note' }).click()
+  await button(page, 'Delete main note').click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Delete main note' }).click()
 }
 
 test.beforeEach(async ({ page }) => {
   await page.goto('/#notes')
-  await expect(page.getByRole('heading', { name: 'Notes', exact: true })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'All notes', exact: true })).toBeVisible()
 })
 
 test('accepting an inline link respects the next field and keeps the suffix intact', async ({
@@ -65,8 +65,10 @@ test('autocomplete, backlinks and renaming keep linked notes reachable after a r
   await note.press('Enter')
   await expect(note).toHaveValue('g n a r / ? 1 2 3 4 — See [[Fog (coastal) & tide]]')
   await page.getByRole('button', { name: 'Preview', exact: true }).click()
-  await expect(page.getByText('Fog (coastal) & tide', { exact: true }).last()).toBeVisible()
-  await page.getByRole('button', { name: /^Save note/ }).click()
+  await expect(
+    page.getByRole('dialog').getByText('Fog (coastal) & tide', { exact: true }).first(),
+  ).toBeVisible()
+  await page.getByRole('button', { name: /^Save main note/ }).click()
   const article = page.getByRole('article')
   await expect(article.getByRole('heading', { name: /Linked notes .*1/ })).toBeVisible()
   await article.getByRole('button', { name: 'Fog (coastal) & tide', exact: true }).first().click()
@@ -83,7 +85,7 @@ test('autocomplete, backlinks and renaming keep linked notes reachable after a r
 
 test('duplicate validation preserves the draft and explicit links can be removed', async ({ page }) => {
   await createNote(page, 'Reservoir', 'A stored quantity.')
-  await page.getByRole('button', { name: 'New linked note' }).click()
+  await page.getByRole('button', { name: 'New linked main note' }).click()
   const title = page.getByRole('textbox', { name: 'Note title' })
   await title.fill('  reservoir ')
   const body = page.getByRole('textbox', { name: 'Note', exact: true })
@@ -117,8 +119,11 @@ test('forcing a reload during a blocked deletion keeps the last committed note a
     await page.bringToFront()
     await withBlockedWrite(blocker, async () => {
       await deleteNote(page)
-      await expect(heading).toHaveCount(0)
-      await expect(page.getByRole('status').filter({ hasText: 'Keep this tab open' })).toBeVisible()
+      await expect(
+        page.getByRole('dialog').getByRole('status').filter({ hasText: 'Keep this tab open' }),
+      ).toBeVisible()
+      await page.keyboard.press('Escape')
+      await expect(page.getByRole('dialog')).toBeVisible()
       await expect(deleted(page)).toHaveCount(0)
       page.once('dialog', (prompt) => prompt.accept())
       await page.reload({ waitUntil: 'commit' })
@@ -134,30 +139,33 @@ test('forcing a reload during a blocked deletion keeps the last committed note a
   expect(data.noteHistory).toBeUndefined()
 })
 
-test('a failed deletion remains exportable and is confirmed only after Retry saves its history', async ({
+test('a failed deletion keeps the original and records exactly one deletion after retry', async ({
   page,
 }) => {
   await rejectWrite(page, 'notes')
   await deleteNote(page)
-  const warning = page.getByRole('alert')
-  await expect(warning).toContainText('Couldn’t save')
+  await expect(page.getByRole('dialog').getByRole('alert')).toContainText('Your original work is intact')
   await expect(deleted(page)).toHaveCount(0)
-  await warning.getByRole('button', { name: 'Backup' }).click()
-  const copy = await downloadBackup(page)
-  expect(copy.data.noteHistory).toMatchObject([{ kind: 'delete', note: { id: 'idea-0' } }])
   await page.keyboard.press('Escape')
-  await button(page, 'Retry').click()
+  await button(page, 'Settings').click()
+  const copy = await downloadBackup(page)
+  expect(copy.data.notes.some((n) => n.id === 'idea-0')).toBe(true)
+  expect(copy.data.noteHistory).toBeUndefined()
+  await page.keyboard.press('Escape')
+  await deleteNote(page)
   await expect(deleted(page)).toBeVisible()
   await page.reload()
   await button(page, 'Settings').click()
-  expect((await downloadBackup(page)).data).toEqual(copy.data)
+  const { data } = await downloadBackup(page)
+  expect(data.notes.some((n) => n.id === 'idea-0')).toBe(false)
+  expect(data.noteHistory).toMatchObject([{ kind: 'delete', note: { id: 'idea-0' } }])
 })
 
 test('a stale delete cannot claim success or overwrite an edit committed in another tab', async ({
   page,
   context,
 }) => {
-  await button(page, 'Delete note').click()
+  await button(page, 'Delete main note').click()
   const other = await context.newPage()
   const revision = 'An edit made while deletion was being confirmed.'
   try {
@@ -166,13 +174,13 @@ test('a stale delete cannot claim success or overwrite an edit committed in anot
     const body = other.getByRole('textbox', { name: 'Note', exact: true })
     await body.fill(revision)
     await body.press('Control+Enter')
-    await expect(other.getByText('Note saved', { exact: true })).toBeVisible()
+    await expect(other.getByText('Main note saved', { exact: true })).toBeVisible()
   } finally {
     await other.close()
   }
   await page.bringToFront()
-  await page.getByRole('dialog').getByRole('button', { name: 'Delete note' }).click()
-  await expect(page.getByRole('alert')).toContainText('Another tab saved changes')
+  await page.getByRole('dialog').getByRole('button', { name: 'Delete main note' }).click()
+  await expect(page.getByRole('alert')).toContainText('Nothing was removed')
   await expect(deleted(page)).toHaveCount(0)
   page.once('dialog', (prompt) => prompt.accept())
   await page.reload()
@@ -199,7 +207,7 @@ test('a note becomes a linked flashcard, and practice leaves scheduling unchange
   await page.getByRole('button', { name: 'Done' }).click()
   await expect(page.getByRole('heading', { name: 'Heat capacity' })).toBeVisible()
   await page.goto('/#cards')
-  await page.getByRole('textbox', { name: 'Search cards' }).fill(question)
+  await page.getByRole('textbox', { name: 'Search flashcards' }).fill(question)
   const entry = page.getByRole('button', { name: /How is heat capacity defined/ })
   await expect(entry).toContainText('New')
   await entry.click()
@@ -234,7 +242,7 @@ test('local search and topic selection survive opening a result and J/K navigati
   await expect(input).toHaveValue('retrieval')
   await page.keyboard.press('k')
   await expect(article.getByRole('heading', { name: 'Retrieval practice' })).toBeVisible()
-  await page.getByRole('button', { name: 'Clear topic' }).click()
+  await page.getByRole('button', { name: 'Clear tag' }).click()
   await expect(input).toHaveValue('')
   await expect(topic).toHaveCount(0)
 })
@@ -244,7 +252,7 @@ test('choosing and removing links or a question leaves keyboard focus in the edi
 }) => {
   await page.keyboard.press('n')
   const form = page.getByRole('dialog')
-  const link = form.getByRole('button', { name: 'Link note', exact: true })
+  const link = form.getByRole('button', { name: 'Link a note', exact: true })
   const search = form.getByLabel('Search links')
   await form.getByLabel('Note title').fill('An explicit link')
   await link.click()
@@ -281,13 +289,13 @@ test('all capture actions keep the open topic through browsing and an empty sear
     .click()
   await expect(topic).toBeVisible()
   const form = page.getByRole('dialog')
-  const tags = form.getByRole('textbox', { name: 'Topics', exact: true })
+  const tags = form.getByRole('textbox', { name: 'Tags', exact: true })
   const dismiss = async (value = 'Memory') => {
     await expect(tags).toHaveValue(value)
     await tags.press('Escape')
     await expect(form).toHaveCount(0)
   }
-  const add = page.getByRole('main').getByRole('button', { name: 'New note', exact: true })
+  const add = page.getByRole('main').getByRole('button', { name: 'New main note', exact: true })
   await add.click()
   await dismiss()
   await page.keyboard.press('j')
@@ -295,7 +303,7 @@ test('all capture actions keep the open topic through browsing and an empty sear
   await page.keyboard.press('n')
   await dismiss()
   await page.getByRole('button', { name: 'New', exact: true }).click()
-  await form.getByText('New note', { exact: true }).click()
+  await form.getByText('New main note', { exact: true }).click()
   await dismiss()
   await page.getByRole('textbox', { name: 'Search notes' }).fill('zzzz no matches')
   await expect(add).toHaveCount(2)
@@ -309,7 +317,7 @@ test('all capture actions keep the open topic through browsing and an empty sear
   await page.keyboard.press('c')
   await expect(form.getByLabel('Deck', { exact: true })).toHaveValue('Memory')
   await page.keyboard.press('Escape')
-  await page.getByRole('button', { name: 'Clear topic' }).click()
+  await page.getByRole('button', { name: 'Clear tag' }).click()
   await expect(topic).toHaveCount(0)
   await page.keyboard.press('n')
   await dismiss('')

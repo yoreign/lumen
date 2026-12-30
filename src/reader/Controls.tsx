@@ -20,10 +20,12 @@ import {
   PanelRightOpen,
   PanelsTopLeft,
   Plus,
+  Split,
   X,
 } from 'lucide-react'
-import type { Source } from '../types'
+import type { Note, Source } from '../types'
 import type { NoteChoices } from './noteAnchors'
+import { FlagEntry } from './NotebookActions'
 import type { PdfDestination } from './pdfLinks'
 import { colors, type MarkColor } from './text'
 
@@ -210,7 +212,7 @@ function actionPosition(bounds: DOMRect, clip?: Clip, choices?: NoteChoices): CS
     const x = choices.point.x - bounds.left
     const y = choices.point.y - bounds.top
     const above = y > bounds.height / 2
-    const edge = Math.min(clip ? 260 : 184, bounds.width / 2)
+    const edge = Math.min(clip ? 276 : 184, bounds.width / 2)
     return {
       left: Math.max(edge, Math.min(bounds.width - edge, x)),
       top: y + (above ? -22 : 22),
@@ -221,10 +223,10 @@ function actionPosition(bounds: DOMRect, clip?: Clip, choices?: NoteChoices): CS
   if (!clip) return { left: '50%', top: '50%', translate: '-50% -50%', maxHeight: 'calc(100% - 28px)' }
   const x = clip.rect.left + clip.rect.width / 2 - bounds.left
   const y = clip.rect.top - bounds.top
-  const above = y > 75
+  const above = y > 162
   return {
-    left: Math.max(260, Math.min(bounds.width - 260, x)),
-    top: above ? y - 12 : Math.min(bounds.height - 64, clip.rect.bottom - bounds.top + 12),
+    left: Math.max(276, Math.min(bounds.width - 276, x)),
+    top: above ? y - 12 : Math.min(bounds.height - 104, clip.rect.bottom - bounds.top + 12),
     translate: above ? '-50% -100%' : '-50% 0',
   }
 }
@@ -268,6 +270,7 @@ function TouchTools({ picker, close }: { picker?: PassagePicker; close: () => vo
 
 export function PassageActions({
   clip,
+  entry,
   choices,
   compact,
   picker,
@@ -276,6 +279,7 @@ export function PassageActions({
   bounds,
   highlight,
   note,
+  main,
   card,
   margin,
   study,
@@ -283,6 +287,7 @@ export function PassageActions({
   close,
 }: {
   clip?: Clip
+  entry?: Note
   choices?: NoteChoices
   compact: boolean
   picker?: PassagePicker
@@ -291,6 +296,7 @@ export function PassageActions({
   bounds: DOMRect
   highlight: (color: MarkColor) => void
   note: () => void
+  main: () => void
   card: () => void
   margin: () => void
   study: () => void
@@ -298,6 +304,11 @@ export function PassageActions({
   close: () => void
 }) {
   const link = choices?.link
+  const marked = !!clip?.source.highlightId
+  const [colorMenu, setColorMenu] = useState(false)
+  useEffect(() => setColorMenu(false), [clip])
+  const commentLabel = entry?.body.trim() ? 'Edit comment' : 'Add comment'
+  const entryLabel = entry ? 'Edit reference entry' : 'New reference entry'
   return (
     <div
       className="reader-actions"
@@ -316,37 +327,51 @@ export function PassageActions({
       {clip && compact && <TouchTools picker={picker} close={close} />}
       {clip && (
         <div className="reader-action-buttons" role="group" aria-label="Passage actions">
-          {clip.source.highlightId ? (
+          {marked && compact ? (
+            <button
+              className="reader-already"
+              title="Change highlight color"
+              aria-label="Change highlight color"
+              aria-expanded={colorMenu}
+              onClick={() => setColorMenu(!colorMenu)}
+            >
+              <ChevronDown size={16} /> <span>Marked</span>
+            </button>
+          ) : marked ? (
             <span className="reader-already">
               <Check size={16} /> Marked
             </span>
           ) : (
-            <>
-              <button title="Highlight (H)" onClick={() => highlight('yellow')}>
-                <Highlighter size={16} /> <span>Highlight</span>
-              </button>
-              <div className="reader-swatches">
-                {colors.map((color) => (
-                  <button
-                    key={color}
-                    data-highlight={color}
-                    onClick={() => highlight(color)}
-                    aria-label={'Highlight in ' + color}
-                    title={'Highlight in ' + color}
-                  />
-                ))}
-              </div>
-            </>
+            <button title="Highlight (H)" onClick={() => highlight('yellow')}>
+              <Highlighter size={16} /> <span>Highlight</span>
+            </button>
           )}
-          <button title="New note (N)" onClick={note}>
-            <NotebookPen size={16} /> <span>Note</span>
-          </button>
-          <button title="Create card (C)" onClick={card}>
-            <GalleryVerticalEnd size={16} /> <span>Card</span>
-          </button>
-          <button title="Write in the margin (M)" aria-label="Write in the margin" onClick={margin}>
-            <PanelRightOpen size={16} />
-            {compact && <span>Margin</span>}
+          <div
+            className="reader-swatches"
+            data-open={compact && colorMenu}
+            role="group"
+            aria-label="Highlight color"
+          >
+            {colors.map((color) => (
+              <button
+                key={color}
+                data-highlight={color}
+                onClick={() => highlight(color)}
+                aria-label={'Highlight in ' + color}
+                title={'Highlight in ' + color}
+              >
+                {compact && color}
+              </button>
+            ))}
+          </div>
+          {entry && <FlagEntry entry={entry} />}
+          <button
+            title={entryLabel + ' (N)'}
+            aria-label={entryLabel}
+            aria-keyshortcuts="N"
+            onClick={note}
+          >
+            <NotebookPen size={16} /> <span>Entry editor</span>
           </button>
           <button title="Study in Flow (Shift+F)" aria-label="Study in Flow" onClick={study}>
             <Moon size={16} />
@@ -361,6 +386,32 @@ export function PassageActions({
               <X size={15} />
             </button>
           )}
+          <div className="reader-create">
+            <button
+              title={commentLabel + ' (M)'}
+              aria-label={commentLabel}
+              aria-keyshortcuts="M"
+              onClick={margin}
+            >
+              <PanelRightOpen size={16} /> <span>{commentLabel}</span>
+            </button>
+            <button
+              title="Create main note (X)"
+              aria-label="Create main note"
+              aria-keyshortcuts="X"
+              onClick={main}
+            >
+              <Split size={16} /> <span>{compact ? 'Main note' : 'Create main note'}</span>
+            </button>
+            <button
+              title="Create flashcard (C)"
+              aria-label="Create flashcard"
+              aria-keyshortcuts="C"
+              onClick={card}
+            >
+              <GalleryVerticalEnd size={16} /> <span>{compact ? 'Flashcard' : 'Create flashcard'}</span>
+            </button>
+          </div>
         </div>
       )}
     </div>

@@ -35,7 +35,9 @@ import { enterMap, mapped, mapLabel, rememberStep } from '../maps/workspace'
 import { hasPair, mapHint } from '../maps/search'
 import { type Workspace, noteCard } from '../context'
 import { appearances, chooseAppearance } from '../appearance'
-import { jot } from '../zettel/roles'
+import { isMain } from '../zettel/branches'
+import { setFlag, entryForSource } from '../zettel/references'
+import { jot, roleOf, roleNames, develop } from '../zettel/roles'
 import { afterSave, type drafts } from '../drafts'
 import { fromHighlight } from '../passages'
 import { bookmarkSource } from '../reader/bookLog'
@@ -59,16 +61,16 @@ export function captureActions(w: Workspace, held: ReturnType<typeof drafts>) {
   const { show, edit, card } = w
   const actions: Action[] = [
     {
-      label: 'New note',
-      aliases: ['Create note'],
+      label: 'New main note',
+      aliases: ['New note', 'Create note', 'Create main note'],
       detail: 'Capture an idea',
       icon: NotebookPen,
       run: () => edit(),
       key: 'N',
     },
     {
-      label: 'Add card',
-      aliases: ['New card', 'New flashcard'],
+      label: 'Create flashcard',
+      aliases: ['Add card', 'New card', 'New flashcard'],
       detail: 'Make a flashcard',
       icon: Layers,
       run: () => card(),
@@ -83,7 +85,8 @@ export function captureActions(w: Workspace, held: ReturnType<typeof drafts>) {
     },
     { label: 'New board', detail: 'Studio', icon: PanelsTopLeft, run: () => show({ kind: 'newBoard' }) },
     {
-      label: 'Fleeting note',
+      label: 'New fleeting note',
+      aliases: ['Fleeting note', 'Jot a thought'],
       detail: 'Jot a thought in your inbox',
       icon: Feather,
       key: 'G J',
@@ -154,7 +157,8 @@ export function captureActions(w: Workspace, held: ReturnType<typeof drafts>) {
     }
     const detail = note ? item.draft.title || item.draft.body : item.draft.front || item.draft.back
     actions.push({
-      label: note ? 'Resume note' : 'Resume card',
+      label: note ? 'Resume ' + roleNames[roleOf(item.draft)].toLowerCase() : 'Resume flashcard',
+      aliases: note ? ['Resume note'] : ['Resume card'],
       detail: detail || 'Untitled',
       icon: note ? NotebookPen : Layers,
       run: () => show({ ...item, resume: item.key }),
@@ -192,11 +196,13 @@ export function workspaceActions(w: Workspace, actions: Action[]) {
     review,
     selectedNote,
   } = w
+  const ideas = data.notes.filter(isMain)
+  const current = ideas.find((n) => n.id === selectedNote.current?.id)
   const commands: Action[] = [
     ...actions,
     {
       label: 'Inbox',
-      detail: 'Fleeting and reference notes',
+      detail: 'Unfiled fleeting notes and flagged reference entries',
       icon: Inbox,
       key: 'G I',
       run: () => go('notes', 'inbox:'),
@@ -208,7 +214,15 @@ export function workspaceActions(w: Workspace, actions: Action[]) {
       icon: LayoutDashboard,
       run: () => go('desk'),
     },
-    { label: 'Notes', aliases: ['Zettelkasten'], icon: FileText, run: () => go('notes') },
+    {
+      label: 'Main notes',
+      aliases: ['Zettelkasten'],
+      icon: FileText,
+      run: () => go('notes', 'kind:main'),
+    },
+    { label: 'Fleeting notes', icon: Feather, run: () => go('notes', 'kind:fleeting') },
+    { label: 'Reference notes', icon: BookOpen, run: () => go('notes', 'kind:reference') },
+    { label: 'All notes', aliases: ['Notes'], icon: FileText, run: () => go('notes') },
     { label: 'Flashcards', aliases: ['Cards', 'Decks'], icon: Layers, run: () => go('cards') },
     {
       label: 'Personal comparison',
@@ -232,7 +246,7 @@ export function workspaceActions(w: Workspace, actions: Action[]) {
     },
     {
       label: 'Daily review plan',
-      detail: 'Limit new cards',
+      detail: 'Limit new flashcards',
       icon: CalendarDays,
       run: () => show({ kind: 'plan' }),
     },
@@ -245,31 +259,32 @@ export function workspaceActions(w: Workspace, actions: Action[]) {
     { label: 'Library', icon: LibraryBig, run: () => go('library') },
     { label: 'Studio', icon: PanelsTopLeft, detail: 'Boards & synthesis', run: () => go('studio') },
     {
-      label: 'Discover connections',
-      aliases: ['Discover'],
+      label: 'Find connections',
+      aliases: ['Discover connections'],
+
       icon: Lightbulb,
-      detail: 'Atlas · Find unlinked mentions',
-      run: () => go('discover', selectedNote.current?.id),
+      detail: 'Find unlinked mentions in main notes',
+      run: () => go('discover', current?.id),
     },
     {
-      label: 'Mind map',
-      aliases: ['Atlas', 'Connections'],
+      label: 'Connections',
+      aliases: ['Atlas', 'Mind map'],
       icon: Waypoints,
-      detail: 'Atlas',
-      run: () => go('atlas', selectedNote.current?.id),
+      detail: 'Main notes and Topic hubs',
+      run: () => go('atlas', current?.id),
     },
     {
       label: 'Maps',
-      aliases: ['Hubs', 'Trains of thought'],
+      aliases: ['Hubs', 'Trains of thought', 'Structure notes', 'Topic hubs'],
       icon: MapIcon,
       detail: 'G A',
       run: () => go('maps'),
     },
     {
       label: 'New map',
-      aliases: ['New hub', 'New train of thought'],
+      aliases: ['New hub', 'New train of thought', 'New structure note', 'New Topic hub'],
       icon: MapIcon,
-      detail: 'Atlas',
+      detail: 'Main notes and Topic hubs',
       run: () => show({ kind: 'mapDetails' }),
     },
     ...(flowProgress(data.flow)
@@ -290,13 +305,13 @@ export function workspaceActions(w: Workspace, actions: Action[]) {
       icon: Keyboard,
       run: () => show({ kind: 'help' }),
     },
-    ...(data.notes.length > 1
+    ...(ideas.length > 1
       ? [
           {
             label: 'Explain a connection',
             icon: Waypoints,
-            detail: 'Atlas',
-            run: () => show({ kind: 'connection', left: selectedNote.current?.id ?? data.notes[0].id }),
+            detail: 'Main notes and Topic hubs',
+            run: () => show({ kind: 'connection', left: current?.id ?? ideas[0].id }),
           },
         ]
       : []),
@@ -341,20 +356,26 @@ export function workspaceActions(w: Workspace, actions: Action[]) {
 }
 
 function passageActions(w: Workspace, source: Source, deck: string): Action[] {
+  const entry = entryForSource(w.data, source)
   return [
     {
-      label: 'Write a cited note',
+      label: 'Create main note',
       icon: PenLine,
       key: 'N',
-      run: () => w.edit({ source, role: 'reference' }),
+      run: () => (entry ? w.show(develop(entry)) : w.edit({ source })),
     },
     {
-      label: 'Cite in existing note',
+      label: 'Cite in existing main note',
       icon: Link2,
       key: 'L',
       run: () => w.show({ kind: 'cite', source }),
     },
-    { label: 'Make a card', icon: Layers, key: 'C', run: () => w.card({ source, deck }) },
+    {
+      label: 'Create flashcard',
+      icon: Layers,
+      key: 'C',
+      run: () => w.card({ source, deck, back: source.quote }),
+    },
     {
       label: 'Pin to Studio',
       icon: Pin,
@@ -363,10 +384,10 @@ function passageActions(w: Workspace, source: Source, deck: string): Action[] {
     },
     { label: 'Study in Flow', icon: Moon, key: 'F', run: () => w.studyPassage(source) },
     {
-      label: 'Open book notebook',
+      label: 'Open reference note',
       icon: NotebookPen,
       key: 'B',
-      run: () => w.show({ kind: 'bookNotebook', id: source.bookId }),
+      run: () => w.show({ kind: 'bookNotebook', id: source.bookId, entryId: entry?.id }),
     },
   ]
 }
@@ -427,18 +448,56 @@ export function resultAction(w: Workspace, hit: Hit, commands: Action[]): Action
       const n = hit.item
       return {
         label: n.title,
-        detail: n.tags.length ? 'Note · ' + n.tags.join(', ') : 'Note',
+        detail: [roleNames[roleOf(n)], n.tags.join(', ')].filter(Boolean).join(' · '),
         icon: FileText,
         run: () => w.openNote(n.id),
         more: () => [
-          { label: 'Make a card', icon: Layers, key: 'C', run: () => w.card(noteCard(n)) },
-          { label: 'Show on map', icon: Waypoints, key: 'M', run: () => w.go('atlas', n.id) },
-          {
-            label: 'Add to map',
-            icon: MapIcon,
-            key: 'T',
-            run: () => w.show({ kind: 'placeOnMap', noteIds: [n.id] }),
-          },
+          { label: 'Create flashcard', icon: Layers, key: 'C', run: () => w.card(noteCard(n)) },
+          ...(isMain(n)
+            ? [
+                {
+                  label: 'Show in Connections',
+                  icon: Waypoints,
+                  key: 'M',
+                  run: () => w.go('atlas', n.id),
+                },
+                {
+                  label: 'Add to map',
+                  icon: MapIcon,
+                  key: 'T',
+                  run: () => w.show({ kind: 'placeOnMap', noteIds: [n.id] }),
+                },
+                {
+                  label: 'Find connections',
+                  icon: Lightbulb,
+                  key: 'U',
+                  run: () => w.go('discover', n.id),
+                },
+              ]
+            : [
+                {
+                  label: 'Create main note',
+                  icon: NotebookPen,
+                  key: 'N',
+                  run: () => w.show(develop(n)),
+                },
+                ...(n.role === 'reference'
+                  ? [
+                      {
+                        label: n.flagged ? 'Remove flag' : 'Flag for Inbox',
+                        icon: Flag,
+                        key: 'I',
+                        run: () => {
+                          w.show(null)
+                          w.write((d) => setFlag(d, n.id, !n.flagged))
+                          afterSave(w.store, () =>
+                            w.toast(n.flagged ? 'Flag removed' : 'Flagged for Inbox'),
+                          )
+                        },
+                      },
+                    ]
+                  : []),
+              ]),
           {
             label: 'Pin to Studio',
             icon: Pin,
@@ -447,12 +506,11 @@ export function resultAction(w: Workspace, hit: Hit, commands: Action[]): Action
           },
           { label: 'Study in Flow', icon: Moon, key: 'F', run: () => w.go('flow', n.id) },
           {
-            label: 'Discover connections',
-            icon: Lightbulb,
-            key: 'U',
-            run: () => w.go('discover', n.id),
+            label: 'Edit ' + roleNames[roleOf(n)].toLowerCase(),
+            icon: PenLine,
+            key: 'E',
+            run: () => w.edit(n),
           },
-          { label: 'Edit note', icon: PenLine, key: 'E', run: () => w.edit(n) },
         ],
       }
     }
@@ -460,7 +518,7 @@ export function resultAction(w: Workspace, hit: Hit, commands: Action[]): Action
       const c = hit.item
       return {
         label: c.front,
-        detail: 'Card · ' + c.deck,
+        detail: 'Flashcard · ' + c.deck,
         icon: Layers,
         run: () => w.card(c),
         more: () => {
@@ -469,7 +527,7 @@ export function resultAction(w: Workspace, hit: Hit, commands: Action[]): Action
             source = c.source
           if (w.page !== 'review' && canPractice(c))
             options.push({
-              label: 'Practice card',
+              label: 'Practice flashcard',
               detail: 'No grade recorded',
               icon: Play,
               key: 'R',
@@ -501,7 +559,7 @@ export function resultAction(w: Workspace, hit: Hit, commands: Action[]): Action
                 ),
               }))
               w.show(null)
-              afterSave(w.store, () => w.toast(c.flagged ? 'Flag removed' : 'Card flagged'))
+              afterSave(w.store, () => w.toast(c.flagged ? 'Flag removed' : 'Flashcard flagged'))
             },
           })
           return options
@@ -517,7 +575,7 @@ export function resultAction(w: Workspace, hit: Hit, commands: Action[]): Action
         run: () => w.go('reader', b.id),
         more: () => [
           {
-            label: 'Open book notebook',
+            label: 'Open reference note',
             icon: NotebookPen,
             key: 'B',
             run: () => w.show({ kind: 'bookNotebook', id: b.id }),

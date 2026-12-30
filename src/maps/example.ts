@@ -34,7 +34,13 @@ export function canIllustrate(data: Library) {
   const wanted = new Set(route.map((step) => step.noteId))
   const guides = new Set(data.books.filter(starterGuide).map((book) => book.id))
   for (const n of data.notes) {
-    if (wanted.has(n.id) && starterNote(n) && n.source && guides.has(n.source.bookId))
+    if (
+      (n.role ?? 'main') === 'main' &&
+      wanted.has(n.id) &&
+      starterNote(n) &&
+      n.source &&
+      guides.has(n.source.bookId)
+    )
       wanted.delete(n.id)
     if (!wanted.size) return true
   }
@@ -74,6 +80,7 @@ export function unchangedTrain(board: Board) {
     draft === '' &&
     Object.values(work).every((field) => field === undefined) &&
     structure?.kind === 'train' &&
+    !structure.showInConnections &&
     structure.premise === premise &&
     structure.steps.length === route.length &&
     structure.steps.every(

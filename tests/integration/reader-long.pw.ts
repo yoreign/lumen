@@ -28,9 +28,9 @@ async function scroll(page: Page, fraction: number) {
 }
 
 async function notebook(page: Page) {
-  await button(page, 'Notebook').click()
-  await button(page, 'Full notebook for ' + dailyTitle).click()
-  await expect(page.getByRole('region', { name: 'Book notebook' })).toBeVisible()
+  await button(page, 'Margin').click()
+  await button(page, 'Open reference note').click()
+  await expect(page.getByRole('region', { name: 'Reference note' })).toBeVisible()
 }
 
 test('an unquoted note and a bookmark reopen within a long section without overriding later reading', async ({
@@ -41,12 +41,15 @@ test('an unquoted note and a bookmark reopen within a long section without overr
   await scroll(page, 0.72)
   await page.keyboard.press('n')
   await page.getByLabel('Note title').fill('Model calibration')
-  await page.getByLabel('Note', { exact: true }).fill('Compare this observation with early winter.')
+  await page.getByLabel('Comment', { exact: true }).fill('Compare this observation with early winter.')
   await page.keyboard.press('Control+Enter')
-  await expect(page.getByText('Note saved', { exact: true })).toBeVisible()
+  await expect(page.getByText('Reference entry saved', { exact: true })).toBeVisible()
   await scroll(page, 0.25)
   await notebook(page)
-  await button(page, 'Section 1').click()
+  await page
+    .getByRole('region', { name: 'Reference note' })
+    .getByRole('button', { name: 'Section 1', exact: true })
+    .click()
   await expect.poll(() => position(page)).toBeCloseTo(0.72, 2)
   await scroll(page, 0.87)
   await page.reload()
@@ -59,7 +62,7 @@ test('an unquoted note and a bookmark reopen within a long section without overr
   await notebook(page)
   await button(page, 'Bookmarks 1').click()
   await page
-    .getByRole('region', { name: 'Book notebook' })
+    .getByRole('region', { name: 'Reference note' })
     .getByRole('listitem')
     .getByRole('button')
     .click()
@@ -76,8 +79,8 @@ test('the margin keeps the first writing position and an unquoted card has its o
   await load(page)
   await scroll(page, 0.39)
   await page.keyboard.press('m')
-  const form = page.getByRole('form', { name: 'Margin note' })
-  const input = form.getByRole('textbox', { name: 'Margin note', exact: true })
+  const form = page.getByRole('form', { name: 'Margin comment' })
+  const input = form.getByRole('textbox', { name: 'Margin comment', exact: true })
   await input.fill('The winter and summer readings differ.')
   await input.press('Escape')
   await scroll(page, 0.68)
@@ -91,11 +94,14 @@ test('the margin keeps the first writing position and an unquoted card has its o
   await page.getByLabel('Front', { exact: true }).fill('What is measured here?')
   await page.getByLabel('Back', { exact: true }).fill('Incoming sunlight.')
   await page.keyboard.press('Control+Enter')
-  await expect(page.getByText('Card saved', { exact: true })).toBeVisible()
+  await expect(page.getByText('Flashcard saved', { exact: true })).toBeVisible()
   await scroll(page, 0.12)
   await notebook(page)
-  await button(page, 'Cards 1').click()
-  await button(page, 'Section 1').click()
+  await button(page, 'Flashcards 1').click()
+  await page
+    .getByRole('region', { name: 'Reference note' })
+    .getByRole('button', { name: 'Section 1', exact: true })
+    .click()
   await expect.poll(() => position(page)).toBeCloseTo(0.58, 2)
 })
 
@@ -134,11 +140,13 @@ test('scrolling away releases a keyboard passage and S starts near the current l
   await expect.poll(selected).toMatch(/^Observation 3\d.*Observation 3\d.*morning\.$/)
   const extended = await selected()
   await page.keyboard.press('h')
-  await expect(page.getByText('Highlight saved to notebook')).toBeVisible()
+  await expect(page.getByText(/Saved to this book’s reference note/)).toBeVisible()
   await notebook(page)
   await page
-    .getByRole('region', { name: 'Book notebook' })
-    .getByRole('button', { name: extended })
+    .getByRole('region', { name: 'Reference note' })
+    .getByRole('listitem')
+    .filter({ hasText: extended })
+    .getByRole('button', { name: 'Section 1' })
     .click()
   await expect
     .poll(() =>

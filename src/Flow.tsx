@@ -21,7 +21,11 @@ import {
 import { useWorkspace, noteCard } from './context'
 import { afterSave } from './drafts'
 import { NoteSelect } from './NoteSelect'
-import { indexNotes, wikiOrText, normalize } from './links'
+import { RecallCoach } from './assistant/Coach'
+import { sourcesOf, ensureEntry } from './zettel/references'
+import { isMain } from './zettel/branches'
+import { pendingAnswer } from './recentNotes'
+import { indexIdeas, wikiOrText, normalize } from './links'
 import { canPractice } from './recall/scheduler'
 import { Body } from './Notes'
 import { editable, uid } from './utils'
@@ -136,21 +140,27 @@ export default function Flow() {
     const source = current?.note && active(current.id)
     if (source?.length) return { ids: source, label: 'Practice source' }
   }, [data.cards, current, result, now])
+  const hidden = pendingAnswer(data)
+  const ideas = useMemo(() => notes.filter((n) => isMain(n) && n.id !== hidden), [notes, hidden])
   const near = useMemo(
     () =>
-      current?.note
-        ? (indexNotes(data.notes).outgoing.get(current.note.id) ?? [])
-        : notes.filter((n) => n.source?.bookId === current?.source?.bookId),
-    [current, notes],
+      current?.note && current.note.role !== 'reference'
+        ? (indexIdeas(data.notes).outgoing.get(current.note.id) ?? []).filter((n) => n.id !== hidden)
+        : ideas.filter((n) => sourcesOf(n).some((s) => s.bookId === current?.source?.bookId)),
+    [current, data.notes, ideas, hidden],
   )
   const links = useMemo(() => {
     const linked = new Set(near.map((n) => n.id))
-    return [...near, ...notes.filter((n) => n.id !== current?.id && !linked.has(n.id))]
-  }, [notes, current, near])
+    return [...near, ...ideas.filter((n) => n.id !== current?.id && !linked.has(n.id))]
+  }, [ideas, current, near])
   const other = links.find((n) => n.id === session?.link)
   const localIdea =
     !current?.note && current?.source
-      ? near.find((n) => n.source?.page === current.source?.page)
+      ? near.find((n) =>
+          sourcesOf(n).some(
+            (s) => s.bookId === current.source?.bookId && s.page === current.source?.page,
+          ),
+        )
       : undefined
   const source = current?.source
   const book = data.books.find((b) => b.id === source?.bookId)
@@ -199,7 +209,11 @@ export default function Flow() {
         ? 'Another note uses this prompt. Give this idea its own question.'
         : ''
   const original = current?.note ? (
-    <Body text={current.body || source?.quote || current.title} />
+    <Body
+      text={current.body || source?.quote || current.title}
+      sources={sourcesOf(current.note)}
+      onSource={(s) => openSource(s, 'preview')}
+    />
   ) : (
     <p className="flow-excerpt">{current?.body}</p>
   )
@@ -304,9 +318,13 @@ export default function Flow() {
         created: t,
         updated: t,
         tags: current.note ? [...current.note.tags] : [],
-        links: [...(current.note ? [current.id] : []), ...(other ? [other.id] : [])],
+        links: [
+          ...(current.note && current.note.role !== 'reference' ? [current.id] : []),
+          ...(other ? [other.id] : []),
+        ],
         source,
       }
+      const additional = current.note ? sourcesOf(current.note).slice(1) : []
       const completed = { ...session!, step: 4, resultId: n.id }
       delete completed.laterQuestion
       // The completed session no longer carries the question. Keep the
@@ -326,7 +344,15 @@ export default function Flow() {
             setSubmitted(undefined)
             return toast('Your notes changed. Review the connection before saving your reflection.')
           }
-          write((d) => ({ ...d, notes: [...d.notes, n], flow: completed }))
+          write((d) => {
+            const bound = source && ensureEntry(d, source)
+            const next = bound?.data ?? d
+            const citations = bound ? [bound.source, ...additional] : []
+            const note = bound
+              ? { ...n, updated: Date.now(), source: bound.source, sources: citations }
+              : n
+            return { ...next, notes: [...next.notes, note], flow: completed }
+          })
         },
         true,
       )
@@ -591,6 +617,13 @@ export default function Flow() {
                         onChange={(e) => patch({ draft: e.target.value })}
                       />
                     </label>
+                    {session?.first?.trim() && (
+                      <RecallCoach
+                        attempt={draft}
+                        reference={current.body.trim() || source?.quote || current.title}
+                        prompt={question}
+                      />
+                    )}
                   </>
                 )}
                 {step === 3 && (
@@ -664,7 +697,8 @@ export default function Flow() {
                             disabled={pending}
                             onClick={() => find(true)}
                           >
-                            <ScanSearch size={15} /> Find related notes <kbd aria-hidden="true">U</kbd>
+                            <ScanSearch size={15} /> Find related main notes{' '}
+                            <kbd aria-hidden="true">U</kbd>
                           </button>
                         </div>
                         <NoteSelect
@@ -700,7 +734,11 @@ export default function Flow() {
                     )}
                     {other && (
                       <div className="flow-reading">
-                        <Body text={other.body || other.source?.quote || other.title} />
+                        <Body
+                          text={other.body || other.source?.quote || other.title}
+                          sources={sourcesOf(other)}
+                          onSource={(s) => openSource(s, 'preview')}
+                        />
                       </div>
                     )}
                     {(other || session?.rationale !== undefined) && (
@@ -744,7 +782,10 @@ export default function Flow() {
                     </h1>
                     {result ? (
                       <>
-                        <p>Your reflection is saved as a main note. Make a card for scheduled review.</p>
+                        <p>
+                          Your reflection is saved as a main note. Create a flashcard for scheduled
+                          review.
+                        </p>
                         <button className="flow-result" onClick={() => openNote(result.id)}>
                           <NotebookPen size={19} />
                           <span className="grow truncate">{result.title}</span>
@@ -757,7 +798,7 @@ export default function Flow() {
                           </button>
                           <button className="flow-link" onClick={() => card(noteCard(result))}>
                             <Layers size={17} />
-                            Make card
+                            Create flashcard
                           </button>
                           {(!data.forecast?.active || data.forecast.active.noteId === result.id) && (
                             <button
@@ -869,7 +910,8 @@ export default function Flow() {
             <section className="flow-content">
               <h1>Begin with one idea.</h1>
               <p>
-                Write a note, or highlight a passage in a book and return here to practise from memory.
+                Write a main note, or highlight a passage in a book and return here to practise from
+                memory.
               </p>
               <button className="flow-link" onClick={() => go('library')}>
                 <BookOpen size={17} /> Open library

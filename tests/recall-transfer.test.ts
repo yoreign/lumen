@@ -93,6 +93,6 @@ describe('plain-text deck transfer', () => {
     await expect(
       readDeck(new File([new Uint8Array(16 * 1024 * 1024 + 1)], 'large.txt')),
     ).rejects.toThrow('16 MiB')
-    expect(() => parseDeck('A\tB\n'.repeat(50_001))).toThrow('50,000 cards')
+    expect(() => parseDeck('A\tB\n'.repeat(50_001))).toThrow('50,000 flashcards')
   })
 })

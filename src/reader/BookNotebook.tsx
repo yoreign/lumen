@@ -22,26 +22,37 @@ import { MathText } from '../math/MathText'
 import FigureView from '../recall/FigureView'
 import { canPractice, intervalLabel, isDue } from '../recall/scheduler'
 import type { Book } from '../types'
+import { usedEntries } from '../zettel/references'
+import { roleOf, titleFromText } from '../zettel/roles'
 import { bookEntries, downloadLog, matches, type Entry } from './bookLog'
 import { NotebookActions, NoteRoleBadge, rowShortcut, snippet } from './NotebookActions'
 
 const pageSize = 24
-const filters = ['all', 'highlight', 'note', 'bookmark', 'card'] as const
+const filters = ['all', 'reference', 'main', 'fleeting', 'bookmark', 'card'] as const
 type Filter = (typeof filters)[number]
 const names = {
   all: 'All',
-  highlight: 'Highlights',
-  note: 'Notes',
+  reference: 'Reference entries',
+  main: 'Main notes',
+  fleeting: 'Fleeting notes',
   bookmark: 'Bookmarks',
-  card: 'Cards',
+  card: 'Flashcards',
 }
 const icons = { highlight: Highlighter, note: FileText, bookmark: Bookmark, card: Layers }
 const hints = {
-  all: 'Select text to highlight a passage, save a note or make a card. Press B in the reader to mark your place.',
-  highlight: 'Select a passage and press H. Your highlights will appear here in reading order.',
+  all: 'Select text to highlight a passage, add a comment or create a flashcard. Press B in the reader to mark your place.',
+  reference:
+    'Select a passage and press H or add a comment with M. Each entry appears here in reading order.',
   bookmark: 'Press B while reading to save a position. Rename it from the reader’s bookmarks list.',
-  note: 'Press M while reading to write a note beside the text, then save it to see it here.',
-  card: 'Select text and press C to make a card, or press I on a PDF page to capture a diagram.',
+  main: 'Choose Create main note on a reference entry to write an idea in your own words.',
+  fleeting: 'Fleeting notes linked to this book appear here.',
+  card: 'Select text and press C to create a flashcard, or press I on a PDF page to capture a diagram.',
+}
+
+function category(item: Entry): Exclude<Filter, 'all'> {
+  if (item.kind === 'note') return roleOf(item.note)
+  if (item.kind === 'highlight') return 'reference'
+  return item.kind
 }
 
 function metadata(entry: Entry, now: number) {
@@ -60,43 +71,71 @@ function NotebookItem({
   place,
   term,
   now,
+  target,
 }: {
+  target: boolean
   entry: Entry
   bookTitle: string
   place: string
   term: string
   now: number
 }) {
-  const { openNote, openSource, card, store } = useWorkspace()
-  const [revealed, reveal] = useState(false)
-  const Icon = icons[entry.kind]
-  const title = revealed ? entry.title : snippet(entry.title, term)
+  const { openNote, openSource, card, store, show } = useWorkspace()
+  const [revealed, reveal] = useState(target)
+  const reference = category(entry) === 'reference'
+  const quote = reference && entry.source.quote
+  const Icon = quote ? Highlighter : icons[entry.kind]
+  const title = revealed ? quote || entry.title : snippet(quote || entry.title, term)
+  const customTitle =
+    quote &&
+    entry.kind === 'note' &&
+    entry.title !== titleFromText(quote) &&
+    entry.title !== entry.note.body
   const isCard = entry.kind === 'card'
   const isNote = entry.kind === 'note'
   const source = () => openSource(entry.source)
   const detail = isNote
-    ? snippet(
-        term && entry.source.quote.toLowerCase().includes(term)
-          ? entry.source.quote
-          : entry.note.body || entry.source.quote,
-        term,
-      )
+    ? reference
+      ? revealed
+        ? entry.note.body
+        : snippet(entry.note.body, term)
+      : snippet(
+          term && entry.source.quote.toLowerCase().includes(term)
+            ? entry.source.quote
+            : entry.note.body || entry.source.quote,
+          term,
+        )
     : ''
   const status = metadata(entry, now)
   return (
     <li
       className="bn-row"
       onKeyDown={rowShortcut}
-      data-kind={entry.kind}
-      data-color={entry.kind === 'highlight' ? entry.color : undefined}
+      data-kind={reference ? 'reference' : entry.kind}
+      data-entry-id={reference ? entry.id : undefined}
+      data-color={
+        entry.kind === 'highlight'
+          ? entry.color
+          : isNote && !entry.mark?.hidden
+            ? entry.mark?.color
+            : undefined
+      }
     >
       <span className="bn-symbol">
         <Icon size={16} />
       </span>
       <div className="grow">
         <div className="bn-meta">
-          {isNote ? <NoteRoleBadge note={entry.note} /> : <span>{names[entry.kind].slice(0, -1)}</span>}
+          {isNote ? (
+            <NoteRoleBadge note={entry.note} />
+          ) : (
+            <span>
+              {entry.kind === 'highlight' ? 'Reference entry' : names[entry.kind].slice(0, -1)}
+            </span>
+          )}
           {status && <span>· {status}</span>}
+          {isNote && entry.mark?.hidden && <span>· Color hidden</span>}
+          {isNote && reference && entry.note.flagged && <span>· In Inbox</span>}
           {isNote || isCard ? (
             <button onClick={source} title="Open source">
               {place} <ArrowUpRight size={13} />
@@ -108,25 +147,56 @@ function NotebookItem({
         <button
           className="bn-main"
           data-bn-open
-          onClick={isCard ? () => reveal(!revealed) : isNote ? () => openNote(entry.id) : source}
-          aria-expanded={isCard ? revealed : undefined}
+          data-initial-focus={target || undefined}
+          onClick={
+            isCard || (reference && isNote)
+              ? () => reveal(!revealed)
+              : isNote
+                ? () => openNote(entry.id)
+                : source
+          }
+          aria-expanded={isCard || (reference && isNote) ? revealed : undefined}
           title={
-            isCard ? (revealed ? 'Hide answer' : 'Show answer') : isNote ? 'Open note' : 'Open source'
+            isCard
+              ? revealed
+                ? 'Hide answer'
+                : 'Show answer'
+              : isNote
+                ? reference
+                  ? revealed
+                    ? 'Collapse entry'
+                    : 'Show full entry'
+                  : 'Open ' + names[category(entry)].slice(0, -1).toLowerCase()
+                : 'Open source'
           }
         >
           <span className="grow">
+            {customTitle && <strong className="bn-entry-name">{entry.title}</strong>}
             <span className="bn-title">
               {isCard ? <MathText text={title} compact={!revealed} /> : title}
             </span>
-            {detail && <span className="bn-detail">{detail}</span>}
+            {detail && (!reference || quote || detail !== title) && (
+              <span className="bn-detail">
+                {reference && quote && <strong>Comment · </strong>}
+                {detail}
+              </span>
+            )}
           </span>
-          {isCard ? <ChevronDown size={15} /> : !isNote && <ArrowUpRight size={15} />}
+          {isCard || (reference && isNote) ? (
+            <ChevronDown size={15} />
+          ) : (
+            !isNote && <ArrowUpRight size={15} />
+          )}
         </button>
         {(isNote || entry.kind === 'highlight') && (
           <NotebookActions
             bookTitle={bookTitle}
             source={entry.source}
             note={isNote ? entry.note : undefined}
+            colorHidden={isNote && entry.mark?.hidden}
+            remove={
+              entry.kind === 'highlight' ? () => show({ kind: 'removeMark', id: entry.id }) : undefined
+            }
           />
         )}
         {isCard && revealed && (
@@ -138,7 +208,7 @@ function NotebookItem({
               <MathText text={entry.card.back} />
             </p>
             <button className="inline-action" onClick={() => card(entry.card)}>
-              Edit card
+              Edit flashcard
             </button>
           </div>
         )}
@@ -147,7 +217,7 @@ function NotebookItem({
   )
 }
 
-function Notebook({ book }: { book: Book }) {
+function Notebook({ book, entryId }: { book: Book; entryId?: string }) {
   const { data, go, review, now: tick } = useWorkspace()
   const { notes, cards, highlights } = data
   const canRecall = useMemo(
@@ -158,23 +228,37 @@ function Notebook({ book }: { book: Book }) {
   const list = useRef<HTMLUListElement>(null)
   const jump = useRef<'first' | 'last' | null>(null)
   const [query, search] = useState('')
-  const [filter, choose] = useState<Filter>('all')
-  const [requestedPage, flip] = useState(0)
   const term = query.trim().toLowerCase()
   const entries = useMemo(
     () => bookEntries(book, { notes, cards, highlights }),
     [book, notes, cards, highlights],
   )
-  const { results, counts } = useMemo(() => {
-    const counts = { all: 0, highlight: 0, note: 0, bookmark: 0, card: 0 }
+  const references = useMemo(() => entries.filter((item) => category(item) === 'reference'), [entries])
+  const used = useMemo(() => usedEntries(data), [notes, cards, highlights])
+  const [filter, choose] = useState<Filter>(references.length ? 'reference' : 'all')
+  const [unused, showUnused] = useState(false)
+  const [requestedPage, flip] = useState(() =>
+    Math.floor(
+      Math.max(
+        0,
+        references.findIndex((item) => item.id === entryId),
+      ) / pageSize,
+    ),
+  )
+  const { results, counts, unusedCount } = useMemo(() => {
+    const counts = { all: 0, reference: 0, main: 0, fleeting: 0, bookmark: 0, card: 0 }
+    let unusedCount = 0
     const results = entries.filter((item) => {
       if (!matches(item, term)) return false
+      const kind = category(item)
       counts.all++
-      counts[item.kind]++
-      return filter === 'all' || filter === item.kind
+      counts[kind]++
+      const available = kind === 'reference' && !used.has(item.id)
+      if (available) unusedCount++
+      return filter === 'all' || (filter === kind && (!unused || available))
     })
-    return { results, counts }
-  }, [entries, term, filter])
+    return { results, counts, unusedCount }
+  }, [entries, term, filter, unused, used])
   // Another tab can remove the final page while this notebook is open.
   const page = Math.min(requestedPage, Math.max(0, Math.ceil(results.length / pageSize) - 1))
   const start = page * pageSize
@@ -193,6 +277,7 @@ function Notebook({ book }: { book: Book }) {
   function reset() {
     search('')
     choose('all')
+    showUnused(false)
     flip(0)
     input.current?.focus()
   }
@@ -205,7 +290,13 @@ function Notebook({ book }: { book: Book }) {
       row?.querySelector<HTMLButtonElement>('[data-bn-open]')?.focus()
       jump.current = null
     }
-  }, [page, filter, term])
+  }, [page, filter, term, unused])
+  useLayoutEffect(() => {
+    if (!entryId) return
+    const target = list.current?.querySelector<HTMLButtonElement>('[data-initial-focus]')
+    target?.focus()
+    target?.scrollIntoView({ block: 'nearest' })
+  }, [entryId])
 
   function move(event: KeyboardEvent<HTMLElement>) {
     if (
@@ -258,14 +349,21 @@ function Notebook({ book }: { book: Book }) {
   const place = book.format === 'pdf' ? 'Page ' : 'Section '
   const exportable = entries.some((row) => row.kind !== 'card')
   return (
-    <section className="book-notebook" aria-label="Book notebook" data-tall={total > 4} onKeyDown={move}>
+    <section
+      className="book-notebook"
+      aria-label="Reference note"
+      data-tall={total > 4}
+      onKeyDown={move}
+    >
       <header className="bn-header">
         <BookCover book={book} />
         <div className="grow">
-          <div className="eyebrow">Book notebook</div>
+          <div className="eyebrow">Reference note</div>
           <h2
             tabIndex={-1}
-            data-initial-focus={window.matchMedia('(pointer: coarse)').matches ? true : undefined}
+            data-initial-focus={
+              !entryId && window.matchMedia('(pointer: coarse)').matches ? true : undefined
+            }
           >
             {book.title}
           </h2>
@@ -280,8 +378,8 @@ function Notebook({ book }: { book: Book }) {
               <input
                 ref={input}
                 type="search"
-                aria-label="Search book notebook"
-                placeholder="Search notebook"
+                aria-label="Search reference note"
+                placeholder="Search entries"
                 aria-description="Down arrow enters the results. Enter opens the first result."
                 maxLength={180}
                 value={query}
@@ -294,7 +392,7 @@ function Notebook({ book }: { book: Book }) {
             {exportable && (
               <button
                 className="btn"
-                title="Download all highlights, notes and bookmarks as Markdown"
+                title="Download all reference entries, linked notes and bookmarks as Markdown"
                 aria-label="Download reading log"
                 onClick={() => downloadLog(book, entries)}
               >
@@ -303,27 +401,49 @@ function Notebook({ book }: { book: Book }) {
               </button>
             )}
           </div>
-          <div role="group" className="bn-filters" aria-label="Filter notebook">
-            {filters.map((name) => (
-              <button
-                key={name}
-                aria-pressed={filter === name}
-                onClick={() => {
-                  choose(name)
+          <div role="group" className="bn-filters" aria-label="Filter reference note">
+            {filters
+              .filter(
+                (name) =>
+                  name !== 'fleeting' ||
+                  filter === name ||
+                  entries.some((item) => category(item) === 'fleeting'),
+              )
+              .map((name) => (
+                <button
+                  key={name}
+                  aria-pressed={filter === name}
+                  onClick={() => {
+                    choose(name)
+                    showUnused(false)
+                    flip(0)
+                  }}
+                >
+                  {names[name]} <span>{counts[name]}</span>
+                </button>
+              ))}
+          </div>
+          {filter === 'reference' && (
+            <label className="bn-unused">
+              <input
+                type="checkbox"
+                checked={unused}
+                onChange={(event) => {
+                  showUnused(event.target.checked)
                   flip(0)
                 }}
-              >
-                {names[name]} <span>{counts[name]}</span>
-              </button>
-            ))}
-          </div>
+              />
+              No main note or flashcard
+              <span>{unusedCount}</span>
+            </label>
+          )}
           <span className="bn-sr" role="status">
             {results.length} {results.length === 1 ? 'item' : 'items'}
           </span>
         </>
       )}
       {results.length > pageSize && (
-        <nav className="bn-pager" aria-label="Notebook results">
+        <nav className="bn-pager" aria-label="Reference note results">
           <button
             className="icon-btn"
             aria-label="Previous results"
@@ -346,11 +466,12 @@ function Notebook({ book }: { book: Book }) {
         </nav>
       )}
       {visible.length ? (
-        <ul className="bn-list" ref={list} aria-label="Notebook items">
+        <ul className="bn-list" ref={list} aria-label="Reference note items">
           {visible.map((item) => (
             <NotebookItem
               key={item.kind + '-' + item.id}
               entry={item}
+              target={item.kind === 'note' && item.id === entryId}
               bookTitle={book.title}
               place={place + item.source.page}
               term={term}
@@ -362,14 +483,20 @@ function Notebook({ book }: { book: Book }) {
         <div className="bn-empty">
           {term ? <Search size={23} /> : <NotebookPen size={23} />}
           <h3>
-            {term
+            {term || unused
               ? 'No matches'
               : total
                 ? 'No ' + names[filter].toLowerCase() + ' yet'
-                : 'Start a notebook as you read'}
+                : 'Start a reference note as you read'}
           </h3>
-          <p>{term ? 'Try fewer words or search all saved items.' : hints[filter]}</p>
-          {term && (
+          <p>
+            {term
+              ? 'Try fewer words or search all saved items.'
+              : unused
+                ? 'Each reference entry already has a main note or flashcard.'
+                : hints[filter]}
+          </p>
+          {(term || unused) && (
             <button className="btn" onClick={reset}>
               Clear filters
             </button>
@@ -392,7 +519,7 @@ function Notebook({ book }: { book: Book }) {
             {canRecall && (
               <button
                 className="inline-action"
-                title="Recall the book from memory, then compare with your notes and highlights"
+                title="Recall the book from memory, then compare with your reference entries"
                 onClick={() => go('library', 'recall:' + book.id)}
               >
                 <Brain size={16} /> Recall book
@@ -402,20 +529,20 @@ function Notebook({ book }: { book: Book }) {
           {!!practice.length && (
             <button
               className="btn"
-              title="Practice matching cards without changing their schedule"
+              title="Practice matching flashcards without changing their schedule"
               onClick={() => review({ ids: practice, practice: true })}
             >
-              Practice {practice.length}
+              Practice {practice.length} {practice.length === 1 ? 'flashcard' : 'flashcards'}
             </button>
           )}
           {!!due.length && (
             <button
               className="btn primary"
-              title="Review matching cards that are due"
+              title="Review matching flashcards that are due"
               onClick={() => review({ ids: due })}
             >
               <Play size={14} />
-              Review {due.length} due
+              Review {due.length} due {due.length === 1 ? 'flashcard' : 'flashcards'}
             </button>
           )}
         </footer>
@@ -424,8 +551,12 @@ function Notebook({ book }: { book: Book }) {
   )
 }
 
-export default function BookNotebook({ id }: { id: string }) {
+export default function BookNotebook({ id, entryId }: { id: string; entryId?: string }) {
   const { data } = useWorkspace()
   const book = data.books.find((b) => b.id === id)
-  return book ? <Notebook book={book} /> : <p role="alert">This book is no longer in your library.</p>
+  return book ? (
+    <Notebook key={id + '-' + entryId} book={book} entryId={entryId} />
+  ) : (
+    <p role="alert">This book is no longer in your library.</p>
+  )
 }

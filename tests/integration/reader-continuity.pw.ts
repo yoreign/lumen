@@ -9,7 +9,8 @@ const area = (page: Page) => page.getByRole('region', { name: 'Reading area' })
 const preview = (page: Page) => page.getByRole('region', { name: 'Citation preview' })
 const position = (page: Page) =>
   area(page).evaluate((el) => el.scrollTop / (el.scrollHeight - el.clientHeight))
-const citation = (page: Page) => page.locator('.source-quote button')
+const citation = (page: Page) =>
+  page.locator('.source-quote button, .note-sources .source-details > .row:first-child button').first()
 const ready = (page: Page) => expect(button(page, 'Select text')).toBeEnabled({ timeout: 15_000 })
 const question = 'How would you distribute three practice attempts for a test next month?'
 
@@ -24,11 +25,11 @@ async function addNote(page: Page, title: string) {
   await page.keyboard.press('n')
   await page.getByLabel('Note title').fill(title)
   await page.keyboard.press('Control+Enter')
-  await expect(page.getByText('Note saved', { exact: true })).toBeVisible()
+  await expect(page.getByText('Reference entry saved', { exact: true })).toBeVisible()
 }
 
 async function inspectNote(page: Page, title: string) {
-  await button(page, 'Notebook').click()
+  await button(page, 'Margin').click()
   await page.locator('.reader-linked').filter({ hasText: title }).click()
   await citation(page).click()
   await expect(preview(page)).toBeVisible()
@@ -53,9 +54,9 @@ test('checking a source returns to the same revealed scheduled card and leaves C
   page,
 }) => {
   await page.goto('/#cards')
-  await page.getByRole('textbox', { name: 'Search cards' }).fill(question)
+  await page.getByRole('textbox', { name: 'Search flashcards' }).fill(question)
   await page.getByRole('button', { name: /How would you distribute/ }).click()
-  await button(page, 'Review card').click()
+  await button(page, 'Review flashcard').click()
   const review = page.getByRole('region', { name: 'Review', exact: true })
   const prompt = review.getByRole('heading', { name: question })
   await expect(prompt).toBeVisible()
@@ -226,7 +227,7 @@ test('Studio, Atlas notes and Flow protect a reading place while workspace passa
   await saved()
   await expect(page.getByRole('heading', { name: 'What makes a memory last?' })).toBeVisible()
   await page.goto('/#atlas/idea-1')
-  await button(page, 'Open note').click()
+  await button(page, 'Open main note').click()
   await citation(page).click()
   await saved()
   await page.getByRole('button', { name: 'Study in Flow' }).click()
@@ -244,6 +245,9 @@ test('Studio, Atlas notes and Flow protect a reading place while workspace passa
   await search.press('Enter')
   await expect(area(page).getByRole('heading', { name: 'Retrieval cues' })).toBeVisible()
   await noPreview(page)
-  await button(page, 'Home').click()
+  await page
+    .getByRole('navigation', { name: 'Workspace' })
+    .getByRole('button', { name: 'Desk', exact: true })
+    .click()
   await expect(page.getByRole('button', { name: /The Art of Memory/ })).toContainText('40%')
 })

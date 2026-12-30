@@ -1,24 +1,33 @@
-import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { ArrowRight, ChevronDown, Cloud, Cpu, RotateCcw } from 'lucide-react'
-import { availability, clip, limits, suggestCard, suggestLink } from './local'
+import { availability, clip, limits, suggestLink } from './local'
 import { askCodex, CodexError, connection, useConnection } from './codex'
 import type { Suggestion } from '../discovery/rank'
 import { resultLimit } from './meaning'
 import type { Note } from '../types'
+import { useVisibility } from './visibility'
 import './assistant.css'
 
 type Support = Awaited<ReturnType<typeof availability>>
 type Request<T> = {
   snapshot: object | string
   input?: ReactNode
-  codexLabel: string
   share: string
   action?: string
-  run: (signal: AbortSignal, download: boolean, codex: boolean) => Promise<T | null>
+  controls?: ReactNode
+  adjust?: ReactNode
+  instructionExample?: string
+  disabled?: boolean
+  run: (
+    signal: AbortSignal,
+    download: boolean,
+    codex: boolean,
+    instruction?: string,
+  ) => Promise<T | null>
   review: (result: T) => ReactNode
 }
 
-function Workbench<T>({
+export function Workbench<T>({
   input,
   action,
   share,
@@ -26,12 +35,19 @@ function Workbench<T>({
   review,
   snapshot,
   codex,
+  controls,
+  adjust,
+  instructionExample,
+  disabled,
 }: Request<T> & { codex: boolean }) {
   const [status, change] = useState<Support>()
   const [checking, setChecking] = useState(0)
   const [result, show] = useState<T>()
   const [error, report] = useState('')
   const [busy, wait] = useState(false)
+  const [instruction, instruct] = useState('')
+  const sentInstruction = useRef(false)
+  const hint = useId()
   const current = useRef<AbortController | null>(null)
   const panel = useRef<HTMLDivElement>(null)
   const warning = useId()
@@ -66,6 +82,12 @@ function Workbench<T>({
   // Abort stale work before a new draft is painted. Keep the capability
   // check and open disclosure independent of the learner's keystrokes.
   useLayoutEffect(() => {
+    // A retry can repeat the disclosed request. Changing its material after
+    // submission must never reuse an instruction meant for another excerpt.
+    if (sentInstruction.current) instruct('')
+    sentInstruction.current = false
+  }, [snapshot])
+  useLayoutEffect(() => {
     show(undefined)
     report('')
     wait(false)
@@ -73,7 +95,7 @@ function Workbench<T>({
       current.current?.abort()
       current.current = null
     }
-  }, [snapshot])
+  }, [snapshot, instruction])
   function check() {
     change(undefined)
     report('')
@@ -86,14 +108,15 @@ function Workbench<T>({
     report('Request stopped. Your work is unchanged.')
   }
   async function ask() {
-    if (current.current || (!download && status !== 'available')) return
+    if (disabled || current.current || (!download && status !== 'available')) return
     const task = new AbortController()
     current.current = task
+    sentInstruction.current = !!instruction.trim()
     report('')
     show(undefined)
     wait(true)
     try {
-      const response = await run(task.signal, download, codex)
+      const response = await run(task.signal, download, codex, instruction.trim() || undefined)
       if (task.signal.aborted) return
       if (response === null) report('No clear connection found. Try another set of notes.')
       else show(response)
@@ -115,7 +138,16 @@ function Workbench<T>({
     }
   }
   return (
-    <div className="model-panel" ref={panel}>
+    <div
+      className="model-panel"
+      ref={panel}
+      onKeyDown={(event) => {
+        // The task may be inside a note editor, review or passage picker.
+        // Its controls must not also submit the host form or grade a flashcard.
+        if (event.key !== 'Escape') event.stopPropagation()
+        if (event.key === 'Enter' && event.target instanceof HTMLInputElement) event.preventDefault()
+      }}
+    >
       {!status && !codex && <div role="status">Checking this browser…</div>}
       {status === 'unavailable' && (
         <p role="status">
@@ -130,6 +162,31 @@ function Workbench<T>({
       )}
       {(status === 'available' || download) && (
         <>
+          {controls}
+          {codex && instructionExample && (
+            <details className="model-adjust">
+              <summary>Adjust{instruction.trim() ? ' · instruction added' : ''}</summary>
+              {adjust}
+              <label>
+                Optional instruction
+                <input
+                  value={instruction}
+                  aria-label="Optional instruction"
+                  aria-describedby={hint}
+                  maxLength={240}
+                  onChange={(event) => {
+                    sentInstruction.current = false
+                    instruct(event.target.value)
+                  }}
+                  placeholder={instructionExample}
+                  autoComplete="off"
+                />
+                <span id={hint} className="model-hint">
+                  For this request only.
+                </span>
+              </label>
+            </details>
+          )}
           <p id={codex ? warning : undefined}>
             {codex
               ? 'Send ' +
@@ -138,9 +195,15 @@ function Workbench<T>({
               : 'Only the text below goes to this browser’s on-device model. Check its suggestion before using it.'}
           </p>
           {input && (
-            <details className="model-input">
+            <details className="model-input" open={codex}>
               <summary>Review input excerpts</summary>
               {input}
+              {instruction.trim() && (
+                <>
+                  <b>Instruction</b>
+                  <p dir="auto">{instruction.trim()}</p>
+                </>
+              )}
             </details>
           )}
           {download && (
@@ -167,6 +230,7 @@ function Workbench<T>({
               type="button"
               className="btn small-btn"
               aria-describedby={download || codex ? warning : undefined}
+              disabled={disabled}
               onClick={ask}
             >
               {result ? (
@@ -202,15 +266,40 @@ function Workbench<T>({
   )
 }
 
-export function Reveal<T>(request: Request<T>) {
+// Opening a different action disposes the previous workbench (and its abort
+// controller). No conversation state or user instruction crosses tasks.
+let closeCurrent: (() => void) | undefined
+export function ProviderToggle({
+  action,
+  codexLabel,
+  children,
+}: {
+  action?: string
+  codexLabel: string
+  children: (codex: boolean) => ReactNode
+}) {
   const [open, setOpen] = useState<'browser' | 'codex'>()
   const id = useId()
   const { state, refresh } = useConnection()
-  const local = !!request.action && 'LanguageModel' in globalThis
+  useLayoutEffect(() => {
+    if (!open) return
+    closeCurrent?.()
+    const close = () => setOpen(undefined)
+    closeCurrent = close
+    return () => {
+      if (closeCurrent === close) closeCurrent = undefined
+    }
+  }, [open])
+  const local = !!action && 'LanguageModel' in globalThis
   const remote = state === 'ready' || state === 'login' || state === 'missing' || open === 'codex'
   if (!local && !remote) return null
   return (
-    <div className="model-aid">
+    <div
+      className="model-aid"
+      onKeyDown={(event) => {
+        if (event.key === 'Enter') event.stopPropagation()
+      }}
+    >
       {local && (
         <button
           type="button"
@@ -230,7 +319,7 @@ export function Reveal<T>(request: Request<T>) {
           aria-controls={id}
           onClick={() => setOpen(open === 'codex' ? undefined : 'codex')}
         >
-          <Cloud aria-hidden size={14} /> {request.codexLabel} <ChevronDown aria-hidden size={13} />
+          <Cloud aria-hidden size={14} /> {codexLabel} <ChevronDown aria-hidden size={13} />
         </button>
       )}
       <div id={id} hidden={!open}>
@@ -247,99 +336,156 @@ export function Reveal<T>(request: Request<T>) {
             </button>
           </div>
         ) : (
-          open && <Workbench key={open} codex={open === 'codex'} {...request} />
+          open && children(open === 'codex')
         )}
       </div>
     </div>
   )
 }
 
-type CardProps = {
-  text: string
-  front: string
-  back: string
-  onUse: (question: string, answer: string) => void
-  warning?: string
-}
-export function CardAdvisor({ text, front, back, onUse, warning }: CardProps) {
-  const snapshot = useMemo(() => ({}), [text, front, back])
-  if (!text.trim()) return null
-  const fields = {
-    text: clip(text, limits.text),
-    question: clip(front, limits.question),
-    answer: back.trim() === text.trim() ? '' : clip(back, limits.answer),
-  }
+export function Reveal<T>(request: Request<T> & { codexLabel: string }) {
   return (
-    <Reveal
-      snapshot={snapshot}
-      input={
-        <>
-          <b>Source</b>
-          <p dir="auto">{fields.text}</p>
-          {fields.question && (
-            <>
-              <b>Current question</b>
-              <p dir="auto">{fields.question}</p>
-            </>
-          )}
-          {fields.answer && (
-            <>
-              <b>Current answer</b>
-              <p dir="auto">{fields.answer}</p>
-            </>
-          )}
-        </>
-      }
-      action="Suggest a card"
-      share={fields.question || fields.answer ? 'the passage and card draft' : 'the selected passage'}
-      codexLabel="Draft with Codex"
-      run={(signal, download, codex) =>
-        suggestCard(fields, signal, download, codex ? askCodex : undefined)
-      }
-      review={({ question, answer }) => (
-        <>
-          <b dir="auto">{question}</b>
-          <p dir="auto">{answer}</p>
-          <button
-            type="button"
-            className="btn small-btn"
-            aria-describedby={warning}
-            disabled={question === front && answer === back}
-            onClick={() => onUse(question, answer)}
-          >
-            Use in editor <ArrowRight aria-hidden size={14} />
-          </button>
-        </>
-      )}
-    />
+    <ProviderToggle action={request.action} codexLabel={request.codexLabel}>
+      {(codex) => <Workbench key={String(codex)} codex={codex} {...request} />}
+    </ProviderToggle>
   )
 }
 
 type LinkProps = { from: Note; candidates: Note[]; onReview: (to: Note, reason: string) => void }
+
 export function LinkAdvisor({ from, candidates, onReview }: LinkProps) {
-  if (!candidates.length) return null
-  const options = candidates.slice(0, limits.candidates)
-  const { fields, input } = notePreview(from, options)
+  const visible = useVisibility()
+  const options = candidates.filter((n) => mainNote(n) && visible.note(n)).slice(0, limits.candidates)
+  if (!options.length || !mainNote(from) || !visible.note(from)) return null
   return (
-    <Reveal
-      snapshot={JSON.stringify([from.id, fields])}
-      input={input}
-      action={options.length === 1 ? 'Look for a connection' : 'Compare ' + options.length + ' notes'}
-      codexLabel="Suggest a link with Codex"
-      share={noteDisclosure(options.length)}
-      run={(signal, download, codex) =>
-        suggestLink(fields, signal, download, codex ? askCodex : undefined)
+    <ProviderToggle action="Compare" codexLabel="Suggest a link with Codex">
+      {(codex) => (
+        <LinkTask
+          key={String(codex)}
+          codex={codex}
+          from={from}
+          candidates={options}
+          onReview={onReview}
+        />
+      )}
+    </ProviderToggle>
+  )
+}
+
+function mainNote(n: Note) {
+  return (n.role ?? 'main') === 'main'
+}
+
+function useChoices(notes: Note[]) {
+  const [excluded, skip] = useState<string[]>([])
+  const options = notes.filter((n) => !excluded.includes(n.id))
+  const picker = notes.length > 1 && (
+    <fieldset className="model-choices">
+      <legend>Main notes to compare</legend>
+      {notes.map((note) => (
+        <label key={note.id}>
+          <input
+            type="checkbox"
+            checked={!excluded.includes(note.id)}
+            onChange={(event) =>
+              skip(
+                event.target.checked ? excluded.filter((id) => id !== note.id) : [...excluded, note.id],
+              )
+            }
+          />
+          <span dir="auto">{clip(note.title, limits.title)}</span>
+        </label>
+      ))}
+    </fieldset>
+  )
+  return { options, picker }
+}
+
+export function LinkTask({
+  codex,
+  from,
+  candidates,
+  onReview,
+  placement,
+  editor,
+}: LinkProps & { codex: boolean; placement?: boolean; editor?: boolean }) {
+  const { options, picker } = useChoices(candidates)
+  const { fields, input } = notePreview(from, options)
+  const [focus, setFocus] = useState('')
+  const [dismissed, setDismissed] = useState('')
+  const snapshot = JSON.stringify([from.id, fields, focus, placement])
+  return (
+    <Workbench
+      codex={codex}
+      key={from.id}
+      snapshot={snapshot}
+      instructionExample={placement ? 'Focus on the earlier idea' : 'Compare the assumptions'}
+      disabled={!options.length}
+      adjust={
+        <>
+          {!placement && (
+            <label>
+              Relationship
+              <select value={focus} onChange={(event) => setFocus(event.target.value)}>
+                <option value="">Any connection</option>
+                <option>Counterexample</option>
+                <option>Supporting idea</option>
+                <option>Contrast</option>
+                <option>Application</option>
+              </select>
+            </label>
+          )}
+          {picker}
+        </>
       }
+      input={
+        <>
+          {focus && <p>Relationship · {focus}</p>}
+          {input}
+        </>
+      }
+      action={
+        options.length === 1 ? 'Look for a connection' : 'Compare ' + options.length + ' main notes'
+      }
+      share={noteDisclosure(options.length)}
+      run={(signal, download, remote, instruction) => {
+        setDismissed('')
+        return suggestLink(
+          fields,
+          signal,
+          download,
+          remote
+            ? (_kind, data, token) =>
+                askCodex(
+                  placement ? 'place' : 'link',
+                  { ...data, instruction, relationship: focus || undefined },
+                  token,
+                )
+            : undefined,
+        )
+      }}
       review={({ id, reason }) => {
         const selected = options.find((n) => n.id === id)
+        if (dismissed === snapshot) return <span>Suggestion dismissed.</span>
         return (
           selected && (
             <>
+              <span>{placement ? 'Possible starting point' : 'Suggested link'}</span>
               <b dir="auto">{selected.title}</b>
               <p dir="auto">{reason}</p>
-              <button type="button" className="btn small-btn" onClick={() => onReview(selected, reason)}>
-                Review link <ArrowRight aria-hidden size={14} />
-              </button>
+              <div className="row wrap">
+                <button
+                  type="button"
+                  className="btn small-btn"
+                  onClick={() => onReview(selected, reason)}
+                >
+                  {placement ? 'Continue from this idea' : editor ? 'Add link to draft' : 'Review link'}{' '}
+                  <ArrowRight aria-hidden size={14} />
+                </button>
+                <button type="button" className="inline-action" onClick={() => setDismissed(snapshot)}>
+                  Dismiss
+                </button>
+              </div>
             </>
           )
         )
@@ -357,9 +503,7 @@ function noteDisclosure(count: number) {
 function notePreview(from: Note, options: Note[]) {
   const excerpt = (n: Note, max: number) => ({
     title: clip(n.title, limits.title),
-    body:
-      clip(n.body, max) ||
-      (n.source?.quote.trim() ? clip('Source passage · ' + n.source.quote, max) : ''),
+    body: clip(n.body, max),
   })
   const fields = {
     from: excerpt(from, limits.from),
@@ -392,8 +536,9 @@ export function useCodexRanking(
   fallback?: Suggestion[],
 ) {
   const [selection, setSelection] = useState<{ from: Note; rows: Suggestion[]; matches: Suggestion[] }>()
+  const visible = useVisibility()
   const pool = rows.length ? rows : fallback
-  if (!enabled || !pool?.length) return { list: rows }
+  if (!enabled || !pool?.length || !visible.note(from)) return { list: rows }
   if (selection?.from === from && selection.rows === pool) {
     return {
       list: selection.matches,
@@ -414,29 +559,62 @@ export function useCodexRanking(
       ),
     }
   }
-  const options = pool.slice(0, resultLimit)
-  const { fields, input } = notePreview(
-    from,
-    options.map((row) => row.n),
-  )
+  const options = pool.filter((row) => mainNote(row.n) && visible.note(row.n)).slice(0, resultLimit)
+  if (!options.length) return { list: rows }
   const ranking = (
-    <Reveal
-      codexLabel="Rank with Codex"
+    <ProviderToggle codexLabel="Rank with Codex">
+      {() => (
+        <Ranking
+          from={from}
+          options={options}
+          fallback={!rows.length}
+          onUse={(matches) => {
+            setSelection({ from, rows: pool, matches })
+            reset()
+          }}
+        />
+      )}
+    </ProviderToggle>
+  )
+  return { list: rows, ranking }
+}
+function Ranking({
+  from,
+  options: pool,
+  fallback,
+  onUse,
+}: {
+  from: Note
+  options: Suggestion[]
+  fallback: boolean
+  onUse: (matches: Suggestion[]) => void
+}) {
+  const { options: chosen, picker } = useChoices(pool.map((row) => row.n))
+  const options = pool.filter((row) => chosen.includes(row.n))
+  const { fields, input } = notePreview(from, chosen)
+  return (
+    <Workbench
+      codex
+      instructionExample="Prioritize shared causes"
+      adjust={picker}
+      disabled={!options.length}
       share={noteDisclosure(options.length)}
       snapshot={JSON.stringify([from.id, fields])}
       input={
         <>
           <p>
-            {rows.length
+            {!fallback
               ? 'Compare the local matches by meaning.'
               : 'No local matches. Compare the following candidates by meaning.'}
           </p>
           {input}
         </>
       }
-      run={async (signal) => {
+      run={async (signal, _download, _remote, instruction) => {
         const candidates = fields.candidates.map(({ title, body }) => ({ title, body }))
-        const { slots } = await askCodex('rank', { from: fields.from, candidates }, signal)
+        const reply = await askCodex('rank', { from: fields.from, candidates, instruction }, signal)
+        if (!reply || Object.keys(reply).length !== 1) throw Error()
+        const { slots } = reply
         if (
           !Array.isArray(slots) ||
           new Set(slots).size !== slots.length ||
@@ -460,19 +638,11 @@ export function useCodexRanking(
               </li>
             ))}
           </ol>
-          <button
-            type="button"
-            className="btn small-btn"
-            onClick={() => {
-              setSelection({ from, rows: pool, matches })
-              reset()
-            }}
-          >
+          <button type="button" className="btn small-btn" onClick={() => onUse(matches)}>
             Use this ranking
           </button>
         </>
       )}
     />
   )
-  return { list: rows, ranking }
 }

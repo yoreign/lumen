@@ -20,7 +20,7 @@ test('a claim stays hidden behind an optional title hint while recalling a custo
   }
 
   await page.goto('/#notes')
-  await button('New note').first().click()
+  await button('New main note').first().click()
   await box('Note title').fill(title)
   await box('Note').fill(body)
   await button('Add question').click()
@@ -62,7 +62,7 @@ test('a claim stays hidden behind an optional title hint while recalling a custo
   await expect(box('Question for later')).toHaveValue(question)
   await box('Question for later').press('Control+Enter')
   await expect(button('View connections')).toBeVisible()
-  await button('Make card').click()
+  await button('Create flashcard').click()
   await expect(box('Front')).toHaveValue(question)
   await expect(box('Back')).toHaveValue(attempt)
 })
@@ -88,7 +88,7 @@ test('Flow hides the source, preserves a draft across modes and saves a linked r
   await draft.fill(attempt)
   const modes = page.getByRole('navigation', { name: 'Study modes' })
   await modes.getByRole('button', { name: 'Desk' }).click()
-  await expect(page.getByRole('heading', { name: 'Today' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Desk' })).toBeVisible()
   await page.getByRole('button', { name: 'Settings', exact: true }).click()
   await expect(page.getByRole('button', { name: 'Restore backup' })).toBeEnabled()
   await page.reload()
@@ -113,7 +113,7 @@ test('Flow hides the source, preserves a draft across modes and saves a linked r
   await expect(note).toContainText(revision)
   await expect(note).toContainText(explanation)
   await expect(note.getByRole('heading', { name: /Linked notes .*2/ })).toBeVisible()
-  await page.getByRole('button', { name: 'Show in Atlas' }).click()
+  await page.getByRole('button', { name: 'Show in Connections' }).click()
   await expect(page.getByRole('heading', { name: reflection })).toBeVisible()
 })
 

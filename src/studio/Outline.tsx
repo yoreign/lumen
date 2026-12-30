@@ -11,7 +11,9 @@ import {
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useSelectedNote, useWorkspace } from '../context'
 import { afterSave } from '../drafts'
-import { indexNotes } from '../links'
+import { indexIdeas } from '../links'
+import { useAddresses } from '../zettel/useAddresses'
+import { sourcesOf } from '../zettel/references'
 import { arrange, type Vertex } from '../maps/layout'
 import { isMember } from '../maps/model'
 import { enterMap, lastPair, lastStep, mapped, rememberStep, type MapBoard } from '../maps/workspace'
@@ -43,7 +45,7 @@ function Connections({
   const { data, store } = useWorkspace()
   const board = getBoard(data, boardId)
   if (!mapped(board) || board.hidden) return null
-  const { byId, labels } = indexNotes(data.notes)
+  const { byId, labels } = indexIdeas(data.notes)
   const { steps } = board.structure
   const note = byId.get(steps[index].noteId)
   if (!note) return null
@@ -107,9 +109,8 @@ function Preview({
   const { data, store, write, show, toast, openNote, openSource } = useWorkspace()
   const [choosing, choose] = useState(false)
   const action = useRef<HTMLButtonElement>(null)
-  const { source } = note
-  const book = source && data.books.find((b) => b.id === source.bookId)
-  const excerpt = snippet(note.body || source?.quote || '')
+  const sources = sourcesOf(note)
+  const excerpt = snippet(note.body || sources.find((s) => s.quote)?.quote || '')
   function close() {
     choose(false)
     action.current?.focus()
@@ -135,9 +136,11 @@ function Preview({
       }}
     >
       {excerpt && <p className="studio-snippet">{excerpt}</p>}
-      {source &&
-        (book ? (
+      {sources.map((source, i) => {
+        const book = data.books.find((b) => b.id === source.bookId)
+        return book ? (
           <button
+            key={source.entryId ?? i}
             className="inline-action studio-step-source"
             onClick={() => openSource(source, 'preview')}
           >
@@ -149,12 +152,15 @@ function Preview({
             </span>
           </button>
         ) : (
-          <small className="muted">Original book removed</small>
-        ))}
+          <small key={source.entryId ?? i} className="muted">
+            Original book removed
+          </small>
+        )
+      })}
       <Connections boardId={boardId} index={index} addresses={addresses} />
       <div className="row wrap studio-step-actions">
         <button className="inline-action" onClick={() => openNote(note.id)}>
-          Open note <ArrowUpRight size={15} />
+          Open main note <ArrowUpRight size={15} />
         </button>
         <button
           ref={action}
@@ -209,6 +215,7 @@ export default function Outline({
   const w = useWorkspace()
   const { active, data, show, store } = w
   const { id, items, structure } = board
+  const [shown] = useAddresses()
   const { steps, premise, kind } = structure
   const list = useRef<HTMLOListElement>(null)
   const [cursor, setCursor] = useState(() => ({ id: lastStep(store, board), expanded: true }))
@@ -217,7 +224,7 @@ export default function Outline({
     steps.findIndex((s) => s.noteId === cursor.id),
   )
   const current = steps[index]?.noteId
-  const { byId } = indexNotes(data.notes)
+  const { byId } = indexIdeas(data.notes)
   useSelectedNote(current && byId.has(current) ? current : undefined)
   const addresses = useMemo(() => arrange(structure).vertices, [structure])
   const select = useCallback(
@@ -300,7 +307,10 @@ export default function Outline({
           >
             <span className="studio-step-address">{addresses[i].address}</span>
             <span className="grow">
-              <strong>{pinLabel(data, { noteId }) || 'Untitled note'}</strong>
+              <strong>
+                {shown && note?.address && note.address + ' · '}
+                {pinLabel(data, { noteId }) || 'Untitled main note'}
+              </strong>
               {(absent || unlinked) && (
                 <span className="row studio-citation">
                   <Link2Off size={14} />
@@ -329,6 +339,7 @@ export default function Outline({
     steps,
     items,
     byId,
+    shown,
     addresses,
     id,
     missing,
@@ -358,7 +369,7 @@ export default function Outline({
         </ol>
       ) : (
         <p className="muted">
-          Choose Add notes to start your outline. You can use any step as evidence later.
+          Choose Add main notes to start your outline. You can use any step as evidence later.
         </p>
       )}
     </section>

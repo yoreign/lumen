@@ -25,12 +25,12 @@ const navigation: Section = {
     ['Next or previous page of results', 'Page Down', 'Page Up'],
     ['Search inside books from search', save],
     ['Desk', 'G D'],
-    ['Atlas', 'G M'],
+    ['Connections', 'G M'],
     ['Maps', 'G A'],
     ['Individual Flow', 'G F'],
     ['Studio', 'G S'],
     ['Library', 'G L'],
-    ['Notes', 'G N'],
+    ['All notes', 'G N'],
     ['Jot a fleeting note', 'G J'],
     ['Open your inbox', 'G I'],
     ['Flashcards', 'G C'],
@@ -38,7 +38,7 @@ const navigation: Section = {
     ['Study guide', 'G T'],
     ['Personal comparison', 'G P'],
     ['Open focus timer', 'G B'],
-    ['Open last note or practice last card', 'G O'],
+    ['Open last note or practice last flashcard', 'G O'],
     ['Keyboard shortcuts', '?'],
   ],
 }
@@ -62,14 +62,17 @@ const shortcuts: Record<Page, Section> = {
       ['Toggle focus mode', 'Z'],
       ['Bookmark or show bookmarks', 'B', 'Shift + B'],
       ['Jump to bookmark', '1–9'],
-      ['Save a margin note and make a card', modifierKey + ' + Shift + Enter'],
+      ['Save a comment and create a flashcard', modifierKey + ' + Shift + Enter'],
       ['Back or forward after a jump', ',', '.'],
       ['Select a passage and move', 'S', '↑ / ↓'],
       ['Extend the selection', 'Shift + ↑ / ↓'],
-      ['Highlight and keep passage actions', 'H'],
-      ['New note or card', 'N', 'C'],
-      ['Cite selection in an existing note', 'L'],
-      ['Write in the margin', 'M'],
+      ['Highlight and save a reference entry', 'H'],
+      ['Open the reference entry editor', 'N'],
+      ['Create a main note from a selection', 'X'],
+      ['Create a flashcard', 'C'],
+      ['Cite selection in an existing main note', 'L'],
+      ['Add or edit a margin comment', 'M'],
+      ['Save a margin comment', modifierKey + ' + Enter'],
       ['Linked notes on this page', 'Shift + N'],
       ['Study selection in Flow', 'Shift + F'],
       ['Send selection to Studio', 'P'],
@@ -87,12 +90,12 @@ const shortcuts: Record<Page, Section> = {
       ['Search the library and focus a result', '/', '↓'],
       ['Read selected book', 'Enter'],
       ['Recall this book before reading', 'Q'],
-      ['Open book notebook', 'B'],
+      ['Open reference note', 'B'],
       ['Open or close Highlights', 'H'],
       ['Move between highlights', 'J / K'],
       ['Check highlighted source', 'Enter'],
-      ['Cite highlight in note or card', 'N', 'C'],
-      ['Cite highlight in an existing note', 'L'],
+      ['Use a highlight in a main note or flashcard', 'N', 'C'],
+      ['Cite highlight in an existing main note', 'L'],
       ['Pin highlight to Studio', 'P'],
       ['Study highlight in Flow', 'Shift + F'],
       ['Import books', 'I'],
@@ -108,7 +111,7 @@ const shortcuts: Record<Page, Section> = {
       ['Move between notes', 'J / K'],
       ['Search notes', '/'],
       ['Edit note', 'E'],
-      ['Make a card from this note', 'C'],
+      ['Make a flashcard from this note', 'C'],
       ['One-day recall check', 'Q'],
       ['Develop a capture or extract a linked idea', 'X'],
       ['File a capture or return it to the inbox', 'F'],
@@ -122,7 +125,7 @@ const shortcuts: Record<Page, Section> = {
     ],
   },
   atlas: {
-    name: 'Atlas',
+    name: 'Connections',
     keys: [
       ['Find a note', '/'],
       ['Move between ideas', 'J / K', 'Arrows'],
@@ -137,8 +140,8 @@ const shortcuts: Record<Page, Section> = {
       ['Send note to Studio', 'P'],
       ['Add to map', 'T'],
       ['Recall the map', 'Q'],
-      ['Make a map card', 'I'],
-      ['Make a note card', 'C'],
+      ['Create diagram flashcard', 'I'],
+      ['Create flashcard from main note', 'C'],
     ],
   },
   maps: {
@@ -155,7 +158,7 @@ const shortcuts: Record<Page, Section> = {
       ['Add the outside note shown in Links', 'Shift + Enter'],
       ['Find links inside or beyond this map', 'U'],
       ['View the outline or diagram', 'V'],
-      ['Make a card from this note', 'C'],
+      ['Make a flashcard from this note', 'C'],
       ['Review map or practice without scheduling', 'R', 'Shift + R'],
       ['Think in Flow', 'F'],
       ['Write in Studio', 'W'],
@@ -178,7 +181,7 @@ const shortcuts: Record<Page, Section> = {
       ['Choose a starting note', 'J / K'],
       ['Start or hide the source', 'Space'],
       ['Advance while writing', save],
-      ['Find related notes at Connect', 'U'],
+      ['Find related main notes at Connect', 'U'],
       ['Previous step outside an editor', '←'],
     ],
   },
@@ -197,13 +200,13 @@ const shortcuts: Record<Page, Section> = {
   cards: {
     name: 'Flashcards',
     keys: [
-      ['Add a card', 'A'],
-      ['Search cards', '/'],
+      ['Add a flashcard', 'A'],
+      ['Search flashcards', '/'],
       ['Move through results', 'J / K'],
-      ['Open a deck or toggle card details', 'Enter'],
-      ['Edit focused card', 'E'],
+      ['Open a deck or toggle flashcard details', 'Enter'],
+      ['Edit focused flashcard', 'E'],
       ['Short review', 'S'],
-      ['Review matching due cards', 'R', 'Space'],
+      ['Review matching due flashcards', 'R', 'Space'],
     ],
   },
   review: {
@@ -212,8 +215,8 @@ const shortcuts: Record<Page, Section> = {
       ['Reveal or rate Good', 'Space', 'Enter'],
       ['Again, Hard, Good, Easy', '1', '2', '3', '4'],
       ['Type answer or compare text after reveal', 'T'],
-      ['Edit card', 'E'],
-      ['Enlarge or fit a card image', 'I'],
+      ['Edit flashcard', 'E'],
+      ['Enlarge or fit a flashcard image', 'I'],
       ['Bury or flag', 'B', 'F'],
       ['Undo last grade', 'Z'],
       ['End session', 'Esc'],
@@ -240,18 +243,18 @@ const shortcuts: Record<Page, Section> = {
   tour: {
     name: 'Study guide',
     keys: [
-      ['Try Desk, Atlas, Flow or Studio', '1', '2', '3', '4'],
+      ['Try Desk, Connections, Flow or Studio', '1', '2', '3', '4'],
       ['Return to the study guide', 'G T'],
     ],
   },
 }
 const writing: Section = {
-  name: 'Note and card editors',
+  name: 'Note and flashcard editors',
   keys: [
-    ['New note outside reader or review', 'N'],
-    ['New card outside reader or review', 'A'],
+    ['New main note outside reader or review', 'N'],
+    ['New flashcard outside reader or review', 'A'],
     ['Insert an equation', 'Alt + ='],
-    ['Save note or card', save],
+    ['Save note or flashcard', save],
     ['Keep draft in this tab', 'Esc'],
   ],
 }
@@ -326,7 +329,7 @@ export default function KeyGuide() {
         <small role="status" className="muted">
           {visible.length
             ? visible.reduce((n, s) => n + s.keys.length, 0) + ' matching actions'
-            : 'No match. Try “card”, “zoom” or a single key.'}
+            : 'No match. Try “flashcard”, “zoom” or a single key.'}
         </small>
       )}
       {visible.map(({ name, keys }) => (

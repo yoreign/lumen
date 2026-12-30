@@ -369,10 +369,16 @@ export function checkReferences(
   }
   if (needsV9(data)) {
     const notes = new Map(data.notes.map((n) => [n.id, n]))
+    const marks = new Map(data.highlights.map((h) => [h.id, h]))
+    const removedMarks = new Set<string>()
     const retired = new Set<string>()
     for (const entry of data.deletedEntries ?? []) {
       if (notes.has(entry.note.id) || retired.has(entry.note.id)) throw failure
       retired.add(entry.note.id)
+      if (entry.highlight) {
+        if (marks.has(entry.highlight.id) || removedMarks.has(entry.highlight.id)) throw failure
+        removedMarks.add(entry.highlight.id)
+      }
     }
     const checkSource = (s: Note['source']) => {
       if (!s?.entryId) return
@@ -384,6 +390,12 @@ export function checkReferences(
       if (!isMain(n) && (n.address || n.predecessor || n.sources)) throw failure
       if (n.flagged !== undefined && n.role !== 'reference') throw failure
       if (n.role === 'reference' && n.source?.entryId && n.source.entryId !== n.id) throw failure
+      // Older books can have more than one comment on a mark. Once a
+      // highlight names an owner its locator must belong to that entry alone.
+      if (n.role === 'reference' && n.source?.highlightId) {
+        const mark = marks.get(n.source.highlightId)
+        if (mark?.entryId && mark.entryId !== n.id) throw failure
+      }
       checkSource(n.source)
       if (n.sources) {
         if (

@@ -124,3 +124,15 @@
     width: 100%;
   }
 }
+
+@container (336px <= width <= 452px) {
+  .next-study .row {
+    column-gap: 12px;
+  }
+  .next-study .row button svg {
+    display: none;
+  }
+  .next-study .btn {
+    padding-inline: 9px;
+  }
+}

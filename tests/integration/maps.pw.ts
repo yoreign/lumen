@@ -7,7 +7,7 @@ const btn = (p: Page, name: string) => p.getByRole('button', { name, exact: true
 const field = (p: Page, name: string) => p.getByRole('textbox', { name, exact: true })
 const modal = (p: Page) => p.getByRole('dialog')
 const step = (p: Page) => p.getByRole('complementary', { name: 'Selected step' })
-const search = (p: Page) => field(p, 'Find notes to add')
+const search = (p: Page) => field(p, 'Find main notes to add')
 const sample = 'When should I close the book?'
 async function index(p: Page) {
   await goToDesk(p)
@@ -21,13 +21,13 @@ async function backup(p: Page) {
 }
 async function sampleMap(p: Page) {
   await index(p)
-  await btn(p, 'Try sample train').click()
+  await btn(p, 'Add sample structure note').click()
   await expect(p.getByRole('heading', { name: sample, exact: true })).toBeVisible()
 }
 async function addMap(p: Page, title: string) {
   await btn(p, 'New map').click()
   await field(p, 'Map title').fill(title)
-  await btn(p, 'Create map').click()
+  await btn(p, 'Create Topic hub').click()
   await expect(p.getByRole('heading', { name: title, exact: true })).toBeVisible()
 }
 
@@ -49,7 +49,7 @@ test('order, branches, reasons and main-note links have separate identities', as
   await expect(outline).toContainText(reason)
   await p.keyboard.press('j')
   await p.keyboard.press('Shift+ArrowLeft')
-  await expect(step(p)).toContainText('Main note · 4')
+  await expect(step(p)).toContainText('Main note · Step 4')
   await p.keyboard.press('Enter')
   await expect(p.getByRole('article')).toContainText('Retrieval cues')
   await p.getByRole('article').getByRole('button', { name: sample, exact: true }).click()
@@ -86,10 +86,10 @@ test('create a hub and pick notes by keyboard across queries, with one new note 
     await search(p).fill(q)
     await search(p).press('Enter')
   }
-  await expect(btn(p, 'Add 2 notes')).toBeEnabled()
+  await expect(btn(p, 'Add 2 main notes')).toBeEnabled()
   await search(p).press('Control+Enter')
   await expect(step(p)).toContainText('Delays in a system')
-  await btn(p, 'Add notes').click()
+  await btn(p, 'Add main notes').click()
   await btn(p, 'Write a new main note').click()
   await expect(modal(p)).toContainText('Adding to ' + title)
   const idea = 'The next test measures the correction'
@@ -98,7 +98,7 @@ test('create a hub and pick notes by keyboard across queries, with one new note 
   await rejectWrite(p, 'notes')
   await p.keyboard.press('Control+Enter')
   await btn(p, 'Retry').click()
-  await expect(btn(p, 'Open saved note')).toBeVisible()
+  await expect(btn(p, 'Open saved main note')).toBeVisible()
   await expect(step(p)).toContainText(idea)
   await p.reload()
   await expect(btn(p, 'Review 2')).toBeEnabled()
@@ -131,9 +131,9 @@ test('topic practice and map review use one schedule and never touch unrelated c
   await expect(p.getByText('Your review schedule is unchanged.')).toBeVisible()
   await p.keyboard.press('Escape')
   await input.fill('The spacing effect')
-  await btn(p, 'Map 1 note').click()
+  await btn(p, 'Create Topic hub · 1').click()
   await expect(field(p, 'Map title')).toHaveValue('Memory')
-  await btn(p, 'Create map').click()
+  await btn(p, 'Create Topic hub').click()
   await expect(btn(p, 'Review 1')).toBeEnabled()
   await p.keyboard.press('r')
   await expect(region('Review')).toContainText(prompt)
@@ -151,11 +151,13 @@ test('a missing step retains its identity after deletion and can be restored fro
   page: p,
 }) => {
   await sampleMap(p)
-  await btn(p, 'Open note').click()
-  await btn(p, 'Delete note').click()
-  await modal(p).getByRole('button', { name: 'Delete note', exact: true }).click()
+  await btn(p, 'Open main note').click()
+  await btn(p, 'Delete main note').click()
+  await modal(p).getByRole('button', { name: 'Delete main note', exact: true }).click()
+  await expect(p.getByText('Main note deleted', { exact: true })).toBeVisible()
   await p.keyboard.press('g')
   await p.keyboard.press('a')
+  await expect(btn(p, 'New map')).toBeVisible()
   await p.getByRole('button', { name: /When should I close/ }).click()
   await expect(step(p)).toContainText('Missing note')
   await btn(p, 'Note history').click()

@@ -24,11 +24,11 @@ import './jump.css'
 
 const places = [
   ['d', 'Desk', 'desk', LayoutDashboard],
-  ['m', 'Atlas', 'atlas', Waypoints],
+  ['m', 'Connections', 'atlas', Waypoints],
   ['f', 'Flow', 'flow', Moon],
   ['s', 'Studio', 'studio', PanelsTopLeft],
   ['l', 'Library', 'library', LibraryBig],
-  ['n', 'Notes', 'notes', FileText],
+  ['n', 'All notes', 'notes', FileText],
   ['c', 'Flashcards', 'cards', Layers],
   ['u', 'Discover', 'discover', Lightbulb],
   ['t', 'Study guide', 'tour', Compass],

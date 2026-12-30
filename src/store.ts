@@ -1,3 +1,4 @@
+import { separateMapSources } from './maps/legacy'
 import { openDB, type DBSchema, type IDBPObjectStore, type IDBPTransaction } from 'idb'
 import type { Library, Write } from './types'
 import { assignAddresses } from './zettel/branches'
@@ -85,11 +86,11 @@ function changedBlocks(
     const old = previous[key] ?? [],
       items = next[key] ?? []
     let first = 0
-    // Boards are optional. An empty first block preserves an explicit []
+    // Optional groups use an empty first block to preserve an explicit []
     // across reloads so the next backup still matches byte for byte.
     if ((key === 'boards' || key === 'deletedEntries') && !items.length) {
       add(next[key] ? table.put([], [key, 0]) : table.delete([key, 0]))
-      first = 1
+      first = size
     }
     for (let i = first; i < Math.max(items.length, old.length); i += size) {
       if (i >= items.length) {
@@ -206,6 +207,17 @@ async function loadLibrary(conn: Awaited<ReturnType<typeof db>>) {
     if (!Number.isSafeInteger(saved) || saved < 1) throw Error('Invalid library revision')
     revision = saved
     data = await readLibrary(tx)
+    // Preserve older outline material on its original Studio board. Only a
+    // library with a live non-main member needs this transactional upgrade.
+    const adapted = separateMapSources(data)
+    if (adapted.moved) {
+      revision++
+      await writeBatch(tx, (add) => {
+        add(meta.put(revision, 'main'))
+        changedBlocks(add, parts, data, adapted.data)
+      })
+      data = adapted.data
+    }
   } else {
     // A failed v1 conversion can leave an intact manifest in a newer
     // schema. Retry it atomically, but never seed over surviving records.
@@ -219,7 +231,9 @@ async function loadLibrary(conn: Awaited<ReturnType<typeof db>>) {
     )
       throw Error('Missing library revision')
     if (old && !validLegacyManifest(old)) throw Error('Invalid library manifest')
-    data = old ? initial.data : { ...initial.data, notes: assignAddresses(initial.data.notes) }
+    data = old
+      ? separateMapSources(initial.data).data
+      : { ...initial.data, notes: assignAddresses(initial.data.notes) }
     revision = (old?.revision ?? 0) + 1
     await writeBatch(tx, (add) => {
       add(meta.put(revision, 'main'))

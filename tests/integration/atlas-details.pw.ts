@@ -23,9 +23,9 @@ test('map card editor remains reachable on a landscape tablet with a short viewp
 }) => {
   await page.setViewportSize({ width: 940, height: 660 })
   await page.goto('/#atlas')
-  await page.getByRole('button', { name: 'Map card', exact: true }).click()
+  await page.getByRole('button', { name: 'Diagram flashcard', exact: true }).click()
   const dialog = page.getByRole('dialog')
-  const action = dialog.getByRole('button', { name: 'Open card editor' })
+  const action = dialog.getByRole('button', { name: 'Open flashcard editor' })
   await expect(action).toBeEnabled()
   await expect(action).toBeInViewport({ ratio: 1 })
   await dialog.getByRole('button', { name: 'Relationship', exact: true }).click()
@@ -42,7 +42,7 @@ test.describe('a narrow Atlas viewport', () => {
     await page.goto('/#notes')
     const title = 'Local predictions'
     await createNote(page, title, 'Try **predicting** before [[Retrieval practice]].')
-    await page.getByRole('button', { name: 'Show in Atlas', exact: true }).tap()
+    await page.getByRole('button', { name: 'Show in Connections', exact: true }).tap()
     const selected = page.getByRole('button', { name: title, exact: true })
     await expect(selected).toBeInViewport({ ratio: 0.95 })
     await selected.tap()

@@ -204,6 +204,9 @@ export function deletionFor(d: Library, version: NoteVersion) {
 }
 
 export function restoreVersion(d: Library, version: NoteVersion, copy = false) {
+  // Deleting or purging an entry can revoke citations in a previously
+  // selected version. Respect those changes even when the preview was open.
+  version = d.noteHistory?.find((v) => v.id === version.id && v.note.id === version.note.id) ?? version
   const saved = version.note
   const current = copy ? undefined : d.notes.find((n) => n.id === saved.id)
   const deleted = !copy && !current ? deletionFor(d, version) : undefined

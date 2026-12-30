@@ -82,7 +82,7 @@ function Books() {
   const list = useMemo(() => filteredBooks(books, filters), [books, filters])
   const highlightCount = useMemo(() => {
     const ids = new Set(list.map((b) => b.id))
-    return data.highlights.reduce((count, h) => count + Number(ids.has(h.bookId)), 0)
+    return data.highlights.reduce((count, h) => count + Number(!h.hidden && ids.has(h.bookId)), 0)
   }, [list, data.highlights])
   const related = useMemo(() => bookStudy(list, data), [list, data.notes, data.cards])
   const workload = useMemo(
@@ -163,12 +163,12 @@ function Books() {
     if (practice ? !available : !workload.cards.length) {
       toast(
         practice
-          ? 'No available cards for these books.'
-          : 'No cards in the current plan for these books.',
+          ? 'No available flashcards for these books.'
+          : 'No flashcards in the current plan for these books.',
       )
       return
     }
-    review({ ids: related.cards.map((card) => card.id), practice })
+    review({ ids: related.cards.map((flashcard) => flashcard.id), practice })
   }
   function pin(book: Book) {
     if (!book.pinned && books.filter((b) => b.pinned && !b.finished).length >= deskPlaces)
@@ -209,19 +209,7 @@ function Books() {
   })
 
   function remove(book: Book) {
-    show({
-      kind: 'confirm',
-      title: 'Remove “' + book.title + '”?',
-      description:
-        'This deletes the book and its highlights. Notes, cards and boards keep their quoted text, but the source will no longer open.',
-      label: 'Remove book',
-      action: () =>
-        write((d) => ({
-          ...d,
-          books: d.books.filter((b) => b.id !== book.id),
-          highlights: d.highlights.filter((h) => h.bookId !== book.id),
-        })),
-    })
+    show({ kind: 'removeBook', id: book.id })
   }
 
   if (inbox)
@@ -347,13 +335,13 @@ function Books() {
               {!!related.notes && (
                 <>
                   {' '}
-                  · {related.notes} {related.notes === 1 ? 'note' : 'notes'}
+                  · {related.notes} {related.notes === 1 ? 'main note' : 'main notes'}
                 </>
               )}
               {!!related.cards.length && (
                 <>
                   {' '}
-                  · {related.cards.length} {related.cards.length === 1 ? 'card' : 'cards'}
+                  · {related.cards.length} {related.cards.length === 1 ? 'flashcard' : 'flashcards'}
                 </>
               )}
             </span>
@@ -374,7 +362,7 @@ function Books() {
                     aria-label={
                       'Practice ' +
                       available +
-                      (available === 1 ? ' card' : ' cards') +
+                      (available === 1 ? ' flashcard' : ' flashcards') +
                       ' from these books'
                     }
                     title="Practice matching books without changing the schedule (Shift + R)"
@@ -388,7 +376,7 @@ function Books() {
                       aria-label={
                         'Review ' +
                         workload.cards.length +
-                        (workload.cards.length === 1 ? ' card' : ' cards') +
+                        (workload.cards.length === 1 ? ' flashcard' : ' flashcards') +
                         ' from these books'
                       }
                       title="Scheduled review from matching books (R)"

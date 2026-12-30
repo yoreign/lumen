@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import { BookOpen, FileText } from 'lucide-react'
 import type { Flashcard, Grade, ReviewProps } from './types'
 import { editable } from '../utils'
+import { roleNames, roleOf } from '../zettel/roles'
 import './shared.css'
 
 export const ratings: { grade: Grade; title: string; description: string }[] = [
@@ -58,9 +59,17 @@ export function References({ card, books, notes, openNote, openSource }: Referen
   return (
     <div className="lc-references">
       {note && (
-        <button type="button" title={note.title} onClick={() => openNote(note.id)}>
+        <button
+          type="button"
+          title={note.title}
+          aria-description={roleNames[roleOf(note)]}
+          onClick={() => openNote(note.id)}
+        >
           <FileText size={15} />
-          <span>{note.title || 'Untitled note'}</span>
+          <span>
+            <small aria-hidden>{roleNames[roleOf(note)]} · </small>
+            {note.title || 'Untitled note'}
+          </span>
         </button>
       )}
       {source && !book && (
@@ -70,7 +79,12 @@ export function References({ card, books, notes, openNote, openSource }: Referen
         </details>
       )}
       {source && book && (
-        <button type="button" title={source.quote} onClick={() => openSource(source)}>
+        <button
+          type="button"
+          title={source.quote}
+          aria-description={source.entryId ? 'Reference entry' : 'Source passage'}
+          onClick={() => openSource(source)}
+        >
           <BookOpen size={15} />
           <span>{book.title}</span>
           <small>

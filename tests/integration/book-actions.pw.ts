@@ -1,3 +1,4 @@
+import { fromHighlight } from '../../src/passages'
 import type { Page } from '@playwright/test'
 import { epubFixture } from '../reader/fixtures'
 import { downloadBackup } from './download'
@@ -6,11 +7,12 @@ import { expect, test } from './harness'
 test.describe.configure({ timeout: 100_000 })
 const button = (p: Page, name: string) => p.getByRole('button', { name, exact: true })
 const box = (p: Page, name: string) => p.getByRole('textbox', { name, exact: true })
-const notebook = (p: Page) => p.getByRole('region', { name: 'Book notebook' })
+const notebook = (p: Page) => p.getByRole('region', { name: 'Reference note' })
 const find = (p: Page) => notebook(p).getByRole('searchbox')
 
 async function open(page: Page, book: string) {
-  await button(page, 'Full notebook for ' + book).click()
+  await button(page, 'Open reference note').click()
+  await expect(notebook(page).getByRole('heading', { name: book })).toBeVisible()
   await expect(notebook(page)).toBeVisible()
 }
 
@@ -36,40 +38,40 @@ test('one saved highlight supplies a fact, a reference and a linked main claim w
   // A notebook action must cite the row even when the reader is on another section.
   await button(page, 'Next section').click()
   await expect(page.getByRole('heading', { name: 'After dark' })).toBeVisible()
-  await button(page, 'Notebook').click()
+  await button(page, 'Margin').click()
   await open(page, 'Field Notes')
   await find(page).press('ArrowDown')
   const highlight = notebook(page).getByRole('button', { name: quote, exact: true })
   await expect(highlight).toBeFocused()
-  await expect(notebook(page).getByRole('button', { name: 'Reference note' })).toBeVisible()
+  await expect(notebook(page).getByRole('button', { name: 'Add comment' })).toBeVisible()
   await page.keyboard.press('c')
   await expect(box(page, 'Back')).toHaveValue(quote)
   await box(page, 'Front').fill(fact)
   await box(page, 'Front').press('Control+Enter')
-  await expect(page.getByText('Card saved', { exact: true })).toBeVisible()
+  await expect(page.getByText('Flashcard saved', { exact: true })).toBeVisible()
 
   await open(page, 'Field Notes')
   await highlight.press('n')
-  await expect(page.getByLabel('Note type', { exact: true })).toHaveValue('reference')
+  await expect(box(page, 'Comment')).toBeVisible()
   await expect(page.locator('.source-quote')).toHaveText(quote)
   await box(page, 'Note title').fill(title)
-  await box(page, 'Note').fill(gloss)
-  await box(page, 'Note').press('Control+Enter')
+  await box(page, 'Comment').fill(gloss)
+  await box(page, 'Comment').press('Control+Enter')
   const reference = page.locator('.reader-linked').filter({ hasText: title })
-  await expect(reference).toContainText('Reference note')
+  await expect(reference).toContainText(gloss)
   await reference.press('c')
   await expect(box(page, 'Back')).toHaveValue(gloss)
-  await expect(page.getByLabel('Linked note', { exact: true })).toHaveValue(/.+/)
+  await expect(page.locator('.lc-form-source span')).toHaveAttribute('title', quote)
   await box(page, 'Front').fill(question)
   await box(page, 'Front').press('Control+Enter')
   await expect(page.getByRole('dialog')).toHaveCount(0)
 
   await open(page, 'Field Notes')
-  await button(page, 'Notes 1').click()
+  await button(page, 'Reference entries 1').click()
   const row = notebook(page).getByRole('listitem')
-  await expect(row).toContainText('Reference note')
+  await expect(row).toContainText('Reference entry')
   await row.getByRole('button', { name: new RegExp('^' + title) }).press('x')
-  await expect(page.getByRole('heading', { name: 'Develop a main note' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Create main note' })).toBeVisible()
   await expect(page.getByRole('dialog')).toContainText(gloss)
   await expect(page.getByRole('dialog')).toContainText(quote)
   await expect(box(page, 'Note')).toHaveValue('')
@@ -90,8 +92,7 @@ test('one saved highlight supplies a fact, a reference and a linked main claim w
   await page.keyboard.press('Escape')
   await button(page, 'Settings').click()
   const { data } = await downloadBackup(page)
-  const { id, color: _color, ...position } = data.highlights.find((h) => h.quote === quote)!
-  const source = { ...position, highlightId: id }
+  const source = fromHighlight(data.highlights.find((h) => h.quote === quote)!)
   expect(source).toMatchObject({
     page: 1,
     start: expect.any(Number),
@@ -103,7 +104,8 @@ test('one saved highlight supplies a fact, a reference and a linked main claim w
   const claim = data.notes.find((n) => n.title === main)!
   expect(original).toMatchObject({ role: 'reference', body: gloss })
   expect(original.source).toEqual(source)
-  expect(claim.links).toContain(original.id)
+  expect(claim.sources).toEqual([original.source])
+  expect(claim.links).not.toContain(original.id)
   expect(claim.source).toEqual(source)
   expect(data.cards.find((c) => c.front === fact)).toMatchObject({
     back: quote,
@@ -113,7 +115,6 @@ test('one saved highlight supplies a fact, a reference and a linked main claim w
   expect(data.cards.find((c) => c.front === question)).toMatchObject({
     back: gloss,
     source,
-    noteId: original.id,
   })
 })
 
@@ -124,13 +125,14 @@ test.describe('night phone notebook', () => {
     await page.addInitScript(() => localStorage.setItem('lumen-appearance', 'night'))
     await page.goto('/#reader/guide-1')
     await expect(button(page, 'Select text')).toBeVisible()
-    await button(page, 'Notebook').tap()
+    await button(page, 'Margin').tap()
     const title = 'A delayed correction at the tap'
-    await box(page, 'Title for margin note').fill(title)
-    const margin = box(page, 'Margin note')
+    await box(page, 'Reference entry title').fill(title)
+    const margin = box(page, 'Margin comment')
     await margin.pressSequentially('cpxnjk')
     await expect(margin).toHaveValue('cpxnjk')
-    await margin.fill('Adding heat twice can make the final water too hot.')
+    const observation = 'Adding heat twice can make the final water too hot.'
+    await margin.fill(observation)
     await margin.press('Control+Enter')
     const reference = page.locator('.reader-linked').filter({ hasText: title })
     const main = page.locator('.reader-linked').filter({ hasText: 'Delays in a system' })
@@ -139,16 +141,19 @@ test.describe('night phone notebook', () => {
     await page.keyboard.press('k')
     await expect(reference).toBeFocused()
     await page.keyboard.press('p')
-    await expect(page.getByRole('region', { name: 'Selected material' })).toContainText(title)
+    await expect(page.getByRole('region', { name: 'Selected material' })).toContainText(observation)
     await page.keyboard.press('Escape')
-    const saved = page.locator('.reader-note-row').filter({ hasText: title })
-    await saved.getByRole('button', { name: 'Develop a main note' }).tap()
-    await expect(page.getByRole('dialog')).toContainText(title)
+    const saved = page.locator('.reader-quote').filter({ hasText: title })
+    await saved.getByRole('button', { name: 'Create main note' }).tap()
+    await expect(page.getByRole('dialog')).toContainText(observation)
     await page.keyboard.press('Escape')
     await open(page, 'Living Systems')
     await find(page).pressSequentially('cpxnjk')
     await expect(find(page)).toHaveValue('cpxnjk')
     await find(page).fill('Delays in a system')
+    await notebook(page)
+      .getByRole('button', { name: /^Main notes/ })
+      .click()
     const entry = notebook(page)
       .locator('li[data-kind="note"]')
       .filter({ hasText: 'Delays in a system' })

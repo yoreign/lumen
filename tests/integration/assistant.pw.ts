@@ -75,7 +75,7 @@ test('a browser suggestion uses only an excerpt and the current edit, then await
   await expect(page.locator('.model-input')).toContainText(quote)
   await expect(page.locator('.model-input')).toContainText(own)
   expect((await inspect(page)).calls).toBe(0)
-  await btn(page, 'Suggest a card').click()
+  await btn(page, 'Suggest a flashcard').click()
   await expect(btn(page, 'Use in editor')).toBeVisible()
   await expect(front).toHaveValue(own)
   await expect(back).toHaveValue(quote)
@@ -90,10 +90,10 @@ test('a browser suggestion uses only an excerpt and the current edit, then await
   await btn(page, 'Undo idea').click()
   await expect(front).toHaveValue(own)
   await expect(back).toHaveValue(quote)
-  await btn(page, 'Suggest a card').click()
+  await btn(page, 'Suggest a flashcard').click()
   await btn(page, 'Use in editor').click()
   await front.press('Control+Enter')
-  await expect(btn(page, 'Practice saved card')).toBeVisible()
+  await expect(btn(page, 'Practice saved flashcard')).toBeVisible()
   await btn(page, 'Settings').click()
   const { data } = await downloadBackup(page)
   expect(data.cards.at(-1)).toMatchObject({
@@ -126,11 +126,11 @@ test('editing during a request cancels it even when the model ignores cancellati
 }) => {
   const { front, back } = await passage(page, 'slow')
   await btn(page, 'On-device AI').click()
-  await btn(page, 'Suggest a card').click()
+  await btn(page, 'Suggest a flashcard').click()
   await expect.poll(async () => (await inspect(page)).messages.length).toBe(1)
   await front.fill('I have a different question.')
   await expect.poll(async () => await inspect(page)).toMatchObject({ stopped: 1, closed: 1 })
-  await btn(page, 'Suggest a card').click()
+  await btn(page, 'Suggest a flashcard').click()
   await btn(page, 'Stop request').click()
   await expect(page.locator('.model-panel')).toContainText('Request stopped.')
   await expect.poll(async () => await inspect(page)).toMatchObject({ stopped: 2, closed: 2 })
@@ -143,7 +143,7 @@ for (const mode of ['unavailable', 'invalid'] as const) {
   test('offline card ideas work with an ' + mode + ' model', async ({ page }) => {
     const { front } = await passage(page, mode)
     await btn(page, 'On-device AI').click()
-    if (mode === 'invalid') await btn(page, 'Suggest a card').click()
+    if (mode === 'invalid') await btn(page, 'Suggest a flashcard').click()
     await expect(page.locator('.model-panel')).toContainText(
       mode === 'invalid' ? 'No usable suggestion' : 'offline suggestions',
     )
@@ -159,7 +159,7 @@ test('a suggested connection is editable, cancelable and saved as one directed l
   await install(page)
   await page.goto('/#discover/idea-3')
   await btn(page, 'On-device AI').click()
-  const run = page.getByRole('button', { name: /^(Compare \d+ notes|Look for a connection)$/ })
+  const run = page.getByRole('button', { name: /^(Compare \d+ main notes|Look for a connection)$/ })
   await page.getByText('Review input excerpts', { exact: true }).press('Enter')
   await expect(page.locator('.model-input')).toHaveAttribute('open', '')
   await run.click()

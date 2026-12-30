@@ -11,7 +11,7 @@ const second = 'Reconstructing the idea takes effort.'
 
 async function failFirst(p: Page) {
   await p.goto('/#maps')
-  await button(p, 'Try sample train').click()
+  await button(p, 'Add sample structure note').click()
   await button(p, 'Think').click()
   await field(p).fill(first)
   await button(p, 'Compare notes').click()

@@ -55,7 +55,7 @@ export function NextStudy() {
             ? 'Follow the outline, try explaining a connection in Flow, then write from the same map in Studio.'
             : sample
               ? 'Read a passage in The Art of Memory. Follow six linked ideas into a map and write your own answer.'
-              : 'Select a sentence. Make a card for a fact or develop a margin note into an idea you can use in a map.'}
+              : 'Highlight a sentence to save it in the book’s reference note. You can create a flashcard, explain the idea in a main note or flag the passage for your Inbox.'}
       </p>
       <div className="row wrap">
         <button className="btn" onClick={begin}>
@@ -87,7 +87,7 @@ export function NextStudy() {
                 ? 'Continue in Studio'
                 : 'Write in Studio'
               : sample
-                ? 'Add sample map'
+                ? 'Add sample structure note'
                 : 'Explore maps'}{' '}
             <ArrowRight size={15} />
           </button>

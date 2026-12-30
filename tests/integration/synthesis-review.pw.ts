@@ -44,7 +44,7 @@ test('a restored map can practice and schedule the latest synthesis even without
   await page.keyboard.press('g')
   await page.keyboard.press('a')
   await page.getByRole('button', { name: /Ice and light.*0 notes/ }).click()
-  await expect(page.getByRole('heading', { name: 'Choose your first note' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Choose your first main note' })).toBeVisible()
   await expect(button('Review 1')).toBeEnabled()
   await expect(button('Practice 2')).toBeEnabled()
   await page.keyboard.press('Shift+r')

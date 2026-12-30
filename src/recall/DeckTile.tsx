@@ -75,7 +75,7 @@ export default function DeckTile({
         <span className="lc-deck-info">
           <span className="row">
             <Layers size={16} />
-            {cards.length} {cards.length === 1 ? 'card' : 'cards'}
+            {cards.length} {cards.length === 1 ? 'flashcard' : 'flashcards'}
           </span>
           <strong>{name}</strong>
         </span>

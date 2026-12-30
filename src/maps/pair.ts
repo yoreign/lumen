@@ -1,4 +1,6 @@
-import { indexNotes, normalize } from '../links'
+import { validPredecessor } from '../zettel/branches'
+import { sourcesOf } from '../zettel/references'
+import { indexIdeas, indexNotes, normalize } from '../links'
 import { createCard } from '../recall/scheduler'
 import { getBoard, putBoard } from '../studio/boards'
 import type { Book, Library, Note } from '../types'
@@ -17,18 +19,11 @@ export function pairReason(board: MapBoard, n: Note) {
 export function pairEvidence(board: MapBoard, a: Note, b: Note, books: Book[]) {
   return JSON.stringify(
     [a, b].map((n) => {
-      const book = n.source && books.find((book) => book.id === n.source?.bookId)
-      return [
-        n.id,
-        n.title,
-        n.body,
-        n.links,
-        n.descriptions,
-        pairReason(board, n),
-        n.source,
-        book?.title,
-        book?.format,
-      ]
+      const citations = sourcesOf(n).map((source) => {
+        const book = books.find((book) => book.id === source.bookId)
+        return [source, book?.title, book?.format]
+      })
+      return [n.id, n.title, n.body, n.links, n.descriptions, pairReason(board, n), citations]
     }),
   )
 }
@@ -51,6 +46,7 @@ export type PairThought = {
   autoQuestion?: boolean
   addToMap: boolean
   makeCard: boolean
+  predecessor?: string
 }
 export function pairPrompt(a: Note, b: Note, lens: PairThought['lens']) {
   // A title in an imported vault can be much longer than a useful prompt.
@@ -92,6 +88,7 @@ export function pairDraft(thought: PairThought, a: Note, b: Note) {
     bridge: { ...thought, autoQuestion: !custom },
     draft: {
       title: thought.title || undefined,
+      predecessor: thought.predecessor,
       body: label ? 'Relationship · ' + label + '\n\n' + thought.answer : thought.answer,
       question:
         (custom || thought.makeCard || thought.output === 'card') && thought.question.length <= 4000
@@ -117,10 +114,13 @@ export function checkThought(data: Library, t: PairThought) {
     t.first === t.second
   )
     return 'This pair is no longer available on the map.'
-  const { byId, byName } = indexNotes(data.notes)
+  const { byName } = indexNotes(data.notes)
+  const { byId } = indexIdeas(data.notes)
   if (!byId.has(t.first) || !byId.has(t.second)) return 'Restore both notes before using this pair.'
   if (!t.answer.trim()) return 'Write the connection in your own words first.'
   if (t.output === 'main') {
+    if (!validPredecessor(data.notes, undefined, t.predecessor))
+      return 'Choose another main note or start a new train.'
     if (/[\[\]\r\n]/.test(t.title)) return 'Use a title without square brackets or line breaks.'
     if (t.title.trim() && byName.has(normalize(t.title)))
       return 'Another note has this title. Give the new idea its own name.'
@@ -159,6 +159,7 @@ export function keepThought(data: Library, t: PairThought) {
     const title = t.title.trim() || captureTitle(body, new Set(byName.keys()), 'Connection')
     owner = {
       id: uid(),
+      predecessor: t.predecessor,
       title,
       body,
       tags: pairTags(a, b),

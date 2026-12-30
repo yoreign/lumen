@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { BookOpen, Check, ChevronsUpDown, FileText, Highlighter, Link2, Shuffle } from 'lucide-react'
 import { byDate } from './context'
+import { entryForSource, entrySource, sourcesOf } from './zettel/references'
 import { fromHighlight } from './passages'
 import { rankedMatches } from './search'
 import type { Book, Library, Note, Source } from './types'
@@ -22,24 +23,37 @@ function passage(source: Source, book?: Book): Material {
     body: source.quote,
   }
 }
+function fromReading(item: Material) {
+  return !item.note || item.note.role === 'reference'
+}
+
 export function useMaterials(data: Library, id: string) {
   const [selected, setSelected] = useState(id)
   const books = useMemo(() => new Map(data.books.map((b) => [b.id, b])), [data.books])
   const notes = useMemo(() => data.notes.slice().sort(byDate), [data.notes])
   const items = useMemo(
     () => [
-      ...notes.map((note) => ({
-        id: note.id,
-        title: note.title,
-        body: note.body,
-        source: note.source,
-        note,
-      })),
+      ...notes
+        .map((note): Material => {
+          const source = entrySource(note) ?? note.source
+          // Bare highlights are passages. Retain the original identity for old
+          // sessions which recorded a note, including a later-cleared comment.
+          if (
+            note.role === 'reference' &&
+            source?.quote &&
+            !note.body.trim() &&
+            !note.question &&
+            note.id !== data.flow?.noteId
+          )
+            return { ...passage(source, books.get(source.bookId)), id: note.id }
+          return { id: note.id, title: note.title, body: note.body, source, note }
+        })
+        .sort((a, b) => Number(fromReading(a)) - Number(fromReading(b))),
       ...data.highlights
-        .filter((h) => h.quote.trim())
+        .filter((h) => h.quote.trim() && !h.hidden && !entryForSource(data, fromHighlight(h)))
         .map((mark) => passage(fromHighlight(mark), books.get(mark.bookId))),
     ],
-    [notes, data.highlights, books],
+    [notes, data.highlights, data.flow?.noteId, books],
   )
   const noteId = data.flow?.noteId
   const excerpt = data.flow?.passage
@@ -72,18 +86,23 @@ export function MaterialPicker({
 }) {
   const [open, setOpen] = useState(false)
   const [q, setQ] = useState('')
-  const [passages, showPassages] = useState(!current.note)
-  const both = !!items[0]?.note && !items.at(-1)?.note
+  const [passages, showPassages] = useState(fromReading(current))
+  const both = items.length > 1 && !fromReading(items[0]) && fromReading(items.at(-1)!)
   const matches = useMemo(() => {
     if (!open) return []
     const ranked = rankedMatches<Material>(q, 61)
     for (const item of items) {
-      if (both && !!item.note === passages) continue
+      if (both && fromReading(item) !== passages) continue
       ranked.add(
         item.note ? item.title : item.body,
         () =>
           item.note
-            ? [item.body, item.note.question, item.note.tags.join(' '), item.source?.quote].join(' ')
+            ? [
+                item.body,
+                item.note.question,
+                item.note.tags.join(' '),
+                ...sourcesOf(item.note).map((s) => s.quote),
+              ].join(' ')
             : item.title,
         () => item,
       )
@@ -99,7 +118,13 @@ export function MaterialPicker({
   return (
     <div className="flow-pick">
       <div className="between">
-        <span>{current.note ? 'Starting note' : 'Starting passage'}</span>
+        <span>
+          {current.note?.role === 'reference'
+            ? 'Reference entry'
+            : current.note
+              ? 'Starting note'
+              : 'Starting passage'}
+        </span>
         {items.length > 1 && (
           <button
             onClick={() => {
@@ -115,7 +140,7 @@ export function MaterialPicker({
       <button
         className="flow-choice"
         onClick={() => {
-          showPassages(!current.note)
+          showPassages(fromReading(current))
           setOpen(!open)
         }}
         aria-expanded={open}
@@ -132,7 +157,7 @@ export function MaterialPicker({
                 Notes
               </button>
               <button aria-pressed={passages} onClick={() => showPassages(true)}>
-                Highlights
+                Reference entries
               </button>
             </div>
           )}
@@ -141,7 +166,7 @@ export function MaterialPicker({
             aria-label="Search study material"
             className="flow-filter"
             value={q}
-            placeholder={passages ? 'Find a highlighted passage…' : 'Find a note…'}
+            placeholder={passages ? 'Find a reference entry…' : 'Find a note…'}
             onChange={(e) => setQ(e.target.value)}
             onKeyDown={(e) => {
               if (e.nativeEvent.isComposing) return
@@ -186,11 +211,11 @@ export function MaterialPicker({
               className="flow-link"
               onClick={() => {
                 setQ('')
-                showPassages(!!current.note)
+                showPassages(!fromReading(current))
                 setOpen(true)
               }}
             >
-              {current.note ? 'Use a highlight' : 'Use a note'}
+              {fromReading(current) ? 'Use a note' : 'Use a reference entry'}
             </button>
           )}
         </div>

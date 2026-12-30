@@ -107,7 +107,7 @@ test('in a map, changing from a slow semantic scan to manual links discards stal
   page: p,
 }) => {
   await p.goto('/#maps')
-  await btn(p, 'Try sample train').click()
+  await btn(p, 'Add sample structure note').click()
   await p.keyboard.press('u')
   const dlg = p.getByRole('dialog')
   let done!: () => void

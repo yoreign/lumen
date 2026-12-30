@@ -176,3 +176,17 @@
 .map-filtered .inline-action:hover {
   color: var(--accent);
 }
+.map-starting {
+  font-size: 13px;
+  gap: 8px;
+  background: var(--soft);
+  padding: 12px;
+  border-radius: 12px;
+}
+.map-starting label {
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.map-starting input[type='checkbox'] {
+  flex-shrink: 0;
+}

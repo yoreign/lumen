@@ -3,7 +3,7 @@ import { ArrowRight, ArrowLeftRight, ChevronRight, Layers, Search, Tags, Trash2 
 import { color, useWorkspace } from './context'
 import { EditControls } from './EditGuard'
 import { describe, describedText, descriptionFor, existingLinkCard } from './descriptions'
-import { indexNotes } from './links'
+import { indexIdeas, indexNotes } from './links'
 import { titleMatches } from './search'
 import { afterSave } from './drafts'
 import { modifierKey } from './utils'
@@ -62,9 +62,9 @@ function Editor({
         remove
           ? 'Description removed'
           : existing
-            ? 'Link saved · existing card unchanged'
+            ? 'Link saved · existing flashcard unchanged'
             : make
-              ? 'Link described and card saved'
+              ? 'Link described and flashcard saved'
               : creating
                 ? 'Link added'
                 : 'Link described',
@@ -156,7 +156,7 @@ function Editor({
       </label>
       <label className="row">
         <input type="checkbox" checked={make} onChange={(e) => setMake(e.target.checked)} />
-        Also make a review card
+        Also create a flashcard
       </label>
       {make && (
         <>
@@ -166,7 +166,7 @@ function Editor({
           </label>
           {existing && (
             <p role="status">
-              This card already exists in “{existing.deck}”. Its schedule will stay the same.
+              This flashcard already exists in “{existing.deck}”. Its schedule will stay the same.
             </p>
           )}
           {label.trim() && (
@@ -191,7 +191,7 @@ function Editor({
                 kind: 'confirm',
                 title: 'Remove description?',
                 description:
-                  'This leaves the two notes linked. Saved review cards keep their original answers.',
+                  'This leaves the two notes linked. Saved flashcards keep their original answers.',
                 label: 'Remove description',
                 action: () => save(true),
               })
@@ -207,7 +207,7 @@ function Editor({
             Cancel
           </button>
           <button className="btn primary" disabled={!valid} type="submit">
-            {make && !existing ? 'Save and add card' : creating ? 'Save link' : 'Save description'}
+            {make && !existing ? 'Save and add flashcard' : creating ? 'Save link' : 'Save description'}
           </button>
         </div>
       </div>
@@ -228,21 +228,32 @@ export function DescribeLink({
   proposed?: string
   onCreated?: () => void
 }) {
-  const { data } = useWorkspace()
+  const { data, page } = useWorkspace()
   const { byId, adjacent, outgoing } = indexNotes(data.notes)
+  const ideasOnly = page === 'atlas' || page === 'maps' || proposed !== undefined
   const [target, select] = useState(to)
   const [flip, turn] = useState(false)
   const [term, set] = useState('')
   const choices = useMemo(
-    () => Array.from(adjacent.get(from) ?? []).map((id) => byId.get(id)!),
-    [from, adjacent, byId],
+    () =>
+      Array.from(adjacent.get(from) ?? [])
+        .filter((id) => !ideasOnly || indexIdeas(data.notes).byId.has(id))
+        .map((id) => byId.get(id)!),
+    [from, adjacent, byId, ideasOnly, data.notes],
   )
   const a = byId.get(from)
   const b = target ? byId.get(target) : undefined
   if (proposed !== undefined) {
-    if (!a || !b || a === b) return <p>This pair is no longer available.</p>
-    if (adjacent.get(a.id)?.has(b.id))
-      return <p>These notes already have a connection. Check the link in Notes before editing.</p>
+    if (
+      !a ||
+      !b ||
+      a === b ||
+      !indexIdeas(data.notes).byId.has(a.id) ||
+      !indexIdeas(data.notes).byId.has(b.id)
+    )
+      return <p>This pair is no longer available.</p>
+    if (indexIdeas(data.notes).adjacent.get(a.id)?.has(b.id))
+      return <p>These notes already have a connection. Check the link in Main notes before editing.</p>
     return (
       <Editor
         a={flip ? b : a}
@@ -257,7 +268,7 @@ export function DescribeLink({
   if (!a || !choices.length)
     return <p>Connect this idea to another note to describe their relationship.</p>
   const matches = titleMatches(choices, term, 51)
-  if (!b || !adjacent.get(from)?.has(b.id))
+  if (!b || !choices.includes(b))
     return (
       <section className="describe-link stack">
         <h2>Choose a connection</h2>

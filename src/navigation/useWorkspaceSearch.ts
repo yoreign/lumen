@@ -5,7 +5,7 @@ import { prepareSearch, type Scope, type Hit, type SearchAction } from './worksp
 export const scopes = [
   ['all', 'All'],
   ['note', 'Notes'],
-  ['card', 'Cards'],
+  ['card', 'Flashcards'],
   ['book', 'Books'],
   ['bookmark', 'Bookmarks'],
   ['highlight', 'Highlights'],
@@ -18,9 +18,12 @@ export const scopes = [
 export function parseQuery(q: string): { scope: Scope; term: string } {
   const text = q.trim()
   if (text.startsWith('\\')) return { scope: 'all', term: text.slice(1) }
-  const prefix = text.match(/^(>|(note|card|book|bookmark|highlight|board|map|action)s?:)\s*/i)
+  const prefix = text.match(/^(>|(note|flashcard|card|book|bookmark|highlight|board|map|action)s?:)\s*/i)
   if (!prefix) return { scope: 'all', term: text }
-  return { scope: (prefix[2]?.toLowerCase() as Scope) || 'action', term: text.slice(prefix[0].length) }
+  return {
+    scope: (prefix[2]?.toLowerCase().replace('flashcard', 'card') as Scope) || 'action',
+    term: text.slice(prefix[0].length),
+  }
 }
 
 export function scopedQuery(scope: Scope, term: string) {

@@ -121,11 +121,11 @@ test('a future writer disconnects the current tab and blocks new opens without r
   page,
 }) => {
   await page.goto('/')
-  await expect(page.getByRole('heading', { name: 'Today' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Desk' })).toBeVisible()
   await page.evaluate(
     () =>
       new Promise<void>((resolve, reject) => {
-        const request = indexedDB.open('lumen-library', 6)
+        const request = indexedDB.open('lumen-library', 7)
         request.onupgradeneeded = () =>
           request.result.createObjectStore('future').put('untouched', 'data')
         request.onsuccess = () => {
@@ -158,5 +158,5 @@ test('a future writer disconnects the current tab and blocks new opens without r
         }
       }),
   )
-  expect(preserved).toEqual([6, 'untouched'])
+  expect(preserved).toEqual([7, 'untouched'])
 })

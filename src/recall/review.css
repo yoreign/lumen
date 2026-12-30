@@ -533,3 +533,21 @@
   background: transparent;
   color: inherit;
 }
+
+.lc-feedback:has(.model-aid) {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0 18px;
+  margin-top: 18px;
+  border-top: 1px solid var(--line);
+}
+.lc-feedback .model-aid {
+  width: auto;
+  max-width: 100%;
+  border: none;
+  margin: 0;
+}
+.lc-feedback .model-aid:has(.model-panel) {
+  width: 100%;
+}

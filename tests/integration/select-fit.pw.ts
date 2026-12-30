@@ -25,10 +25,10 @@ test('fixed-height menus leave room for the native selected text on desktop and 
     }
   }
   await page.goto('/#tour')
-  await check('Starting note')
+  await check('Starting main note')
   await page.goto('/#library')
   await check('Reading status', 'Sort books')
   await page.goto('/#cards')
   await page.getByRole('button', { name: 'Short review', exact: true }).click()
-  await check('New card limit', 'Deck')
+  await check('New flashcard limit', 'Deck')
 })

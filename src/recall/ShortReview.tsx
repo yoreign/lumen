@@ -59,7 +59,7 @@ export default function ShortReview({
       </header>
       <div className="lc-short-options">
         <fieldset>
-          <legend>Card limit</legend>
+          <legend>Flashcard limit</legend>
           <div>
             {([5, 10, 20] as const).map((size) => (
               <label key={size}>
@@ -78,7 +78,7 @@ export default function ShortReview({
           </div>
         </fieldset>
         <label>
-          New card limit
+          New flashcard limit
           <select value={newLimit} onChange={(event) => setCap(Number(event.target.value))}>
             <option value={0}>None</option>
             {Array.from({ length: limit }, (_, index) => (
@@ -93,7 +93,7 @@ export default function ShortReview({
       {plan.reserve > 0 && (
         <label className="lc-short-extra">
           <input type="checkbox" checked={extra} onChange={(event) => setExtra(event.target.checked)} />
-          Include new cards beyond today's limit ({plan.reserve} in reserve)
+          Include new flashcards beyond today's limit ({plan.reserve} in reserve)
         </label>
       )}
       <div className="between lc-short-plan">
@@ -108,22 +108,22 @@ export default function ShortReview({
                   ? remaining + ' more ready'
                   : !includeReserve && plan.reserve
                     ? 'All in plan'
-                    : 'All due cards'}
+                    : 'All due flashcards'}
               </span>
             </>
           ) : queue.length ? (
             'No reviews due. ' +
             queue.length +
-            (queue.length === 1 ? ' new card is ready.' : ' new cards are ready.')
+            (queue.length === 1 ? ' new flashcard is ready.' : ' new flashcards are ready.')
           ) : plan.reserve ? (
             'Nothing else in today’s plan.'
           ) : (
-            'No cards are due in this selection.'
+            'No flashcards are due in this selection.'
           )}
         </p>
         <button className="btn primary" disabled={!cards.length} type="submit">
           {cards.length
-            ? 'Start ' + cards.length + (cards.length === 1 ? ' card' : ' cards')
+            ? 'Start ' + cards.length + (cards.length === 1 ? ' flashcard' : ' flashcards')
             : 'Start review'}
           <ArrowRight size={16} />
         </button>

@@ -1,3 +1,4 @@
+import { sourcesOf } from '../zettel/references'
 import type { Book, Library } from '../types'
 
 /** Preserve a legible display name while treating changes in spacing or case as the same shelf. */
@@ -115,9 +116,11 @@ export function filteredBooks(books: Book[], { query, format, status, shelf, sor
 /** Same inclusion rule as a book notebook. A card can match via either source, but counts once. */
 export function bookStudy(books: Book[], { notes, cards }: Pick<Library, 'notes' | 'cards'>) {
   const ids = new Set(books.map((b) => b.id))
-  const related = new Set(notes.filter((n) => n.source && ids.has(n.source.bookId)).map((n) => n.id))
+  const related = new Set(
+    notes.filter((n) => sourcesOf(n).some((s) => ids.has(s.bookId))).map((n) => n.id),
+  )
   return {
-    notes: related.size,
+    notes: notes.filter((n) => related.has(n.id) && (!n.role || n.role === 'main')).length,
     cards: cards.filter(
       (c) => (c.source && ids.has(c.source.bookId)) || (c.noteId && related.has(c.noteId)),
     ),

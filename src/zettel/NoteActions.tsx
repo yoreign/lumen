@@ -7,6 +7,8 @@ import { NoteSelect } from '../NoteSelect'
 import type { Note } from '../types'
 import { modifierKey } from '../utils'
 import { deleteNote } from '../versions'
+import { useSafeChange } from './DeletionReview'
+import { roleNames, roleOf } from './roles'
 import { linkPair, linkStatus, removalImpact } from './retirement'
 import './noteActions.css'
 
@@ -29,7 +31,11 @@ function Preview({ note }: { note: Note }) {
 }
 
 function Remove({ note }: { note: Note }) {
-  const { data, store, show, write, go, toast } = useWorkspace()
+  const { data, show, go, toast } = useWorkspace()
+  const { save, busy, error } = useSafeChange()
+  const children = data.notes.filter((n) => n.predecessor === note.id)
+  const [detach, allowDetach] = useState(false)
+  const label = roleNames[roleOf(note)].toLowerCase()
   const impact = useMemo(() => removalImpact(data, note), [data, note])
   const otherBoards = impact.boards - impact.maps
   const boardSummary = [
@@ -43,22 +49,16 @@ function Remove({ note }: { note: Note }) {
     .join(' and ')
   const { id } = note
   function confirm() {
-    show(null)
-    if (store.snapshot().data !== data) return toast('The library changed. Check this note again.')
-    write((d) => deleteNote(d, id))
-    go('notes')
-    // A failed write can be retried or replaced with a recovery copy.
-    afterSave(
-      store,
-      () => {
-        if (!indexNotes(store.committed().notes).byId.has(id)) toast('Note deleted')
-      },
-      true,
-    )
+    if (children.length && !detach) return
+    void save(deleteNote(data, id, detach), () => {
+      show(null)
+      go('notes', note.role === 'fleeting' ? 'kind:fleeting' : 'kind:main')
+      toast(roleNames[roleOf(note)] + ' deleted')
+    })
   }
   return (
     <div className="stack manage-note">
-      <h2>Delete this note?</h2>
+      <h2>Delete this {label}?</h2>
       <section className="stack impact-review" aria-label="Deletion impact" tabIndex={0}>
         <strong className="retire-title">{note.title || 'Untitled note'}</strong>
         {(impact.check || impact.flow || impact.second) && (
@@ -96,7 +96,7 @@ function Remove({ note }: { note: Note }) {
                 <Layers size={17} />
                 <div>
                   <strong>
-                    {impact.cards} linked {impact.cards === 1 ? 'card' : 'cards'}
+                    {impact.cards} linked {impact.cards === 1 ? 'flashcard' : 'flashcards'}
                   </strong>
                   <p>Answers and schedules stay intact.</p>
                 </div>
@@ -118,6 +118,20 @@ function Remove({ note }: { note: Note }) {
             )}
           </ul>
         )}
+        {children.length > 0 && (
+          <div className="impact-branches stack">
+            <strong>Branches that start here</strong>
+            <ul>
+              {children.map((n) => (
+                <li key={n.id}>{n.title}</li>
+              ))}
+            </ul>
+            <label>
+              <input type="checkbox" checked={detach} onChange={(e) => allowDetach(e.target.checked)} />
+              Keep these branches as separate trains. Their IDs stay the same.
+            </label>
+          </div>
+        )}
         <p className="muted">
           Recover recent deletions in Settings → Note history. Backups include this history.
         </p>
@@ -127,12 +141,17 @@ function Remove({ note }: { note: Note }) {
           </button>
         )}
       </section>
+      {error && <p role="alert">{error}</p>}
       <div className="modal-actions">
         <button className="btn" data-initial-focus onClick={() => show(null)}>
           Cancel
         </button>
-        <button className="btn danger" onClick={confirm}>
-          Delete note
+        <button
+          className="btn danger"
+          disabled={busy || (!!children.length && !detach)}
+          onClick={confirm}
+        >
+          Delete {label}
         </button>
       </div>
     </div>
@@ -177,7 +196,7 @@ function Link({ note }: { note: Note }) {
       }}
     >
       <h2>Link two notes</h2>
-      <p>Keep each idea with its own sources and cards. Add one link and a backlink.</p>
+      <p>Keep each idea with its own sources and flashcards. Add one link and a backlink.</p>
       <Preview note={note} />
       <div className="pair-picker">
         <span className="row">

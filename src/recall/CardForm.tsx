@@ -1,10 +1,21 @@
-import { useLayoutEffect, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
+import {
+  lazy,
+  Suspense,
+  useLayoutEffect,
+  useEffect,
+  useEffectEvent,
+  useMemo,
+  useRef,
+  useState,
+} from 'react'
 import { ArrowDownUp, BookOpen, Brackets, ImagePlus, Undo2, X } from 'lucide-react'
 import { prepareFigure } from '../figures'
 import { useEditorFocus } from '../navigation/useEditorFocus'
 import { modifierKey, uid } from '../utils'
 import { sameSource } from '../versions'
 import { NoteSelect } from '../NoteSelect'
+import { entryForSource, sameCitation, sourcesOf } from '../zettel/references'
+import { useVisibility } from '../assistant/visibility'
 import FigureEditor from './FigureEditor'
 import EquationField from './EquationField'
 import CardIdeas, { type IdeaControls } from './CardIdeas'
@@ -13,6 +24,10 @@ import { plainCardText } from './linkedText'
 import { createCard } from './scheduler'
 import type { CardFormProps } from './types'
 import './form.css'
+
+const CardAdvisor = lazy(() =>
+  import('../assistant/CardAdvisor').then(({ CardAdvisor }) => ({ default: CardAdvisor })),
+)
 
 type Selection = { side: 'front' | 'back'; start: number; end: number }
 
@@ -28,9 +43,16 @@ export default function CardForm({
   missingImage,
   compareLinked,
 }: CardFormProps & { missingImage?: boolean }) {
-  const { imageData: incoming, ...initial } = draft
+  const { imageData: incoming, selection: picked, withholdCoach, ...initial } = draft
+  const visible = useVisibility()
+  const original = notes.find((note) => note.id === draft.noteId)
+  const automatic =
+    !draft.id && !picked && !draft.source && original && !sourcesOf(original).length
+      ? original
+      : undefined
   const frontInput = useRef<HTMLTextAreaElement>(null)
   const backInput = useRef<HTMLTextAreaElement>(null)
+  const materialInput = useRef<HTMLSelectElement>(null)
   const imageInput = useRef<HTMLInputElement>(null)
   const imageButton = useRef<HTMLButtonElement>(null)
   const focusAfterEdit = useEditorFocus()
@@ -42,14 +64,24 @@ export default function CardForm({
   const [preparing, setPreparing] = useState(false)
   const [focusImage, setFocusImage] = useState(false)
   const [imageError, setImageError] = useState('')
-  const [front, setFront] = useState(draft.front ?? '')
-  const [back, setBack] = useState(draft.back ?? draft.source?.quote ?? '')
+  const [front, setFront] = useState(() => draft.front ?? automatic?.question?.trim() ?? '')
+  const [back, setBack] = useState(
+    () =>
+      draft.back ??
+      picked ??
+      (draft.source?.quote ||
+        entryForSource({ notes }, draft.source)?.body.trim() ||
+        automatic?.body.trim() ||
+        ''),
+  )
   const [deck, setDeck] = useState(
     () => draft.deck ?? books.find((b) => b.id === draft.source?.bookId)?.title ?? 'General',
   )
   const [noteId, setNoteId] = useState(draft.noteId ?? '')
   const [openComparison, setOpenComparison] = useState(compareLinked)
   const [source, setSource] = useState(draft.source)
+  const [useSelection, pickSelection] = useState(!!picked)
+  const [whole, chooseWhole] = useState('')
   const [selection, setSelection] = useState<Selection | null>(null)
   const [previous, setPrevious] = useState<{ front: string; back: string; idea?: boolean } | null>(null)
   const [error, setError] = useState('')
@@ -72,24 +104,63 @@ export default function CardForm({
     (front === saved.front || plainCardText(front)) &&
     (back === saved.back || plainCardText(back))
   const [alternate, rememberAnswer] = useState<string>()
-  const own = draft.id ? undefined : linkedNote?.body.trim()
-  const quote = source?.quote
-  const differentSource = !!(
+  const cites = linkedNote ? sourcesOf(linkedNote) : []
+  const citedIndex = source
+    ? cites.findIndex((s) => sameCitation(s, source) || sameSource(s, source))
+    : -1
+  const entry = entryForSource({ notes }, source)
+  const selected = useSelection && linkedNote?.id === draft.noteId ? picked : undefined
+  const chooseOrigin =
     !draft.id &&
     !figure &&
-    source &&
     linkedNote &&
-    !sameSource(source, linkedNote.source)
-  )
+    (linkedNote.role ?? 'main') === 'main' &&
+    (!source || citedIndex >= 0) &&
+    (!!cites.length || (!!picked && linkedNote.id === draft.noteId))
+  const scope = selected
+    ? 'selection'
+    : citedIndex >= 0
+      ? String(citedIndex)
+      : whole === noteId
+        ? 'note'
+        : ''
+  const needsChoice = !!chooseOrigin && !scope
+  const staleSource = !!source?.entryId && !entry
+  const citedText =
+    source && !withholdCoach && visible.source(source) && (!entry || visible.note(entry))
+      ? source.quote || entry?.body
+      : undefined
+  const originatingNote = selected ? undefined : citedIndex >= 0 ? entry : (linkedNote ?? entry)
+  const own = draft.id ? undefined : originatingNote?.body.trim()
+  const quote = selected ?? source?.quote
+  const differentSource = !!(!draft.id && !figure && source && linkedNote && citedIndex < 0)
   const hasChoice = !!(
     !draft.id &&
     quote &&
     own &&
     own !== quote &&
-    linkedNote?.id === draft.noteId &&
     !differentSource &&
-    linkedNote?.source?.quote === quote
+    originatingNote?.source?.quote === quote
   )
+  function pickMaterial(value: string) {
+    const next = value === 'note' || value === 'selection' ? undefined : cites[Number(value)]
+    pickSelection(value === 'selection')
+    chooseWhole(value === 'note' ? noteId : '')
+    setSource(next)
+    setError('')
+    // First choice can prefill a blank editor. Further source changes only
+    // change the citation and suggestion input, never the learner's writing.
+    if (!scope && !front.trim() && !back.trim()) {
+      if (value === 'note') setFront(linkedNote?.question?.trim() ?? '')
+      setBack(
+        value === 'selection'
+          ? (picked ?? '')
+          : next
+            ? next.quote || entryForSource({ notes }, next)?.body.trim() || ''
+            : (linkedNote?.body.trim() ?? ''),
+      )
+    }
+  }
   function chooseAnswer(answer: string) {
     if (answer === back) return
     // Switching source text is part of trying an idea. Keep the learner's
@@ -100,7 +171,7 @@ export default function CardForm({
     if (previous?.idea) setPrevious(previous)
   }
 
-  const fields = { front, back, deck, noteId, source, figure, imageData }
+  const fields = { front, back, deck, noteId, source, figure, imageData, selection: selected }
   // A crop arriving from the reader is already an edit, even before the first keystroke.
   const previousEdit = useRef<typeof fields | null>(incoming ? null : fields)
   const rememberDraft = useEffectEvent(() => {
@@ -114,6 +185,7 @@ export default function CardForm({
       prev.back === back &&
       prev.deck === deck &&
       prev.noteId === noteId &&
+      prev.selection === selected &&
       prev.source === source &&
       prev.figure === figure &&
       prev.imageData === imageData
@@ -121,7 +193,7 @@ export default function CardForm({
       return
     previousEdit.current = fields
     rememberDraft()
-  }, [front, back, deck, noteId, source, figure, imageData])
+  }, [front, back, deck, noteId, source, figure, imageData, selected])
   useEffect(
     () => () => {
       upload.current++
@@ -150,6 +222,12 @@ export default function CardForm({
 
   function save() {
     if (preparing || reattach) return
+    if (staleSource)
+      return setError('The reference entry is unavailable. Unlink the source before saving.')
+    if (needsChoice && linkedNote?.id === draft.noteId) {
+      materialInput.current?.focus()
+      return setError('Choose the whole main note or one passage for this flashcard.')
+    }
     if (!front.trim() || !back.trim()) {
       setError('Write both a prompt and an answer before saving.')
       if (!front.trim()) frontInput.current?.focus()
@@ -223,7 +301,14 @@ export default function CardForm({
     setFront(nextFront)
     setBack(nextBack)
     setSelection(null)
-    setPrevious(null)
+    setPrevious((current) => {
+      if (!current?.idea) return null
+      const oldFront = nextFront === front ? current.front : nextFront
+      const oldBack = nextBack === back ? current.back : nextBack
+      return oldFront === nextFront && oldBack === nextBack
+        ? null
+        : { front: oldFront, back: oldBack, idea: true }
+    })
     setError('')
   }
 
@@ -295,7 +380,7 @@ export default function CardForm({
         }
       }}
     >
-      <h2>{draft.id ? 'Edit card' : 'Add card'}</h2>
+      <h2>{draft.id ? 'Edit flashcard' : 'Create flashcard'}</h2>
       <input
         type="file"
         hidden
@@ -329,10 +414,12 @@ export default function CardForm({
             <div className="lc-note-field">
               <span>Linked note</span>
               <NoteSelect
-                items={notes}
+                items={notes.filter((n) => n.role !== 'reference' || n.id === noteId)}
                 value={linkedNote}
                 choose={(id) => {
                   setOpenComparison(false)
+                  pickSelection(false)
+                  chooseWhole('')
                   setNoteId(id)
                 }}
                 label="Linked note"
@@ -342,6 +429,49 @@ export default function CardForm({
               />
             </div>
           </div>
+          {chooseOrigin && (
+            <div className="lc-origin">
+              <label>
+                Use for this flashcard
+                <select
+                  ref={materialInput}
+                  autoFocus={needsChoice}
+                  data-initial-focus={needsChoice || undefined}
+                  value={scope}
+                  onChange={(event) => pickMaterial(event.target.value)}
+                >
+                  {!scope && (
+                    <option value="" disabled>
+                      Choose what to recall…
+                    </option>
+                  )}
+                  {picked && noteId === draft.noteId && <option value="selection">Selected text</option>}
+                  <option value="note">Whole main note</option>
+                  {cites.map((citation, i) => {
+                    const owner = books.find((b) => b.id === citation.bookId)
+                    return (
+                      <option key={i} value={String(i)}>
+                        {owner?.title ?? 'Book'} · {owner?.format === 'epub' ? 'Section' : 'Page'}{' '}
+                        {citation.page} ·{' '}
+                        {(
+                          citation.quote ||
+                          entryForSource({ notes }, citation)?.body ||
+                          'Page comment'
+                        ).slice(0, 75)}
+                      </option>
+                    )
+                  })}
+                </select>
+              </label>
+              <small>
+                {!scope
+                  ? 'Keep a link to the main note. Choose a passage to cite it too.'
+                  : source
+                    ? 'Linked to this main note and the chosen passage.'
+                    : 'Linked to this main note only.'}
+              </small>
+            </div>
+          )}
           {compareNote && (
             <LinkedNoteComparison
               key={linkedNote.id}
@@ -361,9 +491,10 @@ export default function CardForm({
           >
             <textarea
               ref={frontInput}
+              className="lc-front"
               aria-label="Front"
-              autoFocus={!openComparison || !compareNote}
-              data-initial-focus={!openComparison || !compareNote || undefined}
+              autoFocus={!needsChoice && (!openComparison || !compareNote)}
+              data-initial-focus={(!needsChoice && (!openComparison || !compareNote)) || undefined}
               rows={3}
               value={front}
               onChange={(e) => updateSides(e.currentTarget.value, back)}
@@ -379,6 +510,7 @@ export default function CardForm({
           >
             <textarea
               ref={backInput}
+              className="lc-back"
               aria-label="Back"
               rows={4}
               value={back}
@@ -391,7 +523,7 @@ export default function CardForm({
             <div className="lc-answer-origin" role="group" aria-label="Answer text">
               <span>Use</span>
               <button type="button" aria-pressed={back === own} onClick={() => chooseAnswer(own)}>
-                My note
+                {originatingNote?.role === 'reference' ? 'My comment' : 'My note'}
               </button>
               <button type="button" aria-pressed={back === quote} onClick={() => chooseAnswer(quote)}>
                 Source quote
@@ -423,7 +555,7 @@ export default function CardForm({
               <button
                 type="button"
                 disabled={!selection}
-                title="Select part of a sentence on either side to turn it into a fill-in-the-blank card."
+                title="Select part of a sentence on either side to turn it into a fill-in-the-blank flashcard."
                 onMouseDown={(event) => event.preventDefault()}
                 onClick={hideSelection}
               >
@@ -439,7 +571,7 @@ export default function CardForm({
               <button
                 type="button"
                 ref={imageButton}
-                title="Choose a PNG, JPEG or WebP, or paste an image into the card"
+                title="Choose a PNG, JPEG or WebP, or paste an image into the flashcard"
                 disabled={preparing}
                 onClick={() => imageInput.current?.click()}
               >
@@ -447,18 +579,62 @@ export default function CardForm({
               </button>
             )}
           </div>
-          {!draft.id && !figure && !preparing && (own || quote?.trim()) && (
-            <CardIdeas
-              key={noteId + '/' + (source?.bookId ?? '')}
-              ref={ideas}
-              note={linkedNote}
-              quote={quote}
-              differentSource={differentSource}
-              front={front}
-              back={back}
-              onUse={applyIdea}
-            />
-          )}
+          {!draft.id &&
+            !figure &&
+            !preparing &&
+            !needsChoice &&
+            !staleSource &&
+            (own || quote?.trim()) && (
+              <CardIdeas
+                key={noteId + '/' + (source?.entryId ?? source?.bookId ?? '') + '/' + scope}
+                ref={ideas}
+                note={originatingNote}
+                quote={quote}
+                selected={!!selected}
+                copiedFront={
+                  front === linkedNote?.question ||
+                  front === entry?.question ||
+                  front === original?.question
+                }
+                copiedBack={
+                  back === linkedNote?.body.trim() ||
+                  back === entry?.body.trim() ||
+                  back === source?.quote ||
+                  back === picked ||
+                  back === original?.body.trim() ||
+                  back === draft.source?.quote ||
+                  cites.some(
+                    (c) => c.quote === back || entryForSource({ notes }, c)?.body.trim() === back,
+                  )
+                }
+                withholdCoach={
+                  withholdCoach || !visible.source(source) || (!!linkedNote && !visible.note(linkedNote))
+                }
+                differentSource={differentSource}
+                front={front}
+                back={back}
+                onUse={applyIdea}
+              />
+            )}
+          {saved &&
+            !figure &&
+            !preparing &&
+            !withholdCoach &&
+            front.trim() &&
+            back.trim() &&
+            !staleSource &&
+            visible.source(source) &&
+            (!linkedNote || visible.note(linkedNote)) && (
+              <Suspense fallback={null}>
+                <CardAdvisor
+                  rewrite
+                  text={'Front\n' + front + '\n\nBack\n' + back}
+                  front={front}
+                  back={back}
+                  onUse={applyIdea}
+                />
+              </Suspense>
+            )}
           {preparing && <p role="status">Preparing image…</p>}
           {reattach && (
             <p role="alert" className="lc-form-error">
@@ -475,13 +651,14 @@ export default function CardForm({
           {source && (
             <div className="lc-form-source">
               <BookOpen size={16} />
-              <span title={source.quote}>
+              <span title={citedText}>
                 {book?.title ?? 'Source'} · {book?.format === 'epub' ? 'Section' : 'Page'} {source.page}
               </span>
               <button
                 type="button"
                 onClick={() => {
                   setSource(undefined)
+                  chooseWhole(noteId)
                   backInput.current?.focus({ preventScroll: true })
                 }}
                 aria-label="Unlink source"
@@ -491,6 +668,12 @@ export default function CardForm({
                 <X size={15} />
                 {differentSource && 'Unlink source'}
               </button>
+              {citedText && (
+                <details key={source.entryId ?? source.highlightId ?? source.page}>
+                  <summary>{source.quote ? 'Source passage' : 'Reference comment'}</summary>
+                  <blockquote dir="auto">{citedText}</blockquote>
+                </details>
+              )}
             </div>
           )}
         </div>
@@ -515,7 +698,7 @@ export default function CardForm({
         ) : duplicate ? (
           <p role="status">
             {duplicate === (deck.trim() || 'General')
-              ? 'This deck already has a card with the same prompt.'
+              ? 'This deck already has a flashcard with the same prompt.'
               : 'The same material already has this prompt in “' + duplicate + '”.'}
           </p>
         ) : null}
@@ -524,7 +707,7 @@ export default function CardForm({
             Cancel
           </button>
           <button type="submit" className="btn primary" disabled={preparing || reattach}>
-            Save card <kbd aria-hidden="true">{modifierKey} ↵</kbd>
+            Save flashcard <kbd aria-hidden="true">{modifierKey} ↵</kbd>
           </button>
         </div>
       </div>

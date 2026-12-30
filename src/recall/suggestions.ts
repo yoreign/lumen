@@ -247,7 +247,9 @@ export function suggestCards({ text, title = '', cue = '' }: SuggestionInput): C
     const row = (s: string) => definition(unmark(s.trim().replace(/^[-*•] +/u, '')))
     const pair = row(first)
     if (pair.length && (first.includes('\t') || row(second).length)) {
-      pair.forEach((item) => add(second ? { ...item, hint: 'This card uses the first pair.' } : item))
+      pair.forEach((item) =>
+        add(second ? { ...item, hint: 'This flashcard uses the first pair.' } : item),
+      )
       return options
     }
   }

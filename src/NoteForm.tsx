@@ -9,14 +9,22 @@ import {
   Plus,
   X,
 } from 'lucide-react'
+import { NoteCoach } from './assistant/Coach'
+import type { Split } from './assistant/guidance'
+import { SourceEditor } from './zettel/Sources'
+import { SplitPreview, type ReviewedSplit } from './zettel/SplitPreview'
+import { Placement as NotePlacement } from './zettel/Placement'
+import { isMain, validPredecessor } from './zettel/branches'
+import { ensureEntry, entryForSource, sourcesOf, withSources } from './zettel/references'
+import { GitBranch, ChevronDown } from 'lucide-react'
 import { byDate, useWorkspace } from './context'
 import { useEditorFocus } from './navigation/useEditorFocus'
 import { uid, modifierKey } from './utils'
 import { canUseWikiLink, normalize } from './links'
 import { titleMatches } from './search'
 import { saveNote } from './versions'
-import type { Note, NoteRole } from './types'
-import { roleNames, inInbox, titleFromText } from './zettel/roles'
+import type { Note, NoteRole, Library, Source } from './types'
+import { captureTitle, roleNames, inInbox, titleFromText } from './zettel/roles'
 import { ExtractionSummary } from './zettel/ExtractionSummary'
 import { detachedBody, hasOpenEdit } from './drafts'
 import type { Extraction } from './zettel/passages'
@@ -47,9 +55,9 @@ export default function NoteForm({
   extraction?: Extraction
   onDraft: (draft: Partial<Note>, placement?: Placement) => void
   onCite?: () => void
-  onFinish: (savedId?: string) => void
+  onFinish: (savedId?: string, undo?: () => void) => void
 }) {
-  const { data, write, page, openNote, store } = useWorkspace()
+  const { data, write, page, openNote, store, show, toast } = useWorkspace()
   const map = mapId ? getBoard(data, mapId) : undefined
   const addToMap =
     !continueFrom && map?.structure && !map.hidden && map.structure.steps.length < mapLimit
@@ -70,12 +78,18 @@ export default function NoteForm({
         : ''))
   const [move, setMove] = useState(false)
   const [keepSource, setKeepSource] = useState(true)
-  const source = keepSource ? draft.source : undefined
+  const [citations, setCitations] = useState(() => sourcesOf(draft))
+  const source = keepSource ? citations[0] : undefined
+  const [selection, select] = useState<{ start: number; end: number }>()
+  const [predecessor, chooseParent] = useState(draft.predecessor)
+  const [split, setSplit] = useState<Split>()
   const [title, setTitle] = useState(draft.title ?? '')
   const [role, setRole] = useState<NoteRole>(continueFrom ? 'main' : (draft.role ?? 'main'))
   const typeFields = {
     role: role === 'main' && !draft.role ? undefined : role,
     filed: role === draft.role && role !== 'main' ? draft.filed : undefined,
+    predecessor: role === 'main' ? predecessor : undefined,
+    sources: role === 'main' && keepSource && citations.length ? citations : undefined,
   }
   const [body, setBody] = useState(draft.body ?? '')
   const [question, setQuestion] = useState(draft.question ?? '')
@@ -111,11 +125,23 @@ export default function NoteForm({
       },
       placement,
     )
-  }, [title, body, question, tags, links, source, role, placement])
+  }, [title, body, question, tags, links, source, role, placement, citations, predecessor])
   const old = data.notes.find((n) => n.id === draft.id)
   const options = useMemo(
     () => data.notes.filter((n) => n.id !== draft.id).sort(byDate),
     [data.notes, draft.id],
+  )
+  const ideaOptions = useMemo(() => options.filter(isMain), [options])
+  const tagList = useMemo(
+    () => [
+      ...new Set(
+        tags
+          .split(',')
+          .map((t) => t.trim().replace(/^#/, ''))
+          .filter(Boolean),
+      ),
+    ],
+    [tags],
   )
   const match = body.slice(0, cursor).match(/\[\[([^\[\]\n]*)$/)
   const choices = match ? titleMatches(options, match[1], 5) : []
@@ -125,7 +151,7 @@ export default function NoteForm({
     if (!match) return
     if (!canUseWikiLink(n.title, data.notes)) {
       setCursor(0)
-      return setError('This title cannot identify a single note. Use Link note or rename it first.')
+      return setError('This title cannot identify a single note. Use Link a note or rename it first.')
     }
     setError('')
     const start = cursor - match[0].length
@@ -138,9 +164,43 @@ export default function NoteForm({
     })
   }
   const canFile = extraction?.developing && inInbox(extraction.parent)
-  function save(file = false) {
+  function save(file = false, parts?: ReviewedSplit) {
     if (placementIssue) return
-    const label = title.trim() || titleFromText(body)
+    // A disconnected tab can still retain writing in its recovery export.
+    // The store itself prevents publishing over another revision.
+    if (store.snapshot().data !== data || store.snapshot().status === 'restoring')
+      return setError('The library changed or could not save. Review this draft before trying again.')
+    if (role === 'main' && !validPredecessor(data.notes, draft.id, predecessor))
+      return setError('Choose an available main note or start a new train.')
+    if (links.some((id) => !data.notes.some((n) => n.id === id)))
+      return setError('A linked note is unavailable. Check your links.')
+    if (role === 'reference' && (!source || !data.books.some((b) => b.id === source.bookId)))
+      return setError('This book is unavailable. Copy your comment into a fleeting note to keep it.')
+    if (role === 'reference' && !old && entryForSource(data, source))
+      return setError('There is already an entry here. Open it to edit the comment.')
+    const label =
+      parts?.first.title ||
+      title.trim() ||
+      (role === 'reference'
+        ? captureTitle(
+            body.trim() || source?.quote || '',
+            new Set(options.map((n) => normalize(n.title))),
+            'Page ' + source?.page,
+          )
+        : titleFromText(body))
+    if (
+      parts &&
+      (!parts.first.title ||
+        !parts.second.title ||
+        !parts.first.body ||
+        !parts.second.body ||
+        /[\[\]\n]/.test(parts.second.title) ||
+        normalize(parts.first.title) === normalize(parts.second.title) ||
+        options.some((n) => normalize(n.title) === normalize(parts.second.title)))
+    )
+      return setError('Give the two ideas distinct titles without square brackets.')
+    if (role === 'main' && keepSource && citations.some((s) => s.entryId && !entryForSource(data, s)))
+      return setError('An entry was removed. Remove it from Sources or choose a replacement.')
     if (!label) return setError('Give your idea a title or write a note first.')
     if (question.trim().length > 4000)
       return setError('Shorten the recall question to 4,000 characters or fewer.')
@@ -164,19 +224,43 @@ export default function NoteForm({
       source,
       id: draft.id ?? uid(),
       title: label,
-      body: body.trim(),
+      body: parts?.first.body ?? body.trim(),
       question: question.trim() || undefined,
       links,
-      tags: [
-        ...new Set(
-          tags
-            .split(',')
-            .map((t) => t.trim().replace(/^#/, ''))
-            .filter(Boolean),
-        ),
-      ],
+      tags: tagList,
       created: draft.created ?? Date.now(),
       updated: Date.now(),
+    }
+    function bind(library: Library, claim: Note, selected: Source[]) {
+      if (!isMain(claim)) return { library, claim }
+      const sources = selected.map((s) => {
+        if (old && !s.entryId && !s.highlightId && sourcesOf(old).includes(s)) return s
+        const result = ensureEntry(library, s)
+        library = result.data
+        return result.source
+      })
+      return { library, claim: withSources(claim, sources) }
+    }
+    function apply(d: Library) {
+      const first = bind(d, note, parts?.first.sources ?? sourcesOf(note))
+      const next = extraction
+        ? saveIdea(first.library, extraction, first.claim, move, file)
+        : saveNote(first.library, old, first.claim)
+      if (!parts) return next
+      const second = bind(
+        next,
+        {
+          ...parts.second,
+          id: uid(),
+          created: Date.now(),
+          updated: Date.now(),
+          tags: tagList,
+          links: [],
+          predecessor: parts.continueTrain ? note.id : undefined,
+        },
+        parts.second.sources,
+      )
+      return saveNote(second.library, undefined, second.claim)
     }
     if (placement && continueFrom && mapId) {
       // The note and its place commit together. Recheck the live board in
@@ -186,21 +270,55 @@ export default function NoteForm({
         const updated = planContinuation(d, mapId, continueFrom).insert?.(note.id, placement)
         if (!updated) return d
         inserted = true
-        return putBoard(saveNote(d, undefined, note), updated)
+        return putBoard(apply(d), updated)
       })
       if (!inserted) return setError('The map changed. Check this placement before saving.')
       rememberStep(store, mapId, note.id)
     } else {
       if (addToMap) rememberStep(store, addToMap.id, note.id)
       write((d) => {
-        const next = extraction ? saveIdea(d, extraction, note, move, file) : saveNote(d, old, note)
+        const next = apply(d)
         return addToMap ? putBoard(next, appendSteps(addToMap, [note.id])) : next
       })
     }
-    onFinish(note.id)
+    const splitState = store.snapshot().data
+    const undo = parts
+      ? () => {
+          if (store.snapshot().data !== splitState)
+            return toast('The library has changed. Review the two notes before editing them.')
+          void store.restore(splitState, data, {}).then((result) => {
+            if (result !== 'saved') return toast('The library changed. Both notes are still saved.')
+            show({
+              kind: 'note',
+              draft: { ...note, id: draft.id, title, body },
+              mapId,
+              continueFrom,
+              placement,
+              extraction,
+            })
+            toast('Split undone · Original draft reopened')
+          })
+        }
+      : undefined
+    onFinish(note.id, undo)
     if (file && extraction?.afterFile) extraction.afterFile()
     else if (page === 'notes') openNote(note.id)
   }
+  if (split)
+    return (
+      <SplitPreview
+        proposal={split}
+        sources={keepSource ? citations : []}
+        links={links}
+        predecessor={predecessor}
+        error={error}
+        onAccept={(parts) => save(false, parts)}
+        cancel={() => {
+          setSplit(undefined)
+          setError('')
+        }}
+      />
+    )
   return (
     <form
       className={'note-form stack' + (placement ? ' continuing' : extraction ? ' extracting' : '')}
@@ -220,19 +338,19 @@ export default function NoteForm({
           {placement
             ? 'Continue a thought'
             : extraction?.developing
-              ? 'Develop a main note'
+              ? 'Create main note'
               : extraction
                 ? 'Extract an idea'
                 : draft.id
-                  ? 'Edit note'
-                  : 'New note'}
+                  ? 'Edit ' + roleNames[role].toLowerCase()
+                  : 'New ' + roleNames[role].toLowerCase()}
         </h2>
         {onCite && !title && !body && !tags && !asking && !links.length && !list && (
           <button type="button" className="inline-action" onClick={onCite}>
-            <Link2 size={16} /> Cite in existing note
+            <Link2 size={16} /> Cite in existing main note
           </button>
         )}
-        {draft.id && draft.source && (
+        {draft.id && role === 'fleeting' && draft.source && (
           <button type="button" className="inline-action" onClick={() => setKeepSource(!keepSource)}>
             {keepSource ? 'Remove citation' : 'Keep citation'}
           </button>
@@ -250,7 +368,11 @@ export default function NoteForm({
         autoFocus
         value={title}
         placeholder={
-          extraction?.developing ? 'State your claim in one sentence' : 'Give this idea a title'
+          role === 'reference'
+            ? 'Entry title (optional)'
+            : role === 'main'
+              ? 'State your idea in one sentence'
+              : 'Name this thought'
         }
         aria-label="Note title"
         onChange={(e) => setTitle(e.target.value)}
@@ -333,17 +455,17 @@ export default function NoteForm({
           setKeepSource={setKeepSource}
         />
       )}
-      {draft.source && keepSource && !extraction && (
+      {source && keepSource && !extraction && role !== 'main' && (
         <div className="source-quote">
-          {draft.source.quote ||
+          {source.quote ||
             (data.books.find((b) => b.id === draft.source?.bookId)?.title ?? 'Source') +
               ' · ' +
-              draft.source.page}
+              source.page}
         </div>
       )}
       {!keepSource && !extraction && (
         <small className="muted">
-          Saving removes this note’s citation. Existing cards keep their own sources.
+          Saving removes this citation. Existing flashcards keep their own sources.
         </small>
       )}
       {asking && (
@@ -373,27 +495,41 @@ export default function NoteForm({
             placeholder="What would you like to remember about this idea?"
             onChange={(event) => setQuestion(event.target.value)}
           />
-          <small>Used in Flow and on the front of new cards. Existing cards stay as written.</small>
+          <small>
+            Used in Flow and on the front of new flashcards. Existing flashcards stay as written.
+          </small>
         </div>
       )}
       <div className="composer">
-        <label htmlFor="note-text">Note</label>
+        <label htmlFor="note-text">{role === 'reference' ? 'Comment' : 'Note'}</label>
         {preview ? (
           <Suspense fallback={<p className="muted">Preparing preview…</p>}>
-            <Body preview text={body || 'Nothing to preview yet.'} />
+            <Body
+              preview
+              text={body || 'Nothing to preview yet.'}
+              sources={keepSource ? citations : []}
+            />
           </Suspense>
         ) : (
           <textarea
             ref={area}
             id="note-text"
-            rows={placement ? 5 : 7}
+            rows={placement || source ? 5 : 6}
             value={body}
             placeholder={
-              extraction?.developing
-                ? 'Explain why this matters. Add an example, exception or [[connection]].'
-                : 'Explain one idea in your own words. Type [[ to link notes.'
+              role === 'reference'
+                ? 'What stands out? Add a question or a quick interpretation.'
+                : role === 'fleeting'
+                  ? 'What do you want to come back to?'
+                  : extraction?.developing
+                    ? 'Explain why this matters. Add an example, exception or [[connection]].'
+                    : 'Explain one idea in your own words. Type [[ to link notes.'
             }
-            onSelect={(e) => setCursor(e.currentTarget.selectionStart)}
+            onSelect={(e) => {
+              setCursor(e.currentTarget.selectionStart)
+              const { selectionStart: start, selectionEnd: end } = e.currentTarget
+              select(start === end ? undefined : { start, end })
+            }}
             onChange={(e) => {
               setBody(e.target.value)
               setCursor(e.target.selectionStart)
@@ -434,32 +570,111 @@ export default function NoteForm({
           </div>
         )}
       </div>
+      <NoteCoach
+        draft={{
+          ...draft,
+          role,
+          title,
+          body,
+          links,
+          source,
+          sources: typeFields.sources,
+          predecessor,
+          tags: tagList,
+        }}
+        candidates={ideaOptions}
+        selection={selection}
+        onSplit={
+          role === 'main' && !move
+            ? (next) => {
+                setSplit(next)
+                setError('')
+              }
+            : undefined
+        }
+        onChange={(patch) => {
+          if ('title' in patch) setTitle(patch.title ?? '')
+          if ('body' in patch) setBody(patch.body ?? '')
+          if ('predecessor' in patch && !draft.address) chooseParent(patch.predecessor)
+          if (patch.links) setLinks(patch.links)
+        }}
+      />
       <div className="note-classification">
         <label className="stack">
-          Topics
+          Tags
           <input
             value={tags}
             placeholder="Memory, Psychology"
             onChange={(e) => setTags(e.target.value)}
           />
         </label>
-        {!extraction && !placement && (
-          <label className="stack">
-            Note type
-            <select
-              aria-label="Note type"
-              value={role}
-              onChange={(event) => setRole(event.target.value as NoteRole)}
-            >
-              {Object.entries(roleNames).map(([value, label]) => (
-                <option key={value} value={value}>
-                  {label}
-                </option>
-              ))}
-            </select>
-          </label>
-        )}
+        {!extraction &&
+          !placement &&
+          !draft.id &&
+          !draft.source &&
+          !citations.length &&
+          !predecessor &&
+          !mapId && (
+            <label className="stack">
+              Note type
+              <select
+                aria-label="Note type"
+                value={role}
+                onChange={(event) => setRole(event.target.value as NoteRole)}
+              >
+                {Object.entries(roleNames)
+                  .filter(([value]) => value !== 'reference')
+                  .map(([value, label]) => (
+                    <option key={value} value={value}>
+                      {label}
+                    </option>
+                  ))}
+              </select>
+            </label>
+          )}
       </div>
+      {role === 'main' && (
+        <>
+          <SourceEditor
+            sources={keepSource ? citations : []}
+            body={body}
+            preview={preview}
+            update={(next, content) => {
+              setKeepSource(true)
+              setCitations(next)
+              setBody(content)
+            }}
+            insert={(index) => {
+              const at = area.current?.selectionEnd ?? body.length
+              const token = '[^' + (index + 1) + ']'
+              setBody(body.slice(0, at) + token + body.slice(at))
+              const pos = at + token.length
+              setCursor(pos)
+              focusAfterEdit(() => {
+                area.current?.focus()
+                area.current?.setSelectionRange(pos, pos)
+              })
+            }}
+          />
+          <details className="note-placement" open={!!predecessor || undefined}>
+            <summary>
+              <GitBranch size={16} />
+              <strong>Train of thought</strong>
+              <span className="truncate">
+                {options.find((n) => n.id === predecessor)?.title ?? 'Start a new train'}
+              </span>
+              <ChevronDown size={15} />
+            </summary>
+            <NotePlacement
+              predecessor={predecessor}
+              onChange={chooseParent}
+              noteId={draft.id}
+              address={draft.address}
+              created={draft.created}
+            />
+          </details>
+        </>
+      )}
       <div className="row wrap">
         {linkedNotes
           .filter((n) => n.id !== extraction?.parent.id)
@@ -486,7 +701,7 @@ export default function NoteForm({
           onClick={() => setList(!list)}
         >
           <Link2 size={16} />
-          Link note
+          Link a note
         </button>
         {!asking && (
           <button
@@ -506,7 +721,7 @@ export default function NoteForm({
           <input
             autoFocus
             aria-label="Search links"
-            placeholder="Find a note…"
+            placeholder="Main note, fleeting note or reference entry…"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             onKeyDown={(e) => {
@@ -558,11 +773,13 @@ export default function NoteForm({
               aria-keyshortcuts="Control+Shift+Enter Meta+Shift+Enter"
               onClick={() => save(true)}
             >
-              Save &amp; file<kbd aria-hidden="true">{modifierKey} ⇧ ↵</kbd>
+              {extraction?.parent.role === 'reference' ? 'Save & remove flag' : 'Save & file'}
+              <kbd aria-hidden="true">{modifierKey} ⇧ ↵</kbd>
             </button>
           )}
           <button className="btn primary" disabled={!!placementIssue}>
-            Save note<kbd aria-hidden="true">{modifierKey} ↵</kbd>
+            Save {roleNames[role].toLowerCase()}
+            <kbd aria-hidden="true">{modifierKey} ↵</kbd>
           </button>
         </div>
       </div>

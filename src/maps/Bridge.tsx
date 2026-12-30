@@ -3,7 +3,7 @@ import { ArrowLeft, ArrowLeftRight, ChevronLeft, ChevronRight, Moon, PenLine } f
 import { useWorkspace } from '../context'
 import { assetUrl } from '../edition'
 import { flowProgress } from '../flowSession'
-import { indexNotes } from '../links'
+import { indexIdeas } from '../links'
 import { useStudyKeys } from '../navigation/useStudyKeys'
 import { editable } from '../utils'
 import { getBoard } from '../studio/boards'
@@ -177,7 +177,7 @@ export default function Bridge() {
   const { data, id, go } = useWorkspace()
   const board = id ? getBoard(data, id) : undefined
   const members = useMemo(() => {
-    const { byId } = indexNotes(data.notes)
+    const { byId } = indexIdeas(data.notes)
     return board?.structure?.steps.flatMap((s) => byId.get(s.noteId) ?? []) ?? []
   }, [board?.structure, data.notes])
   if (mapped(board) && board.hidden) return <HiddenBoard board={board} />

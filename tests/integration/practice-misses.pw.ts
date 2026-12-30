@@ -30,7 +30,7 @@ async function buryRepeat(page: Page, secondRating: '1' | '4') {
   await expect(prompt).toHaveText(first)
   await page.keyboard.press('b')
   const summary = page.getByRole('region', { name: 'Review summary' })
-  await expect(summary).toContainText('2 cards reviewed · 1 buried until tomorrow')
+  await expect(summary).toContainText('2 flashcards reviewed · 1 buried until tomorrow')
   return { first, second, prompt, summary }
 }
 
@@ -43,7 +43,7 @@ test('burying the only miss keeps undo available without offering an empty pract
   await page.keyboard.press('z')
   await expect(prompt).toHaveText(first)
   await grade(page, '4')
-  await expect(summary).toContainText('2 cards reviewed · 3 attempts')
+  await expect(summary).toContainText('2 flashcards reviewed · 3 attempts')
   // A later success still leaves the original miss available to practice.
   await button(page, 'Practice misses').click()
   await expect(page.getByRole('region', { name: 'Practice' }).getByRole('heading')).toHaveText(first)
@@ -78,7 +78,7 @@ test('a clock rollback just before activation preserves the summary and undo', a
   // The burial applies again before the summary clock gets its next tick.
   await page.clock.setSystemTime(new Date(2026, 8, 17, 12))
   await replay.press('Enter')
-  await expect(summary).toContainText('2 cards reviewed · 1 buried until tomorrow')
+  await expect(summary).toContainText('2 flashcards reviewed · 1 buried until tomorrow')
   await page.keyboard.press('z')
   await expect(prompt).toHaveText(first)
 })

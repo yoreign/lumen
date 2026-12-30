@@ -12,8 +12,8 @@ test('an Atlas comparison becomes a new note and a linked card', async ({ page }
   await expect(dialog.getByText('Existing path')).toHaveCount(0)
   await response.press('Control+Enter')
   await expect(dialog.getByText('Existing path')).toBeVisible()
-  await expect(dialog.getByRole('checkbox')).toBeChecked()
-  await dialog.getByRole('button', { name: 'Save linked note' }).click()
+  await expect(dialog.getByRole('checkbox', { name: /Add a flashcard/ })).toBeChecked()
+  await dialog.getByRole('button', { name: 'Save linked main note' }).click()
   await expect(
     page.getByRole('heading', { name: 'Retrieval practice × Delays in a system' }),
   ).toBeVisible()

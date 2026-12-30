@@ -12,6 +12,7 @@ export default function Modal({
   dismiss,
   cancel = dismiss,
   guard,
+  saving = false,
   children,
 }: {
   kind: string
@@ -19,6 +20,7 @@ export default function Modal({
   dismiss: () => void
   cancel?: () => void
   guard?: Guard
+  saving?: boolean
   children: ReactNode
 }) {
   const root = useRef<HTMLDialogElement>(null)
@@ -82,7 +84,12 @@ export default function Modal({
         if (e.target === root.current && kind !== 'note' && kind !== 'card') dismiss()
       }}
     >
-      <div className="modal-inner">
+      {saving && (
+        <div role="status" className="modal-saving">
+          Saving… Keep this tab open.
+        </div>
+      )}
+      <div className="modal-inner" inert={saving}>
         <button className="icon-btn dismiss" title="Close" aria-label="Close" onClick={dismiss}>
           <X size={19} />
         </button>

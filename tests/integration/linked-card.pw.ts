@@ -1,7 +1,8 @@
 import { AxeBuilder } from '@axe-core/playwright'
 import type { Page } from '@playwright/test'
+import { ensureEntry } from '../../src/zettel/references'
 import { seed } from '../../src/seed'
-import { fixtureArchive } from '../backup-fixture'
+import { exportBackup } from '../../src/backup'
 import { downloadBackup } from './download'
 import { expect, test } from './harness'
 
@@ -22,15 +23,17 @@ async function setup(page: Page, change?: (example: ReturnType<typeof seed>) => 
   const { notes, cards } = example.data
   Object.assign(notes[0], { title: 'Fractions', question, body: answer })
   // This card has its own deck and book citation, distinct from the linked note.
+  const citation = ensureEntry(example.data, notes[7].source!)
+  example.data.notes = citation.data.notes
   Object.assign(cards[0], {
     front: oldQuestion,
     back: oldAnswer,
     deck: 'Arithmetic',
-    source: notes[7].source,
+    source: citation.source,
     flagged: true,
   })
   change?.(example)
-  const archive = await fixtureArchive(example.data, example.files)
+  const archive = await exportBackup(example.data, async (id) => example.files[id])
   await page.goto('/')
   await button(page, 'Settings').click()
   await page.getByLabel('Backup file').setInputFiles({
@@ -45,7 +48,7 @@ async function setup(page: Page, change?: (example: ReturnType<typeof seed>) => 
 
 async function select(page: Page, prompt = oldQuestion) {
   await page.goto('/#cards')
-  await input(page, 'Search cards').fill(prompt)
+  await input(page, 'Search flashcards').fill(prompt)
   await expect(page.locator('.lc-prompt')).toHaveCount(1)
   await expect(page.locator('.lc-prompt')).toContainText(prompt)
 }
@@ -93,7 +96,7 @@ test('a note correction reaches recall only after an explicit save, without chan
       await input(page, 'Recall question').fill(question)
       await input(page, 'Note').fill(answer)
       await page.keyboard.press('Control+Enter')
-      await expect(page.getByText('Note saved', { exact: true })).toBeVisible()
+      await expect(page.getByText('Main note saved', { exact: true })).toBeVisible()
       await page.clock.setFixedTime(new Date(time + 61_000))
     }
   }
@@ -125,7 +128,7 @@ test('a note correction reaches recall only after an explicit save, without chan
   await button(page, 'Use answer').click()
   await expect(back(page)).toBeFocused()
   await back(page).press('Control+Enter')
-  await expect(page.getByText('Card saved', { exact: true })).toBeVisible()
+  await expect(page.getByText('Flashcard saved', { exact: true })).toBeVisible()
   await page.reload()
   const after = await backup(page)
   expect(after.card).toEqual({ ...before.card, back: answer, updated: after.card.updated })
@@ -172,14 +175,14 @@ test('each side can be reverted independently and the chosen text survives a res
   await page.keyboard.press('Escape')
   await page.reload()
   await button(page, 'New').click()
-  await page.getByRole('button', { name: /^Resume card/ }).click()
+  await page.getByRole('button', { name: /^Resume flashcard/ }).click()
   await expect(front(page)).toHaveValue(question)
   await expect(back(page)).toHaveValue(ownBack)
   await expect(compare(page)).toHaveAttribute('aria-expanded', 'false')
   await compare(page).click()
   await expect(current(page)).toContainText('Matches front')
   await expect(button(page, 'Use question')).toHaveCount(0)
-  await button(page, 'Save card').click()
+  await button(page, 'Save flashcard').click()
   const { card } = await backup(page)
   expect(card).toMatchObject({ front: question, back: ownBack, deck: 'Arithmetic', noteId: 'idea-0' })
 })
@@ -212,7 +215,7 @@ test('the picker changes the comparison explicitly and the source quote never re
   const text = await quote.innerText()
   await button(page, 'Use answer').click()
   await expect(back(page)).toHaveValue(text)
-  await button(page, 'Save card').click()
+  await button(page, 'Save flashcard').click()
   const { card } = await backup(page)
   expect(card).toMatchObject({
     noteId: 'idea-1',
@@ -247,7 +250,7 @@ test('new cards, blanks, delimited equations and masked diagrams keep their dedi
     files['fig-comparison'] = new Blob([new Uint8Array(Buffer.from(png, 'base64'))])
   })
   await page.goto('/#cards')
-  await button(page, 'Add card').click()
+  await button(page, 'Create flashcard').click()
   await linked(page).selectOption('idea-0')
   await expect(compare(page)).toHaveCount(0)
   await button(page, 'Cancel').click()
@@ -284,7 +287,7 @@ test('a narrow night editor previews and copies the full literal note without si
   await copy.focus()
   await page.keyboard.press('End')
   await expect.poll(() => copy.evaluate((box) => box.scrollTop)).toBeGreaterThan(0)
-  await expect(button(page, 'Save card')).toBeInViewport({ ratio: 1 })
+  await expect(button(page, 'Save flashcard')).toBeInViewport({ ratio: 1 })
   expect(await page.getByRole('dialog').evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThan(
     2,
   )
@@ -316,7 +319,7 @@ test('a matching earlier answer is disclosed only after reveal and can be compar
   const before = await backup(page)
   await select(page)
   await button(page, 'Review now 1').click()
-  const cue = page.getByText('This card matches an earlier version of the linked note.')
+  const cue = page.getByText('This flashcard matches an earlier version of the linked note.')
   const compareNow = button(page, 'Compare note')
   await expect(page.getByRole('heading', { name: oldQuestion })).toBeVisible()
   await expect(cue).toHaveCount(0)
@@ -343,7 +346,7 @@ test('a matching earlier answer is disclosed only after reveal and can be compar
   await expect(current(page)).toContainText(answer)
   await button(page, 'Use answer').click()
   await back(page).press('Control+Enter')
-  await expect(page.getByText('Card saved', { exact: true })).toBeVisible()
+  await expect(page.getByText('Flashcard saved', { exact: true })).toBeVisible()
   await expect(cue).toHaveCount(0)
   await expect(input(page, 'Your answer')).toHaveValue('')
   await input(page, 'Your answer').press('Enter')

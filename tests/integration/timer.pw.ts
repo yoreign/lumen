@@ -81,7 +81,7 @@ test('timer shortcuts never bury or grade an open card', async ({ page }) => {
   await page.keyboard.press('Escape')
   await expect(review).toContainText(prompt)
   await page.keyboard.press('Escape')
-  await expect(page.getByRole('heading', { name: '12 cards to review' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: '12 flashcards to review' })).toBeVisible()
   await button(page, 'Settings').click()
   const { data } = await downloadBackup(page)
   expect(data.logs).toHaveLength(0)

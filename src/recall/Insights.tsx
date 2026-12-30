@@ -89,20 +89,20 @@ function DelayedRecall({
         <p>
           {distinct ? (
             <>
-              {distinct.toLocaleString()} {distinct === 1 ? 'card came' : 'cards came'} back at least 24
-              hours after the previous grade.
+              {distinct.toLocaleString()} {distinct === 1 ? 'flashcard came' : 'flashcards came'} back at
+              least 24 hours after the previous grade.
             </>
           ) : (
-            'The first grade starts the clock. Look here when a card returns at least 24 hours later.'
+            'The first grade starts the clock. Look here when a flashcard returns at least 24 hours later.'
           )}
         </p>
         {available > 0 ? (
           <button className="btn" data-lc-entry onClick={() => showMisses('Delayed misses')}>
-            See {available.toLocaleString()} missed {available === 1 ? 'card' : 'cards'} · 24h+
+            See {available.toLocaleString()} missed {available === 1 ? 'flashcard' : 'flashcards'} · 24h+
             <ArrowRight size={15} />
           </button>
         ) : (
-          misses.size > 0 && <p>These missed cards are no longer in the library.</p>
+          misses.size > 0 && <p>These missed flashcards are no longer in the library.</p>
         )}
       </div>
       <ul className="lc-gap-chart" aria-label="Scheduled repeats by time since the previous grade">
@@ -117,13 +117,13 @@ function DelayedRecall({
           </span>
         </summary>
         <p>
-          Gaps run between scheduled grades of the same card. First grades have no gap. Hard, Good and
-          Easy count as recalled. Again counts as a miss.
+          Gaps run between scheduled grades of the same flashcard. First grades have no gap. Hard, Good
+          and Easy count as recalled. Again counts as a miss.
         </p>
         <p>
-          Every repeat counts, including grades on deleted cards. Different questions or extra practice
-          can affect the results. These counts can’t predict future recall or tell you which gap works
-          best.
+          Every repeat counts, including grades on deleted flashcards. Different questions or extra
+          practice can affect the results. These counts can’t predict future recall or tell you which gap
+          works best.
         </p>
       </details>
     </section>
@@ -150,7 +150,7 @@ export default function Insights({ cards, history, delays, now, showMisses }: In
           <>
             <p>
               {recent.length.toLocaleString()} {recent.length === 1 ? 'attempt' : 'attempts'} across{' '}
-              {distinct.toLocaleString()} distinct {distinct === 1 ? 'card' : 'cards'}.
+              {distinct.toLocaleString()} distinct {distinct === 1 ? 'flashcard' : 'flashcards'}.
             </p>
             <RatingCounts grades={recent.map((log) => log.grade)} />
             {cards.some((card) => missedToday.has(card.id)) && (
@@ -174,8 +174,8 @@ export default function Insights({ cards, history, delays, now, showMisses }: In
         <Week data={past} />
         {repeatedCount > 0 && (
           <button className="inline-action" data-lc-entry onClick={() => showMisses('Repeated misses')}>
-            See {repeatedCount.toLocaleString()} {repeatedCount === 1 ? 'card' : 'cards'} missed at least
-            twice <ArrowRight size={15} />
+            See {repeatedCount.toLocaleString()} {repeatedCount === 1 ? 'flashcard' : 'flashcards'}{' '}
+            missed at least twice <ArrowRight size={15} />
           </button>
         )}
       </section>
@@ -184,13 +184,13 @@ export default function Insights({ cards, history, delays, now, showMisses }: In
           <CalendarDays size={18} />
           Coming up
         </h2>
-        <p>Next due dates by day. Overdue cards appear today.</p>
+        <p>Next due dates by day. Overdue flashcards appear today.</p>
         <Week data={future} />
       </section>
       <section className="panel lc-method">
         <h2>How scheduling works</h2>
         <p>
-          FSRS uses each card’s history and your ratings to plan the next review. The target is 90%
+          FSRS uses each flashcard’s history and your ratings to plan the next review. The target is 90%
           recall, an estimate that guides spacing.
         </p>
         <p>

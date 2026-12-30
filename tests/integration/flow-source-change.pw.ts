@@ -15,7 +15,7 @@ const answer = (p: Page) => box(p, 'Your explanation')
 const later = (p: Page) => box(p, 'Question for later')
 
 async function setReference(p: Page, first: boolean) {
-  await btn(p, first ? 'New note' : 'Edit')
+  await btn(p, first ? 'New main note' : 'Edit')
     .first()
     .click()
   if (first) {
@@ -129,7 +129,8 @@ test('a changed title keeps the earlier generated cue and a removed citation is 
   expect(cue).toMatch(/^Retrieval practice/)
   await page.goBack()
   await btn(page, 'Edit').first().click()
-  await btn(page, 'Remove citation').click()
+  await btn(page, 'Remove source 1').click()
+  await btn(page, 'Remove from draft').click()
   await box(page, 'Note title').fill('Confidence in reading')
   await box(page, 'Note title').press('Control+Enter')
   await expect(page.getByRole('article')).toContainText('Confidence in reading')

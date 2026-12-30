@@ -314,7 +314,7 @@ export default function Capture({ book, target, onFigure, close, scan, onNote, o
       </div>
       <div className="capture-details">
         <div className="capture-preview">
-          <h3>{scan ? 'Selected area' : 'Card preview'}</h3>
+          <h3>{scan ? 'Selected area' : 'Flashcard preview'}</h3>
           <div>
             <canvas ref={preview} role="img" aria-label="Selected image" />
           </div>
@@ -349,7 +349,7 @@ export default function Capture({ book, target, onFigure, close, scan, onNote, o
         <p id="capture-help" className="reader-announce">
           Arrows move the crop. Shift and arrows resize from the bottom right. Hold Alt for single
           pixels. F selects the full image. {scan && 'T recognizes printed English on this device.'}
-          {forText ? ' Enter also starts recognition.' : ' Enter creates an image card draft.'} Escape
+          {forText ? ' Enter also starts recognition.' : ' Enter drafts an image flashcard.'} Escape
           cancels.
         </p>
         <span id="capture-position" className="reader-announce" aria-live="polite">
@@ -395,7 +395,7 @@ export default function Capture({ book, target, onFigure, close, scan, onNote, o
             className={forText ? 'btn' : 'btn capture-submit'}
             disabled={busy || unavailable || dragging}
             onClick={() => void submit()}
-            title={'Use image for a card' + (forText ? '' : ' (Enter)')}
+            title={'Use image for a flashcard' + (forText ? '' : ' (Enter)')}
           >
             <ImagePlus size={16} />
             {busy ? 'Preparing image…' : 'Use image'}

@@ -99,8 +99,9 @@ export function BookTile({
         <span className="row">
           <button
             className="icon-btn"
-            title="Full notebook (B)"
-            aria-label={'Full notebook for ' + b.title}
+            title="Open reference note (B)"
+            aria-label={'Open reference note for ' + b.title}
+            aria-keyshortcuts="B"
             onClick={() => show({ kind: 'bookNotebook', id: b.id })}
           >
             <NotebookText size={16} />

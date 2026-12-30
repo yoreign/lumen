@@ -7,7 +7,7 @@ import { downloadBackup } from './download'
 import { expect, goToDesk, test } from './harness'
 
 const button = (p: Page, name: string) => p.getByRole('button', { name, exact: true })
-const related = (p: Page) => p.getByRole('dialog', { name: 'Related notes' })
+const related = (p: Page) => p.getByRole('dialog', { name: 'Related main notes' })
 const picker = (p: Page) => p.getByRole('combobox', { name: 'Connect with another idea' })
 const thought = (p: Page) => p.getByRole('textbox', { name: 'Explain the connection' })
 const paper = 'Thermal control'
@@ -110,7 +110,7 @@ test('a phone can inspect a second suggestion without moving an existing explana
   await setup(page, ideas)
   await picker(page).selectOption('roast')
   await thought(page).fill('I already explained this one.')
-  await button(page, 'Find related notes').click()
+  await button(page, 'Find related main notes').click()
   const panel = related(page)
   await expect(panel).toContainText('A burnt batch')
   await button(page, 'Next match').click()

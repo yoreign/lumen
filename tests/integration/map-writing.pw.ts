@@ -15,7 +15,7 @@ const first = 'Fluency and familiarity'
 const outside = 'Working memory'
 async function start(p: Page) {
   await p.goto('/#maps')
-  await btn(p, 'Try sample train').click()
+  await btn(p, 'Add sample structure note').click()
   await expect(selected(p)).toHaveText(first)
 }
 
@@ -39,7 +39,9 @@ test('continue after an existing branch, without inserting the new note as evide
   await p.keyboard.press('j')
   await expect(selected(p)).toHaveText('Retrieval practice')
   await newThought(p)
-  await expect(btn(p, 'Unlink Retrieval practice')).toBeVisible()
+  await expect(p.getByLabel('Continue from a main note').locator('option:checked')).toHaveText(
+    'Retrieval practice',
+  )
   await field(p, 'Note').press('Control+Enter')
   await expect(selected(p)).toHaveText(newIdea)
   await expect(inspector(p)).toContainText(reason)
@@ -52,7 +54,8 @@ test('continue after an existing branch, without inserting the new note as evide
   ).toContainText(newIdea)
   const data = await backup(p)
   const child = data.notes.find((n) => n.title === newIdea)!
-  expect(child.links).toEqual(['idea-0'])
+  expect(child.predecessor).toBe('idea-0')
+  expect(child.links).toEqual([])
   expect(child.body).toBe(claim)
   const board = data.boards?.find((b) => b.id === 'sample-train')!
   expect(board.items).toHaveLength(0)
@@ -67,17 +70,17 @@ test('a paused side branch keeps the reason and unlink decision, then survives a
   await start(p)
   await newThought(p)
   await btn(p, 'Branch').click()
-  await btn(p, 'Unlink ' + first).click()
+  await p.getByLabel('Continue from a main note').selectOption('')
   await p.keyboard.press('Escape')
   await expect(modal(p)).toHaveCount(0)
   await p.reload()
   await btn(p, 'New').click()
-  await p.getByRole('button', { name: /Resume note/ }).click()
+  await p.getByRole('button', { name: /Resume main note/ }).click()
   await expect(btn(p, 'Branch')).toHaveAttribute('aria-pressed', 'true')
   await expect(field(p, 'Why here')).toHaveValue(reason)
-  await expect(btn(p, 'Unlink ' + first)).toHaveCount(0)
+  await expect(p.getByLabel('Continue from a main note')).toHaveValue('')
   await rejectWrite(p, 'notes')
-  await btn(p, 'Save note').click()
+  await btn(p, 'Save main note').click()
   await btn(p, 'Retry').click()
   await expect(selected(p)).toHaveText(newIdea)
   await expect(inspector(p)).toContainText('1.1')
@@ -86,6 +89,7 @@ test('a paused side branch keeps the reason and unlink decision, then survives a
   const child = data.notes.filter((n) => n.title === newIdea)
   expect(child).toHaveLength(1)
   expect(child[0].links).toHaveLength(0)
+  expect(child[0].predecessor).toBeUndefined()
   const steps = data.boards?.find((b) => b.id === 'sample-train')!.structure!.steps
   expect(steps?.[1]).toMatchObject({ noteId: child[0].id, level: 1, reason })
   expect(steps).toHaveLength(7)
@@ -104,7 +108,7 @@ test('a related note can start paired Flow or join a map without adding a direct
   await expect(p.getByRole('combobox', { name: 'Second idea' })).toHaveValue('idea-1')
   await p.keyboard.press('Escape')
   await expect(selected(p)).toHaveText(first)
-  await btn(p, 'Find links').click()
+  await btn(p, 'Find connections').click()
   await btn(p, 'Elsewhere').click()
   await search.fill(outside)
   await modal(p).getByRole('button', { name: 'Add to map' }).click()
@@ -121,7 +125,7 @@ test('a related note can start paired Flow or join a map without adding a direct
 test('a narrow screen supports directional links to an idea outside the map', async ({ page: p }) => {
   await p.setViewportSize({ width: 320, height: 640 })
   await start(p)
-  await btn(p, 'Find links').click()
+  await btn(p, 'Find connections').click()
   await btn(p, 'Elsewhere').click()
   const search = field(p, 'Filter possible links')
   await search.fill(outside)

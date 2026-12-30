@@ -1,6 +1,6 @@
 import { forceSimulation, forceLink, forceCollide, forceX, forceY, forceManyBody } from 'd3-force'
 import type { Note, Point } from './types'
-import { graph, indexNotes } from './links'
+import { indexIdeas } from './links'
 
 export const networkLimit = 160
 export const branchPage = 16
@@ -9,8 +9,16 @@ export const phoneColumn = 96
 // Keep close links on neighboring cells. Walk each component once, putting
 // disconnected notes with the same topic together. The serpentine order
 // keeps row boundaries local for reading paths and long note chains.
-export function lattice(notes: Note[], positions: Record<string, Point>) {
-  const { adjacent } = indexNotes(notes)
+export function lattice(
+  notes: Note[],
+  positions: Record<string, Point>,
+  edges = indexIdeas(notes).edges,
+) {
+  const adjacent = new Map(notes.map((n) => [n.id, new Set<string>()]))
+  for (const [a, b] of edges) {
+    adjacent.get(a)?.add(b)
+    adjacent.get(b)?.add(a)
+  }
   const groups = new Map<string | undefined, string[]>()
   for (const n of notes) {
     const key = n.tags[0]
@@ -80,9 +88,12 @@ function fitLabel(p: Point, placed: Point[]) {
   return nearest
 }
 
-export function layout(notes: Note[], positions: Record<string, Point>) {
-  if (notes.length > networkLimit) return lattice(notes, positions)
-  const edges = graph(notes)
+export function layout(
+  notes: Note[],
+  positions: Record<string, Point>,
+  edges = indexIdeas(notes).edges,
+) {
+  if (notes.length > networkLimit) return lattice(notes, positions, edges)
   const groups = [...new Set(notes.map((n) => n.tags[0]))]
   const nodes = notes.map((n) => {
     const group = groups.indexOf(n.tags[0])
@@ -126,7 +137,7 @@ export function layout(notes: Note[], positions: Record<string, Point>) {
   ) as Record<string, Point>
 }
 export function shortestPath(notes: Note[], a: string, b: string) {
-  const { adjacent } = indexNotes(notes)
+  const { adjacent } = indexIdeas(notes)
   if (!adjacent.has(a) || !adjacent.has(b)) return []
   const previous = new Map<string, string | undefined>([[a, undefined]])
   const queue = [a]
@@ -149,7 +160,7 @@ export function shortestPath(notes: Note[], a: string, b: string) {
 // Put the first two rings of a note's neighborhood into a balanced outline.
 // A node with more than one parent is assigned to its closest branch once.
 export function branches(notes: Note[], root: string, page = 0, narrow = false) {
-  const { adjacent } = indexNotes(notes)
+  const { adjacent } = indexIdeas(notes)
   const neighbors = [...(adjacent.get(root) ?? [])]
   const pages = Math.max(1, Math.ceil(neighbors.length / branchPage))
   const first = Math.min(pages - 1, page) * branchPage
@@ -215,8 +226,12 @@ export function branches(notes: Note[], root: string, page = 0, narrow = false) 
 }
 
 // Phone screens have room for two touch-sized cards per row.
-export function portrait(notes: Note[], positions: Record<string, Point>) {
-  if (notes.length > networkLimit) return lattice(notes, positions)
+export function portrait(
+  notes: Note[],
+  positions: Record<string, Point>,
+  edges = indexIdeas(notes).edges,
+) {
+  if (notes.length > networkLimit) return lattice(notes, positions, edges)
   const groups = [...new Set(notes.map((n) => n.tags[0]))]
   const ordered = notes.slice().sort((a, b) => groups.indexOf(a.tags[0]) - groups.indexOf(b.tags[0]))
   return Object.fromEntries(
@@ -278,4 +293,35 @@ export function stepToward(
     }
   }
   return best
+}
+
+// Read the original lineage left to right (top to bottom on phones).
+// Include a parent and grandparent, then page direct responses. A reader
+// can choose any response as the next center without following cross-links.
+export function originalBranches(notes: Note[], root: string, page = 0, narrow = false) {
+  const { byId } = indexIdeas(notes)
+  const children = [...byId.values()].filter((n) => n.predecessor === root)
+  const pages = Math.max(1, Math.ceil(children.length / branchPage))
+  const start = Math.min(page, pages - 1) * branchPage
+  const direct = children.slice(start, start + branchPage)
+  const points: Record<string, Point> = { [root]: { x: 0, y: 0 } }
+  const edges: [string, string][] = []
+  let id = root
+  for (let i = 1; i <= 2; i++) {
+    const parent = byId.get(id)?.predecessor
+    if (!parent || !byId.has(parent)) break
+    points[parent] = narrow ? { x: 0, y: -108 * i } : { x: -215 * i, y: 0 }
+    edges.push([parent, id])
+    id = parent
+  }
+  direct.forEach((child, i) => {
+    points[child.id] = narrow
+      ? {
+          x: direct.length > 1 ? (i % 2 ? phoneColumn : -phoneColumn) : 0,
+          y: 108 * (1 + Math.floor(i / 2)),
+        }
+      : { x: 215, y: (i - (direct.length - 1) / 2) * 108 }
+    edges.push([root, child.id])
+  })
+  return { points, edges, pages, clipped: false }
 }

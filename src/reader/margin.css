@@ -19,6 +19,9 @@
   justify-content: space-between;
   gap: 5px;
 }
+.reader-margin-header {
+  flex-wrap: wrap;
+}
 .reader-margin-header,
 .reader-margin-tools > button:first-child {
   color: var(--muted);
@@ -167,6 +170,12 @@
   font-weight: 570;
   gap: 4px;
   color: var(--ink);
+}
+.reader-margin-next > span {
+  flex-basis: 100%;
+}
+.reader-margin-next > button {
+  justify-content: flex-start;
 }
 .reader-margin-next button:hover {
   color: var(--ring);

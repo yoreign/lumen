@@ -10,7 +10,7 @@ const field = (p: Page, name: string) => p.getByRole('textbox', { name, exact: t
 const dialog = (p: Page) => p.getByRole('dialog')
 const selected = (p: Page) => p.getByRole('complementary', { name: 'Selected step' })
 const choice = (p: Page) => dialog(p).locator('.palette-row.selected')
-const maps = (p: Page) => field(p, 'Search maps and topics')
+const maps = (p: Page) => field(p, 'Search maps and tags')
 
 async function index(p: Page) {
   await p.keyboard.press('g')
@@ -21,7 +21,7 @@ async function index(p: Page) {
 async function sample(p: Page) {
   await goToDesk(p)
   await index(p)
-  await button(p, 'Try sample train').click()
+  await button(p, 'Add sample structure note').click()
   await expect(selected(p)).toContainText(first)
 }
 
@@ -62,7 +62,7 @@ test('map search jumps from step four to a matching Why here, title or premise',
   await (await palette(page, title)).press('Enter')
   await expect(selected(page)).toContainText(fourth)
   const search = await palette(page, 'puzzle')
-  await expect(choice(page)).toContainText('Train of thought')
+  await expect(choice(page)).toContainText('Structure note')
   await expect(choice(page)).toContainText('puzzle')
   await search.press('Enter')
   await expect(selected(page)).toContainText(first)
@@ -86,12 +86,15 @@ test('Studio follows a search for another step on the current board', async ({ p
   const active = page.getByRole('region', { name: 'Map outline' }).locator('[aria-current="step"]')
   await expect(active).toContainText(first)
   await page.keyboard.press('v')
-  await expect(button(page, 'Evidence')).toHaveAttribute('aria-pressed', 'true')
+  await expect(button(page, 'Sources and ideas')).toHaveAttribute('aria-pressed', 'true')
   await (await palette(page, 'map: ' + fourth)).press('Shift+Enter')
   await expect(button(page, 'Write in Studio')).toBeVisible()
   await page.keyboard.press('w')
   await expect(active).toContainText(fourth)
-  await button(page, 'Atlas').click()
+  await page
+    .getByRole('navigation', { name: 'Study modes' })
+    .getByRole('button', { name: 'Maps' })
+    .click()
   await expect(selected(page)).toContainText(fourth)
 })
 
@@ -129,7 +132,7 @@ test('a hidden Studio map exposes only its title and resumes the private attempt
   await expect(tile.locator('svg.atlas-sketch')).toHaveCount(0)
   await expect(tile).not.toContainText('recognizing')
   await maps(page).fill('puzzle')
-  await expect(page.getByText('No maps or topics found.')).toBeVisible()
+  await expect(page.getByText('No maps or tags found.')).toBeVisible()
   await maps(page).fill(title)
   await maps(page).press('Enter')
   await expect(button(page, 'Show sources')).toBeVisible()
@@ -158,7 +161,7 @@ test('the narrow Maps filter includes hubs and keeps ordinary Studio boards in B
   await button(page, 'New map').click()
   const topic = 'Cognitive effort'
   await field(page, 'Map title').fill(topic)
-  await button(page, 'Create map').click()
+  await button(page, 'Create Topic hub').click()
   await expect(page.getByRole('heading', { name: topic })).toBeVisible()
   const input = await palette(page, 'effort')
   const filter = dialog(page).getByLabel('Search in', { exact: true })
@@ -184,10 +187,10 @@ test('a background pin never changes the map attached to the current Studio edit
 }) => {
   await sample(p)
   await index(p)
-  await button(p, 'Start a hub for Memory').click()
+  await button(p, 'Create Topic hub for Memory').click()
   const other = 'Memory in context'
   await field(p, 'Map title').fill(other)
-  await button(p, 'Create map').click()
+  await button(p, 'Create Topic hub').click()
   await expect(p.getByRole('heading', { name: other })).toBeVisible()
   const id = p.url().split('/').at(-1)
   await p.keyboard.press('g')
@@ -206,6 +209,6 @@ test('a background pin never changes the map attached to the current Studio edit
   await expect(p.getByRole('heading', { name: other })).toBeVisible()
   await button(p, 'Flow').click()
   await expect(p).toHaveURL(new RegExp('#bridge/' + id + '$'))
-  await button(p, 'Atlas').click()
+  await p.getByRole('navigation', { name: 'Study modes' }).getByRole('button', { name: 'Maps' }).click()
   await expect(p).toHaveURL(new RegExp('#maps/' + id + '$'))
 })

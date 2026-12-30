@@ -28,6 +28,7 @@ it('a changed citation, map reason, relationship or note order invalidates the c
   const { board, a, b, books, before } = setup()
   const source = { ...a.source!, quote: 'A new passage in the same book.' }
   expect(pairEvidence(board, { ...a, source }, b, books)).not.toBe(before)
+  expect(pairEvidence(board, { ...a, sources: [a.source!, source] }, b, books)).not.toBe(before)
   expect(pairEvidence(board, a, b, [])).not.toBe(before)
   expect(pairEvidence(board, b, a, books)).not.toBe(before)
   const descriptions = [{ to: a.id, label: 'revises', reason: 'The next attempt differs.' }]

@@ -4,15 +4,24 @@ import { downloadBackup } from './download'
 
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
 const input = (page: Page, name: string) => page.getByRole('textbox', { name, exact: true })
-const preview = (page: Page) => page.getByRole('region', { name: 'Card ideas' })
+const preview = (page: Page) => page.getByRole('region', { name: 'Flashcard ideas' })
 const quote = 'A delayed response can lead to overcorrection.'
 const question = 'What can a delayed response lead to?'
 
-async function start(page: Page) {
+async function chooseMainNote(page: Page) {
+  const picker = page.getByRole('combobox', { name: 'Use for this flashcard' })
+  await expect(picker).toBeFocused()
+  await picker.selectOption('note')
+  // Keep focus on a native picker until the reader is done using arrow keys.
+  await expect(picker).toBeFocused()
+}
+
+async function start(page: Page, whole = false) {
   await page.keyboard.press('c')
   const front = input(page, 'Front')
   const back = input(page, 'Back')
-  await expect(front).toBeFocused()
+  if (whole) await chooseMainNote(page)
+  else await expect(front).toBeFocused()
   await expect(preview(page)).toBeVisible()
   return { front, back }
 }
@@ -31,10 +40,11 @@ test('typing on the back immediately after using an idea leaves the suggested fr
   page,
 }) => {
   await page.goto('/#notes/idea-0')
-  await button(page, 'Make card').click()
+  await button(page, 'Create flashcard').click()
+  await chooseMainNote(page)
   const front = input(page, 'Front')
   const back = input(page, 'Back')
-  await expect(front).toBeFocused()
+  await front.focus()
   // Switch to the answer as soon as the suggestion has populated both sides.
   await back.evaluate((field: HTMLTextAreaElement) => {
     const form = field.closest('form')!
@@ -57,10 +67,10 @@ test('typing on the back immediately after using an idea leaves the suggested fr
 test('the save action and validation stay in sight on a short laptop and a phone', async ({ page }) => {
   await page.setViewportSize({ width: 1366, height: 768 })
   await page.goto('/#notes/idea-0')
-  await button(page, 'Make card').click()
+  await button(page, 'Create flashcard').click()
   const front = input(page, 'Front')
-  const save = button(page, 'Save card')
-  await expect(front).toBeFocused()
+  const save = button(page, 'Save flashcard')
+  await chooseMainNote(page)
   await expect(save).toBeInViewport({ ratio: 1 })
   await save.click()
   await expect(front).toBeFocused()
@@ -68,7 +78,7 @@ test('the save action and validation stay in sight on a short laptop and a phone
   await expect(alert).toBeInViewport({ ratio: 1 })
   await expect(save).toBeInViewport({ ratio: 1 })
   await front.fill('What should you do between reading a passage and checking it again?')
-  const warning = page.getByText('This deck already has a card with the same prompt.')
+  const warning = page.getByText('This deck already has a flashcard with the same prompt.')
   await expect(warning).toBeInViewport({ ratio: 1 })
   await page.setViewportSize({ width: 320, height: 568 })
   await expect(save).toBeInViewport({ ratio: 1 })
@@ -79,7 +89,7 @@ test('the save action and validation stay in sight on a short laptop and a phone
   await expect(save).toBeInViewport({ ratio: 1 })
   await front.press('Control+Enter')
   await expect(page.getByRole('dialog')).toHaveCount(0)
-  await expect(page.getByText('Card saved', { exact: true })).toBeVisible()
+  await expect(page.getByText('Flashcard saved', { exact: true })).toBeVisible()
 })
 
 test('a selected EPUB sentence offers an editable question and a reversible gap without changing the selection', async ({
@@ -112,7 +122,7 @@ test('a selected EPUB sentence offers an editable question and a reversible gap 
   const revised = 'What can a delayed response in a feedback loop lead to?'
   await front.fill(revised)
   await front.press('Control+Enter')
-  await expect(button(page, 'Practice saved card')).toBeVisible()
+  await expect(button(page, 'Practice saved flashcard')).toBeVisible()
   await button(page, 'Settings').click()
   const { data } = await downloadBackup(page)
   const card = data.cards.find((c) => c.front === revised)
@@ -150,7 +160,7 @@ test('using a different note discloses the original citation and lets the learne
   await expect(linked).toHaveValue('idea-0')
   await expect(back).toBeFocused()
   await back.press('Control+Enter')
-  await expect(button(page, 'Practice saved card')).toBeVisible()
+  await expect(button(page, 'Practice saved flashcard')).toBeVisible()
   await button(page, 'Settings').click()
   const { data } = await downloadBackup(page)
   const card = data.cards.find((c) => c.front === 'What does a closed book change?')
@@ -169,16 +179,15 @@ test('a saved cue and note stay intact when switching between note and passage i
   await input(page, 'Recall question').fill(cue)
   const original = await input(page, 'Note').inputValue()
   await input(page, 'Recall question').press('Control+Enter')
-  await expect(page.getByText('Note saved', { exact: true })).toBeVisible()
-  const { front, back } = await start(page)
+  await expect(page.getByText('Main note saved', { exact: true })).toBeVisible()
+  const { front, back } = await start(page, true)
   await expect(front).toHaveValue(cue)
   await expect(back).toHaveValue(original)
   await expect(preview(page).locator('.lc-idea-source')).toHaveCount(0)
   const edited = 'My draft explanation'
   await back.fill(edited)
-  await preview(page)
-    .getByRole('button', { name: /^From note/ })
-    .click()
+  const material = page.getByRole('combobox', { name: 'Use for this flashcard' })
+  await material.selectOption('0')
   await expect(preview(page)).toContainText(question)
   await expect(front).toHaveValue(cue)
   await expect(back).toHaveValue(edited)
@@ -186,20 +195,12 @@ test('a saved cue and note stay intact when switching between note and passage i
   await expect(front).toBeFocused()
   await expect(front).toHaveValue(question)
   await expect(back).toHaveValue('overcorrection')
-  await preview(page)
-    .getByRole('button', { name: /^From quote/ })
-    .click()
+  await expect(page.locator('.lc-form-source')).toContainText('Section 2')
+  await material.selectOption('note')
   await expect(front).toHaveValue(question)
   await expect(page.getByRole('combobox', { name: 'Linked note' })).toHaveValue('idea-6')
   await expect(page.getByLabel('Deck', { exact: true })).toHaveValue('Systems')
-  await expect(page.locator('.lc-form-source')).toContainText('Section 2')
-  await button(page, 'Source quote').click()
-  await button(page, 'Source quote').click()
-  await expect(back).toHaveValue(quote)
-  await button(page, 'My note').click()
-  await expect(back).toHaveValue(original)
-  await button(page, 'Edited answer').click()
-  await expect(back).toHaveValue(edited)
+  await expect(page.locator('.lc-form-source')).toHaveCount(0)
   await button(page, 'Undo idea').click()
   await expect(front).toHaveValue(cue)
   await expect(back).toHaveValue(edited)
@@ -224,12 +225,14 @@ test('undo after multiple suggestions returns to the last question and answer ty
   await expect(back).toHaveValue('My own explanation')
   await button(page, 'Use idea').click()
   await front.fill('A revised question')
-  await expect(button(page, 'Undo idea')).toHaveCount(0)
+  await button(page, 'Undo idea').click()
+  await expect(front).toHaveValue('A revised question')
+  await expect(back).toHaveValue('My own explanation')
   await button(page, 'Next idea').click()
   await button(page, 'Use idea').click()
   await button(page, 'Undo idea').click()
   await expect(front).toHaveValue('A revised question')
-  await expect(back).toHaveValue('Albedo')
+  await expect(back).toHaveValue('My own explanation')
 })
 
 test('a definition reverses into a term prompt, and a saved card has no generator', async ({ page }) => {
@@ -251,9 +254,9 @@ test('a definition reverses into a term prompt, and a saved card has no generato
   await expect(back).toHaveValue(passage)
   await button(page, 'Use idea').click()
   await front.press('Control+Enter')
-  await expect(button(page, 'Practice saved card')).toBeVisible()
+  await expect(button(page, 'Practice saved flashcard')).toBeVisible()
   await page.goto('/#cards')
-  await input(page, 'Search cards').fill('Which term fits this description?')
+  await input(page, 'Search flashcards').fill('Which term fits this description?')
   const row = page.locator('.lc-prompt')
   await expect(row).toHaveCount(1)
   if ((await row.getAttribute('aria-expanded')) !== 'true') await row.click()
@@ -302,7 +305,7 @@ test('a lone term asks for a meaning, and attaching an image removes text sugges
   await expect(back).toHaveValue('Albedo')
   const buffer = await preview(page).screenshot()
   await page.getByLabel('Image file').setInputFiles({ name: 'Term.png', mimeType: 'image/png', buffer })
-  await expect(page.getByRole('region', { name: 'Card image' }).locator('img')).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Flashcard image' }).locator('img')).toBeVisible()
   await expect(preview(page)).toHaveCount(0)
   await front.press('Control+Shift+Period')
   await expect(front).toHaveValue('')

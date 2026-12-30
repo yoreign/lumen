@@ -1,3 +1,6 @@
+import { entryForSource, entrySource, saveHighlight } from './zettel/references'
+import { assignAddresses } from './zettel/branches'
+import { fromHighlight } from './passages'
 import { samePassage } from './passages'
 import { trial } from './edition'
 import { hasUnfinishedFlow } from './flowSession'
@@ -29,15 +32,22 @@ import {
   type CollectionUpdate,
   type Page,
   type Overlay,
+  type DeletionTarget,
   type Workspace,
   type SavedItem,
 } from './context'
 import { RecoverWriting } from './storage/RecoverWriting'
-import { takeInterrupted, watchInterruptions, type Recovered } from './storage/interrupted'
+import { blank } from './seed'
+import {
+  clearInterrupted,
+  takeInterrupted,
+  watchInterruptions,
+  type Recovered,
+} from './storage/interrupted'
 import { Notice, type NoticeValue } from './Notice'
 import { canPractice } from './recall/scheduler'
 import { prepareFigure } from './figures'
-import type { Source, Library } from './types'
+import type { Source, Library, Write } from './types'
 import type { Flashcard } from './recall/types'
 import { dailyPlan } from './recall/daily'
 import Shell from './Shell'
@@ -55,6 +65,7 @@ import {
   afterSave,
   detachChangedEdits,
   detachDrafts,
+  clearStudyDrafts,
   draftCount,
   protectDraftFigures,
   recoverDrafts,
@@ -141,8 +152,19 @@ function App({ store, recovered }: { store: Store; recovered: Recovered[] }) {
   const { data, status } = useSyncExternalStore(store.subscribe, store.snapshot)
   const [initialTrial] = useState(() => (trial ? data : undefined))
   const changedTrial = trial && initialTrial !== data
-  const { write } = store
-  const { run, update: updateTour } = useTour()
+  // Every route that creates a main note shares the same save-time allocator,
+  // including Flow, Studio, extraction and multi-note operations.
+  const write = useCallback<Write>(
+    (update, files) =>
+      store.write((d) => {
+        const next = update(d)
+        if (next.notes === d.notes) return next
+        const notes = assignAddresses(next.notes, next.noteHistory)
+        return notes === next.notes ? next : { ...next, notes }
+      }, files),
+    [store],
+  )
+  const { run, update: updateTour, follow } = useTour()
   // Keep the same landing page when using Back to return to the plain URL.
   const [start] = useState<Landing>(() => (trial ? { page: 'tour', id: '' } : opening(data)))
   const [route, setRoute] = useState(() => getRoute(store, start))
@@ -154,6 +176,7 @@ function App({ store, recovered }: { store: Store; recovered: Recovered[] }) {
   const [jump, setJump] = useState(false)
   const [operation, setOperation] = useState<CollectionUpdate>()
   const [overlay, setOverlay] = useState<Overlay | null>(null)
+  const [returnReview, rememberReview] = useState<DeletionTarget>()
   // A same-tab rename can also rewrite the text of another note. Check
   // before presenting resume actions or matching an edit by record ID.
   const show = useCallback(
@@ -168,6 +191,7 @@ function App({ store, recovered }: { store: Store; recovered: Recovered[] }) {
           toast('An item changed. Your earlier edit is a separate draft under New.')
       }
       setJump(false)
+      if (next?.kind === 'removeNote' || next?.kind === 'removeMark') rememberReview(undefined)
       setOverlay(next)
     },
     [store],
@@ -188,7 +212,7 @@ function App({ store, recovered }: { store: Store; recovered: Recovered[] }) {
   }
   function openRecent() {
     const item = recent.current
-    if (!item) return toast('Save a new note or card in this tab first.')
+    if (!item) return toast('Save a new note or flashcard in this tab first.')
     if (page === 'review') return toast('Finish the current review before opening another item.')
     hideNotice()
     if (item.kind === 'note') {
@@ -197,7 +221,7 @@ function App({ store, recovered }: { store: Store; recovered: Recovered[] }) {
     } else {
       const c = data.cards.find((c) => c.id === item.id)
       if (c && canPractice(c)) review({ ids: [item.id], practice: true })
-      else toast('The saved card is no longer available for practice.')
+      else toast('The saved flashcard is no longer available for practice.')
     }
   }
   const followTabs =
@@ -312,6 +336,14 @@ function App({ store, recovered }: { store: Store; recovered: Recovered[] }) {
       if (practiceIds.length) review({ practice: true, ids: practiceIds })
       else card(noteCard(guideNote))
     } else if (due.length) review()
+    else if (
+      !data.books.length &&
+      !data.notes.length &&
+      !data.cards.length &&
+      !data.boards?.length &&
+      !data.flow
+    )
+      show({ kind: 'import' })
     else go('cards')
   }
   function back(fallback: Page) {
@@ -359,11 +391,16 @@ function App({ store, recovered }: { store: Store; recovered: Recovered[] }) {
       }
       if (estimate.pressure >= 0.75) warning = ' · Near a backup limit. Check storage in Settings.'
     }
+    if (kind === 'notes' || kind === 'examples')
+      next = {
+        ...next,
+        data: { ...next.data, notes: assignAddresses(next.data.notes, next.data.noteHistory) },
+      }
     const outcome = await store.restore(
       data,
       next.data,
       next.files,
-      kind === 'backup' ? 'replace' : 'update',
+      kind === 'backup' || kind === 'fresh' ? 'replace' : 'update',
     )
     setOperation(undefined)
     if (outcome !== 'saved') {
@@ -373,7 +410,8 @@ function App({ store, recovered }: { store: Store; recovered: Recovered[] }) {
     if (kind === 'notes' || kind === 'cards') {
       const added = next.data[kind].length - data[kind].length
       if (kind === 'notes') navigate('notes', open)
-      toast(added + ' ' + (added === 1 ? kind.slice(0, -1) : kind) + ' imported' + warning)
+      const name = kind === 'cards' ? 'flashcard' : 'main note'
+      toast(added + ' ' + name + (added === 1 ? '' : 's') + ' imported' + warning)
       return
     }
     if (kind === 'books') {
@@ -383,18 +421,29 @@ function App({ store, recovered }: { store: Store; recovered: Recovered[] }) {
       toast((added === 1 ? 'Added to library' : added + ' books added to library') + warning)
       return
     }
-    if (kind === 'backup') {
+    if (kind === 'fresh') {
+      clearStudyDrafts()
+      clearInterrupted()
+      recent.current = undefined
+      setRecovery([])
+      rememberReview(undefined)
+      follow(undefined)
+    } else if (kind === 'backup') {
       detachDrafts()
       recent.current = undefined
     } else detachChangedEdits(next.data)
     updateTour({ id: '', visited: [] })
     go('desk')
     if (kind === 'backup') toast('Backup loaded')
+    if (kind === 'fresh') toast('Fresh library ready')
   }
   const ctx: Workspace = {
+    rememberReview,
     selectedNote,
     store,
     guidePractice: guideNote ? { title: guideNote.title, count: practiceIds.length } : undefined,
+    startFresh: () =>
+      updateCollection('fresh', { data: { ...blank(), dailyNew: data.dailyNew }, files: {} }),
     restoreBackup: (next) => updateCollection('backup', next),
     updateExamples: (next) => updateCollection('examples', next),
     importNotes: (notes) => {
@@ -593,10 +642,23 @@ function App({ store, recovered }: { store: Store; recovered: Recovered[] }) {
             onDelete={(c: Flashcard) =>
               show({
                 kind: 'confirm',
-                title: 'Delete card?',
-                description: c.front,
-                label: 'Delete card',
-                action: () => write((d) => ({ ...d, cards: d.cards.filter((x) => x.id !== c.id) })),
+                title: 'Delete flashcard?',
+                description:
+                  c.front +
+                  (data.notes.some((n) => n.cardIds?.includes(c.id))
+                    ? ' Its direct links from main notes will be removed.'
+                    : ''),
+                label: 'Delete flashcard',
+                action: () =>
+                  write((d) => ({
+                    ...d,
+                    cards: d.cards.filter((x) => x.id !== c.id),
+                    notes: d.notes.map((n) =>
+                      n.cardIds?.includes(c.id)
+                        ? { ...n, cardIds: n.cardIds.filter((id) => id !== c.id) }
+                        : n,
+                    ),
+                  })),
               })
             }
           />
@@ -648,15 +710,27 @@ function App({ store, recovered }: { store: Store; recovered: Recovered[] }) {
               })
             }}
             onHighlight={(h, saved) => {
-              write((d) => ({ ...d, highlights: replace(d.highlights, h) }))
+              let entry: string | undefined
+              write((d) => {
+                const next = saveHighlight(d, h)
+                const s = fromHighlight(h)
+                entry = (
+                  entryForSource(next, s) ?? entryForSource(next, { ...s, highlightId: undefined })
+                )?.id
+                return next
+              })
               afterSave(store, () => {
-                if (store.snapshot().data.highlights.includes(h)) saved()
+                if (entry && store.committed().notes.some((n) => n.id === entry)) saved()
               })
             }}
-            onDeleteHighlight={(key) =>
-              write((d) => ({ ...d, highlights: d.highlights.filter((h) => h.id !== key) }))
-            }
-            onNote={(source) => edit({ source, role: 'reference' })}
+            onDeleteHighlight={(key) => {
+              const mark = data.highlights.find((h) => h.id === key)
+              if (!mark) return
+              const entry = entryForSource(data, fromHighlight(mark))
+              if (entry) show({ kind: 'removeNote', id: entry.id })
+              else show({ kind: 'removeMark', id: key })
+            }}
+            onNote={(source) => edit(entryForSource(data, source) ?? { source, role: 'reference' })}
             onStudy={(source) => enterFlow(undefined, source)}
             onPin={(source) => show({ kind: 'pin', material: { source } })}
             onCite={(source) => show({ kind: 'cite', source })}
@@ -664,7 +738,10 @@ function App({ store, recovered }: { store: Store; recovered: Recovered[] }) {
               const asset = await prepareFigure(image)
               card({ source, deck: book.title, ...asset })
             }}
-            onCard={(source) => card({ source, deck: book.title })}
+            onCard={(source) => {
+              const entry = entryForSource(data, source)
+              card({ source: entry ? entrySource(entry) : source, deck: book.title })
+            }}
             openNote={openNote}
             onClose={() => back('library')}
           />
@@ -707,6 +784,20 @@ function App({ store, recovered }: { store: Store; recovered: Recovered[] }) {
               <Dialogs key={overlay.kind} overlay={overlay} />
             </Suspense>
           ))}
+        {returnReview && !overlay && !operation && (
+          <aside className="return-review">
+            <button className="btn" onClick={() => show(returnReview)}>
+              Back to review
+            </button>
+            <button
+              className="icon-btn"
+              aria-label="Dismiss return to review"
+              onClick={() => rememberReview(undefined)}
+            >
+              ×
+            </button>
+          </aside>
+        )}
         {notice && <Notice notice={notice} open={openRecent} dismiss={hideNotice} />}
       </TimerProvider>
     </Context.Provider>

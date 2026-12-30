@@ -1,7 +1,8 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { ArrowRight, Check, Circle, Image, Layers, Network, NotebookPen, Waypoints } from 'lucide-react'
 import { color, useWorkspace } from './context'
-import { indexNotes, normalize } from './links'
+import { indexIdeas, normalize } from './links'
+import { cardsForNotes } from './maps/model'
 import { canPractice } from './recall/scheduler'
 import { editable, modifierKey } from './utils'
 import type { Note } from './types'
@@ -88,28 +89,43 @@ export default function MapRecall({ id }: { id: string }) {
   const [shown, reveal] = useState(false)
   const [focusId, focus] = useState<string>()
   const [checked, mark] = useState(new Set<string>())
-  const index = indexNotes(data.notes)
+  const index = indexIdeas(data.notes)
   const root = index.byId.get(id)
   const all = useMemo(() => {
     const neighbors = index.adjacent.get(id)
     return data.notes.filter((n) => neighbors?.has(n.id))
   }, [data.notes, index, id])
   const [sample, setSample] = useState<Note[]>()
-  const connected = sample ?? all.slice(0, maxCheck)
+  const connected = useMemo(() => sample ?? all.slice(0, maxCheck), [sample, all])
   const hub = all.length > maxCheck
   const branches = connected.slice(page * batchSize, (page + 1) * batchSize)
-  const missed = connected.filter((n) => !checked.has(n.id))
-  const missedIds = new Set(missed.map((n) => n.id))
-  const linked = data.cards.filter((c) => c.noteId && missedIds.has(c.noteId))
-  const cards = linked.filter((c) => canPractice(c))
-  const available = new Set(cards.map((c) => c.noteId))
-  const existing = new Set(linked.map((c) => c.noteId))
+  const missed = useMemo(() => connected.filter((n) => !checked.has(n.id)), [connected, checked])
+  const { available, existing, cards } = useMemo(() => {
+    const available = new Set<string>()
+    const existing = new Set<string>()
+    const linked = shown
+      ? cardsForNotes(
+          data,
+          missed.map((n) => n.id),
+          undefined,
+          (id, card) => {
+            existing.add(id)
+            if (canPractice(card)) available.add(id)
+          },
+        )
+      : []
+    return { available, existing, cards: linked.filter((c) => canPractice(c)) }
+  }, [shown, missed, data.notes, data.cards])
   const missing = missed.filter((n) => !existing.has(n.id))
   // Prefer a branch with no existing card. A buried or suspended card is
   // different from a missing one. Show both states to avoid duplicate work.
   const subject = missed.find((n) => n.id === focusId) ?? missing[0] ?? missed[0]
   const state = (n: Note) =>
-    available.has(n.id) ? 'Cards available' : existing.has(n.id) ? 'Buried or suspended' : 'No card yet'
+    available.has(n.id)
+      ? 'Flashcards available'
+      : existing.has(n.id)
+        ? 'Buried or suspended'
+        : 'No flashcard yet'
   const pages = Math.ceil(connected.length / batchSize)
   const heading = useRef<HTMLHeadingElement>(null)
   const entry = useRef<HTMLTextAreaElement>(null)
@@ -173,7 +189,7 @@ export default function MapRecall({ id }: { id: string }) {
     <section className="recall-map stack" onKeyDown={keys}>
       <div className="eyebrow">
         <Network size={17} />
-        Atlas · Map recall{pages > 1 && ' · ' + (page + 1) + ' / ' + pages}
+        Connections · Map recall{pages > 1 && ' · ' + (page + 1) + ' / ' + pages}
       </div>
       <h2 ref={heading} tabIndex={-1}>
         {shown ? 'Which ideas came back?' : 'Rebuild the map from memory'}
@@ -217,7 +233,7 @@ export default function MapRecall({ id }: { id: string }) {
                 <span>
                   {missed.length === 1
                     ? 'One idea to revisit.'
-                    : 'Practice cards cover ' +
+                    : 'Practice flashcards cover ' +
                       available.size +
                       ' of ' +
                       missed.length +
@@ -232,7 +248,7 @@ export default function MapRecall({ id }: { id: string }) {
                   value={subject.id}
                   onChange={(e) => focus(e.target.value)}
                 >
-                  {['No card yet', 'Cards available', 'Buried or suspended'].map((group) => {
+                  {['No flashcard yet', 'Flashcards available', 'Buried or suspended'].map((group) => {
                     const choices = missed.filter((n) => state(n) === group)
                     return choices.length ? (
                       <optgroup key={group} label={group}>
@@ -251,7 +267,7 @@ export default function MapRecall({ id }: { id: string }) {
                   className="inline-action"
                   onClick={() => show({ kind: 'mapCard', id, hide: subject.id })}
                 >
-                  <Image size={16} /> Make a map card
+                  <Image size={16} /> Create a diagram flashcard
                 </button>
                 <button
                   className="inline-action"
@@ -276,7 +292,7 @@ export default function MapRecall({ id }: { id: string }) {
                 }
               >
                 <NotebookPen size={16} />
-                Refine as a note
+                Create main note
               </button>
             </div>
           )}
@@ -292,7 +308,7 @@ export default function MapRecall({ id }: { id: string }) {
                 onClick={() => review({ practice: true, ids: cards.map((c) => c.id) })}
               >
                 <Layers size={16} />
-                Practice {cards.length} {cards.length === 1 ? 'card' : 'cards'}
+                Practice {cards.length} {cards.length === 1 ? 'flashcard' : 'flashcards'}
               </button>
             )}
             <button className="btn primary" onClick={next}>

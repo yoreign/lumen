@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import { X } from 'lucide-react'
-import type { SavedItem } from './context'
+import { useWorkspace, type SavedItem } from './context'
+import { inInbox, roleNames, roleOf } from './zettel/roles'
+import { setFlag } from './zettel/references'
 
 export type NoticeValue = { text: string; item?: SavedItem }
 export function Notice({
@@ -12,13 +14,20 @@ export function Notice({
   open: () => void
   dismiss: () => void
 }) {
+  const { data, write, toast } = useWorkspace()
+  const followUp =
+    notice.item?.followUp && data.notes.find((n) => n.id === notice.item?.followUp && inInbox(n))
   const [paused, pause] = useState(false)
   useEffect(() => {
     if (paused) return
-    const id = setTimeout(dismiss, notice.item ? 7800 : 3200)
+    const id = setTimeout(dismiss, notice.item?.undo ? 16000 : notice.item ? 7800 : 3200)
     return () => clearTimeout(id)
   }, [paused, notice, dismiss])
   const action = notice.item?.kind
+  const savedNote = action === 'note' && data.notes.find((n) => n.id === notice.item?.id)
+  const label = savedNote
+    ? 'Open saved ' + roleNames[roleOf(savedNote)].toLowerCase()
+    : 'Open saved note'
   return (
     <div
       className={'toast' + (action ? ' with-action' : '')}
@@ -32,16 +41,38 @@ export function Notice({
       }}
     >
       <span role="status">{notice.text}</span>
+      {notice.item?.undo && (
+        <button className="notice-action" onClick={notice.item.undo}>
+          Undo split
+        </button>
+      )}
+      {followUp && !notice.item?.undo && (
+        <button
+          className="notice-action"
+          onClick={() => {
+            write((d) =>
+              followUp.role === 'reference'
+                ? setFlag(d, followUp.id, false)
+                : { ...d, notes: d.notes.map((n) => (n === followUp ? { ...n, filed: true } : n)) },
+            )
+            toast(followUp.role === 'reference' ? 'Flag removed' : 'Fleeting note filed')
+          }}
+        >
+          {followUp.role === 'reference' ? 'Remove flag' : 'File fleeting note'}
+        </button>
+      )}
       {action && (
         <>
           <button
             className="notice-action"
             type="button"
-            aria-label={action === 'note' ? 'Open saved note' : 'Practice saved card'}
-            title={action === 'note' ? 'Open this note (G O)' : 'Try this card without grading it (G O)'}
+            aria-label={action === 'note' ? label : 'Practice saved flashcard'}
+            title={
+              action === 'note' ? 'Open this note (G O)' : 'Try this flashcard without grading it (G O)'
+            }
             onClick={open}
           >
-            {action === 'note' ? 'Open saved note' : 'Practice'}
+            {action === 'note' ? label : 'Practice'}
             <kbd aria-hidden="true">G O</kbd>
           </button>
           <button

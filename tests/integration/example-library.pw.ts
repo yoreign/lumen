@@ -1,4 +1,5 @@
 import { exportBackup } from '../../src/backup'
+import { assignAddresses } from '../../src/zettel/branches'
 import { start } from '../../src/forecast/model'
 import { blank, seed } from '../../src/seed'
 import { downloadBackup } from './download'
@@ -64,7 +65,7 @@ test('a personal v8 archive can add and remove examples without losing edits, se
   expect(mixed.data.boards).toHaveLength(2)
   expect(await mixed.files[book.id].arrayBuffer()).toEqual(await bytes.arrayBuffer())
   await button('Remove examples').click()
-  await expect(modal).toContainText('3 guides, 15 notes, 12 cards, and 1 board')
+  await expect(modal).toContainText('3 guides, 15 notes, 12 flashcards, and 1 board')
   await expect(modal).not.toContainText(/closes the current one-day check|ends the open Flow session/)
   await button('Remove examples').click()
   await expect(modal).toHaveCount(0)
@@ -73,7 +74,7 @@ test('a personal v8 archive can add and remove examples without losing edits, se
   await button('Settings').click()
   await expect(button('Add examples')).toBeVisible()
   const restored = await downloadBackup(page)
-  expect(restored.data).toEqual(personal)
+  expect(restored.data).toEqual({ ...personal, notes: assignAddresses(personal.notes) })
   expect(await restored.files[book.id].arrayBuffer()).toEqual(await bytes.arrayBuffer())
 })
 

@@ -276,7 +276,7 @@ function Palette({ create }: { create: boolean }) {
               <input
                 autoFocus
                 ref={input}
-                placeholder="Find a note, card, book or action…"
+                placeholder="Find a note, flashcard, book or action…"
                 aria-label="Search workspace"
                 aria-describedby="search-help"
                 value={q}
@@ -406,7 +406,7 @@ function Palette({ create }: { create: boolean }) {
               ) : (
                 <button className="btn" onClick={() => w.edit({ title: term })}>
                   <Plus size={16} />
-                  Create a note
+                  Create main note
                 </button>
               )}
             </div>

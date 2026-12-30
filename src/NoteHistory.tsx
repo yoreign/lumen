@@ -1,3 +1,6 @@
+import { separateMapSources } from './maps/legacy'
+import { DeletedEntries } from './zettel/DeletedEntries'
+import { sourcesOf } from './zettel/references'
 import { searchDescriptions } from './descriptions'
 import { useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { Copy, History, RotateCcw, Search, Trash2 } from 'lucide-react'
@@ -6,7 +9,7 @@ import { afterSave, detachChangedEdits } from './drafts'
 import { indexNotes, normalize } from './links'
 import { isMember } from './maps/model'
 import { changesReferences, deletionFor, restoredTitle, restoreVersion, sameContent } from './versions'
-import { roleNames, roleOf, isCapture } from './zettel/roles'
+import { roleNames, roleOf, isCapture, inInbox } from './zettel/roles'
 import './history.css'
 
 const timestamp = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'medium' })
@@ -15,6 +18,7 @@ type Filter = keyof typeof filters
 
 export default function NoteHistory({ id }: { id?: string }) {
   const { data, store, write, show, openNote, toast } = useWorkspace()
+  const [recovery, viewRecovery] = useState(false)
   const [filter, setFilter] = useState<Filter>(id ? 'note' : 'all')
   const [query, setQuery] = useState('')
   const [selected, setSelected] = useState('')
@@ -39,7 +43,7 @@ export default function NoteHistory({ id }: { id?: string }) {
           current?.title,
           note.body,
           note.question,
-          note.source?.quote,
+          ...sourcesOf(note).map((s) => s.quote),
           searchDescriptions(note),
           ...(incomingDescriptions?.flatMap(({ description }) => [
             description.label,
@@ -56,9 +60,11 @@ export default function NoteHistory({ id }: { id?: string }) {
   const same = current && sameContent(current, note)
   const redirected = same && changesReferences(data.notes, version)
   const unchanged = same && !redirected
-  const book = note?.source && data.books.find((b) => b.id === note.source?.bookId)
+  const reference = note?.role === 'reference' && !!note.source
   const { status } = store.snapshot()
   const blocked = status === 'failed' || status === 'conflict'
+
+  if (recovery) return <DeletedEntries back={() => viewRecovery(false)} />
 
   function navigate(e: KeyboardEvent) {
     if (e.metaKey || e.altKey || e.ctrlKey || e.nativeEvent.isComposing) return
@@ -93,18 +99,20 @@ export default function NoteHistory({ id }: { id?: string }) {
     const mapStatus =
       current || !data.boards?.some((b) => isMember(b, note.id))
         ? ''
-        : copy
-          ? ' A copy won’t reconnect missing map steps.'
-          : ' Existing map steps reconnect to this note.'
+        : isCapture(note)
+          ? ' Earlier outline steps will return to Sources and ideas in Studio.'
+          : copy
+            ? ' A copy won’t reconnect missing map steps.'
+            : ' Existing map steps reconnect to this note.'
     const label = copy ? 'Save copy' : current ? 'Restore version' : 'Restore note'
     const details = copy
-      ? 'The copy will be a separate note. Existing notes and cards will stay in place.'
+      ? 'The copy will be a separate note. Existing notes and flashcards will stay in place.'
       : current
         ? 'The current version of “' +
           current.title +
           '” will go into history.' +
           (redirected ? ' This restores the original links where possible.' : '')
-        : 'Surviving manual links and cards that are still unlinked will reconnect.' +
+        : 'Surviving manual links and flashcards that are still unlinked will reconnect.' +
           (claimed
             ? ' Links written as [[' + lastTitle + ']] still point to the note using that title.'
             : '')
@@ -123,8 +131,9 @@ export default function NoteHistory({ id }: { id?: string }) {
         if (store.snapshot().data !== data)
           return toast('The library changed. Check the version again before restoring.')
         const result = restoreVersion(data, version, copy)
-        const detached = !copy && detachChangedEdits(result.data)
-        write(() => result.data)
+        const restored = separateMapSources(result.data).data
+        const detached = !copy && detachChangedEdits(restored)
+        write(() => restored)
         openNote(result.note.id)
         afterSave(store, () =>
           toast(
@@ -142,10 +151,10 @@ export default function NoteHistory({ id }: { id?: string }) {
   function clear() {
     show({
       kind: 'confirm',
-      title: 'Clear all note history?',
+      title: 'Clear edit history?',
       description:
-        'This permanently removes earlier versions and deleted notes from this browser. Current notes and previously exported backups stay intact.',
-      label: 'Clear history',
+        'This clears earlier edits and deleted notes in this browser. Deleted reference entries have separate recovery copies. Current notes and exported backups stay intact.',
+      label: 'Clear edit history',
       action: () => {
         write((d) => ({ ...d, noteHistory: undefined }))
         afterSave(store, () => toast('Note history cleared'))
@@ -160,6 +169,9 @@ export default function NoteHistory({ id }: { id?: string }) {
           <History size={21} /> Note history
         </h2>
         <p className="muted">Up to 50 recent changes, stored locally and included in backups.</p>
+        <button className="inline-action deleted-entries" onClick={() => viewRecovery(true)}>
+          <RotateCcw size={15} /> Deleted reference entries ({data.deletedEntries?.length ?? 0})
+        </button>
       </header>
       <div className="versions-tools">
         <label>
@@ -223,7 +235,8 @@ export default function NoteHistory({ id }: { id?: string }) {
               <h3>{note.title}</h3>
               <p className="muted">
                 {roleNames[roleOf(note)]}
-                {isCapture(note) && (note.filed ? ' · Filed' : ' · Inbox')}
+                {isCapture(note) &&
+                  (inInbox(note) ? ' · Inbox' : note.role === 'fleeting' ? ' · Filed' : '')}
               </p>
               {redirected && (
                 <p className="versions-links">
@@ -234,18 +247,19 @@ export default function NoteHistory({ id }: { id?: string }) {
               {note.tags.length > 0 && (
                 <p className="muted">{note.tags.map((tag) => '#' + tag).join(' ')}</p>
               )}
-              {note.source && (
-                <blockquote>
-                  {note.source.quote}
-                  <p>
-                    {book
-                      ? book.title +
-                        (book.format === 'pdf' ? ' · p. ' : ' · Section ') +
-                        note.source.page
-                      : 'Source removed'}
-                  </p>
-                </blockquote>
-              )}
+              {sourcesOf(note).map((s, i) => {
+                const book = data.books.find((b) => b.id === s.bookId)
+                return (
+                  <blockquote key={i}>
+                    {s.quote}
+                    <p>
+                      {book
+                        ? book.title + (book.format === 'pdf' ? ' · p. ' : ' · Section ') + s.page
+                        : 'Source removed'}
+                    </p>
+                  </blockquote>
+                )
+              })}
               {note.question && (
                 <p className="versions-body">
                   <strong>{note.question}</strong>
@@ -266,10 +280,16 @@ export default function NoteHistory({ id }: { id?: string }) {
               )}
             </section>
             <div className="versions-actions">
-              <button className="btn" disabled={blocked} onClick={() => restore(true)}>
-                <Copy size={15} /> Save copy
-              </button>
-              <button className="btn primary" disabled={blocked || unchanged} onClick={() => restore()}>
+              {!reference && (
+                <button className="btn" disabled={blocked} onClick={() => restore(true)}>
+                  <Copy size={15} /> Save copy
+                </button>
+              )}
+              <button
+                className="btn primary"
+                disabled={blocked || unchanged || (reference && !current)}
+                onClick={() => restore()}
+              >
                 <RotateCcw size={15} />{' '}
                 {unchanged ? 'Current version' : current ? 'Restore version' : 'Restore note'}
               </button>
@@ -295,7 +315,7 @@ export default function NoteHistory({ id }: { id?: string }) {
         </span>
         {filter === 'all' && history.length > 0 && (
           <button className="inline-action" disabled={blocked} onClick={clear}>
-            <Trash2 size={15} /> Clear history
+            <Trash2 size={15} /> Clear edit history
           </button>
         )}
       </footer>

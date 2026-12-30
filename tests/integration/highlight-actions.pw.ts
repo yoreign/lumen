@@ -24,14 +24,27 @@ async function checkSource(p: Page, record: 'note' | 'card') {
   const { data } = await downloadBackup(p)
   const marks = data.highlights.filter((h) => h.quote === quote && h.bookId === 'guide-1')
   expect(marks).toHaveLength(1)
-  const [{ id, start, end }] = marks
+  const [{ id, start, end, entryId }] = marks
   expect(start).toEqual(expect.any(Number))
   expect(end).toEqual(expect.any(Number))
+  const entries = data.notes.filter((n) => n.role === 'reference' && n.source?.highlightId === id)
+  expect(entries).toHaveLength(1)
+  expect(entries[0].id).toBe(entryId)
+  expect(entries[0].body).toBe(record === 'card' ? '' : question)
   const saved =
     record === 'card'
       ? data.cards.find((card) => card.front === question)
       : data.notes.find((note) => note.body === question)
-  expect(saved?.source).toMatchObject({ bookId: 'guide-1', page: 2, start, end, quote, highlightId: id })
+  expect(saved?.source).toMatchObject({
+    bookId: 'guide-1',
+    page: 2,
+    start,
+    end,
+    quote,
+    highlightId: id,
+    entryId,
+  })
+  if (record === 'card') expect(saved).not.toHaveProperty('noteId')
 }
 
 test('H then C retains the exact passage before the highlight finishes saving', async ({ page }) => {
@@ -44,24 +57,24 @@ test('H then C retains the exact passage before the highlight finishes saving', 
   await expect(actions(page)).toHaveCount(0)
   await field(page, 'Front').fill(question)
   await page.keyboard.press('Control+Enter')
-  await expect(button(page, 'Practice saved card')).toBeVisible()
+  await expect(button(page, 'Practice saved flashcard')).toBeVisible()
   await checkSource(page, 'card')
 })
 
-test('a second H keeps the same highlight available for a margin note', async ({ page }) => {
+test('a second H keeps one reference entry available for a margin comment', async ({ page }) => {
   await choose(page)
   await withBlockedWrite(page, async () => {
     await page.keyboard.press('h')
     await page.keyboard.press('h')
-    await expect(page.getByText('Already highlighted')).toBeVisible()
     await expect(actions(page)).toContainText('Marked')
-    await expect(page.getByText('Highlight saved to notebook')).toHaveCount(0)
+    await expect(actions(page).getByRole('button', { name: 'Add comment' })).toBeVisible()
+    await expect(page.getByText('Saved to this book’s reference note')).toHaveCount(0)
   })
-  await expect(page.getByText('Highlight saved to notebook')).toBeVisible()
+  await expect(page.getByText('Saved to this book’s reference note')).toBeVisible()
   await page.keyboard.press('m')
-  await field(page, 'Margin note').fill(question)
+  await field(page, 'Margin comment').fill(question)
   await page.keyboard.press('Control+Enter')
-  await expect(button(page, 'Open saved note')).toBeVisible()
+  await expect(button(page, 'Open saved reference entry')).toBeVisible()
   await checkSource(page, 'note')
 })
 
@@ -75,7 +88,7 @@ test('Escape during a pending save releases the highlighted source for subsequen
     await page.keyboard.press('Escape')
     await expect(actions(page)).toHaveCount(0)
   })
-  await expect(page.getByText('Highlight saved to notebook')).toBeVisible()
+  await expect(page.getByText('Saved to this book’s reference note')).toBeVisible()
   await expect(actions(page)).toHaveCount(0)
   await page.keyboard.press('c')
   await expect(field(page, 'Back')).toHaveValue('')
@@ -87,7 +100,7 @@ test('moving focus to a saved note gives its card shortcut priority over a previ
   await page.setViewportSize({ width: 1366, height: 768 })
   await choose(page)
   await page.keyboard.press('m')
-  const body = field(page, 'Margin note')
+  const body = field(page, 'Margin comment')
   const observation = 'Check what has already happened before changing the tap again.'
   await body.fill(observation)
   await body.press('Control+Enter')
@@ -107,21 +120,21 @@ test('moving focus to a saved note gives its card shortcut priority over a previ
   await expect(field(page, 'Back')).toHaveValue(observation)
   await field(page, 'Front').fill(question)
   await page.keyboard.press('Control+Enter')
-  await expect(button(page, 'Practice saved card')).toBeVisible()
+  await expect(button(page, 'Practice saved flashcard')).toBeVisible()
   await button(page, 'Settings').click()
   const { data } = await downloadBackup(page)
   const note = data.notes.find((n) => n.body === observation)!
   expect(note.source?.quote).toBe(quote)
-  expect(data.cards.find((c) => c.front === question)).toMatchObject({
-    noteId: note.id,
-    source: note.source,
-  })
+  const saved = data.cards.find((c) => c.front === question)
+  expect(saved?.source?.entryId).toBe(note.id)
+  expect(saved?.source).toEqual(note.source)
+  expect(saved?.noteId).toBeUndefined()
 })
 
 test('an unfinished draft warns when a longer highlight starts at the same word', async ({ page }) => {
   await choose(page)
   await page.keyboard.press('m')
-  const body = field(page, 'Margin note')
+  const body = field(page, 'Margin comment')
   await body.fill(question)
   await body.press('Escape')
   await expect(page.getByRole('region', { name: 'Reading area' })).toBeFocused()
@@ -138,7 +151,7 @@ test('an unfinished draft warns when a longer highlight starts at the same word'
   ).toBeVisible()
   await expect(body).toHaveValue(question)
   await body.press('Control+Enter')
-  await expect(button(page, 'Open saved note')).toBeVisible()
+  await expect(button(page, 'Open saved reference entry')).toBeVisible()
   await button(page, 'Settings').click()
   const { data } = await downloadBackup(page)
   const saved = data.notes.find((n) => n.body === question)!
@@ -179,10 +192,10 @@ test.describe('touch', () => {
     expect(passage).toBeTruthy()
     expect(await reader.evaluate((el) => el.scrollTop)).toBeGreaterThan(1000)
     await button(page, 'Highlight').tap()
-    await expect(page.getByText('Highlight saved to notebook')).toBeVisible()
+    await expect(page.getByText('Saved to this book’s reference note')).toBeVisible()
     await painted()
     await expect(actions(page)).toBeInViewport({ ratio: 1, timeout: 4000 })
-    await actions(page).getByRole('button', { name: 'Card', exact: true }).tap()
+    await actions(page).getByRole('button', { name: 'Create flashcard', exact: true }).tap()
     await expect(field(page, 'Back')).toHaveValue(passage)
   })
   test('the badge and notebook label remain accessible with an unfinished margin draft', async ({
@@ -191,9 +204,9 @@ test.describe('touch', () => {
     await page.setViewportSize({ width: 320, height: 568 })
     await choose(page)
     await page.keyboard.press('m')
-    await field(page, 'Margin note').fill(question)
+    await field(page, 'Margin comment').fill(question)
     await expect(button(page, 'New')).toHaveAccessibleDescription(/1 unfinished/)
-    await expect(button(page, 'Full notebook for Living Systems')).toBeVisible()
+    await expect(button(page, 'Open reference note')).toBeVisible()
     const { violations } = await new AxeBuilder({ page })
       .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
       .analyze()
@@ -207,13 +220,13 @@ test.describe('touch', () => {
     await expect.poll(() => page.evaluate(() => window.getSelection()?.toString().trim())).toBe(quote)
     await button(page, 'Highlight').tap()
     await expect(actions(page).getByText('Marked')).toBeInViewport({ ratio: 1 })
-    for (const label of ['Card', 'Write in the margin'])
+    for (const label of ['Create flashcard', 'Add comment', 'Create main note', 'Flag for Inbox'])
       await expect(button(page, label)).toBeInViewport({ ratio: 1 })
-    await button(page, 'Card').tap()
+    await button(page, 'Create flashcard').tap()
     await expect(field(page, 'Back')).toHaveValue(quote)
     await field(page, 'Front').fill(question)
-    await button(page, 'Save card').tap()
-    await expect(button(page, 'Practice saved card')).toBeVisible()
+    await button(page, 'Save flashcard').tap()
+    await expect(button(page, 'Practice saved flashcard')).toBeVisible()
     await page.setViewportSize({ width: 1280, height: 768 })
     await checkSource(page, 'card')
   })

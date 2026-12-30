@@ -1,4 +1,5 @@
-import type { Page, Request } from '@playwright/test'
+import type { Page } from '@playwright/test'
+import { mockCodex as mock } from './coach-fixture'
 import { scannedPdf } from '../reader/fixtures'
 import { createNote, expect, test } from './harness'
 
@@ -7,22 +8,6 @@ const field = (page: Page, name: string) => page.getByRole('textbox', { name, ex
 const card = { question: 'What can happen after a delay?', answer: 'Overcorrection.' }
 const reason = 'Both discuss retrieval cues.'
 
-async function mock(page: Page, reply: (req: Request) => object | Promise<object>) {
-  const sent: Request[] = []
-  await page.addInitScript(() => {
-    Reflect.deleteProperty(globalThis, 'LanguageModel')
-  })
-  await page.route('**/api/codex**', async (route) => {
-    const req = route.request()
-    if (req.method() === 'GET') return route.fulfill({ json: { status: 'ready' } })
-    sent.push(req)
-    expect(req.headers()['x-lumen-codex']).toBe('1')
-    expect(req.method()).toBe('POST')
-    const json = await reply(req)
-    await route.fulfill({ json }).catch(() => {})
-  })
-  return sent
-}
 async function openCard(page: Page) {
   await page.goto('/#reader/guide-1')
   await expect(button(page, 'Select text')).toBeVisible()
@@ -36,7 +21,7 @@ async function openCard(page: Page) {
 test('ChatGPT sign-in and excerpt review use no inference. A card is editable and undoable', async ({
   page,
 }) => {
-  const sent = await mock(page, () => card)
+  const sent = await mock(page, () => ({ answer: card.answer }))
   await page.goto('/')
   await button(page, 'Settings').click()
   await expect(page.getByRole('region', { name: 'Codex' })).toContainText('Connected to Codex')
@@ -44,20 +29,23 @@ test('ChatGPT sign-in and excerpt review use no inference. A card is editable an
   await page.keyboard.press('Escape')
   await openCard(page)
   await field(page, 'Front').fill('Original question')
-  await page.getByText('Review input excerpts', { exact: true }).click()
+  await expect(button(page, 'Send to Codex')).toBeDisabled()
+  await page.getByRole('combobox', { name: 'Draft', exact: true }).selectOption('back')
   await expect(page.locator('.model-input')).toContainText('Original question')
   await expect(page.locator('.model-panel')).toContainText('OpenAI')
   expect(sent).toHaveLength(0)
   await button(page, 'Send to Codex').click()
-  await expect(button(page, 'Use in editor')).toBeVisible()
+  await expect(button(page, 'Replace back in editor')).toBeVisible()
   expect(sent).toHaveLength(1)
   expect(sent[0].url()).toMatch(/\/card$/)
   expect(sent[0].postDataJSON()).toEqual({
     text: 'A delayed response can lead to overcorrection.',
     question: 'Original question',
+    side: 'back',
   })
   await expect(field(page, 'Front')).toHaveValue('Original question')
-  await button(page, 'Use in editor').click()
+  await button(page, 'Replace back in editor').click()
+  await expect(field(page, 'Front')).toHaveValue('Original question')
   await expect(field(page, 'Back')).toHaveValue(card.answer)
   await button(page, 'Undo idea').click()
   await expect(field(page, 'Front')).toHaveValue('Original question')
@@ -83,6 +71,7 @@ test('an edited draft drops stale results, unsafe answers stay out of the editor
   await expect(button(page, 'Send to Codex')).toBeVisible()
   finish()
   slow = false
+  await page.getByRole('combobox', { name: 'Draft', exact: true }).selectOption('both')
   await button(page, 'Send to Codex').click()
   await expect(page.locator('.model-panel')).toContainText('No usable suggestion')
   await expect(button(page, 'Use in editor')).toHaveCount(0)
@@ -101,23 +90,34 @@ for (const view of ['discover', 'maps']) {
         await page.getByRole('combobox', { name: 'Filter connections' }).selectOption('meaning')
       } else {
         await page.goto('/#maps')
-        await button(page, 'Try sample train').click()
+        await button(page, 'Add sample structure note').click()
         await page.keyboard.press('u')
         await button(page, 'By meaning').click()
       }
       await button(page, 'Rank with Codex').click()
+      await page.locator('.model-adjust summary').click()
+      await field(page, 'Optional instruction').fill('Rank by mechanism.')
       expect(sent).toHaveLength(0)
       await button(page, 'Send to Codex').click()
       await button(page, 'Use this ranking').click()
       await expect(button(page, 'Restore local results')).toBeVisible()
       expect(sent[0].postDataJSON().candidates.length).toBeLessThanOrEqual(12)
+      expect(sent[0].postDataJSON().instruction).toBe('Rank by mechanism.')
       await button(page, 'Suggest a link with Codex').click()
+      await page.locator('.model-adjust summary').click()
+      await expect(field(page, 'Optional instruction')).toHaveValue('')
+      await page.getByRole('combobox', { name: 'Relationship' }).selectOption('Counterexample')
+      await field(page, 'Optional instruction').fill('Question the example.')
       await button(page, 'Send to Codex').click()
       await button(page, 'Review link').click()
       await expect(page.getByRole('textbox', { name: /Why are these connected/ })).toHaveValue(reason)
       await expect(button(page, 'Save link')).toBeDisabled()
       expect(sent).toHaveLength(2)
       expect(sent[1].postDataJSON().candidates).toHaveLength(1)
+      expect(sent[1].postDataJSON()).toMatchObject({
+        relationship: 'Counterexample',
+        instruction: 'Question the example.',
+      })
       for (const req of sent) {
         expect(req.postData()).not.toContain('idea-')
         expect(req.postDataJSON().candidates[0]).toEqual({
@@ -154,7 +154,6 @@ test('Flow can rank related notes from the current reflection without saving a l
   await page.keyboard.press('u')
   await button(page, 'By meaning').click()
   await button(page, 'Rank with Codex').click()
-  await page.getByText('Review input excerpts', { exact: true }).press('Enter')
   await expect(page.locator('.model-input')).toHaveAttribute('open', '')
   await button(page, 'Send to Codex').click()
   await button(page, 'Use this ranking').click()

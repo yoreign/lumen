@@ -240,7 +240,7 @@ test('page jumps restore pan and scroll at enlarged PDF zoom', async ({ page }) 
 
 test('first jump adopts a citation and retracing never adds browser navigation', async ({ page }) => {
   await page.goto('/#notes/idea-1')
-  await page.locator('.source-quote button').click()
+  await page.locator('.note-sources .source-details > .row:first-child button').first().click()
   const preview = page.getByRole('region', { name: 'Citation preview' })
   await expect(preview).toContainText('Saved at section 4')
   await expect(button(page, 'Select text')).toBeVisible()
@@ -257,5 +257,7 @@ test('first jump adopts a citation and retracing never adds browser navigation',
   expect(await browserEntries(page)).toBe(entries)
   await page.goBack()
   await expect(page).toHaveURL(/#notes\/idea-1$/)
-  await expect(page.locator('.source-quote button')).toBeVisible()
+  await expect(
+    page.locator('.note-sources .source-details > .row:first-child button').first(),
+  ).toBeVisible()
 })

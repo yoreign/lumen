@@ -5,7 +5,7 @@ import { openExample } from '../maps/home'
 import { getBoard } from '../studio/boards'
 import { mapped } from '../maps/workspace'
 import { useWorkspace } from '../context'
-import { indexNotes } from '../links'
+import { indexIdeas } from '../links'
 import { canPractice } from '../recall/scheduler'
 import type { Library } from '../types'
 import './ribbon.css'
@@ -62,7 +62,7 @@ export function practiceFor(data: Library, id: string) {
 
 const clues = {
   desk: 'Press Space to try a question. Your schedule stays unchanged.',
-  atlas: 'Press Q to recall linked ideas. Press I to hide part of the map on a card.',
+  atlas: 'Press Q to recall linked ideas. Press I to hide part of the map on a flashcard.',
   flow: 'Read the note, then hide it and explain it in your own words.',
   studio: 'Move a note between columns. Hide sources and answer the question.',
   read: 'Read the passage once. Press S to select text or M to write in the margin.',
@@ -87,7 +87,7 @@ function PathTip({ path }: { path: Path }) {
   }, [visible, active, follow])
   if (!visible) return null
   const text = reading
-    ? 'Select a line with S. Press M to comment or C to make a card.'
+    ? 'Select a line with S. Press H to highlight, M to comment, X for a main note or C for a flashcard.'
     : note
       ? 'Compare the reader’s idea with the quote. Try it alongside five other notes.'
       : board?.hidden
@@ -107,12 +107,12 @@ function PathTip({ path }: { path: Path }) {
       <span>{text}</span>
       {reading && path.note && (
         <button className="tour-next" onClick={() => w.openNote(path.note!)}>
-          See linked note <ArrowRight size={15} />
+          See linked main note <ArrowRight size={15} />
         </button>
       )}
       {note && (
         <button className="tour-next" onClick={() => openExample(w)}>
-          Add sample map <ArrowRight size={15} />
+          Add sample structure note <ArrowRight size={15} />
         </button>
       )}
       <button className="icon-btn" aria-label="Hide study guide tip" onClick={() => follow()}>
@@ -146,7 +146,7 @@ export function TourRibbon() {
         ? 'Read the idea and inspect its links, then return to the guide.'
         : page === 'desk' && !guidePractice?.count
           ? 'Make a question to review with this note.'
-          : step === 'atlas' && !indexNotes(data.notes).adjacent.get(note.id)?.size
+          : step === 'atlas' && !indexIdeas(data.notes).adjacent.get(note.id)?.size
             ? 'Use B to add a branch, then try Q to recall it.'
             : clues[step]
   return (

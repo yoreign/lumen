@@ -1,9 +1,10 @@
+import { isMain } from '../zettel/branches'
 import type { MapBoard } from './workspace'
 import type { Note } from '../types'
 
 export type MapField = 'premise' | 'member' | 'reason' | 'topic'
 export type MapMatch = { field: MapField; memberId?: string; excerpt: string }
-const labels = { premise: 'Premise', member: 'Note', reason: 'Why here', topic: 'Topic' }
+const labels = { premise: 'Premise', member: 'Main note', reason: 'Why here', topic: 'Tag' }
 
 // The searcher's folded offset is a hint for a short preview only. Navigation
 // always uses the member ID, including after a rename or a change of order.
@@ -38,7 +39,7 @@ export function hasPair(board: MapBoard, notes: Note[]) {
   const remaining = new Set(board.structure.steps.map((s) => s.noteId))
   let live = 0
   for (const note of notes) {
-    if (remaining.delete(note.id) && ++live === 2) return true
+    if (isMain(note) && remaining.delete(note.id) && ++live === 2) return true
   }
   return false
 }

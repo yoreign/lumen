@@ -17,7 +17,7 @@ interface TransferProps {
 }
 
 function label(count: number) {
-  return count + (count === 1 ? ' card' : ' cards')
+  return count + (count === 1 ? ' flashcard' : ' flashcards')
 }
 
 function excerpt(text: string, limit = 170) {
@@ -128,7 +128,7 @@ export default function Transfer({ cards, selection, defaultDeck, onImport, onCl
     <section
       className="panel lc-transfer"
       id="lc-transfer"
-      aria-label="Card transfer"
+      aria-label="Flashcard transfer"
       onKeyDown={(e) => {
         if (e.key === 'Escape') {
           e.stopPropagation()
@@ -137,8 +137,8 @@ export default function Transfer({ cards, selection, defaultDeck, onImport, onCl
       }}
     >
       <div className="between">
-        <h2>Card transfer</h2>
-        <button className="icon-btn" aria-label="Close card transfer" onClick={onClose}>
+        <h2>Flashcard transfer</h2>
+        <button className="icon-btn" aria-label="Close flashcard transfer" onClick={onClose}>
           <X size={17} />
         </button>
       </div>
@@ -150,7 +150,7 @@ export default function Transfer({ cards, selection, defaultDeck, onImport, onCl
           type="file"
           hidden
           ref={fileInput}
-          aria-label="Card file"
+          aria-label="Flashcard file"
           accept=".apkg,.txt,.tsv,text/plain,text/tab-separated-values"
           onChange={(e) => void choose(e.target.files?.[0])}
         />
@@ -187,8 +187,9 @@ export default function Transfer({ cards, selection, defaultDeck, onImport, onCl
         <summary>Supported files</summary>
         <p>
           For .apkg files, use a deck you trust. Standard English Basic, reverse, typed and simple Cloze
-          cards become plain questions and answers. Cards requiring media or unsupported layouts are
-          skipped. Export without media to stay under 16 MiB and include at most 10,000 cards.
+          flashcards become plain questions and answers. Flashcards requiring media or unsupported
+          layouts are skipped. Export without media to stay under 16 MiB and include at most 10,000
+          flashcards.
         </p>
         <p>
           In Anki, export notes in plain text with the tab separator. Turn off HTML and media references.
@@ -197,20 +198,20 @@ export default function Transfer({ cards, selection, defaultDeck, onImport, onCl
         <p>
           For a custom UTF-8 .txt or .tsv file, put the front and back on each line with a tab between
           them. Add a header of Front, Back, Deck separated by tabs to include deck names. Each file can
-          contain up to 50,000 cards and 16 MiB of text.
+          contain up to 50,000 flashcards and 16 MiB of text.
         </p>
         <p>
           Text exports include questions, answers and deck names. Use a library backup to keep images,
           links and review history.
         </p>
       </details>
-      {error && <p role="alert">{error} Your cards are unchanged.</p>}
+      {error && <p role="alert">{error} Your flashcards are unchanged.</p>}
       {parsed && preview && (
         <div className="lc-preview">
           <h3 className="truncate">{filename}</h3>
           {needsDeck && (
             <label>
-              Deck for unassigned cards
+              Deck for unassigned flashcards
               <input
                 maxLength={512}
                 value={target}
@@ -222,11 +223,11 @@ export default function Transfer({ cards, selection, defaultDeck, onImport, onCl
           {summary && (
             <div className="lc-package-report" id="lc-package-report">
               <p>
-                <strong>{label(summary.total)} in this file.</strong> Imported cards start as new. Tags,
-                styles, media and review history stay in Anki.
+                <strong>{label(summary.total)} in this file.</strong> Imported flashcards start as new.
+                Tags, styles, media and review history stay in Anki.
               </p>
               {summary.total > parsed.cards.length && (
-                <ul aria-label="Skipped cards">
+                <ul aria-label="Skipped flashcards">
                   {Object.entries(summary.skipped).map(([reason, count]) => (
                     <li key={reason}>
                       {label(count)} skipped · {skipLabels[reason as Reason]}

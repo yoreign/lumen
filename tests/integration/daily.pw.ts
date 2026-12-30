@@ -4,7 +4,7 @@ import { downloadBackup } from './download'
 
 const button = (p: Page, name: string) => p.getByRole('button', { name, exact: true })
 const region = (p: Page, name: string) => p.getByRole('region', { name, exact: true })
-const search = (p: Page) => p.getByRole('textbox', { name: 'Search cards' })
+const search = (p: Page) => p.getByRole('textbox', { name: 'Search flashcards' })
 
 async function prepare(page: Page, limit: number) {
   await page.clock.install({ time: new Date(2026, 8, 17, 10) })
@@ -73,7 +73,7 @@ test('R honors the filtered selection, and reserve access stays explicit across 
   await prepare(page, 1)
   const plan = region(page, 'Daily plan')
   const queue = region(page, 'Review')
-  await page.getByRole('button', { name: /5 cards Memory/ }).click()
+  await page.getByRole('button', { name: /5 flashcards Memory/ }).click()
   await page.getByLabel('Filter by status').selectOption('New')
   await search(page).fill('The spacing effect')
   await expect(button(page, 'Review now 1')).toBeVisible()
@@ -99,9 +99,9 @@ test('R honors the filtered selection, and reserve access stays explicit across 
   await page.keyboard.press('s')
   const short = page.getByRole('form', { name: 'Short review' })
   await expect(short.getByRole('button', { name: 'Start review' })).toBeDisabled()
-  await short.getByRole('checkbox', { name: /Include new cards/ }).check()
-  await short.getByLabel('New card limit').selectOption('1')
-  await short.getByRole('button', { name: 'Start 1 card' }).click()
+  await short.getByRole('checkbox', { name: /Include new flashcards/ }).check()
+  await short.getByLabel('New flashcard limit').selectOption('1')
+  await short.getByRole('button', { name: 'Start 1 flashcard' }).click()
   await grade(page, '4')
   await button(page, 'Done').click()
   await expect(plan).toContainText('2 introduced today')
@@ -141,14 +141,14 @@ test('a linked note detour and direct reload keep Practice misses off the schedu
   await grade(page, '4')
   await button(page, 'Done').click()
   await button(page, 'Insights').click()
-  await expect(page.getByText('1 attempt across 1 distinct card.')).toBeVisible()
+  await expect(page.getByText('1 attempt across 1 distinct flashcard.')).toBeVisible()
 })
 
 test('a practice answer and undo survive a source detour, and edits discard stale attempts', async ({
   page,
 }) => {
   await page.goto('/#cards')
-  await page.getByRole('button', { name: /5 cards Memory/ }).click()
+  await page.getByRole('button', { name: /5 flashcards Memory/ }).click()
   await button(page, 'Practice').click()
   const practice = region(page, 'Practice')
   const question = practice.getByRole('heading')
@@ -195,7 +195,7 @@ test('linking a card can find an existing note outside the first page of titles'
   await expect(page.getByRole('article').getByRole('heading', { level: 1 })).toHaveText(/Notebook entry/)
   await page.keyboard.press('g')
   await page.keyboard.press('c')
-  await button(page, 'Add card').click()
+  await button(page, 'Create flashcard').click()
   const selector = dialog.getByRole('combobox', { name: 'Linked note', exact: true })
   await expect(selector.locator('option')).toHaveCount(61)
   const needle = await selector.locator('option').allTextContents()
@@ -224,19 +224,19 @@ test('an imported deck keeps every row accessible beyond the default plan, and r
   page,
 }) => {
   await page.goto('/#cards')
-  await button(page, 'Import or export cards').click()
-  const transfer = region(page, 'Card transfer')
+  await button(page, 'Import or export flashcards').click()
+  const transfer = region(page, 'Flashcard transfer')
   const text =
     'Front\tBack\tDeck\n' +
     Array.from({ length: 93 }, (_, i) => 'What is ' + i + ' plus one?\t' + (i + 1) + '\tSums').join('\n')
   await transfer
-    .getByLabel('Card file')
+    .getByLabel('Flashcard file')
     .setInputFiles({ name: 'sums.tsv', mimeType: 'text/plain', buffer: Buffer.from(text) })
-  await button(page, 'Import 93 cards').click()
+  await button(page, 'Import 93 flashcards').click()
   const plan = region(page, 'Daily plan')
   await expect(plan).toContainText('85 in reserve')
   await expect(button(page, 'Review now 20')).toBeVisible()
-  await page.getByRole('button', { name: /93 cards Sums/ }).click()
+  await page.getByRole('button', { name: /93 flashcards Sums/ }).click()
   await expect(button(page, 'All due 93')).toBeVisible()
   await search(page).fill('plus one')
   await button(page, 'Next').click()
@@ -244,7 +244,7 @@ test('an imported deck keeps every row accessible beyond the default plan, and r
   const selected = page.locator('.lc-prompt').first()
   const title = await selected.innerText()
   await selected.click()
-  await button(page, 'Review card').click()
+  await button(page, 'Review flashcard').click()
   await expect(region(page, 'Review').getByRole('progressbar')).toHaveAttribute('aria-valuemax', '1')
   await page.keyboard.press('Escape')
   await expect(page.getByText('2 / 3')).toBeVisible()
@@ -274,7 +274,7 @@ test('reducing the allowance mid-session leaves scheduled learning active', asyn
   await button(page, 'Pause').click()
   await button(page, 'Save plan').click()
   await expect(page.getByRole('heading', { name: 'Session complete' })).toBeVisible()
-  await expect(region(page, 'Review summary')).toContainText('11 new cards in reserve.')
+  await expect(region(page, 'Review summary')).toContainText('11 new flashcards in reserve.')
   await page.clock.fastForward(61_000)
   await button(page, 'Review now').click()
   await expect(question).toHaveText(initial)
@@ -300,7 +300,7 @@ test('restoring a library with the same card IDs discards paused answers, undo a
   await page.getByLabel('Backup file').setInputFiles(file)
   await expect(page.getByRole('heading', { name: 'Restore backup?' })).toBeVisible()
   await button(page, 'Restore backup').click()
-  await expect(page.getByRole('heading', { name: 'Today' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Desk' })).toBeVisible()
   await page.goBack()
   await expect(page.getByRole('article').getByRole('heading', { level: 1 })).toBeVisible()
   await page.goBack()

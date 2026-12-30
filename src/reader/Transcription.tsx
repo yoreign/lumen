@@ -245,27 +245,27 @@ export default function Transcription({ book, source, scan, area, back, close, o
                     )}
                   />
                 )}
-                <p>Use the checked text as a page citation. A card also uses it as the answer.</p>
+                <p>Use the checked text as the source for a reference entry or flashcard.</p>
                 <div className="scan-buttons">
                   <button
                     className="btn"
                     onClick={() => useText(true)}
                     disabled={!ready}
-                    title={'Make a card (' + modifierKey + '+Shift+Enter)'}
+                    title={'Create flashcard (' + modifierKey + '+Shift+Enter)'}
                     aria-keyshortcuts="Control+Shift+Enter Meta+Shift+Enter"
                   >
                     <GalleryVerticalEnd size={16} />
-                    Make card
+                    Create flashcard
                   </button>
                   <button
                     className="btn primary"
                     onClick={() => useText(false)}
                     disabled={!ready}
-                    title={'New note (' + modifierKey + '+Enter)'}
+                    title={'New reference entry (' + modifierKey + '+Enter)'}
                     aria-keyshortcuts="Control+Enter Meta+Enter"
                   >
                     <FileText size={16} />
-                    New note
+                    New reference entry
                   </button>
                 </div>
               </>

@@ -12,12 +12,15 @@ const question = 'What makes the melting ice example a reinforcing loop?'
 const answer =
   'Less ice exposes darker water. Greater absorption warms the water and promotes further melting.'
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
-const panel = (page: Page) => page.getByRole('region', { name: 'Book notebook' })
-const search = (page: Page) => panel(page).getByRole('searchbox', { name: 'Search book notebook' })
+const panel = (page: Page) => page.getByRole('region', { name: 'Reference note' })
+const search = (page: Page) => panel(page).getByRole('searchbox', { name: 'Search reference note' })
 const target = (page: Page) =>
   page.evaluate(() => Array.from(CSS.highlights.get('reader-target') || [], (range) => range.toString()))
 async function open(page: Page, title: string) {
-  await button(page, 'Full notebook for ' + title).click()
+  await button(
+    page,
+    page.url().includes('#reader/') ? 'Open reference note' : 'Open reference note for ' + title,
+  ).click()
   await expect(panel(page).getByRole('heading', { name: title })).toBeVisible()
 }
 
@@ -43,10 +46,10 @@ test('keyboard search limits practice and scheduled review to matching cards', a
   await expect(panel(page).getByRole('heading', { name: 'No matches' })).toBeVisible()
   await query.press('Escape')
   await expect(query).toHaveValue('')
-  await button(page, 'Cards 5').click()
+  await button(page, 'Flashcards 5').click()
   await query.fill('greater absorption')
-  await expect(button(page, 'Cards 1')).toHaveAttribute('aria-pressed', 'true')
-  await button(page, 'Practice 1').click()
+  await expect(button(page, 'Flashcards 1')).toHaveAttribute('aria-pressed', 'true')
+  await button(page, 'Practice 1 flashcard').click()
   await expect(
     page.getByRole('region', { name: 'Practice', exact: true }).getByRole('heading', { name: question }),
   ).toBeVisible()
@@ -56,9 +59,9 @@ test('keyboard search limits practice and scheduled review to matching cards', a
   await page.keyboard.press('Escape')
 
   await open(page, systems)
-  await expect(button(page, 'Review 5 due')).toBeVisible()
+  await expect(button(page, 'Review 5 due flashcards')).toBeVisible()
   await query.fill('reinforcing loop')
-  await button(page, 'Review 1 due').click()
+  await button(page, 'Review 1 due flashcard').click()
   await expect(
     page.getByRole('region', { name: 'Review', exact: true }).getByRole('heading', { name: question }),
   ).toBeVisible()
@@ -67,8 +70,8 @@ test('keyboard search limits practice and scheduled review to matching cards', a
   await expect(page.getByRole('heading', { name: 'Session complete' })).toBeVisible()
   await page.keyboard.press('Escape')
   await open(page, systems)
-  await expect(button(page, 'Review 4 due')).toBeVisible()
-  await expect(button(page, 'Practice 5')).toBeVisible()
+  await expect(button(page, 'Review 4 due flashcards')).toBeVisible()
+  await expect(button(page, 'Practice 5 flashcards')).toBeVisible()
   const citation = panel(page)
     .locator('li[data-kind=note]')
     .first()
@@ -78,7 +81,7 @@ test('keyboard search limits practice and scheduled review to matching cards', a
   await expect.poll(() => target(page)).toContain(claim)
   await button(page, 'Next section').click()
   await expect(page.getByRole('heading', { name: 'Delays in a system' })).toBeVisible()
-  await button(page, 'Notebook').click()
+  await button(page, 'Margin').click()
   await open(page, systems)
   await citation.click()
   await expect.poll(() => target(page)).toContain(claim)
@@ -92,8 +95,8 @@ test('narrow night mode keeps controls visible and lets a reader pin and open a 
   await page.goto('/#library')
   await open(page, systems)
   await expect(page.locator('html')).toHaveAttribute('data-appearance', 'night')
-  await expect(button(page, 'Practice 5')).toBeInViewport({ ratio: 1 })
-  await expect(button(page, 'Review 5 due')).toBeInViewport({ ratio: 1 })
+  await expect(button(page, 'Practice 5 flashcards')).toBeInViewport({ ratio: 1 })
+  await expect(button(page, 'Review 5 due flashcards')).toBeInViewport({ ratio: 1 })
   expect(
     await page
       .locator('.modal, .bn-search, .bn-filters, .bn-list, .bn-footer')
@@ -101,8 +104,8 @@ test('narrow night mode keeps controls visible and lets a reader pin and open a 
         nodes.filter((node) => node.scrollWidth > node.clientWidth + 1).map((node) => node.className),
       ),
   ).toEqual([])
-  await button(page, 'Notes 5').click()
-  await button(page, 'Add note to Studio').first().click()
+  await button(page, 'Main notes 5').click()
+  await button(page, 'Add main note to Studio').first().click()
   await expect(page.getByRole('region', { name: 'Selected material' })).toContainText('Feedback loops')
   const board = page.getByRole('combobox', { name: 'Board', exact: true })
   if (await board.count()) await board.selectOption('')
@@ -124,9 +127,11 @@ test('the PDF notebook exports cited text and returns to both a bookmark and a h
   await button(page, 'Try the field guide').click()
   const area = page.getByRole('region', { name: 'Reading area' })
   await expect(area.getByText('Why ice', { exact: true })).toBeVisible({ timeout: 20_000 })
-  await button(page, 'Notebook').click()
+  await button(page, 'Margin').click()
   await open(page, guide)
-  await expect(panel(page).getByRole('heading', { name: 'Start a notebook as you read' })).toBeVisible()
+  await expect(
+    panel(page).getByRole('heading', { name: 'Start a reference note as you read' }),
+  ).toBeVisible()
   await button(page, 'Open book').click()
   await button(page, 'Close panel').click()
   await button(page, 'Next page').click()
@@ -143,19 +148,21 @@ test('the PDF notebook exports cited text and returns to both a bookmark and a h
   })
   await expect(page.getByRole('group', { name: 'Passage actions' })).toBeVisible()
   await page.keyboard.press('h')
-  await expect(page.getByText('Highlight saved to notebook')).toBeVisible()
+  await expect(page.getByText(/Saved to this book’s reference note/)).toBeVisible()
   await page.keyboard.press('n')
   await page.getByLabel('Note title').fill('What albedo measures')
   await page
-    .getByLabel('Note', { exact: true })
+    .getByLabel('Comment', { exact: true })
     .fill('Fraction reflected. <img src="example"> ![label](remote)')
   await page.keyboard.press('Control+Enter')
-  await expect(page.getByText('Note saved', { exact: true })).toBeVisible()
-  await page.keyboard.press('c')
+  await expect(page.getByText('Reference entry saved', { exact: true })).toBeVisible()
+  await button(page, 'Margin').click()
+  await page.locator('.reader-quote').getByRole('button', { name: 'Create flashcard' }).click()
   await page.getByLabel('Front', { exact: true }).fill('What is an albedo of one?')
   await page.getByLabel('Back', { exact: true }).fill('A perfect reflector.')
   await page.keyboard.press('Control+Enter')
-  await expect(page.getByText('Card saved', { exact: true })).toBeVisible()
+  await expect(page.getByText('Flashcard saved', { exact: true })).toBeVisible()
+  await button(page, 'Close panel').click()
   const savedFraction = await area.evaluate((el) => {
     const travel = el.scrollHeight - el.clientHeight
     el.scrollTop = travel * 0.55
@@ -165,11 +172,12 @@ test('the PDF notebook exports cited text and returns to both a bookmark and a h
   await expect(button(page, 'Remove bookmark')).toBeVisible()
   await button(page, 'Next page').click()
   await expect(area.getByText('Where do the watts go?')).toBeVisible()
-  await button(page, 'Notebook').click()
+  await button(page, 'Margin').click()
   await open(page, guide)
-  await expect(button(page, 'All 4')).toBeVisible()
-  await expect(button(page, 'Review 1 due')).toBeVisible()
-  await button(page, 'Add highlight to Studio').click()
+  await expect(button(page, 'Reference entries 1')).toHaveAttribute('aria-pressed', 'true')
+  await button(page, 'All 3').click()
+  await expect(button(page, 'Review 1 due flashcard')).toBeVisible()
+  await button(page, 'Add reference entry to Studio').click()
   await expect(page.getByRole('region', { name: 'Selected material' })).toContainText(definition)
   await page.keyboard.press('Escape')
   await open(page, guide)
@@ -184,7 +192,8 @@ test('the PDF notebook exports cited text and returns to both a bookmark and a h
   expect(log).toContain('# ' + guide)
   expect(log).toContain('## Page 2')
   expect(log).toContain('> ' + definition)
-  expect(log).toContain('### What albedo measures')
+  expect(log).toContain('### Reference entry · What albedo measures')
+  expect(log.split('> ' + definition)).toHaveLength(2)
   expect(log).toContain('Bookmark · 55%')
   expect(log).toContain('&lt;img')
   expect(log).not.toContain('![label]')
@@ -221,7 +230,11 @@ test('the PDF notebook exports cited text and returns to both a bookmark and a h
   await page.keyboard.press('Escape')
   await page.goto('/#library')
   await open(page, guide)
-  await panel(page).getByRole('button', { name: definition }).click()
+  await panel(page)
+    .getByRole('listitem')
+    .filter({ hasText: definition })
+    .getByRole('button', { name: 'Page 2' })
+    .click()
   await expect.poll(() => target(page)).toContain(definition)
 })
 
@@ -283,11 +296,11 @@ test('long notebooks include indirect card citations once and skip suspended and
   await button(page, 'Restore backup').click()
   await expect(page.getByText('Backup loaded', { exact: true })).toBeVisible()
   await button(page, 'View library').click()
-  await expect(button(page, 'Full notebook for Field Notes')).toBeVisible()
+  await expect(button(page, 'Open reference note for Field Notes')).toBeVisible()
   await page.keyboard.press('b')
-  await button(page, 'Cards 60').click()
-  await expect(button(page, 'Practice 58')).toBeVisible()
-  await expect(button(page, 'Review 58 due')).toBeVisible()
+  await button(page, 'Flashcards 60').click()
+  await expect(button(page, 'Practice 58 flashcards')).toBeVisible()
+  await expect(button(page, 'Review 58 due flashcards')).toBeVisible()
   await expect(panel(page).getByRole('listitem')).toHaveCount(24)
   await button(page, 'Synthetic question 24').focus()
   await page.keyboard.press('j')
@@ -302,4 +315,58 @@ test('long notebooks include indirect card citations once and skip suspended and
   await expect(panel(page).getByRole('listitem')).toHaveCount(1)
   await button(page, 'Section 1').click()
   await expect.poll(() => target(page)).toContain(note.source.quote)
+})
+
+test('a shelf search opens the exact reference entry beyond the first page, even among page-only comments', async ({
+  page,
+}) => {
+  const created = Date.now() - 60_000
+  const book = {
+    id: 'field-notes',
+    title: 'Field Notes',
+    author: 'Lumen Test',
+    format: 'epub' as const,
+    pages: 2,
+    page: 2,
+    fraction: 0,
+    updated: created,
+  }
+  const notes = Array.from({ length: 30 }, (_, i) => ({
+    id: 'entry-' + i,
+    role: 'reference' as const,
+    title: 'Observation ' + i,
+    body: 'Night observation number ' + i,
+    source: { entryId: 'entry-' + i, bookId: book.id, page: 2, quote: '', fraction: i / 30 },
+    created,
+    updated: created,
+    links: [],
+    tags: [],
+  }))
+  const backup = await exportBackup(
+    { books: [book], notes, cards: [], logs: [], highlights: [], positions: {} },
+    async () => new Blob([new Uint8Array(epubFixture().buffer)]),
+  )
+  await goToDesk(page)
+  await button(page, 'Settings').click()
+  await page.getByLabel('Backup file').setInputFiles({
+    name: 'entries.lumen',
+    mimeType: 'application/octet-stream',
+    buffer: Buffer.from(await backup.arrayBuffer()),
+  })
+  await button(page, 'Restore backup').click()
+  await expect(page.getByText('Backup loaded', { exact: true })).toBeVisible()
+  await button(page, 'Reference notes').click()
+  await page.getByRole('searchbox', { name: 'Search reference notes' }).fill(notes[27].body)
+  await page
+    .locator('.reference-matches')
+    .getByRole('button', { name: /Night observation number 27/ })
+    .click()
+  await expect(panel(page).getByText('25–30 of 30')).toBeVisible()
+  const target = panel(page)
+    .getByRole('listitem')
+    .filter({ hasText: notes[27].body })
+    .locator('[data-bn-open]')
+  await expect(target).toBeFocused()
+  await expect(target).toHaveAttribute('aria-expanded', 'true')
+  await expect(target).toBeInViewport()
 })

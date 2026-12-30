@@ -4,7 +4,7 @@ import { ArrowRight, Download, Eye, EyeOff, Network, Shuffle } from 'lucide-reac
 import { useWorkspace } from '../context'
 import { decodeFigure } from '../figures'
 import { descriptionFor } from '../descriptions'
-import { indexNotes } from '../links'
+import { indexIdeas } from '../links'
 import { NoteSelect } from '../NoteSelect'
 import { maskStyle } from '../recall/masks'
 import { download, editable, modifierKey, uid } from '../utils'
@@ -14,13 +14,13 @@ import './mapCard.css'
 const modes = ['center', 'branch', 'relation'] as const
 export default function MapCard({ id, hide }: { id: string; hide?: string }) {
   const { data } = useWorkspace()
-  if (!indexNotes(data.notes).adjacent.get(id)?.size)
-    return <p>Connect two ideas in Atlas to make a visual question.</p>
+  if (!indexIdeas(data.notes).adjacent.get(id)?.size)
+    return <p>Connect two ideas in Connections to make a visual question.</p>
   return <Builder id={id} hide={hide} />
 }
 function Builder({ id, hide }: { id: string; hide?: string }) {
   const { data, card, toast } = useWorkspace()
-  const { byId, adjacent } = indexNotes(data.notes)
+  const { byId, adjacent } = indexIdeas(data.notes)
   const origin = byId.get(id)!
   const connected = useMemo(
     () => Array.from(adjacent.get(id) ?? []).map((k) => byId.get(k)!),
@@ -140,10 +140,10 @@ function Builder({ id, hide }: { id: string; hide?: string }) {
     <section className="stack make-map-card">
       <div className="eyebrow">
         <Network size={16} />
-        Atlas · Visual recall
+        Connections · Visual recall
       </div>
       <h2 data-initial-focus tabIndex={-1}>
-        Make a map card
+        Create a diagram flashcard
       </h2>
       <div className="map-hide" role="group" aria-label="Choose what to hide">
         {modes.map((m, i) => (
@@ -179,7 +179,7 @@ function Builder({ id, hide }: { id: string; hide?: string }) {
         )}
       </div>
       {failed && (
-        <p role="alert">This browser couldn’t draw a map. Open the note to make a text card.</p>
+        <p role="alert">This browser couldn’t draw a map. Open the note to make a text flashcard.</p>
       )}
       <details className="map-card-text">
         <summary>Read map as text</summary>
@@ -195,8 +195,8 @@ function Builder({ id, hide }: { id: string; hide?: string }) {
         </button>
       </div>
       <p className="muted">
-        This card saves a snapshot. You can adjust the question, answer and mask in the editor.
-        {!described.length ? ' To hide a relationship, describe a link in Atlas with Y.' : ''}
+        This flashcard saves a snapshot. You can adjust the question, answer and mask in the editor.
+        {!described.length ? ' To hide a relationship, describe a link in Connections with Y.' : ''}
       </p>
       {connected.length > maxBranches && (
         <button
@@ -213,7 +213,7 @@ function Builder({ id, hide }: { id: string; hide?: string }) {
           Save unmasked PNG
         </button>
         <button className="btn primary" disabled={!ready} onClick={next}>
-          Open card editor <ArrowRight size={15} />
+          Open flashcard editor <ArrowRight size={15} />
           <kbd aria-hidden="true">{modifierKey} ↵</kbd>
         </button>
       </div>

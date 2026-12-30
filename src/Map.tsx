@@ -1,5 +1,11 @@
+import { AtlasMapPanel } from './maps/AtlasMapPanel'
+import { connectionNodes, verifiedTrain } from './maps/connections'
+import { mapLabel } from './maps/workspace'
+import { TrainCoach } from './assistant/Coach'
+import { AddressToggle } from './zettel/Placement'
+import { useAddresses } from './zettel/useAddresses'
 import { NoteMaps } from './maps/NoteMaps'
-import { mapLimit } from './maps/model'
+import { cardsForNotes, mapLimit } from './maps/model'
 import { useStudyKeys } from './navigation/useStudyKeys'
 import { LinkLabel, DescribeButton } from './LinkLabel'
 import { searchDescriptions } from './descriptions'
@@ -38,21 +44,43 @@ import {
 import type { Note, Point } from './types'
 import { setNoteLink } from './versions'
 import { color, noteCard, useWorkspace, useSelectedNote } from './context'
-import { graph, indexNotes, wiki } from './links'
+import { indexIdeas, indexNotes, wiki } from './links'
 import { rankedMatches } from './search'
 import { PageButtons, Paged } from './Paged'
 import { MapEdges } from './MapEdges'
 import { Overview, hitNote, nearby, type Camera } from './Overview'
-import { branches, portrait, layout, shortestPath, networkLimit, stepToward } from './layout'
+import {
+  branches,
+  originalBranches,
+  portrait,
+  layout,
+  shortestPath,
+  networkLimit,
+  stepToward,
+} from './layout'
 import { canPractice } from './recall/scheduler'
 import { editable } from './utils'
 import './map.css'
 
 const compactMap = '(max-width: 750px), (max-width: 960px) and (max-height: 500px)'
 const origin = { x: 0, y: 0, z: 1 }
+const noPath: string[] = []
 export default function Atlas() {
   const { data, write, openNote, edit, card, go, id, active, review, toast, show } = useWorkspace()
-  const { notes, positions } = data
+  const { positions } = data
+  const {
+    main: notes,
+    maps,
+    nodes,
+    members,
+    byNode,
+    predecessors,
+  } = useMemo(() => connectionNodes(data.notes, data.boards), [data.notes, data.boards])
+  const [showIDs] = useAddresses()
+  const [trains, setTrains] = useState(false)
+  const [selectedMap, setSelectedMap] = useState('')
+  const mapId = selectedMap || (!notes.length ? nodes[0]?.id : '')
+  const board = maps.get(mapId)
   const [selection, select] = useState(id || notes[0]?.id)
   const [query, setQuery] = useState('')
   const [cursor, setCursor] = useState(0)
@@ -65,10 +93,12 @@ export default function Atlas() {
   const detail = useRef<HTMLElement>(null)
   const [panel, setPanel] = useState(() => !matchMedia(compactMap).matches)
   const [mode, setMode] = useState<'link' | 'path' | null>(null)
-  const [path, setPath] = useState<string[]>([])
+  const [route, setPath] = useState<string[]>([])
+  const train = useMemo(() => verifiedTrain(data.notes, route), [data.notes, route])
+  const path = train ? route : noPath
   const [local, setLocal] = useState(false)
   const [narrow, setNarrow] = useState(() => matchMedia(compactMap).matches)
-  const [tree, setTree] = useState(notes.length > networkLimit)
+  const [tree, setTree] = useState(notes.length > networkLimit && !maps.size)
   const [treePins, setTreePins] = useState<Record<string, Point>>({})
   const fingers = useRef(new Map<number, Point>())
   const pinch = useRef<{ distance: number; mid: Point; camera: Camera } | null>(null)
@@ -89,16 +119,20 @@ export default function Atlas() {
     point: Point
     dragged: boolean
   } | null>(null)
-  const { byId, adjacent } = indexNotes(notes)
+  const { byId, adjacent, edges } = indexIdeas(data.notes)
   const current = byId.get(selection) ?? notes[0]
-  useSelectedNote(current?.id)
+  const focused = board ? byNode.get(mapId)! : current
+  useSelectedNote(board ? undefined : current?.id)
   useLayoutEffect(() => {
     detail.current?.scrollTo(0, 0)
-  }, [current?.id])
+  }, [focused?.id])
   const neighbors = adjacent.get(current?.id) ?? new Set<string>()
   const outline = useMemo(
-    () => (tree && current ? branches(notes, current.id, branch, narrow) : undefined),
-    [tree, notes, current?.id, branch, narrow],
+    () =>
+      tree && current
+        ? (trains ? originalBranches : branches)(data.notes, current.id, branch, narrow)
+        : undefined,
+    [tree, trains, data.notes, current?.id, branch, narrow],
   )
   const list = useMemo(
     () =>
@@ -106,11 +140,16 @@ export default function Atlas() {
         ? notes.filter((n) => outline.points[n.id])
         : local
           ? notes.filter((n) => n === current || neighbors.has(n.id))
-          : notes,
-    [notes, outline, local, local && current],
+          : nodes,
+    [notes, nodes, outline, local, local && current],
   )
-  const visibleEdges = outline?.edges ?? graph(list)
-  const colors = useMemo(() => new Map(notes.map((n) => [n.id, color(n.tags[0])])), [notes])
+  const visibleEdges = useMemo(() => {
+    if (outline) return outline.edges
+    if (!local) return [...edges, ...members]
+    const ids = new Set(list.map((n) => n.id))
+    return edges.filter(([a, b]) => ids.has(a) && ids.has(b))
+  }, [outline, local, list, edges, members])
+  const colors = useMemo(() => new Map(nodes.map((n) => [n.id, color(n.tags[0])])), [nodes])
   const large = list.length > networkLimit
   const labels = !large || cam.z >= 0.46
   const minZoom = large ? 0.002 : 0.1
@@ -119,9 +158,9 @@ export default function Atlas() {
       outline
         ? { ...outline.points, ...treePins }
         : narrow
-          ? portrait(list, positions)
-          : layout(list, positions),
-    [list, positions, narrow, outline, treePins],
+          ? portrait(list, positions, visibleEdges)
+          : layout(list, positions, visibleEdges),
+    [list, positions, narrow, outline, treePins, visibleEdges],
   )
   const pathIndex = useMemo(() => new Map(path.map((id, i) => [id, i])), [path])
   const details = useMemo(
@@ -143,16 +182,17 @@ export default function Atlas() {
       ? list.filter((n) => nearby(points[n.id], cam, box) || drag?.id === n.id)
       : []
   const results = useMemo(() => {
-    if (!query) return notes
+    const choices = tree || local || mode ? notes : nodes
+    if (!query) return choices
     const ranked = rankedMatches<Note>(query)
-    for (const n of notes)
+    for (const n of choices)
       ranked.add(
-        n.title,
-        () => [n.tags.join(' '), searchDescriptions(n)].join(' '),
+        n.address === query.trim() ? n.address : n.title,
+        () => [n.address, n.tags.join(' '), searchDescriptions(n)].join(' '),
         () => n,
       )
     return ranked.results()
-  }, [query, notes])
+  }, [query, notes, nodes, tree, local, mode])
   const matches = useMemo(
     () => (query ? new Set(results.map((n) => n.id)) : undefined),
     [query, results],
@@ -209,14 +249,14 @@ export default function Atlas() {
       const width = el.clientWidth,
         height = el.clientHeight
       setBox((old) => (old.width === width && old.height === height ? old : { width, height }))
-      if (jumping.current && large && current?.id === jumping.current) center(current)
-      else frame(narrow && (!large || panel) ? current : undefined)
+      if (jumping.current && large && focused?.id === jumping.current) center(focused)
+      else frame(narrow && (!large || panel) ? focused : undefined)
     }
     const ob = new ResizeObserver(resize)
     if (canvas.current) ob.observe(canvas.current)
     resize()
     return () => ob.disconnect()
-  }, [panel, narrow, list, narrow && current?.id])
+  }, [panel, narrow, list, narrow && focused?.id])
   function zoom(factor: number, cx = 0, cy = 0) {
     move((c) => {
       const z = Math.max(minZoom, Math.min(2.8, c.z * factor))
@@ -231,24 +271,33 @@ export default function Atlas() {
   }
   function choose(n: Note, focus = false) {
     search('')
+    if (maps.has(n.id)) {
+      if (mode) return toast('Choose a main note. Dashed lines only show map membership.')
+      setPath([])
+      setPanel(true)
+      setSelectedMap(n.id)
+      if (focus) center(n)
+      return
+    }
+    setSelectedMap('')
     if (mode && current === n) {
-      toast('Choose a different note.')
+      toast('Choose a different main note.')
       return
     }
     if (mode && current && current !== n) {
       if (mode === 'path') {
-        const steps = shortestPath(notes, current.id, n.id)
+        const steps = shortestPath(data.notes, current.id, n.id)
         setPath(steps)
         setMode(null)
         setPanel(true)
         fit()
-        if (!steps.length) toast('No path yet. Try connecting these ideas.')
+        if (!steps.length) toast('No train of thought yet. Try connecting these ideas.')
       } else {
         if (neighbors.has(n.id)) {
-          toast('These notes are already connected.')
+          toast('These main notes are already connected.')
         } else {
           write((d) => setNoteLink(d, current.id, n.id))
-          toast('Notes linked')
+          toast('Main notes linked')
         }
         setMode(null)
       }
@@ -294,10 +343,11 @@ export default function Atlas() {
     if (e.key === '=' || e.key === '+') zoom(1.2)
     if (e.key === '-') zoom(1 / 1.2)
     if (e.key === '0') fit()
-    if (!current) return
+    if (!focused) return
     if (!mode && e.key.startsWith('Arrow')) {
       e.preventDefault()
-      const target = stepToward(list, points, current, e.key, e.shiftKey ? neighbors : undefined)
+      const related = board ? new Set(board.structure.steps.map((s) => s.noteId)) : neighbors
+      const target = stepToward(list, points, focused, e.key, e.shiftKey ? related : undefined)
       if (target) {
         if (e.target instanceof HTMLButtonElement) e.target.blur()
         choose(target, true)
@@ -306,15 +356,20 @@ export default function Atlas() {
     if (e.key === 'j' || e.key === 'k') {
       e.preventDefault()
       if (e.target instanceof HTMLButtonElement) e.target.blur()
-      const order = tree || list.length < 2 ? notes : list
+      const order = mode || tree || (local && list.length < 2) ? notes : list
       const next =
-        order[(order.indexOf(current) + (e.key === 'j' ? 1 : -1) + order.length) % order.length]
+        order[(order.indexOf(focused) + (e.key === 'j' ? 1 : -1) + order.length) % order.length]
       choose(next, true)
     }
+    if (board) {
+      if (e.key === 'Enter' && !(e.target instanceof HTMLButtonElement)) go('maps', board.id)
+      return
+    }
+    if (!current) return
     if (e.key === 'Enter' && !(e.target instanceof HTMLButtonElement)) openNote(current.id)
     if (e.key === 'b') {
       e.preventDefault()
-      if (!e.repeat) edit({ links: [current.id], tags: current.tags })
+      if (!e.repeat) edit({ predecessor: current.id, tags: current.tags })
     }
     if (e.key === 'u') {
       e.preventDefault()
@@ -322,8 +377,9 @@ export default function Atlas() {
     }
     if (e.key === 'y') {
       e.preventDefault()
-      if (neighbors.size) show({ kind: 'describe', from: current.id })
-      else toast('Connect this idea to another note first.')
+      const linked = indexNotes(data.notes).adjacent.get(current.id)
+      if (linked && [...linked].some((id) => byId.has(id))) show({ kind: 'describe', from: current.id })
+      else toast('Add a direct link between main notes before describing it.')
     }
     if (e.key === 't') {
       e.preventDefault()
@@ -340,7 +396,7 @@ export default function Atlas() {
     if (e.key === 'i' && !e.repeat) {
       e.preventDefault()
       if (neighbors.size) show({ kind: 'mapCard', id: current.id })
-      else toast('Connect this idea to another note first.')
+      else toast('Connect this idea to another main note first.')
     }
     if (e.key === 'q' && neighbors.size) {
       e.preventDefault()
@@ -427,7 +483,8 @@ export default function Atlas() {
     const final = pointer(e)
     if (!s.dragged) tap.current = { id: s.id }
     else if (final && tree) setTreePins({ ...treePins, [final.id]: final.point })
-    else if (final) write((d) => ({ ...d, positions: { ...d.positions, [final.id]: final.point } }))
+    else if (final && !maps.has(final.id))
+      write((d) => ({ ...d, positions: { ...d.positions, [final.id]: final.point } }))
     setDrag(undefined)
     start.current = null
   }
@@ -454,7 +511,7 @@ export default function Atlas() {
       if (n) choose(n, true)
       else if (!mode) zoom(2, e.clientX - r.left - r.width / 2, e.clientY - r.top - r.height / 2)
     } else if (s.id) {
-      const n = byId.get(s.id)
+      const n = byNode.get(s.id)
       if (n) choose(n)
     } else {
       setMode(null)
@@ -475,18 +532,17 @@ export default function Atlas() {
     showLevels &&
     list.every((n) => Math.abs(points[n.id].x * cam.z + cam.x) + 76 * cam.z < box.width / 2)
   const selectedCards = useMemo(
-    () =>
-      data.cards.filter(
-        (c) => c.noteId && (neighbors.has(c.noteId) || c.noteId === current?.id) && canPractice(c),
-      ),
-    [neighbors, current, data.cards],
+    () => (current ? cardsForNotes(data, [current.id, ...neighbors]).filter((c) => canPractice(c)) : []),
+    [neighbors, current, data.notes, data.cards],
   )
   function challenge() {
     if (notes.length > 1 && current)
       show({ kind: 'connection', left: current.id, right: path.length > 1 ? path.at(-1) : undefined })
   }
-  function changeLayout(next: boolean) {
-    if (tree === next && !local && !mode && !path.length) {
+  function changeLayout(next: boolean, original = false) {
+    setTrains(original)
+    setSelectedMap('')
+    if (tree === next && trains === original && !local && !mode && !path.length) {
       frame(narrow ? current : undefined)
       return
     }
@@ -500,6 +556,7 @@ export default function Atlas() {
   }
   const arm = (next: 'link' | 'path') => {
     setTree(false)
+    setTrains(false)
     setLocal(false)
     setPath([])
     jumping.current = null
@@ -523,9 +580,9 @@ export default function Atlas() {
             <label className="field-search row">
               <Search size={16} />
               <input
-                aria-label="Find in map"
+                aria-label="Find in Connections"
                 id="atlas-search"
-                placeholder="Find in map"
+                placeholder={narrow ? 'Title or ID…' : 'Find in Connections'}
                 value={query}
                 onChange={(e) => search(e.target.value)}
                 onKeyDown={(e) => {
@@ -560,10 +617,15 @@ export default function Atlas() {
                     aria-current={i === cursor ? 'true' : undefined}
                     onClick={() => choose(n, true)}
                   >
+                    {maps.has(n.id)
+                      ? mapLabel(maps.get(n.id)!.structure.kind) + ' · '
+                      : showIDs && n.address
+                        ? n.address + ' · '
+                        : ''}
                     {n.title}
                   </button>
                 ))}
-                {!results.length && <span>No matching notes</span>}
+                {!results.length && <span>No matching ideas</span>}
               </div>
             )}
           </div>
@@ -582,20 +644,29 @@ export default function Atlas() {
                 disabled={!current}
                 aria-label="Mind map layout"
                 title="Organize two levels around the selected note"
-                aria-pressed={tree}
+                aria-pressed={tree && !trains}
                 onClick={() => changeLayout(true)}
               >
                 <ListTree size={16} /> <span>Mind map</span>
               </button>
+              <button
+                disabled={!current}
+                aria-label="Original branches"
+                title="See where each main note began"
+                aria-pressed={trains}
+                onClick={() => changeLayout(true, true)}
+              >
+                <GitBranch size={16} /> <span>Branches</span>
+              </button>
             </div>
             <button
               className="btn atlas-new"
-              title="New note"
-              aria-label="New note"
+              title="New main note"
+              aria-label="New main note"
               onClick={() => edit()}
             >
               <Plus size={16} />
-              <span>New note</span>
+              <span>New main note</span>
             </button>
           </div>
         </div>
@@ -620,19 +691,21 @@ export default function Atlas() {
             edges={visibleEdges}
             cam={cam}
             box={box}
-            current={current.id}
+            current={focused.id}
+            maps={maps}
+            predecessors={predecessors}
             path={pathIndex}
             matches={matches}
             labels={labels}
           />
         )}
-        {!notes.length ? (
+        {!nodes.length ? (
           <div className="atlas-blank empty-state">
             <Network size={46} />
             <h2>Start your mind map</h2>
-            <p>Create an idea, then add branches to build a network of linked notes.</p>
+            <p>Create a main note, then build on it to start a train of thought.</p>
             <button className="btn primary" onClick={() => edit()}>
-              New note
+              New main note
             </button>
           </div>
         ) : (
@@ -645,7 +718,9 @@ export default function Atlas() {
                 <MapEdges
                   edges={visibleEdges}
                   points={points}
-                  current={current.id}
+                  current={focused.id}
+                  maps={maps}
+                  predecessors={predecessors}
                   path={pathIndex}
                   colors={colors}
                   tree={tree}
@@ -657,15 +732,17 @@ export default function Atlas() {
                 <button
                   key={n.id}
                   className={'atlas-node ' + (pathIndex.has(n.id) ? 'on-path' : '')}
-                  aria-pressed={current === n}
+                  aria-pressed={focused === n}
                   data-node={n.id}
-                  data-connected={neighbors.has(n.id) && !path.length ? true : undefined}
+                  data-kind={maps.get(n.id)?.structure.kind ?? 'main'}
+                  aria-expanded={maps.has(n.id) ? board === maps.get(n.id) && panel : undefined}
+                  data-connected={!board && neighbors.has(n.id) && !path.length ? true : undefined}
                   style={{
                     background:
-                      current !== n
+                      focused !== n
                         ? 'color-mix(in srgb,' + colors.get(n.id) + ' 12%,var(--paper))'
                         : undefined,
-                    borderColor: current !== n ? colors.get(n.id) + '77' : undefined,
+                    borderColor: focused !== n ? colors.get(n.id) + '77' : undefined,
                     left: points[n.id].x,
                     top: points[n.id].y,
                     opacity: matches && !matches.has(n.id) ? 0.34 : 1,
@@ -677,10 +754,22 @@ export default function Atlas() {
                     if (e.currentTarget.matches(':focus-visible') && !start.current) center(n)
                   }}
                 >
-                  <i className="dot" style={{ background: color(n.tags[0]) }} />
+                  {maps.has(n.id) ? (
+                    maps.get(n.id)!.structure.kind === 'hub' ? (
+                      <Waypoints size={16} />
+                    ) : (
+                      <Route size={16} />
+                    )
+                  ) : (
+                    <i className="dot" style={{ background: color(n.tags[0]) }} />
+                  )}
                   <span>
-                    <span className="node-title">{n.title}</span>
-                    {neighbors.has(n.id) && <LinkLabel here={current} there={n} />}
+                    {maps.has(n.id) && <small>{mapLabel(maps.get(n.id)!.structure.kind)}</small>}
+                    <span className="node-title">
+                      {showIDs && n.address && <b>{n.address} · </b>}
+                      {n.title}
+                    </span>
+                    {!board && neighbors.has(n.id) && <LinkLabel here={current} there={n} />}
                   </span>
                 </button>
               ))}
@@ -736,20 +825,20 @@ export default function Atlas() {
               </button>
             )}
           </div>
-          {current && (
+          {focused && (
             <div className="row atlas-bottom-actions">
-              {neighbors.size > 0 && (
+              {!board && neighbors.size > 0 && (
                 <button
                   className="btn map-recall-launch"
-                  title="Make a map card (I)"
+                  title="Create a diagram flashcard (I)"
                   aria-keyshortcuts="I"
                   onClick={() => show({ kind: 'mapCard', id: current.id })}
                 >
-                  <Image size={17} /> <span>Map card</span>
+                  <Image size={17} /> <span>Diagram flashcard</span>
                   <kbd aria-hidden="true">I</kbd>
                 </button>
               )}
-              {!!neighbors.size && (
+              {!board && !!neighbors.size && (
                 <button
                   className="btn map-recall-launch"
                   title="Recall map (Q)"
@@ -773,18 +862,51 @@ export default function Atlas() {
           )}
         </div>
       </div>
-      {current && panel && (
+      {board && panel && (
+        <AtlasMapPanel
+          key={board.id}
+          board={board}
+          close={() => {
+            setSelectedMap('')
+            setPanel(false)
+          }}
+          choose={(n) => choose(n, true)}
+        />
+      )}
+      {!board && current && panel && (
         <aside ref={detail} className="atlas-panel stack">
           <div className="between">
             <div className="eyebrow">
               <Waypoints size={16} />
-              Atlas · {notes.length} {notes.length === 1 ? 'note' : 'notes'}
+              Connections · {notes.length} {notes.length === 1 ? 'main note' : 'main notes'}
             </div>
             <button className="icon-btn" aria-label="Close note panel" onClick={() => setPanel(false)}>
               <X size={17} />
             </button>
           </div>
-          <h1 aria-live="polite">{current.title}</h1>
+          <h1 aria-live="polite">
+            {showIDs && current.address && <small>{current.address} · </small>}
+            {current.title}
+          </h1>
+          <div className="between wrap atlas-identity">
+            <AddressToggle />
+            <small>Created {new Date(current.created).toLocaleDateString()}</small>
+          </div>
+          {current.predecessor && byId.has(current.predecessor) && (
+            <button
+              className="inline-action atlas-parent"
+              onClick={() => choose(byId.get(current.predecessor!)!, true)}
+            >
+              <GitBranch size={15} />
+              Continues from {byId.get(current.predecessor)!.title}
+            </button>
+          )}
+          {trains && (
+            <small className="muted">
+              Original branches show which idea each main note grew from. Choose a response to keep
+              following it.
+            </small>
+          )}
           <p>
             {current.body
               ? current.body.replace(wiki, '$1').replaceAll('**', '')
@@ -792,27 +914,27 @@ export default function Atlas() {
           </p>
           <div className="between wrap">
             <button className="inline-action" onClick={() => openNote(current.id)}>
-              Open note <ArrowRight size={15} />
+              Open main note <ArrowRight size={15} />
             </button>
             {notes.length > 1 && (
               <button
                 className="inline-action"
-                title="Discover connections (U)"
+                title="Find connections (U)"
                 onClick={() => go('discover', current.id)}
               >
                 <Lightbulb size={15} />
-                Discover
+                Find connections
               </button>
             )}
           </div>
           <div className="atlas-actions">
             <button
               className="btn"
-              title="Create a branch (B)"
-              onClick={() => edit({ links: [current.id], tags: current.tags })}
+              title="Build on this idea (B)"
+              onClick={() => edit({ predecessor: current.id, tags: current.tags })}
             >
               <GitBranch size={16} />
-              Branch
+              Build on this idea
             </button>
             <button className="btn" disabled={notes.length < 2} onClick={() => arm('link')}>
               <Link2 size={16} />
@@ -820,20 +942,21 @@ export default function Atlas() {
             </button>
             <button className="btn" disabled={notes.length < 2} onClick={() => arm('path')}>
               <Route size={16} />
-              Find path
+              Follow train of thought
             </button>
             <button
               className="btn"
               aria-pressed={local}
               onClick={() => {
                 setTree(false)
+                setTrains(false)
                 setLocal(!local)
                 setMode(null)
                 setPath([])
               }}
             >
               <Focus size={16} />
-              {local ? 'All notes' : 'Isolate'}
+              {local ? 'All main notes' : 'Isolate'}
             </button>
           </div>
           {notes.length > 1 && (
@@ -842,21 +965,22 @@ export default function Atlas() {
               Explain a connection<kbd>X</kbd>
             </button>
           )}
+          {train && <TrainCoach notes={train.steps} directions={train.directions} />}
           {path.length > 1 && path.length <= mapLimit && (
             <button
               className="btn"
               onClick={() => show({ kind: 'mapDetails', layout: 'train', noteIds: path })}
             >
               <Route size={16} />
-              Save path as train
+              Create structure note
             </button>
           )}
           <NoteMaps noteId={current.id} />
           <div className="atlas-neighbors">
             <h3>
               {path.length
-                ? 'Path · ' + (path.length - 1) + (path.length === 2 ? ' step' : ' steps')
-                : 'Connected notes'}
+                ? 'Train of thought · ' + (path.length - 1) + (path.length === 2 ? ' step' : ' steps')
+                : 'Connected main notes'}
             </h3>
             {outline?.clipped && (
               <p className="map-instruction">Select a branch to see its other connections.</p>
@@ -876,20 +1000,31 @@ export default function Atlas() {
                   <button className="grow" onClick={() => choose(m, true)}>
                     <i className="dot" style={{ background: color(m.tags[0]) }} />
                     <span className="grow">
-                      <span className="truncate">{m.title}</span>
+                      <span className="truncate">
+                        {showIDs && m.address && m.address + ' · '}
+                        {m.title}
+                      </span>
+                      {!path.length &&
+                        (m.predecessor === current.id || current.predecessor === m.id) && (
+                          <small className="muted">
+                            {m.predecessor === current.id ? 'Built on this idea' : 'Earlier idea'}
+                          </small>
+                        )}
                       {!path.length && <LinkLabel here={current} there={m} />}
                     </span>
                     {!!path.length && <ChevronRight size={15} />}
                   </button>
-                  {!path.length && <DescribeButton here={current} there={m} />}
+                  {!path.length && indexNotes(data.notes).adjacent.get(current.id)?.has(m.id) && (
+                    <DescribeButton here={current} there={m} />
+                  )}
                 </div>
               )}
             </Paged>
             {!neighbors.size && (
               <p className="muted">
                 {notes.length === 1
-                  ? 'Choose Branch to create a second note linked to this one.'
-                  : 'Connect this idea to another note or add a branch.'}
+                  ? 'Choose Build on this idea to continue the train.'
+                  : 'Connect this idea to another main note or add a branch.'}
               </p>
             )}
           </div>
@@ -904,7 +1039,7 @@ export default function Atlas() {
               </button>
             ) : (
               <button className="btn primary" onClick={() => card(noteCard(current))}>
-                Make card
+                Create flashcard
               </button>
             )}
             <button className="btn" onClick={() => go('flow', current.id)}>

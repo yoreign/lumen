@@ -4,7 +4,7 @@ import { indexNotes } from '../../src/links'
 import { gradeCard } from '../../src/recall/fsrs'
 import { blank, seed } from '../../src/seed'
 import { addPin, newBoard, publish } from '../../src/studio/model'
-import { deleteNote, restoreVersion, saveNote } from '../../src/versions'
+import { assignAddresses } from '../../src/zettel/branches'
 import { downloadBackup } from './download'
 import { expect, goToDesk, test } from './harness'
 
@@ -26,23 +26,30 @@ async function openBoard(page: Page, includeOutline: boolean) {
     includeOutline,
   })
   const original = first.data.notes[0]
-  const direct = { ...first.note, body: first.note.body + '\n\nEdited separately in Notes.' }
+  // Construct the legacy archive directly. Today a linked entry cannot
+  // be deleted or lose its passage while a board depends on it.
+  const { source: _source, sources: _sources, ...legacy } = first.note
+  const direct = { ...legacy, body: first.note.body + '\n\nEdited separately in Notes.' }
   const { card, log } = gradeCard(first.data.cards[0], 3)
-  let saved = saveNote({ ...first.data, cards: [card], logs: [log] }, first.note, direct)
-  if (includeOutline) {
-    // The old title now points elsewhere. Restoring the source did not reclaim it.
-    const deleted = deleteNote(saved, original.id)
-    const reused = saveNote(deleted, undefined, {
-      ...original,
-      id: 'other',
-      source: undefined,
-      body: 'An unrelated topic.',
-    })
-    saved = restoreVersion(reused, deleted.noteHistory![0]).data
+  const notes = assignAddresses(
+    includeOutline
+      ? [
+          { ...original, source, title: original.title + ' (restored)' },
+          direct,
+          { ...original, id: 'other', role: 'main', source: undefined, body: 'An unrelated topic.' },
+        ]
+      : [{ ...original, role: 'main', source: undefined }, direct],
+  )
+  const saved = {
+    ...first.data,
+    notes,
+    boards: [{ ...first.data.boards![0], items: board.items }],
+    cards: [card],
+    logs: [log],
   }
   const backup = await exportBackup(saved, async (id) => files[id])
   await restoreBoard(page, backup)
-  return { card, log, direct, original, source }
+  return { card, log, direct: notes[1], original, source }
 }
 
 async function restoreBoard(page: Page, backup: Blob) {
@@ -67,20 +74,7 @@ for (const outline of [true, false]) {
     async ({ page }) => {
       test.setTimeout(90_000)
       const { card, log, direct, original, source } = await openBoard(page, outline)
-      if (!outline) {
-        await button(page, 'Open saved synthesis').click()
-        await page
-          .getByRole('article')
-          .getByRole('button', { name: original.title, exact: true })
-          .click()
-        await button(page, 'Edit').click()
-        await button(page, 'Remove citation').click()
-        await dialog(page).getByLabel('Note title').press('Control+Enter')
-        await expect(dialog(page)).toHaveCount(0)
-        await button(page, 'Studio').click()
-      } else {
-        await page.setViewportSize({ width: 320, height: 568 })
-      }
+      if (outline) await page.setViewportSize({ width: 320, height: 568 })
       await expect(page.getByText('1 missing citation')).toBeVisible()
       await expect(page.getByText('Saved', { exact: true })).toHaveCount(0)
       await expect(button(page, 'Open saved synthesis')).toBeVisible()
@@ -108,19 +102,19 @@ for (const outline of [true, false]) {
       await writer.press('Control+Enter')
       await expect(dialog(page)).toContainText(
         outline
-          ? '1 passage will link to an existing source note'
-          : '1 passage will become a new source note',
+          ? '1 passage will link to an existing reference entry'
+          : '1 passage will become a new reference entry',
       )
       expect(await dialog(page).evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThan(2)
       await expect(dialog(page).getByLabel('Include the outline and comments')).toBeChecked({
         checked: outline,
       })
-      const make = dialog(page).getByLabel('Also make a review card')
+      const make = dialog(page).getByLabel('Also create a flashcard')
       await expect(make).not.toBeChecked()
       await make.check()
-      await expect(button(page, 'Save note and card')).toBeDisabled()
+      await expect(button(page, 'Save main note and flashcard')).toBeDisabled()
       await make.uncheck()
-      await dialog(page).getByLabel('Note title').press('Control+Enter')
+      await dialog(page).getByLabel('Main note title').press('Control+Enter')
       await expect(page.getByRole('heading', { name: question + ' (2)', exact: true })).toBeVisible()
       const destination = original.title + (outline ? ' (restored)' : ' (2)')
       await page
@@ -176,9 +170,14 @@ test('a restored outline keeps two same-name pins distinct and reports each kind
     question,
     includeOutline: true,
   })
-  const direct = { ...first.note, body: 'My edits. [[Recall]] and [[RECALL]]', links: [] }
-  const edited = saveNote(first.data, first.note, direct)
-  const missing = deleteNote(edited, edited.notes.find((n) => n.source)!.id)
+  const { source: _source, sources: _sources, ...legacy } = first.note
+  const notes = assignAddresses([
+    note,
+    other,
+    { ...legacy, body: 'My edits. [[Recall]] and [[RECALL]]', links: [] },
+  ])
+  const direct = notes[2]
+  const missing = { ...first.data, notes, boards: [{ ...first.data.boards![0], items: board.items }] }
   await restoreBoard(page, await exportBackup(missing, async (id) => files[id]))
   await page.setViewportSize({ width: 320, height: 568 })
   await expect(page.getByText('2 missing links')).toBeVisible()
@@ -188,8 +187,8 @@ test('a restored outline keeps two same-name pins distinct and reports each kind
   const writer = page.getByRole('textbox', { name: 'Your synthesis' })
   await writer.press('Control+Enter')
   await expect(dialog(page)).toContainText('1 pinned note will be linked again')
-  await expect(dialog(page)).toContainText('1 passage will become a new source note')
-  await expect(dialog(page)).not.toContainText('existing source note')
+  await expect(dialog(page)).toContainText('1 passage will become a new reference entry')
+  await expect(dialog(page)).not.toContainText('existing reference entry')
   await expect(dialog(page)).toContainText('1 unavailable note will be skipped')
   expect(await dialog(page).evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThan(2)
   await page.keyboard.press('Escape')
@@ -197,7 +196,7 @@ test('a restored outline keeps two same-name pins distinct and reports each kind
   await page.reload()
   await expect(page.getByText('2 missing links')).toBeVisible()
   await writer.press('Control+Enter')
-  await dialog(page).getByLabel('Note title').press('Control+Enter')
+  await dialog(page).getByLabel('Main note title').press('Control+Enter')
   await expect(page.getByRole('heading', { name: question + ' (2)', exact: true })).toBeVisible()
   await page.keyboard.press('g')
   await page.keyboard.press('s')

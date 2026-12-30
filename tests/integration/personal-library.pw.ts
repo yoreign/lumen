@@ -12,7 +12,7 @@ test('a fresh personal PDF becomes a corrected Flow reflection and a scheduled f
   await button('Settings').click()
   await button('Remove examples').click()
   await button('Remove examples').click()
-  await expect(page.getByRole('heading', { name: 'Build your first deck' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Start with a passage' })).toBeVisible()
   await button('View library').click()
   await button('Import book').click()
   await page.getByLabel('Import book file').setInputFiles(pdfFixture())
@@ -49,15 +49,19 @@ test('a fresh personal PDF becomes a corrected Flow reflection and a scheduled f
   await expect(name).toHaveValue(title)
   await name.press('Control+Enter')
   await expect(button(title)).toBeVisible()
-  await button('Make card').click()
+  await button('Create flashcard').click()
+  await modal.getByRole('combobox', { name: 'Use for this flashcard' }).selectOption('note')
   await expect(modal.getByRole('textbox', { name: 'Back', exact: true })).toHaveValue(corrected)
   const question = 'How does a text layer change what I can do with a scanned page?'
   const front = modal.getByRole('textbox', { name: 'Front', exact: true })
   await front.fill(question)
   await front.press('Control+Enter')
-  await expect(page.getByText('Card saved', { exact: true })).toBeVisible()
-  await button('Desk').click()
-  await expect(page.getByRole('heading', { name: '1 card to review' })).toBeVisible()
+  await expect(page.getByText('Flashcard saved', { exact: true })).toBeVisible()
+  await page
+    .getByRole('navigation', { name: 'Study modes' })
+    .getByRole('button', { name: 'Desk' })
+    .click()
+  await expect(page.getByRole('heading', { name: '1 flashcard to review' })).toBeVisible()
   await page.keyboard.press('Space')
   await expect(page.getByRole('heading', { name: question })).toBeVisible()
   await page.keyboard.press('Space')
@@ -67,16 +71,20 @@ test('a fresh personal PDF becomes a corrected Flow reflection and a scheduled f
   const { data } = await downloadBackup(page)
   expect(data.books).toHaveLength(1)
   expect(data.logs).toHaveLength(1)
-  expect(data.notes).toHaveLength(1)
-  expect(data.notes[0]).toMatchObject({ title, body: corrected, links: [], source: { page: 1, quote } })
+  expect(data.notes).toHaveLength(2)
+  const main = data.notes.find((n) => n.title === title)!
+  const reference = data.notes.find((n) => n.role === 'reference')!
+  expect(reference.source).toMatchObject({ page: 1, quote, entryId: reference.id })
+  expect(main.source?.entryId).toBe(reference.id)
+  expect(main).toMatchObject({ title, body: corrected, links: [], source: { page: 1, quote } })
   expect(data.cards[0]).toMatchObject({
     front: question,
     back: corrected,
-    noteId: data.notes[0].id,
-    source: { page: 1, quote },
+    noteId: main.id,
   })
+  expect(data.cards[0].source).toBeUndefined()
   await page.keyboard.press('Escape')
-  await button('Notes').click()
+  await button('Main notes').click()
   await page.getByRole('button', { name: /Recall reader.*1/ }).click()
   await expect(reader.getByText(quote)).toBeVisible()
   await expect
@@ -97,7 +105,7 @@ test('Flow can begin with a saved highlight, filter study material and retain a 
   await page.keyboard.press('ArrowDown')
   await page.keyboard.press('h')
   await page.getByRole('button', { name: 'Flow', exact: true }).click()
-  await page.getByRole('button', { name: 'Use a highlight' }).click()
+  await page.getByRole('button', { name: 'Use a reference entry' }).click()
   const search = page.getByRole('textbox', { name: 'Search study material' })
   await search.fill('delayed')
   await search.press('Enter')

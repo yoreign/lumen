@@ -9,7 +9,7 @@ import { passages, prepareIdea, selectedPassage } from './passages'
 import { develop, isCapture } from './roles'
 import './extract.css'
 
-function selectedInArticle(button: HTMLElement | null): string {
+export function selectedInArticle(button: HTMLElement | null): string {
   const container = button?.closest('article')?.querySelector(':scope > .prose')
   const selection = document.getSelection()
   if (
@@ -54,11 +54,9 @@ export function ExtractAction({ note, afterFile }: { note: Note; afterFile?: () 
   return (
     <button
       className={'btn small-btn extract-action' + (capture ? ' primary' : '')}
-      aria-label={capture ? 'Develop a main note' : 'Extract idea'}
+      aria-label={capture ? 'Create main note' : 'Extract idea'}
       title={
-        capture
-          ? 'Develop this into a separate linked claim (X)'
-          : 'Extract a selection or choose a passage (X)'
+        capture ? 'Create main note from this source (X)' : 'Extract a selection or choose a passage (X)'
       }
       ref={trigger}
       onPointerDown={() => {
@@ -70,7 +68,7 @@ export function ExtractAction({ note, afterFile }: { note: Note; afterFile?: () 
         start(text)
       }}
     >
-      <Split size={15} /> <span>{capture ? 'Develop' : 'Extract'}</span>
+      <Split size={15} /> <span>{capture ? 'Create main note' : 'Extract idea'}</span>
     </button>
   )
 }
