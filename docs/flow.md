@@ -31,6 +31,8 @@ Choose **Resume Flow** from Home or **New** to return to an unfinished answer. *
 
 If the last change is still saving when you choose **Save reflection**, Flow waits for the complete text, including an intentionally cleared question. **Back** or editing before your draft finishes saving cancels the request. If storage fails, use **Retry**. Wait for **Complete** before closing the tab.
 
+If an older backup is missing the starting note, Flow pauses the exercise. Use **Note history** if available to restore the original. **Open writing as a new note** lets you keep a separate copy of your question, answer, reasoning and any earlier attempt. Review and save it before ending the session. A note with the same title can be about a different subject, so Lumen leaves this copy unlinked.
+
 ## When the starting note changes
 
 Suppose you answer “Why does advection fog form?”, then edit the starting note to ask about radiation fog. On returning to Flow, you still see your earlier question during recall when the corresponding note version is available. The revised text stays hidden until **Check**. Review the current note and your explanation together. In **Connect**, you can change the question for later or leave it blank.

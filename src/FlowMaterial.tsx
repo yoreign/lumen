@@ -41,14 +41,15 @@ export function useMaterials(data: Library, id: string) {
     ],
     [notes, data.highlights, books],
   )
+  const noteId = data.flow?.noteId
   const excerpt = data.flow?.passage
-  const current = useMemo(
-    () =>
-      excerpt
-        ? passage(excerpt, books.get(excerpt.bookId))
-        : (items.find((item) => item.id === (data.flow?.noteId ?? selected)) ?? items[0]),
-    [items, selected, data.flow?.noteId, excerpt, books],
-  )
+  const current = useMemo(() => {
+    // Only a fresh picker can default to the first item. An older backup
+    // can still hold an answer after its starting note has disappeared.
+    if (noteId) return items.find((item) => item.note?.id === noteId)
+    if (excerpt) return passage(excerpt, books.get(excerpt.bookId))
+    return items.find((item) => item.id === selected) ?? items[0]
+  }, [items, selected, noteId, excerpt, books])
   function move(delta: number) {
     const i = items.findIndex((item) => item.id === current?.id)
     if (items.length) setSelected(items[(i + delta + items.length) % items.length].id)

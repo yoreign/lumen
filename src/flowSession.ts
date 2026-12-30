@@ -18,6 +18,14 @@ export function flowProgress(flow?: Session) {
     return flowSteps[flow.step] + ' · ' + (flow.step + 1) + '/' + flowSteps.length
 }
 
+// Recover only the learner's writing. Neither link has been checked against
+// a source, and opening a copy must leave the paused session untouched.
+export function detachedReflection({ title, laterQuestion, draft, rationale, first }: Session) {
+  const parts = [draft, rationale]
+  if (first?.trim() && first.trim() !== draft.trim()) parts.push('First attempt\n' + first)
+  return { title, question: laterQuestion, body: parts.filter((s) => s?.trim()).join('\n\n') }
+}
+
 // A page or section can contain several ideas. Prefer a title the learner
 // supplied and never use the quotation or the answer as a hint.
 export function suggestedQuestion(

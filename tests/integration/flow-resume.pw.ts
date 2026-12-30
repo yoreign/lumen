@@ -1,5 +1,8 @@
 import type { Page } from '@playwright/test'
-import { expect, test } from './harness'
+import { exportBackup } from '../../src/backup'
+import { blank } from '../../src/seed'
+import { deleteNote } from '../../src/versions'
+import { expect, goToDesk, test } from './harness'
 import { downloadBackup } from './download'
 
 const btn = (p: Page, name: string) => p.getByRole('button', { name, exact: true })
@@ -91,4 +94,66 @@ test('writing from a map and comparing a pair leave a separate individual attemp
   expect(data.flow).toMatchObject({ step: 1, noteId: 'idea-0', draft: attempt, prompt: 'apply' })
   expect(data.boards?.find((b) => b.id === 'sample-train')?.draft).toBe(synthesis)
   expect(data.logs).toEqual([])
+})
+
+test('a missing source cannot attach recovered writing to a different note with the same title', async ({
+  page: p,
+}) => {
+  const source = {
+    id: 'wave',
+    title: 'Period',
+    body: 'Time for a cycle.',
+    tags: [],
+    links: [],
+    created: 1,
+    updated: 2,
+  }
+  const other = { ...source, id: 'axis', title: 'Time axis', body: 'Time runs horizontally.' }
+  const decoy = { ...source, id: 'dot', body: 'A mark at the end of a sentence.', updated: 4 }
+  const flow = {
+    step: 3,
+    started: 3,
+    noteId: source.id,
+    title: 'Measuring a wave',
+    draft: 'Measure the time between consecutive peaks.',
+    first: 'Look for the highest point.',
+    laterQuestion: 'How far apart in time are the peaks?',
+    link: other.id,
+    rationale: 'Read along the horizontal axis.',
+  }
+  const removed = deleteNote({ ...blank(), notes: [source, other] }, source.id)
+  const archive = await exportBackup({ ...removed, notes: [other, decoy], flow }, async () => new Blob())
+  await goToDesk(p)
+  await btn(p, 'Settings').click()
+  await p.getByLabel('Backup file').setInputFiles({
+    name: 'missing-source.lumen',
+    mimeType: 'application/octet-stream',
+    buffer: Buffer.from(await archive.arrayBuffer()),
+  })
+  await expect(p.getByRole('heading', { name: 'Restore backup?' })).toBeVisible()
+  await btn(p, 'Restore backup').click()
+  await resume(p).click()
+  const missing = p.getByRole('heading', { name: 'The starting note is missing.' })
+  await expect(missing).toBeVisible()
+  await expect(btn(p, 'Note history')).toBeVisible()
+  await expect(p.getByRole('button', { name: /Save reflection/ })).toHaveCount(0)
+  await p.keyboard.press('Control+Enter')
+  await btn(p, 'Open writing as a new note').click()
+  const field = (name: string) => p.getByRole('textbox', { name, exact: true })
+  const body = [flow.draft, flow.rationale, 'First attempt\n' + flow.first].join('\n\n')
+  await expect(field('Note title')).toHaveValue(flow.title)
+  await expect(field('Recall question')).toHaveValue(flow.laterQuestion)
+  await expect(field('Note')).toHaveValue(body)
+  await field('Note').press('Control+Enter')
+  await expect(btn(p, 'Open saved note')).toBeVisible()
+  await p.reload()
+  await expect(missing).toBeVisible()
+  await btn(p, 'Settings').click()
+  const { data } = await downloadBackup(p)
+  expect(data.flow).toEqual(flow)
+  expect(data.notes).toHaveLength(3)
+  expect(data.notes.find((n) => n.id === decoy.id)).toEqual(decoy)
+  const recovered = data.notes.find((n) => n.title === flow.title)
+  expect(recovered).toMatchObject({ body, question: flow.laterQuestion, links: [] })
+  expect(recovered?.source).toBeUndefined()
 })

@@ -27,6 +27,7 @@ import type { Note, Library } from './types'
 import { MaterialPicker, useMaterials, type Material } from './FlowMaterial'
 import {
   changedSource,
+  detachedReflection,
   flowSteps as steps,
   hasUnfinishedFlow,
   startTime,
@@ -210,7 +211,7 @@ export default function Flow() {
   }
   function reset() {
     if (store.snapshot().data.flow !== session) return
-    setSelected(current?.id)
+    setSelected(current?.id ?? '')
     write((d) => ({ ...d, flow: undefined }))
     setError('')
   }
@@ -791,6 +792,39 @@ export default function Flow() {
                 </button>
               </div>
             </>
+          ) : session ? (
+            <section className="flow-content">
+              <h1>The starting note is missing.</h1>
+              {step === 4 ? (
+                result ? (
+                  <button className="flow-next" onClick={() => openNote(result.id)}>
+                    Open saved reflection <ArrowRight size={17} />
+                  </button>
+                ) : (
+                  <p>The saved reflection was removed.</p>
+                )
+              ) : (
+                <>
+                  <p>Restore the original note to resume this session, or end it to start another.</p>
+                  {data.noteHistory?.some((v) => v.note.id === session.noteId) && (
+                    <button
+                      className="flow-link"
+                      onClick={() => show({ kind: 'history', id: session.noteId })}
+                    >
+                      Note history <ArrowRight size={15} />
+                    </button>
+                  )}
+                  {hasUnfinishedFlow(session) && (
+                    <>
+                      <p>You can keep a separate copy of your writing. This session will stay paused.</p>
+                      <button className="flow-next" onClick={() => edit(detachedReflection(session))}>
+                        Open writing as a new note <NotebookPen size={17} />
+                      </button>
+                    </>
+                  )}
+                </>
+              )}
+            </section>
           ) : (
             <section className="flow-content">
               <h1>Begin with one idea.</h1>
