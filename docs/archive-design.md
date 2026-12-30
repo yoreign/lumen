@@ -1,11 +1,12 @@
 # Keeping large libraries portable
 
-Lumen 2.0 reads `.lumen` formats 1 through 8. Full and recovery exports choose a compatible format for the records they contain. Books and card images follow the metadata and have separate size limits. Keep several copies private. The file is unencrypted and CRC-32 detects accidental damage.
+Lumen 2.2 reads `.lumen` formats 1 through 9. Full and recovery exports choose a compatible format for the records they contain. Books and card images follow the metadata and have separate size limits. Keep several copies private. The file is unencrypted and CRC-32 detects accidental damage.
 
 | Contents | Export format |
 | --- | --- |
+| Ordered sources, entry links, flags, related flashcards, main note placement, structure note visibility or deleted reference entries | 9 |
 | An explicit note type, filing decision or named map, including note fields in history | 8 |
-| A custom question in an unfinished Flow session, with no format 8 fields | 7 |
+| A custom question in an unfinished Flow session, with no later fields | 7 |
 | Other records above **128 MiB of UTF-8 JSON** | 6 |
 | Other records up to and including 128 MiB | 2–5, depending on the saved fields |
 
@@ -15,7 +16,7 @@ The database has its own [upgrade rules](database-upgrade.md). Restoring a file 
 
 Six permitted 23 MiB Markdown imports can exceed the old limit. An import budget alone cannot reserve space for future writing and reviews. A synthetic review with two UUIDs, deck “Mathematics” and a 13-digit timestamp encoded to 178 bytes. By arithmetic, 100,000 such reviews occupy 17.07 MiB with delimiters.
 
-The writer validates one record at a time and groups normalized JSON fragments. It counts escaped UTF-8 bytes and checks each emitted Blob's size. The same payloads can form a single JSON document or a series of frames. The legacy reader parses one JSON document, then replaces its records with validated rows in place. Formats 6 through 8 decode one frame at a time.
+The writer validates one record at a time and groups normalized JSON fragments. It counts escaped UTF-8 bytes and checks each emitted Blob's size. The same payloads can form a single JSON document or a series of frames. The legacy reader parses one JSON document, then replaces its records with validated rows in place. Formats 6 through 9 decode one frame at a time.
 
 ## Format 6
 
@@ -37,6 +38,15 @@ The `LUMEN-8\n` header keeps the same framing, field codes and checksum. It take
 - Step levels are integers from 0 to 5. An omitted level means 0. The first step starts at 0 and each step can descend at most one level deeper than its predecessor. A missing note keeps its place by ID so restoring the original note can reconnect it.
 
 Map practice draws on the saved flashcards and review history. A saved Flow connection uses the existing note, link and card records. The unsaved pair response lives in a [tab draft](backup.md).
+
+## Format 9
+
+The `LUMEN-9\n` header keeps the framing and checksum of version 6. Field 13 adds the optional `deletedEntries` list after Flow. A deleted reference entry keeps its final writing, locator, original book title when available, optional highlight and deletion time. This list is separate from the 50 most recent note edits. It remains in full backups until the reader clears the recovery copies.
+
+- A main note can have an ordered `sources` list. Its `source` mirrors the first item. Inline numbers refer to positions in that list. A locator can carry a stable `entryId` in notes, flashcards, Studio items or Flow.
+- Explicit `flagged`, `cardIds`, `address` and `predecessor` fields require format 9 even in note history. Highlight visibility and entry identity also require this format. Addresses must be unique and a predecessor chain must reach a root without repeating a main note.
+- An optional `showInConnections` belongs to a named map’s structure. The outline’s order and its visibility are independent of original main note placement.
+- The main reader and the independent backup verifier reject records carrying new fields under an earlier header. Older Lumen clients cannot silently accept a partial restore.
 
 ## Limits and projection
 

@@ -1,6 +1,6 @@
 # Lumen
 
-Follow an idea from a page to something you can explain. Lumen 2.1 brings a PDF and EPUB reader, a linked notebook, maps, writing and spaced review into one local library.
+Follow an idea from a page to something you can explain. Lumen 2.2 brings your books, reference notes, main notes and flashcards into one local library.
 
 [Set up with local Codex](LOCAL-SETUP.md) · [Build from source](#build-from-source) · [Try a study session](docs/try-lumen.md)
 
@@ -8,13 +8,15 @@ Follow an idea from a page to something you can explain. Lumen 2.1 brings a PDF 
 
 Choose **Settings → Appearance → Moonlight** or press **Ctrl+K** or **⌘K**, type **Moonlight** and press **Enter**. In the reader, **Auto** follows your theme. You can also keep a fixed page color for reading.
 
-[Read the method](docs/method.md) · [Build a map and write from it](docs/maps.md) · [Understand the optional models](docs/models.md)
+[Read the method](docs/method.md) · [Explore Connections](docs/connections.md) · [Build a map and write from it](docs/maps.md) · [Understand the optional models](docs/models.md)
 
-Mark a passage and make a card for a fact. Write a reference note in the margin or catch a fleeting idea from anywhere. Develop your own claims, link them in Atlas and arrange them on a topic hub or train of thought. Flow invites an explanation before revealing the source. Studio keeps the same outline beside your writing. Return to Desk for scheduled review.
+Each book has one **reference note**. Highlight a passage to save an entry, then write in the margin or flag it for your **Inbox**. Fleeting notes also arrive there. Either starting point can lead to a main note, a flashcard, or both.
+
+Write one idea in your own words. **Connections** shows how main notes branch and link. Choose entry points in a **Topic hub** or order an argument in a **structure note**. Flow invites an explanation before revealing the source. Studio keeps the outline beside your writing. Desk shows the flashcards due today.
 
 [Take one idea through Lumen in ten minutes](docs/try-lumen.md) · [Reading and margin notes](docs/reading.md) · [Learning science](docs/science.md) · [Flashcards](docs/cards.md) · [Verification](docs/review.md) · [Data recovery](docs/durability-review.md)
 
-[One-day check](docs/forecast.md) · [Personal comparison](docs/comparison.md) · [Discover connections](docs/discovery.md) · [Flow](docs/flow.md) · [Studio](docs/studio.md) · [Book notebooks](docs/book-notebook.md) · [Try the PDF workbook](docs/workbook.md) · [Math](docs/math.md) · [Note history](docs/history.md) · [Anki packages](docs/anki.md) · [Markdown transfer](docs/markdown.md) · [Evidence review](docs/evidence-review.md)
+[One-day check](docs/forecast.md) · [Personal comparison](docs/comparison.md) · [Discover connections](docs/discovery.md) · [Flow](docs/flow.md) · [Studio](docs/studio.md) · [Reference notes by book](docs/book-notebook.md) · [Try the PDF workbook](docs/workbook.md) · [Math](docs/math.md) · [Note history](docs/history.md) · [Anki packages](docs/anki.md) · [Markdown transfer](docs/markdown.md) · [Evidence review](docs/evidence-review.md)
 
 [Keyboard navigation](docs/navigation.md) · [Search](docs/search.md) · [Import books](docs/importing.md) · [Build a shelf](docs/shelves.md) · [Work through highlights](docs/highlights.md) · [Extract a linked idea](docs/linked-ideas.md) · [Read your review results](docs/insights.md)
 
@@ -30,7 +32,7 @@ Starting in an empty folder? The [copyable prompt](LOCAL-SETUP.md) includes the 
 
 The [two-sided keyboard guide](output/pdf/lumen-keyboard-guide.pdf) takes you through one practice session and lists the shortcuts on the reverse.
 
-Download **Lumen-trial.html** and open the saved file in desktop Firefox or another browser that permits local HTML. No installation or internet connection is needed. In **Study guide** choose **Read the passage → See linked note → Add sample map**. Use **J/K** to move, **F** to explain a pair, then **W** to write.
+Download **Lumen-trial.html** and open the saved file in desktop Firefox or another browser that permits local HTML. No installation or internet connection is needed. In **Study guide** choose **Read the passage → See linked main note → Add sample structure note**. Use **J/K** to move, **F** to explain a pair, then **W** to write.
 
 **Closing or reloading the trial clears your work.** Finish drafts. Choose **Backup options → Export backup** and verify the download before closing. See [keeping trial work](docs/trial.md).
 
@@ -46,9 +48,9 @@ Extract **Lumen-local.zip** first. You'll need a current browser and either Node
 
 For a terminal launch, use `node serve.mjs` or `python3 -IS launch/serve.py`. See [running the portable edition](docs/portable.md) for troubleshooting.
 
-To use [Codex with your ChatGPT sign-in](docs/models.md#codex-with-chatgpt), start the Node server with `node serve.mjs --codex`. Check **Settings → Codex**. The connector is optional and requires internet access for suggestions.
+To use [Codex with your ChatGPT sign-in](docs/models.md#codex-with-chatgpt), start the Node server with `node serve.mjs --codex`. Check **Settings → Codex**. The connector is optional. In a note editor, start with a guiding question. In a flashcard editor, choose a recall goal and the side you want to draft. Review the input before choosing **Send to Codex**. Sending requires internet access. You decide what to keep.
 
-Start with the [interactive study guide](http://127.0.0.1:4173/#tour) or open [Desk](http://127.0.0.1:4173/#desk), [Maps](http://127.0.0.1:4173/#maps), [Connections](http://127.0.0.1:4173/#atlas), [Flow](http://127.0.0.1:4173/#flow) or [Studio](http://127.0.0.1:4173/#studio) in a current browser. Keep the terminal open while studying, or enable offline access from Settings. Do not double-click dist/index.html. The app needs a web origin.
+Start with the [interactive study guide](http://127.0.0.1:4173/#tour) or open [Desk](http://127.0.0.1:4173/#desk), [Moonlight](http://127.0.0.1:4173/?theme=moonlight), [Maps](http://127.0.0.1:4173/#maps), [Connections](http://127.0.0.1:4173/#atlas), [Flow](http://127.0.0.1:4173/#flow) or [Studio](http://127.0.0.1:4173/#studio) in a current browser. Keep the terminal open while studying, or enable offline access from Settings. Do not double-click dist/index.html. The app needs a web origin.
 
 Use the same hostname, port and browser profile on each visit. The HTML trial and local edition have separate storage. Import an exported trial backup under **Settings → Restore backup**. **This replaces the destination library.** Export anything you want to keep there first. Open [Personal comparison](http://127.0.0.1:4173/#compare) for an optional two-week study plan.
 
@@ -69,7 +71,7 @@ To generate the three [downloadable editions](docs/portable.md#for-developers), 
 
 In a second terminal, run `node scripts/check-local.mjs --running` to compare the live page and offline worker with this build. Stop the server with Ctrl+C. It reads `dist` at startup, so restart after rebuilding. Save your work and close earlier tabs before an update.
 
-For development, use `npm run dev` on its own origin. If you skipped install scripts and haven’t built yet, run `node scripts/assets.mjs` first. Run `npm test` for the unit suite and `node --test tests/check-local.mjs` for the setup checks.
+For development, use `npm run dev` on its own origin. If you skipped install scripts and haven’t built yet, run `node scripts/assets.mjs` first. Run `npm test` for the unit suite and `node --test tests/codex.mjs tests/portable.mjs tests/check-local.mjs` for the connector, launchers and setup checks.
 
 For browser tests, run `npx playwright install chromium` when your system lacks Chromium, then `npm run e2e`. To exercise extra engines with Playwright dependencies installed, run `LUMEN_BROWSER=firefox npm run test:browser` or `LUMEN_BROWSER=webkit npm run test:browser`. See [review notes](docs/review.md) for environment details.
 
@@ -97,12 +99,12 @@ The [printable keyboard guide](output/pdf/lumen-keyboard-guide.pdf) and [lake wo
 
 - IndexedDB holds the library and book bytes. Updates check the last committed revision in a write transaction. Idle workspaces refresh when they receive a revision from another tab. Work in one active editor, reader or review session at a time. If a second tab conflicts, export its unsaved work before reloading. The recovery copy is available when a book file disappeared.
 - The optional offline worker caches static app assets. In Settings, check or repair the offline files, or remove them independently of your library. Local features keep study content on this device. With Codex enabled, **Send to Codex** shares the previewed excerpts or scan with OpenAI. External references open only when followed. Neither a browser profile nor a backup is an encrypted vault.
-- Backups include original books and saved work. Format 3 also preserves diagrams, the daily new-card limit, Studio boards, link descriptions and recent note history, which can include deleted text. If you start a personal comparison, format 4 adds the readings, answers and in-progress results. Format 5 protects shelves, per-note questions, saved Studio publication details and one-day checks from partial restores by earlier versions. Format 6 splits large metadata into frames. Format 7 keeps the custom question in an unfinished Flow session. Format 8 preserves maps, note types and filing choices. Formats 2 through 8 check the entire file with CRC-32 to detect accidental corruption. The app still reads format 1. This check cannot authenticate a file, so use trusted backups. Use a private storage location. Clearing site data, browser eviction, private browsing and switching devices can make a library unavailable. Keep several generations of backup.
+- Backups include original books and saved work. [Format 9](docs/archive-design.md#format-9) preserves reference entries and their separate recovery history, ordered citations, branching IDs, related flashcards and structure note visibility. Earlier backup formats remain readable. Deleted passages remain in full backups until cleared from **Settings → Note history → Deleted reference entries**. Clearing a recovery copy leaves earlier backup files unchanged. Use trusted backups, keep several generations private and verify them before changing browsers or devices.
 - The study techniques have research support. This combination of features has not been tested for learning outcomes. Review estimates are model predictions and depend on honest grading.
 
 ## Format limits
 
-- Import up to 100 unlocked PDFs and EPUBs at once, up to 256 MiB per book. The selection limit is 1 GiB on browsers with native file storage and 256 MiB when the browser needs to buffer all files. EPUB content is reconstructed from a safe subset. Complex publisher layouts, multimedia and scripts may be omitted. A text layer is required for ordinary text selection. For scanned pages, [recognize a printed English passage](docs/ocr.md), check its transcription and create a cited note or card.
+- Import up to 100 unlocked PDFs and EPUBs at once, up to 256 MiB per book. The selection limit is 1 GiB on browsers with native file storage and 256 MiB when the browser needs to buffer all files. EPUB content is reconstructed from a safe subset. Complex publisher layouts, multimedia and scripts may be omitted. A text layer is required for ordinary text selection. For scanned pages, [recognize a printed English passage](docs/ocr.md), check its transcription and create a reference entry, main note or flashcard.
 - Markdown import uses file stems as titles, skips duplicate titles, and resolves simple `[[Title]]` links. It does not import an entire vault’s plug-ins, folders or attachments. Unzip exported Markdown before reimporting. A .lumen backup preserves the full study data.
 - Exchange plain-text questions and answers with Anki, or preview a trusted .apkg of up to 16 MiB and 10,000 card rows. Supported stock English Basic variants and simple Cloze cards start with fresh schedules. Media-dependent cards, custom templates and scheduling history are excluded. Read the [compatibility notes](docs/anki.md) before transferring a deck.
 - The example guides are short original teaching texts. Their reading percentages and relative note ages simulate a populated desk and can be removed from Settings.

@@ -4,11 +4,11 @@ Open **Search** or press **Ctrl/⌘ + K** outside a text field. Try **memory** i
 
 ## Try a shortcut
 
-- Type `note: retrieval practice` and press **Shift + Enter → C** to make a linked question. **M** shows the note in Atlas. **P** pins it to a board, **F** studies it in Flow, **U** suggests connections and **E** edits it.
+- Type `note: retrieval practice` and press **Shift + Enter → C** to make a linked flashcard. **M** shows the main note in Connections. **P** pins it to a board, **F** studies it in Flow, **U** suggests connections and **E** edits it.
 - Search `card: melting ice`. Press **Shift + Enter → R** to practice without grading. Buried or suspended items and an existing review can limit this action. Press **F** in the result menu to toggle a flag instead.
-- Type `darker water`, then **Ctrl/⌘ + Enter** to scan inside the books. **Shift + Enter → N** starts a note with that passage attached. **P**, **F** and **C** also work on a passage. **B** opens the book notebook.
+- Type `darker water`, then **Ctrl/⌘ + Enter** to scan inside the books. **Shift + Enter → N** starts a note with that passage attached. **P**, **F** and **C** also work on a passage. **B** opens the book’s reference note.
 - Type part of a bookmark name, such as `south buoy`, even if you’ve forgotten the book. **Enter** previews the saved place. **Esc** returns without moving **Continue reading**.
-- To go somewhere, type its name. For example, enter **Atlas** or **Flashcards**. Type `> review` to choose the review action. If the daily queue is empty, the flashcards workspace opens.
+- To go somewhere, type its name. For example, enter **Connections** or **Flashcards**. Type `> review` to choose the review action. If the daily queue is empty, the flashcards workspace opens.
 
 ## Narrow the search
 
@@ -16,7 +16,7 @@ Choose a filter or type a prefix. On a phone use **Search in**. Multiword search
 
 | Prefix       | Content                                                                                          |
 | ------------ | ------------------------------------------------------------------------------------------------ |
-| `note:`      | Titles, tags, recall questions, body text, connection labels and reasons, cited books and quotes |
+| `note:`      | Titles, main note IDs, tags, recall questions, body text, connection labels and reasons, cited books and quotes |
 | `card:`      | Questions, decks, answers, diagram cues and descriptions, linked note titles and citations       |
 | `book:`      | Titles, authors, shelves and formats                                                             |
 | `bookmark:`  | Bookmark names, book titles, authors, shelves and formats                                        |

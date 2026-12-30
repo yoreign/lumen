@@ -1,79 +1,88 @@
 # Read, write and return to a source
 
-Press **G** then **L** for Library. Open a book, or try _Living Systems_ from the starter library. Choose **Contents → Delays in a system**. As you read about watering a plant, ask yourself what might happen if you water it twice before the first dose spreads.
+Press **G** then **L** for Library. [Import a book](importing.md) or try _Living Systems_ from **Settings → Add examples**. In _Living Systems_, choose **Contents → Delays in a system**. As you read about watering a plant, ask yourself what might happen if you water it twice before the first dose spreads.
 
 Press **A** for reading preferences. **Auto** follows the workspace as you switch between Day, Night and Moonlight. **Paper**, **Sepia** and **Night** keep the page color fixed across books and sessions. Choose **Paper** to check original PDF colors. EPUB illustrations keep their colors in every mode. Press **Z** to focus on the page.
 
 ## Capture one idea
 
-Drag across the plant example, or press **S** and wait for the passage controls. Use **↑/↓** to move and **Shift+↑/↓** to extend. On a phone tap the text selection icon at the lower left. Tap the passage or use **Previous** and **Next**. Turn on **Extend** to tap an end point. Long paragraphs can span several selections. Check the words before acting, especially in a PDF. Scrolling the selection out of view can dismiss it.
+Each book has one [reference note](book-notebook.md). **H** saves the selected words as a **reference entry**, even if you never write a comment. Your margin comment belongs to that same entry. Choose **Margin → Open reference note** to read your entries in book order.
 
-| If you want to…                          | With the passage selected                                                                                      |
-| ---------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| Come back later                          | **H** saves a [highlight](highlights.md).                                                                      |
-| Write beside the book                    | **M** opens the margin in **Notebook**. On a phone it opens in a drawer.                                       |
-| Write a separate reference note          | **N** opens the full editor with the quotation attached.                                                       |
-| Attach the passage to an existing note   | **L** opens the citation picker. On touch choose **Note → Cite in existing note** before typing.               |
-| Test a fact                              | **C** starts a [card](cards.md) with the quotation on the back. Edit the answer and supply a precise question. |
-| Explain it from memory                   | **Shift+F** starts [Flow](flow.md) with this passage.                                                          |
-| Weigh the passage against another source | **P** lets you pin it to a [Studio board](studio.md).                                                          |
+Drag across the plant example, or press **S** and wait for the passage controls. Use **↑/↓** to move and **Shift+↑/↓** to extend. On a phone, tap **Select text**, then tap the passage or use **Previous** and **Next**. Turn on **Extend** to tap an end point. Check the selected words before acting, especially in a PDF. Scrolling the selection out of view can dismiss it.
 
-After **H**, the passage actions stay with the highlight. Press **C** for a card, **M** for the margin or **N** for a longer note. The citation keeps the exact marked words. On a phone **Next** moves to the next passage, ready to highlight again. Scroll, press **Esc** or choose **Dismiss** to leave the selection. Tap the highlight later to bring those actions back.
+| Reader shortcut | With a passage selected                                                                                      |
+| --------------- | ------------------------------------------------------------------------------------------------------------ |
+| **H**           | Highlight the passage and save it to the book’s reference note.                                              |
+| **M**           | Add or edit a comment in **Margin**. On a phone this opens a drawer.                                         |
+| **N**           | Open the full reference entry editor.                                                                        |
+| **X**           | Create a main note in your own words with this source attached.                                              |
+| **L**           | Cite the passage in an existing main note.                                                                   |
+| **C**           | Create a [flashcard](cards.md) with the quotation on the back. Edit the answer and write a precise question. |
+| **Shift+F**     | Explain the passage from memory in [Flow](flow.md).                                                          |
+| **P**           | Pin the passage as evidence in [Studio](studio.md).                                                          |
 
-To jot an unrelated thought, leave any text field and press **G J**. **Ctrl/⌘+Enter** saves a fleeting note in your [inbox](linked-ideas.md) and leaves the book open. A fleeting note has no automatic book citation.
+After **H**, the actions stay open. Choose **Flag for Inbox** to revisit the entry later. The [Inbox](linked-ideas.md) (**G I**) collects flagged entries and unfiled fleeting notes. **Remove flag** leaves the entry in its book. Press **Esc** or choose **Dismiss** to leave the selection. Tap a highlight later to reopen its actions.
+
+You can skip **H**. Saving a comment, a cited main note or a flashcard from selected words also keeps the passage in the book’s reference note. You can [add color later](highlights.md) by highlighting those words.
+
+To jot an unrelated thought, leave any text field and press **G J**. **Ctrl/⌘+Enter** saves a fleeting note in your Inbox and leaves the book open. A fleeting note has no automatic book citation.
 
 ## Write in the margin
 
-Press **M** on the plant example. Try “The surface can look dry while the first dose is still spreading.” This is your observation. The original words stay separate above it. Use **Show full quote** to check a long selection. Focus the quotation and press **End** to check the final words. Leave the title blank to use a short version of your first line, or choose **Full editor** to add topics, links, a recall question or a Markdown preview.
+Press **M** on the plant example. Try “The surface can look dry while the first dose is still spreading.” Your words appear below the quotation. Choose **Show full quote** for a long passage. Focus the expanded quotation and press **End** to check the final words. An entry title is optional. **Full editor** offers tags, links, a recall question and a Markdown preview.
 
-- **Save** or **Ctrl/⌘+Enter** saves a reference note. When **Note saved** appears, press **G O** to open it or **M** to write again. Focus returns to the book on desktop and to the saved row in a phone’s **Notebook** drawer. If you’ve already started another draft, **Esc** leaves the field.
-- **Make card** (**Ctrl/⌘+Shift+Enter**) saves the reference first, then opens a card linked to it. Your observation supplies the answer. Write a question, save the card, then press **G O** to practice it without changing its review schedule.
-- **Develop** saves the reference and opens a blank main note linked to it. Try explaining how the same mistake can happen at a slow tap. After saving, **G O** opens your new claim. [File the reference](linked-ideas.md) or press **T** on the claim in Notes to [start a map](maps.md).
+- **Save comment** or **Ctrl/⌘+Enter** updates the entry. When **Comment saved** appears, press **G O** to open it.
+- **Create flashcard** or **Ctrl/⌘+Shift+Enter** saves the comment and opens a linked flashcard. Your comment supplies the answer. You can switch to **Source quote** or rewrite the answer. Save, then press **G O** to practice without changing the review schedule.
+- **Create main note** saves your comment and starts a main note citing that entry. Try explaining why a slow tap might lead you to turn it too far. If the entry is flagged, **Save & remove flag** also clears it from your Inbox.
 
-Without selected text, **M**, **N** and **C** cite a page or section with an approximate scroll position. The margin uses your position at the first edit. To add a quotation to a page note, select it on the same page and press **M**. For a second passage, save the existing draft first or use **N**.
+With [Codex enabled](models.md#codex-with-chatgpt), try **Explain this passage**. After writing a comment, choose **Check against passage** for a question about your interpretation. In a new flashcard, **Draft with Codex** lets you choose a recall goal and request a front, a back or both. Review what will be shared before choosing **Send to Codex**.
 
-**Esc** leaves the margin. Turn a page, then press **M** to resume. The draft stays at its original location. Choose its page or section number to jump back. Each book has one margin draft. **New → Resume note** opens it in the full editor. There, **Esc** keeps edits and **Cancel** discards the draft.
+Without selected text, **M**, **N** and **C** use the current page or section and an approximate scroll position. The margin remembers your location at the first edit. To add a quotation to an unsaved page comment, select an unmarked passage on that page and press **M**.
 
-**Draft · this tab** usually survives a reload in the same tab. **Draft · until reload** lives only in memory. Neither is included in a backup. Wait for **Note saved** before closing the tab. If a save fails, use **Retry**. To pick up an interrupted card or main note after retrying, open the saved reference and choose **Make card** or **Develop**.
+**Esc** leaves the margin. Turn a page, then press **M** to resume. The draft stays at its original location. Choose its page or section number to jump back. Each book has one margin draft. Save it before commenting on another passage, or use **N** to open another entry. **New → Resume reference entry** opens the draft in the full editor. There, **Esc** keeps edits and **Cancel** discards the draft.
 
-## Cite a note you wrote earlier
+**Draft · this tab** usually survives a reload in the same tab. **Draft · until reload** lives only in memory. Backups omit drafts. Wait for **Comment saved** or **Reference entry saved** before closing the tab. If a save fails, use **Retry**. You can then reopen the entry to create a main note or flashcard.
 
-Press **L** on a selection. Search by title among notes without a source. Inspect the note and choose **Attach citation**. The note keeps its type, links and recall question. Existing cards keep their own sources. See [Highlights](highlights.md#add-a-source-to-an-idea-you-already-have) to replace a citation.
+## Add a passage to an existing main note
 
-## Reopen a note while reading
+Select a passage and press **L**. On a phone, for a new selection, choose **Main note → Cite in existing main note** before typing. For a saved highlight, the same action is available in **Library → Highlights**.
 
-Tap a dotted underline and choose the note title. If you also highlighted those words, the highlight tools appear below the titles. **A → Underline linked notes** toggles the marks for this browser. Hiding highlights for recall temporarily hides the underlines too.
+Search by main note title, inspect the note and choose **Attach citation**. A main note can cite several passages, including several from one book. [Manage its sources](highlights.md#add-a-source-to-an-idea-you-already-have) in the main note editor.
 
-Press **Shift+N** for this page’s or section’s notes. Use **J/K** or **↑/↓** to move, **Enter** to open and **Esc** to dismiss. **Notebook → Linked notes** covers the whole book. Both lists work without underlines and include page notes, transcriptions and unmatched quotations.
+## Reopen linked notes while reading
+
+Tap a dotted underline and choose the title of the linked note. If you also highlighted those words, the highlight tools appear below the titles. **A → Underline linked notes** toggles the marks for this browser. Hiding highlights for recall temporarily hides the underlines too.
+
+Press **Shift+N** for this page’s or section’s notes. Use **J/K** or **↑/↓** to move, **Enter** to open and **Esc** to dismiss. **Margin** lists the book’s **Reference entries** and **Linked notes**. These lists also work without underlines and include page comments, transcriptions and unmatched quotations.
 
 Lumen checks the quoted words at their saved position. Older EPUB quotes and highlights without positions can match a unique occurrence. If the location is uncertain, you’ll see the page or section without a guessed underline. Transcriptions keep the scan’s page or crop position.
 
 ## Check a citation without losing your place
 
-Open a citation from a note, card, [map](maps.md), Flow or Studio. In **Citation preview**, scrolling within the PDF page or EPUB section, zooming, highlighting and bookmarking preserve your place for **Continue reading**. Use the top-left arrow or **Esc** to return. During review you can return to the same revealed answer before grading.
+Open a citation from a main note, flashcard, [map](maps.md), Flow or Studio. In **Citation preview**, scrolling within the PDF page or EPUB section, zooming, highlighting and bookmarking preserve your place for **Continue reading**. Use the top-left arrow or **Esc** to return. During review you can return to the same revealed answer before grading.
 
-Choose **Read from here** or press **Shift+R** to keep the new position. A page or section turn, book link or deliberate jump also resumes saving, even within the same section. **J/K** and **Space** can turn pages at the edges. **Check source** in Highlights or book recall uses preview. Library books and [full notebook](book-notebook.md) locations open in normal reading mode.
+Choose **Read from here** or press **Shift+R** to keep the new position. A page or section turn, book link or deliberate jump also resumes saving, even within the same section. **J/K** and **Space** can turn pages at the edges. **Check source** in Highlights or book recall uses preview. Library books and [reference note](book-notebook.md) locations open in normal reading mode.
 
 ## Test yourself as you read
 
-Highlight a phrase with **H**. In browsers with text marking support, press **R** to hide the highlights on that page. Recall the words before pressing **Space** to reveal them, or tap one gap at a time. For a longer explanation, choose **Flow** under a saved quotation in Notebook. See [Learning science](science.md) for retrieval practice and spacing.
+Highlight a phrase with **H**. In browsers with text marking support, press **R** to hide the highlights on that page. Recall the words before pressing **Space** to reveal them, or tap one gap at a time. For a longer explanation, choose **Flow** under a saved quotation in **Margin**. See [Learning science](science.md) for retrieval practice and spacing.
 
 ## Study a diagram
 
 1. Press **I** or choose **Capture diagram** on a PDF page or in an illustrated EPUB section. In EPUBs use the arrow buttons to browse embedded images.
 2. Drag the frame to move it, pull a corner to resize, or drag outside it to draw a new frame. **Arrows** move the frame. **Shift+arrows** resize from the bottom right. Hold **Alt** for one-pixel adjustments. **F** selects the whole page or image.
-3. Press **Enter** or choose **Use image**. In the card editor, try **Add mask** to hide a label. Ask a question on the front and put the label on the back. Add an image description and save. The citation returns to the original page or section.
+3. Press **Enter** or choose **Use image**. In the flashcard editor, try **Add mask** to hide a label. Ask a question on the front and put the label on the back. Add an image description and save. The citation returns to the original page or section.
 
-The card uses the rendered PDF or embedded raster image, up to 2,048 pixels on the longer side. Highlights and page filters stay in the reader. Zoom in first for small PDF labels. The EPUB picker skips inline vector drawings and equations.
+The flashcard uses the rendered PDF or embedded raster image, up to 2,048 pixels on the longer side. Highlights and page filters stay in the reader. Zoom in first for small PDF labels. The EPUB picker skips inline vector drawings and equations.
 
 ## Cite text from a scanned PDF
 
 1. On a scan with no selectable text, choose **Read text** or press **S** to select the whole page. On a mixed page, **I** opens the crop controls.
 2. Drag over one block of printed English or press **F** for the full page. Choose **Read text** or press **T** to start on-device recognition. **Esc** stops it and returns to the crop.
-3. Check names, numbers and line breaks against the scan. Edit or type the words you want to quote. Handwriting, rotated pages, tables, formulas and other languages often work better as image cards.
-4. **New note** (**Ctrl/⌘+Enter**) cites the checked text. **Make card** (**Ctrl/⌘+Shift+Enter**) also fills the answer. Finish and save the note or card. A crop citation returns near the selected area.
+3. Check names, numbers and line breaks against the scan. Edit or type the words you want to quote. Handwriting, rotated pages, tables, formulas and other languages often work better as image flashcards.
+4. **New reference entry** (**Ctrl/⌘+Enter**) cites the checked text. **Create flashcard** (**Ctrl/⌘+Shift+Enter**) also fills the answer. Finish and save the entry or flashcard. A crop citation returns near the selected area.
 
-Recognition leaves the PDF unchanged. The transcript is temporary and adds no searchable text layer. The [bundled English model](ocr.md) processes the scan locally. For travel, choose **Settings → Enable offline access** before disconnecting.
+Recognition leaves the PDF unchanged. The transcript is temporary and adds no searchable text layer. The [bundled English model](ocr.md) processes the scan locally. An optional **Transcribe with Codex** action lets you share the selected image after reviewing it. For travel, choose **Settings → Enable offline access** before disconnecting.
 
 ## Navigate the book
 

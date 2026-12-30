@@ -1,5 +1,15 @@
 # Lumen • build plan
 
+## Lumen 2.2 • From a passage to a train of thought
+
+The [study method](docs/method.md) starts with two choices. Mark a passage in a book, or capture a thought from anywhere. A highlight, its margin comment and its row in the book’s reference note share one identity. The Inbox holds flagged entries and unfiled fleeting notes. Either can lead to a main note, a flashcard or both.
+
+Main notes hold one idea in the reader’s words. Keep numbered sources and related study material alongside the idea. In [Connections](docs/connections.md), preserve original branches across renames and later links. A train follows saved branches and links. A Topic hub is a curated set of starting points. A structure note is a deliberate sequence of main notes in Maps. Its author chooses whether it appears in Connections.
+
+Protect the reader’s decisions. Show each live use before deleting a reference entry and require a manual unlink or replacement. Keep [recovery copies](docs/history.md#deleted-reference-entries) separate from the rolling edit log. Include them in [full backups](docs/backup.md).
+
+Offer [focused Codex actions](docs/models.md#codex-with-chatgpt) where readers already study. Start with a guiding question for notes. Preview every request, including the exact selected text or scan. Keep decisions about editing, splitting, linking and grading with the reader. Preserve offline study and the existing appearance settings.
+
 ## Lumen 2.1 • Moonlight and local setup
 
 Give Flow’s indigo sky, illustrated mountains, cream type and amber controls a home across the whole library. Keep Day, Night, System and individual reader choices. A learner can switch from Settings or the keyboard, or open a local Moonlight link. Make the theme work in small windows, on the map canvas and in the portable trial.

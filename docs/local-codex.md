@@ -48,7 +48,7 @@ Run one command in the chosen folder. Keep its terminal open and wait for **Lume
 
 Reserve **http://127.0.0.1:4173/** for Lumen. If occupied, verify a known Lumen instance before reusing it. If another app owns the port or the copy differs, report the conflict. Leave the other process running and keep the address unchanged.
 
-If the user wants [Codex study features](models.md#codex-with-chatgpt), use `node serve.mjs --codex` for the Node command above and on subsequent restarts. Check the CLI’s ChatGPT sign-in with `codex login status`. Keep ordinary setup and verification local.
+If the user wants [Codex study features](models.md#codex-with-chatgpt), use `node serve.mjs --codex` for the Node command above and on subsequent restarts. Check the CLI’s ChatGPT sign-in with `codex login status`. Keep ordinary setup and verification local. Do not submit a passage or a test prompt to verify sign-in.
 
 ### 4. Verify and hand back
 
@@ -58,6 +58,12 @@ In a second terminal, compare the served page and offline worker with this build
 - With Python alone, use `http.client.HTTPConnection("127.0.0.1", 4173, timeout=5)` to GET `/` and `/sw.js`. Require HTTP 200 and byte matches with `dist/index.html` and `dist/sw.js` respectively. Do not follow redirects.
 
 Report the folder, command, checks performed and whether the server is still running. If the terminal cannot stay open, give the exact restart command. After saving, **Ctrl+C** in that terminal stops Lumen. For the next session, run the same command again or use the [portable launcher](portable.md).
+
+## Connect Codex inside Lumen
+
+Start the local server with `node serve.mjs --codex`. On your computer, open **Settings → Codex → Check connection**. Look for **Connected to Codex using your ChatGPT sign-in.** If sign-in is missing, run `codex login`, choose ChatGPT and check again. The connection check sends no study content.
+
+Open an editor to choose a specific task, such as **Review main note** or **Draft with Codex**. Choose **Adjust** to give this task a focus, check the input, then choose **Send to Codex**. Each request is separate and uses your ChatGPT allowance. Review the proposed result before you apply it. You can work offline with the local tools.
 
 ## Open your library
 

@@ -16,9 +16,10 @@ In the [temporary trial](trial.md), use **Backup options → Export backup**, th
 
 ## What moves with your library
 
-- Books, reading positions, highlights, citations and saved notes travel together. Notes retain their type, inbox filing state, links and recent history. History can include deleted text.
+- Books, reading positions, highlights, page comments and saved notes travel together. Notes retain their type, Inbox state, ordered sources, links and original placement.
+- Full backups include recent edits and **Deleted reference entries**. The restore preview lists those recovery copies separately. Restoring an older backup can bring back something you later cleared from local history. [Review recovery and retention](history.md#deleted-reference-entries).
 - Each named map travels with its Studio board, including the premise, ordered branches and reasons for placing notes. A deleted note keeps its place by ID. Restoring the original note from history can reconnect it.
-- Flashcards keep their prompts, answers, diagrams, schedules and review history. Studying through a map uses the same cards. You can return to a saved map after restoring the library and start another review there.
+- Flashcards keep their prompts, answers, diagrams, schedules and review history. Studying through a map uses the same flashcards. You can return to a saved map after restoring the library and start another review there.
 - A saved single-note or passage Flow session includes its writing and any custom question for later. For a pair of notes, choose **Compare notes**, then save the main note, link or card you want to keep. The backup includes those saved results. An unfinished pair response stays in this tab.
 
 ## Restoring or updating
@@ -32,8 +33,8 @@ Before changing the application version, read the [update guide](database-upgrad
 ## Privacy and limits
 
 - The file is **unencrypted**. It can also include study comparisons, active one-day checks and Studio writing. App preferences, search text and unsaved tab drafts stay outside the backup.
-- Format 1 has no checksum. Formats 2 through 8 include a CRC-32 to detect accidental damage. A checksum cannot prove who created a file or whether a file is safe to open. Lumen checks records and attachment structure. It does not render every page of an imported book during verification.
-- Lumen 2.0 uses format 8 for named maps and explicit note types or filing decisions, even when only a history entry contains them. An unfinished Flow session with a custom question requires at least format 7. Other libraries use formats 2 through 5, or format 6 above 128 MiB of JSON metadata. Earlier releases can decline a newer file. Use the same release or a newer one at the destination.
+- Format 1 has no checksum. Formats 2 through 9 include a CRC-32 to detect accidental damage. A checksum cannot prove who created a file or whether a file is safe to open. Lumen checks records and attachment structure. It does not render every page of an imported book during verification.
+- Lumen 2.2 uses [format 9](archive-design.md#format-9) for new reference entry data, main note placement, related flashcards and structure note visibility. Named maps and explicit note types or filing decisions require at least format 8, even when only a history entry contains them. An unfinished Flow session with a custom question requires at least format 7. Other libraries use formats 2 through 5, or format 6 above 128 MiB of JSON metadata. Earlier releases can decline a newer file. Use the same release or a newer one at the destination.
 - The limits include 512 MiB of framed metadata, two million records and 128 MiB per record. [Archive design](archive-design.md) covers additional limits. Bulk imports check projected backup capacity before writing. Available memory and disk space may be lower, especially if the browser needs all the book and image bytes in memory during a restore.
 
 ## If an export fails
@@ -46,7 +47,7 @@ Keep the original full backup. Open a recovery file in a separate browser profil
 
 These recovery steps apply to the **portable edition**. Reloading the **temporary trial** clears its library and unfinished drafts. Finish your drafts and [export a verified backup](trial.md) before you leave that page.
 
-If you see **Saving… Keep this tab open**, wait for the message to clear. For paired Flow writing, look under **New → Resume connection** in the same tab. If Studio is hiding the notes for a memory exercise, show sources there first. If the map or either member is gone, look for the response text under **New → Resume note**. Check the links before saving. **Draft until reload** means you need to save or copy the text now.
+If you see **Saving… Keep this tab open**, wait for the message to clear. For paired Flow writing, look under **New → Resume connection** in the same tab. If Studio is hiding the notes for a memory exercise, show sources there first. If the map or either member is gone, look for the response text under **New** under resumed drafts. Check the links before saving. **Draft until reload** means you need to save or copy the text now.
 
 When navigation interrupts a single-note or passage Flow session or Studio writing, Lumen tries to preserve the latest text in this tab. On return, **Recover your writing** appears only for changes the library does not already contain.
 

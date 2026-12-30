@@ -1,31 +1,36 @@
 # From a capture to a claim
 
-Suppose you marked the plant example in _Living Systems_. The author describes water spreading through soil. Your question might be “When does a second correction make things worse?” Keep both so you can revisit what the author said and what you inferred.
+Suppose you marked the plant example in _Living Systems_. The author describes water spreading through soil. You wonder, “When does a second correction make things worse?” Keep the passage and your question so you can check what the author said against what you inferred.
 
 ## Fill the inbox
 
-- **Reference note.** In the [reader](reading.md), select the example and press **M** for the margin or **N** for a full note. On a saved [highlight](highlights.md), **N** cites the same passage. Write your observation and save with **Ctrl/⌘+Enter**.
-- **Fleeting note.** Press **G J** or choose **New → Fleeting note**. Jot a question and press **Ctrl/⌘+Enter**. The first line supplies the title. This shortcut skips the citation, even while reading. You can [attach one later](highlights.md#add-a-source-to-an-idea-you-already-have).
+- **Reference entry.** In the [reader](reading.md), select text and press **H**. The highlight is already an entry in the [book’s reference note](book-notebook.md). Press **M** to add a margin comment to that entry or **N** to open the entry editor. Save with **Ctrl/⌘+Enter**. Choose **Flag for Inbox** if you want to revisit it there.
+- **Fleeting note.** Press **G J** or choose **New fleeting note** from the **New** menu. Jot your question and press **Ctrl/⌘+Enter**. The first line supplies the title. This shortcut saves a thought without a book citation, even while reading.
+
+**Inbox** (**G I**) contains flagged reference entries and unfiled fleeting notes. On a reference entry, **F** adds or removes its flag. On a fleeting note, **F** files it or returns it to the Inbox. Either way, the original remains in **Reference notes** or **Fleeting notes**, with its links and flashcards.
 
 ## Develop a main note
 
-1. If you’re still typing in the margin, press **Esc**. Press **G I** for **Notes → Inbox**. Choose a capture with **J/K**. Press **X** or choose **Develop**. The editor shows your capture and any quotation above a blank writing area. You can also start with **Develop** from the margin or [book notebook](book-notebook.md).
-2. Give your claim a distinctive title, such as “A delayed signal can invite a second correction”. Explain how you could turn up a tap twice before the warmer water reaches you. The new note links back to the original and starts with its topics. Leave **Keep book citation** checked if that passage supports the claim. Clear it if the new idea needs different evidence.
-3. **Save note** (**Ctrl/⌘+Enter**) keeps the original available for another claim. **Save & file** (**Ctrl/⌘+Shift+Enter**) saves the main note and files the original together. From the inbox this advances to another waiting capture when available. In the margin that same shortcut starts a card.
-4. To work on the claim immediately, choose **Open saved note** or press **G O** after the save. With the claim open in Notes, **T** adds it to a [map](maps.md). Use **C** for a [flashcard](cards.md) or **P** to pin the note as [Studio](studio.md) material.
+1. In **Inbox**, use **J/K** to choose an item. Press **X** or choose **Create main note**. The editor keeps the source visible while you write. You can also start in the reader with **X** on a selection, or in [Library → Highlights](highlights.md) with **N**.
+2. Give your claim a distinctive title, such as “A delayed signal can invite a second correction”. Explain how you might turn up a tap twice before the warmer water reaches you. A reference entry supplies a citation. A fleeting note supplies a link back to the thought. Review the tags and sources.
+3. In **Train of thought**, choose **Start a new train** or select the earlier main note you were responding to. [Connections](connections.md) shows this original branch even if you hide the IDs.
+4. **Save main note** (**Ctrl/⌘+Enter**) leaves the Inbox item in place. **Ctrl/⌘+Shift+Enter** uses **Save & file** for a fleeting note or **Save & remove flag** for a flagged reference entry. Both keep the original available for other claims. In the reader’s margin editor, that shortcut saves the comment and starts a flashcard.
+5. Choose **Open saved main note** or press **G O** after saving. **T** adds the claim to a [map](maps.md), **C** starts a [flashcard](cards.md) and **P** pins it in [Studio](studio.md).
 
-**F** on a capture files it or returns it to the inbox. Filing keeps its text, links, citations and cards. Find it again under **All notes**, **Reference notes** or **Fleeting notes**. To turn the original itself into a main note, use **E → Note type → Main note** and save.
+You can also create a flashcard directly from a fleeting note or reference entry. Choose **Create flashcard** or press **C**.
 
-**Interrupted?** After editing, **Esc** keeps a draft under **New → Resume note** in this tab. A resumed development or extraction opens as a separate note. Check the retained links and citation, then file the original yourself if appropriate. **Cancel** discards the editor draft. [Backups](backup.md) contain saved notes and exclude these temporary drafts.
+**Interrupted?** After typing, press **Esc** to keep the draft in this tab. Choose **New → Resume main note** to continue. A resumed development or extraction opens as a separate main note. Check its links and citations, then file the original or remove its flag if needed. **Cancel** discards the editor draft. [Backups](backup.md) include saved notes and exclude these temporary drafts.
 
 ## Extract part of a longer main note
 
-On a main note, **X** means **Extract**. Select a few words first, or press **X** to browse Markdown blocks with **J/K** and **Enter**. Use **/** to search a long note. The editor starts with the chosen text. Rewrite it, check **Original passage** and **Preview**, then save a linked copy.
+On a main note, **X** means **Extract idea**. Select a few words first, or press **X** to browse Markdown blocks with **J/K** and **Enter**. Use **/** to search a long note. The editor starts with the chosen text. Rewrite it, check **Original passage** and **Preview**, then save a linked copy.
 
-For a complete, unambiguous block you can choose **Replace the original passage with a link**. Review the preview and give the new note a title. The two edits save together. Partial selections, headings, code, shared Markdown definitions and unfinished edits can prevent replacement. Choose a block from the list to preserve a formula or distinguish repeated paragraphs. Cards on the original stay there. Restoring its [history](history.md) leaves the new idea in place.
+For a complete, unambiguous block you can choose **Replace the original passage with a link**. Review the preview and give the new main note a title. The two edits save together. Partial selections, headings, code, shared Markdown definitions and unfinished edits can prevent replacement. Choose a block from the list to preserve a formula or distinguish repeated paragraphs. Flashcards on the original stay there. Restoring its [history](history.md) leaves the new idea in place.
 
 ## Link two existing notes
 
-Open a note and press **L** or choose **Link existing**. Pick a destination, compare the previews and press **Ctrl/⌘+Enter**. Each note keeps its own citation and cards. The destination shows a backlink. For an existing connection, choose **Describe link** to explain the relationship. Give imported notes distinct titles before linking.
+Open a main note and press **L** or choose **Link existing**. Pick a destination, compare the previews and choose **Add link** (**Ctrl/⌘+Enter**). Each note keeps its own citations and flashcards. The destination shows a backlink. Choose **Describe link** to explain the relationship between two main notes.
 
-While writing, type `[[` to choose a title. To remove that reference, edit it out of the text. For a manual link, choose **Unlink** beside the destination under **Linked notes**. **Show in Atlas** displays this network. [Maps](maps.md) let you arrange the same notes in several different orders.
+While writing, type `[[` to choose a title. Give imported notes distinct titles before linking. Remove a title link by editing it out of the text. For a manual link, choose **Unlink** beside the destination under **Linked notes**.
+
+Use **Sources → Add source** in the editor to [cite another entry](highlights.md#add-a-source-to-an-idea-you-already-have). Use **Link flashcard** on the saved main note to attach an existing question. **Show in Connections** opens the idea network. Reference entries, fleeting notes and flashcards remain accessible on the main note and stay outside graph paths.

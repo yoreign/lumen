@@ -1,5 +1,21 @@
 # Implementation checklist
 
+## Lumen 2.2 • Reading, writing and recall
+
+- [x] Link a book’s highlights and margin comments to one reference note in reading order
+- [x] Count flags and unfiled fleeting notes in the Inbox, with a separate daily flashcard reminder
+- [x] Develop either type of capture into a main note or flashcard without losing the original
+- [x] Preserve ordered sources and renumber inline citations on replacement, removal and extraction
+- [x] Require review and manual resolution of reference uses before deletion, including unfinished local drafts
+- [x] Keep deleted reference entries recoverable until cleared and verify a format 9 backup after 55 edits
+- [x] Trace branches and real links, with optional Folgezettel labels, curated Topic hubs and opt-in structure notes
+- [x] Keep hidden exercise material out of suggestions and AI input
+- [x] Preview each Codex task and leave writing, placement, acceptance and grading to the reader
+- [x] Check the study workflow in Day, Night, Moonlight and both System appearances
+- [x] Exercise the one-time fresh start, restart and restore with isolated sample files
+
+See the [verification record](docs/review.md) for the release checks.
+
 ## Lumen 2.1.2 • Moonlight and local setup
 
 The [verification record](docs/review.md) covers the tested release. The [setup request](LOCAL-SETUP.md) works with the combined kit or a Git checkout.

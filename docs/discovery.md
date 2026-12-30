@@ -1,45 +1,47 @@
 # Discover connections
 
-Choose a note in **Atlas** or **Notes** and press **U**. You can also open **Discover** in either view, or press **G U** from elsewhere and choose the starting note. With more than 100 notes, type a part of the title above the picker.
+Select a main note in **Main notes** or [Connections](connections.md) and choose **Find connections** or press **U**. From elsewhere, press **G U** and choose a **Starting main note**. Discovery compares main notes. It can use the words in their citations as clues. Reference entries, fleeting notes and flashcards stay outside the list of ideas to connect.
 
 ## A first pass
 
-1. Start with **Retrieval practice** in the examples. Compare it with one other note. Look for **Why this pair?** and try to state what the two notes have in common. Can you also explain an important difference?
-2. Choose **Across topics**. Use **J** and **K** to move between candidates. The two passages stay together and source links return to the reading.
-3. Try **X** when the relationship needs its own explanation. Write your account, press **Ctrl/⌘ + Enter** to compare it with both notes and any path, then revise. Saving creates a note linked to both originals. Clear the review-card option if you do not want a question about this pair.
-4. For a shorter connection, inspect the proposed arrow. Press **D** to reverse it and **L** to save the direct link. **Z** undoes that new link while the confirmation is visible and the link has no label. **Y** lets you label it, add a reason and optionally make a card. You can edit the link later in Atlas or Notes.
+1. Start with **Retrieval practice** in the examples. Choose **Suggested pairs** and read **Why this pair?** Can you explain an important difference as well as the similarity?
+2. Try **Across topics**. Use **J/K** to compare candidates. Source links return to the reading. If you have [Topic hubs](maps.md), open **All topics** and choose a hub to narrow the candidates to its members.
+3. For an idea that needs its own explanation, press **X** for **Explain in a note**. Write your account and press **Ctrl/⌘+Enter** to compare it with both main notes and any path. Revise, review **Train of thought** and decide whether to add a flashcard. **Save linked main note** keeps your explanation as a separate main note linked to both originals.
+4. For a direct link, inspect the proposed arrow. Press **D** to reverse it and **L** to link the main notes. **Z** undoes the new link while its confirmation is visible and it has no label. **Y** lets you label it, add a reason and optionally create a flashcard. You can edit the description later in Connections or Main notes.
 
 ## When you have your own notes
 
-Write two notes, one called *An open question* and one containing the sentence “An open question is how to test this.” Select **Unlinked mentions**. Lumen finds the literal title in the second note and proposes a link from that note to the first. You can keep the link without changing a word of either passage. Existing direct links, including wiki links and backlinks, stay out of these suggestions.
+Write two main notes, one called _An open question_ and one containing “An open question is how to test this.” Select **Unlinked mentions**. Lumen proposes a link from the second main note to the first. You can save it without changing either text. Main notes already connected directly by links, backlinks or an original branch stay out of these suggestions.
 
-Use **/** to search the filtered list by title, text, quote or topic. Try **All unconnected notes** to find a pair without obvious overlap. **Enter** in the search field selects the first match. **Escape** clears a query, leaves the blank field or returns to your previous workspace. If an idea deserves a new line of research, open it in Notes and press **P** to collect it in Studio.
+Use **/** to search the filtered list by title, text, quote or tag. **All unconnected main notes** includes pairs without obvious overlap. **Enter** in the search field selects the first match. **Esc** clears a query, leaves the blank field or returns to your previous workspace. Open a main note and press **P** to collect it in [Studio](studio.md).
 
 ## What counts as evidence
 
-A match is a reason to look. Check that the passages support the relationship you intend to describe.
+- **Unlinked mentions** looks for one title in another main note’s text or source quotes. It ignores case, differences in spacing and common Unicode variants. If only one main note names the other, the arrow follows that mention.
+- **Shared connections** identifies an intermediate main note connected to both ideas. Directions can differ. A shared source, tag or map alone cannot supply a step in a train of thought.
+- **Shared terms** come from titles, text and source passages. Less frequent terms rank higher. Common words are filtered using a small English list. This comparison does no translation or synonym lookup.
+- **By meaning · English** uses an [on-device model](models.md) to find ideas expressed in different words. Check for contradictions or coincidental matches before linking.
+- **Across topics** shows pairs that each have tags and share none. **All unconnected main notes** includes untagged main notes too.
 
-- **Mentions** match another title in the note text or its source quote, ignoring case, differences in spacing and common Unicode variants. The arrow follows the mention when only one note names the other.
-- **Shared connections** identify an actual intermediate note that both notes touch. When several qualify, the less connected one is a more specific clue. Directions can differ.
-- **Shared terms** come from titles, text and source passages. Less frequent terms rank higher. Very common words are filtered. The small stop list is English and there is no translation or synonym inference.
-- **By meaning** uses an English model stored with Lumen. It can surface pairs with different vocabulary. The list may include contradictions and unrelated passages, so compare the notes before adding a link. See [What the local models do](models.md).
-- **Across topics** shows pairs that each have topics but no topic in common. **All unconnected notes** also includes untagged notes without textual clues.
+For title mentions, Lumen scans up to 24,576 characters of each main note’s body and another 24,576 across its quoted passages. Vocabulary comes from the first 8,192 characters of the combined title, body and quotes. Explicit search covers the full text in the chosen set. Larger scans run in the background on your device. Changing the starting main note cancels the previous scan.
 
-Lumen checks up to 24,576 characters per note body and per source quote for title mentions. Vocabulary uses the first 8,192 characters of the combined title, body and quote. An explicit search covers the full text and the titles in the chosen set. Longer collections are processed on this device in a temporary background worker. Changing the source cancels the old scan.
+If you use [Codex](models.md), **Suggest a link with Codex** can propose a relationship and **Rank with Codex** can sort candidates in the meaning view. Review the input excerpts before **Send to Codex**. You still choose whether to save a link.
 
-From a named map, press **U** for **Find links**. Choose **On this map**, **Elsewhere** or **By meaning**. **Describe and link** opens an editable relationship. **Think together** sends two existing members to a paired exercise in Flow. For an outside note, **Add to map** changes membership on its own. **Explore the whole library** opens the larger comparison view.
+## From a map
+
+Press **U** for **Find connections**. Choose **On this map**, **Elsewhere** or **By meaning**. **Describe and link** opens an editable relationship. **Think together** sends two existing members to [paired Flow](maps.md#think-through-a-pair-in-flow). For an outside idea, **Add to map** changes membership only. **Explore the whole library** opens the larger comparison view.
 
 ## Keyboard
 
-| Action | Keys |
-| --- | --- |
-| Discover from current note or map selection | U |
-| Open discovery from another workspace | G U |
-| Next or previous suggestion | J / K |
-| Filter the current list | / |
-| Open the other note away from form controls | Enter |
-| Reverse the proposed direction | D |
-| Link notes | L |
-| Undo the new unlabelled link | Z |
-| Describe the new link | Y |
-| Explain the pair in a linked note | X |
+| Action                                                 | Keys  |
+| ------------------------------------------------------ | ----- |
+| Find connections for the current main note or map step | U     |
+| Open discovery from another workspace                  | G U   |
+| Next or previous suggestion                            | J / K |
+| Filter the current list                                | /     |
+| Open the other main note away from form controls       | Enter |
+| Reverse the proposed direction                         | D     |
+| Link main notes                                        | L     |
+| Undo the new unlabelled link                           | Z     |
+| Describe the new link                                  | Y     |
+| Explain the pair in a linked main note                 | X     |
