@@ -17,15 +17,19 @@ function letters(i: number) {
   return result
 }
 
-export function validPredecessor(notes: Note[], id: string | undefined, predecessor?: string) {
+export function validPredecessor(
+  notes: Note[] | ReadonlyMap<string, Note>,
+  id: string | undefined,
+  predecessor?: string,
+) {
   if (predecessor === undefined) return true
-  const ideas = new Map(notes.filter(isMain).map((n) => [n.id, n]))
+  const ideas = Array.isArray(notes) ? new Map(notes.map((n) => [n.id, n])) : notes
   const seen = new Set([id])
   let current: string | undefined = predecessor
   while (current !== undefined) {
     if (seen.has(current)) return false
     const parent = ideas.get(current)
-    if (!parent) return false
+    if (!parent || !isMain(parent)) return false
     seen.add(current)
     current = parent.predecessor
   }

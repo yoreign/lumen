@@ -2,6 +2,7 @@ import { useState, useRef } from 'react'
 import { Download, Upload } from 'lucide-react'
 import { useWorkspace } from './context'
 import { notesArchive, readMarkdown } from './markdown'
+import { roleNames, roleOf } from './zettel/roles'
 import { Paged } from './Paged'
 import { download } from './utils'
 
@@ -33,7 +34,9 @@ export function MarkdownTransfer() {
   }
   function save() {
     if (!result?.notes.length) return
-    importNotes(result.notes)
+    importNotes(
+      result.notes.map((n) => (n.role === 'reference' ? { ...n, role: 'fleeting', filed: true } : n)),
+    )
   }
   return (
     <div className="stack">
@@ -58,7 +61,7 @@ export function MarkdownTransfer() {
         </button>
         <button
           className="btn"
-          disabled={!data.notes.length || busy}
+          disabled={(!data.notes.length && !data.highlights.length) || busy}
           onClick={() => download(notesArchive(data), 'Lumen-notes.zip')}
         >
           <Download size={16} />
@@ -76,10 +79,22 @@ export function MarkdownTransfer() {
           <p>
             {result.notes.length} ready · {result.skipped} skipped
           </p>
+          {result.notes.some((n) => n.role === 'reference') && (
+            <p className="muted">
+              Markdown has no link to the original book. Reference notes will import as filed fleeting
+              notes, outside your Inbox. To recover live passages, restore a full backup.
+            </p>
+          )}
           <div style={{ maxHeight: '30vh', overflow: 'auto' }}>
             <Paged label="import preview" items={result.notes}>
               {(n) => (
                 <p key={n.id} className="truncate">
+                  <small className="muted">
+                    {n.role === 'reference' || (n.role === 'fleeting' && n.filed)
+                      ? 'Filed fleeting note'
+                      : roleNames[roleOf(n)]}{' '}
+                    ·{' '}
+                  </small>
                   {n.title}
                 </p>
               )}
@@ -96,8 +111,8 @@ export function MarkdownTransfer() {
         </>
       )}
       <small className="muted">
-        The ZIP includes note text, links, topics and quotations. Use a full backup to keep your books,
-        annotations and flashcard schedules.
+        The ZIP contains one reference note per book with entries, plus your main and fleeting notes. Use
+        a full backup for books, live citations, history and flashcard schedules.
       </small>
     </div>
   )

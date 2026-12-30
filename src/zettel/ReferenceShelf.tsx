@@ -5,8 +5,8 @@ import { BookCover } from '../Desk'
 import { normalize } from '../links'
 import { useStudyKeys } from '../navigation/useStudyKeys'
 import { editable } from '../utils'
-import { usedEntries } from './references'
-import type { Note } from '../types'
+import { Paged } from '../Paged'
+import { referenceBooks, usedReferenceRows } from './referenceBooks'
 import './sources.css'
 
 export function ReferenceShelf() {
@@ -14,36 +14,33 @@ export function ReferenceShelf() {
   const [query, setQuery] = useState('')
   const field = useRef<HTMLInputElement>(null)
   const [filter, setFilter] = useState('all')
+  const shelf = useMemo(
+    () => referenceBooks(data).sort((a, b) => b.book.updated - a.book.updated),
+    [data.books, data.notes, data.highlights],
+  )
+  const used = useMemo(
+    () => (filter === 'open' ? usedReferenceRows(data) : null),
+    [data.notes, data.highlights, data.cards, filter],
+  )
+  const q = normalize(query)
+  const filtered = !!q || filter !== 'all'
   const groups = useMemo(() => {
-    const used = filter === 'open' ? usedEntries(data) : null
-    const q = normalize(query)
-    const groups = new Map<string, Note[]>()
-    const titles = new Map(data.books.map((b) => [b.id, b.title + ' ' + b.author]))
-    for (const note of data.notes) {
-      if (
-        note.role !== 'reference' ||
-        !note.source ||
-        used?.has(note.id) ||
-        (filter === 'flagged' && !note.flagged)
-      )
-        continue
-      const key = note.source.bookId
-      if (
-        q &&
-        !normalize(
-          [titles.get(key), note.title, note.body, note.source.quote, note.source.page].join(' '),
-        ).includes(q)
-      )
-        continue
-      const existing = groups.get(key)
-      if (existing) existing.push(note)
-      else groups.set(key, [note])
-    }
-    return data.books
-      .map((book) => ({ book, entries: groups.get(book.id) ?? [] }))
-      .filter((g) => g.entries.length > 0)
-      .sort((a, b) => b.book.updated - a.book.updated)
-  }, [data, filter, query])
+    if (!filtered) return shelf
+    return shelf.flatMap(({ book, entries }) => {
+      const inTitle = q && normalize(book.title + ' ' + book.author).includes(q)
+      const matches = entries.filter((row) => {
+        if (used?.(row)) return false
+        const note = row.kind === 'note' ? row.note : undefined
+        if (filter === 'flagged' && !note?.flagged) return false
+        return (
+          !q ||
+          inTitle ||
+          normalize([row.title, note?.body, row.source.quote, row.source.page].join(' ')).includes(q)
+        )
+      })
+      return matches.length ? [{ book, entries: matches }] : []
+    })
+  }, [shelf, filtered, filter, q, used])
   useStudyKeys(active, (e) => {
     if (e.key === '/' && !editable(e.target) && !e.metaKey && !e.ctrlKey && !e.altKey) {
       e.preventDefault()
@@ -92,8 +89,7 @@ export function ReferenceShelf() {
           </p>
           <div className="reference-grid">
             {groups.map(({ book, entries }) => {
-              const flags = entries.filter((n) => n.flagged).length
-              const filtered = !!query.trim() || filter !== 'all'
+              const flags = entries.filter((n) => n.kind === 'note' && n.note.flagged).length
               const open = (entryId?: string) => show({ kind: 'bookNotebook', id: book.id, entryId })
               return (
                 <section key={book.id} className="panel reference-book">
@@ -119,15 +115,31 @@ export function ReferenceShelf() {
                   </button>
                   {filtered && (
                     <div className="reference-matches">
-                      {entries.map((entry) => (
-                        <button key={entry.id} onClick={() => open(entry.id)}>
-                          <small>
-                            {book.format === 'pdf' ? 'p. ' : '§ '}
-                            {entry.source?.page}
-                          </small>
-                          <span>{entry.source?.quote || entry.body || entry.title}</span>
-                        </button>
-                      ))}
+                      <Paged
+                        key={filter + ':' + q}
+                        label={'matching entries in ' + book.title}
+                        items={entries}
+                        size={12}
+                      >
+                        {(entry) => {
+                          const body = entry.kind === 'note' ? entry.note.body : ''
+                          const preview =
+                            q &&
+                            normalize(body).includes(q) &&
+                            !normalize(entry.source.quote).includes(q)
+                              ? body
+                              : entry.source.quote || body || entry.title
+                          return (
+                            <button key={entry.id} onClick={() => open(entry.id)}>
+                              <small>
+                                {book.format === 'pdf' ? 'p. ' : '§ '}
+                                {entry.source.page}
+                              </small>
+                              <span>{preview}</span>
+                            </button>
+                          )
+                        }}
+                      </Paged>
                     </div>
                   )}
                 </section>

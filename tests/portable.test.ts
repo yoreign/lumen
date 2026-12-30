@@ -247,3 +247,99 @@ it('carries recall questions as metadata without adding a link or putting the pr
   expect(related(notes[0], notes)).toEqual([])
   expect(notes[1].question).toBeUndefined()
 })
+
+it('exports one ordered reference notebook per book, every selected source and no deleted passages or internal IDs', async () => {
+  const data = blank()
+  const book = {
+    id: 'private-book',
+    title: 'Water: notes',
+    format: 'pdf' as const,
+    author: 'Observer',
+    pages: 90,
+    page: 1,
+    fraction: 0,
+    updated: 200,
+  }
+  const a = {
+    bookId: book.id,
+    page: 42,
+    quote: 'Older [[ghost]] passage',
+    highlightId: 'private-mark',
+    entryId: 'private-first',
+  }
+  const b = { bookId: book.id, page: 87, quote: '', entryId: 'private-page' }
+  data.books = [book, { ...book, id: 'other-book', title: 'Water? notes' }]
+  const writing = {
+    ...idea('private-main', 'Current', 'A fact.[^2] A second fact.[^1]'),
+    sources: [b, a],
+    source: b,
+    links: ['private-page', 'private-first'],
+    predecessor: 'private-root',
+  }
+  const entry = {
+    ...idea(a.entryId, 'Watch the river', 'See [[Current]].'),
+    source: a,
+    role: 'reference' as const,
+  }
+  data.notes = [
+    writing,
+    { ...idea(b.entryId, 'Layering', 'A change in temperature.'), role: 'reference', source: b },
+    entry,
+    idea('private-root', 'River / valley'),
+  ]
+  data.highlights = [
+    { ...a, id: a.highlightId, color: 'mint' },
+    { id: 'older-mark', bookId: book.id, quote: 'Uncommented.', page: 12, color: 'mint' },
+    { id: 'second', bookId: 'other-book', page: 3, quote: 'Another volume.', color: 'mint' },
+  ]
+  data.deletedEntries = [
+    {
+      id: 'private-deletion',
+      at: 4,
+      note: { ...entry, title: 'Forgotten', body: 'Recover only from history.' },
+    },
+  ]
+  const files = await vault(data)
+  expect(files.map((f) => f.name)).toEqual([
+    'Current.md',
+    'River - valley.md',
+    'Reference note - Water- notes.md',
+    'Reference note - Water- notes-2.md',
+  ])
+  const [main, , reading, other] = await Promise.all(files.map((f) => f.text()))
+  expect(main).toContain('## Sources')
+  expect(main).toContain('1. Water: notes · p. 87')
+  expect(main).toContain('2. Water: notes · p. 42')
+  expect(main).toContain('> A change in temperature.')
+  expect(main).toContain('## Continues from\n\n[[River - valley]]')
+  expect(main.match(/- \[\[Reference note - Water- notes\]\]/g)).toHaveLength(1)
+  expect(reading.indexOf('Uncommented.')).toBeLessThan(reading.indexOf('## Page 42'))
+  expect(reading.indexOf('## Page 42')).toBeLessThan(reading.indexOf('## Page 87'))
+  expect(reading.match(/Older &#91;&#91;ghost&#93;&#93; passage/g)).toHaveLength(1)
+  expect(reading).toContain('See [[Current]].')
+  expect(reading).not.toContain('Another volume.')
+  expect(other).toContain('Another volume.')
+  expect(main + reading + other).not.toMatch(/private-|older-mark|Forgotten|Recover only from history/)
+  const { notes } = await readMarkdown(files, [])
+  expect(notes[0].predecessor).toBe(notes[1].id)
+  expect(notes[0].links).toEqual([notes[2].id])
+  expect(notes[0].body).not.toContain('## Continues from')
+  expect(notes[2].role).toBe('reference')
+  const single = (await readMarkdown(files.slice(0, 1), [])).notes[0]
+  expect(single.predecessor).toBeUndefined()
+  expect(single.body).toContain('[[River - valley]]')
+})
+
+it('keeps edited or impossible placement as text instead of importing a cyclic train', async () => {
+  const a = { ...idea('a', 'A'), predecessor: 'b' }
+  const b = { ...idea('b', 'B'), predecessor: 'a' }
+  const files = await vault({ ...blank(), notes: [a, b] })
+  const { notes } = await readMarkdown(files, [])
+  expect(notes.every((n) => !n.predecessor)).toBe(true)
+  expect(notes[0].body).toContain('## Continues from')
+  expect(notes[1].body).toContain('[[A]]')
+  const edited = (await files[0].text()).replace('## Continues from', '## Edited')
+  const [changed] = (await readMarkdown([new File([edited], files[0].name)], [idea('b', 'B')])).notes
+  expect(changed.predecessor).toBeUndefined()
+  expect(changed.body).toContain('## Edited')
+})

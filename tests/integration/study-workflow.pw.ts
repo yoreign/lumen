@@ -1,3 +1,7 @@
+import { readFile } from 'node:fs/promises'
+import { unzipSync, strFromU8 } from 'fflate'
+import { deleteEntry } from '../../src/zettel/deletion'
+import { saveNote } from '../../src/versions'
 import type { Locator, Page } from '@playwright/test'
 import { exportBackup } from '../../src/backup'
 import { blank } from '../../src/seed'
@@ -65,13 +69,11 @@ async function load(p: Page, data = example()) {
   const file = await exportBackup(data, async () => new Blob([new Uint8Array(epubFixture().buffer)]))
   await p.goto('/#desk')
   await button(p, 'Settings').click()
-  await p
-    .getByLabel('Backup file')
-    .setInputFiles({
-      name: 'observation.lumen',
-      mimeType: 'application/octet-stream',
-      buffer: Buffer.from(await file.arrayBuffer()),
-    })
+  await p.getByLabel('Backup file').setInputFiles({
+    name: 'observation.lumen',
+    mimeType: 'application/octet-stream',
+    buffer: Buffer.from(await file.arrayBuffer()),
+  })
   await button(p, 'Restore backup').click()
   await expect(p.getByText('Backup loaded', { exact: true })).toBeVisible()
 }
@@ -211,5 +213,113 @@ test('deletion links to every use, requires manual unlinking or replacement and 
   expect(restored.highlights).toHaveLength(10)
   expect(restored.notes.find((n) => n.id === main.id)?.sources).toEqual(after.sources)
   expect(restored.cards).toEqual(removed.cards)
+  expect(restored.deletedEntries ?? []).toHaveLength(0)
+})
+
+test('a reference shelf unifies older highlights, searches comments and transfers each book as a filed fleeting note', async ({
+  page: p,
+}) => {
+  const data = example()
+  const old = data.notes[9]
+  data.notes = data.notes.filter((n) => n !== old)
+  delete data.highlights[9].entryId
+  const main = data.notes.find((n) => n.id === 'main')!
+  main.source = { ...old.source!, entryId: undefined }
+  main.sources = [main.source, data.notes[0].source!]
+  await load(p, data)
+  const rail = p.getByRole('navigation', { name: 'Workspace' })
+  await button(rail, 'Reference notes').click()
+  await expect(p).toHaveTitle('Reference notes · Lumen')
+  await expect(p.getByText('1 book · 10 entries')).toBeVisible()
+  await p.getByLabel('Filter reference entries').selectOption('open')
+  await expect(p.getByText('1 book · 8 entries')).toBeVisible()
+  await expect(p.locator('.reference-matches')).not.toContainText(old.title)
+  await p.getByLabel('Filter reference entries').selectOption('all')
+  await p.getByLabel('Search reference notes').fill('horizon hides')
+  await expect(p.locator('.reference-matches')).toContainText(comment)
+  await p.getByLabel('Search reference notes').fill(old.title)
+  await p.locator('.reference-matches button').click()
+  await expect(modal(p)).toContainText(old.title)
+  await p.keyboard.press('Escape')
+  await button(p, 'Settings').click()
+  await button(modal(p), 'Import or export Markdown').click()
+  const pending = p.waitForEvent('download')
+  await button(modal(p), 'Export Markdown').click()
+  const zip = unzipSync(await readFile(await (await pending).path()))
+  const files = Object.keys(zip).filter((f) => f.startsWith('Notes/Reference note - '))
+  expect(files).toEqual(['Notes/Reference note - Field notes.md'])
+  const writing = strFromU8(zip[files[0]])
+  expect(writing).toContain(comment)
+  expect(writing).toContain(old.title)
+  expect(writing.match(/^## Section/gm)).toHaveLength(10)
+  expect(strFromU8(zip['Notes/' + main.title + '.md'])).toContain('2. Field notes · § 1')
+  await p.getByLabel('Markdown files').setInputFiles({
+    name: 'Notebook.md',
+    mimeType: 'text/markdown',
+    buffer: Buffer.from(zip[files[0]]),
+  })
+  await expect(modal(p)).toContainText('Filed fleeting note')
+  await button(modal(p), 'Import notes').click()
+  await expect(p.getByRole('article')).toContainText(comment)
+  await expect(p.getByRole('article')).toContainText('Filed')
+  await expect(rail.getByRole('button', { name: /Inbox 3/ })).toBeVisible()
+  const saved = await snapshot(p)
+  expect(saved.notes.find((n) => n.title === 'Notebook')).toMatchObject({
+    role: 'fleeting',
+    filed: true,
+  })
+  expect(saved.highlights).toHaveLength(10)
+})
+
+test('clearing edit history and one recovery copy leaves the other intact after 55 edits and backup restore', async ({
+  page: p,
+}) => {
+  let data = example()
+  const [written, plain] = [data.notes[0], data.notes[7]]
+  data = deleteEntry(data, written)
+  data = deleteEntry(data, plain)
+  for (let i = 0; i < 55; i++) {
+    const old = data.notes.find((n) => n.id === 'main')!
+    data = saveNote(data, old, { ...old, body: 'A new observation ' + i, updated: at + i + 1 })
+  }
+  expect(data.noteHistory).toHaveLength(50)
+  await load(p, data)
+  const history = async () => {
+    await button(p, 'Settings').click()
+    await button(modal(p), 'Note history').click()
+  }
+  await history()
+  await button(modal(p), 'Clear edit history').click()
+  await button(modal(p), 'Clear edit history').click()
+  await expect(p.getByText('Note history cleared', { exact: true })).toBeVisible()
+  await p.reload()
+  await history()
+  await button(modal(p), 'Deleted reference entries (2)').click()
+  await modal(p)
+    .getByRole('checkbox', { name: 'Select ' + plain.title })
+    .check()
+  await button(modal(p), 'Clear selected (1)').click()
+  await expect(modal(p)).toContainText(plain.title)
+  await expect(modal(p)).not.toContainText(written.title)
+  await button(modal(p), 'Cancel').click()
+  await expect(modal(p).getByRole('checkbox', { name: 'Select ' + plain.title })).toBeChecked()
+  await button(modal(p), 'Clear selected (1)').click()
+  await button(modal(p), 'Delete permanently').click()
+  await expect(modal(p).getByRole('region', { name: 'Deleted entry preview' })).toContainText(comment)
+  await p.keyboard.press('Escape')
+  const after = await snapshot(p)
+  expect(after.noteHistory ?? []).toHaveLength(0)
+  expect(after.deletedEntries).toHaveLength(1)
+  expect(JSON.stringify(after)).not.toContain(plain.title)
+  expect(after.notes.find((n) => n.id === 'main')?.body).toBe('A new observation 54')
+  await load(p, after)
+  await history()
+  await button(modal(p), 'Deleted reference entries (1)').click()
+  await button(modal(p), 'Restore entry').click()
+  await expect(p.getByRole('article')).toContainText(comment)
+  await p.reload()
+  await expect(p.getByRole('article')).toContainText(comment)
+  const restored = await snapshot(p)
+  expect(restored.highlights).toHaveLength(9)
   expect(restored.deletedEntries ?? []).toHaveLength(0)
 })

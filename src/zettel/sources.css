@@ -363,7 +363,7 @@
   max-height: 300px;
   overflow: auto;
 }
-.reference-matches button {
+.reference-matches > button {
   justify-content: flex-start;
   text-align: left;
   padding: 10px 14px;
@@ -374,7 +374,7 @@
   color: var(--muted);
   white-space: nowrap;
 }
-.reference-matches span {
+.reference-matches > button span {
   display: -webkit-box;
   -webkit-line-clamp: 3;
   -webkit-box-orient: vertical;

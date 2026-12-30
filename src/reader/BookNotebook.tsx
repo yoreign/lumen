@@ -22,7 +22,7 @@ import { MathText } from '../math/MathText'
 import FigureView from '../recall/FigureView'
 import { canPractice, intervalLabel, isDue } from '../recall/scheduler'
 import type { Book } from '../types'
-import { usedEntries } from '../zettel/references'
+import { usedReferenceRows } from '../zettel/referenceBooks'
 import { roleOf, titleFromText } from '../zettel/roles'
 import { bookEntries, downloadLog, matches, type Entry } from './bookLog'
 import { NotebookActions, NoteRoleBadge, rowShortcut, snippet } from './NotebookActions'
@@ -234,7 +234,7 @@ function Notebook({ book, entryId }: { book: Book; entryId?: string }) {
     [book, notes, cards, highlights],
   )
   const references = useMemo(() => entries.filter((item) => category(item) === 'reference'), [entries])
-  const used = useMemo(() => usedEntries(data), [notes, cards, highlights])
+  const used = useMemo(() => usedReferenceRows(data), [notes, cards, highlights])
   const [filter, choose] = useState<Filter>(references.length ? 'reference' : 'all')
   const [unused, showUnused] = useState(false)
   const [requestedPage, flip] = useState(() =>
@@ -253,7 +253,7 @@ function Notebook({ book, entryId }: { book: Book; entryId?: string }) {
       const kind = category(item)
       counts.all++
       counts[kind]++
-      const available = kind === 'reference' && !used.has(item.id)
+      const available = kind === 'reference' && !used(item)
       if (available) unusedCount++
       return filter === 'all' || (filter === kind && (!unused || available))
     })

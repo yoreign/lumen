@@ -410,7 +410,18 @@ function App({ store, recovered }: { store: Store; recovered: Recovered[] }) {
     if (kind === 'notes' || kind === 'cards') {
       const added = next.data[kind].length - data[kind].length
       if (kind === 'notes') navigate('notes', open)
-      const name = kind === 'cards' ? 'flashcard' : 'main note'
+      const types =
+        kind === 'notes'
+          ? new Set(next.data.notes.slice(data.notes.length).map((n) => n.role ?? 'main'))
+          : undefined
+      const name =
+        kind === 'cards'
+          ? 'flashcard'
+          : types?.size === 1
+            ? types.has('fleeting')
+              ? 'fleeting note'
+              : 'main note'
+            : 'note'
       toast(added + ' ' + name + (added === 1 ? '' : 's') + ' imported' + warning)
       return
     }

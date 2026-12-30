@@ -1,5 +1,9 @@
 import { zipSync, strToU8 } from 'fflate'
-import type { Library, LinkDescription, Note, NoteRole } from './types'
+import type { Book, Library, LinkDescription, Note, NoteRole } from './types'
+import { referenceBooks, type ReferenceRow } from './zettel/referenceBooks'
+import { marker, sourcesOf } from './zettel/references'
+import { titleFromText } from './zettel/roles'
+import { isMain, validPredecessor } from './zettel/branches'
 import { literal, normalize, wiki } from './links'
 import { uid } from './utils'
 
@@ -16,10 +20,11 @@ function safeName(title: string) {
 
 // Use the same file stems for the visible lists and their editable metadata.
 // No internal note or library identifiers travel in a Markdown file.
-type Connections = { manual: string[]; descriptions: LinkDescription[] }
+type Connections = { earlier?: string; manual: string[]; descriptions: LinkDescription[] }
 
-function lists({ manual, descriptions }: Connections) {
+function lists({ earlier, manual, descriptions }: Connections) {
   const parts: string[] = []
+  if (earlier) parts.push('## Continues from\n\n[[' + earlier + ']]')
   if (manual.length)
     parts.push('## Linked notes\n\n' + manual.map((file) => '- [[' + file + ']]').join('\n'))
   if (descriptions.length) {
@@ -49,32 +54,127 @@ function field(data: unknown) {
   })
 }
 
+function notebookText(
+  book: Book,
+  entries: ReferenceRow[],
+  rewrite: (text: string) => string,
+  paths: Map<string, string>,
+) {
+  const sections: string[] = []
+  if (book.author) sections.push(literal(book.author))
+  for (const row of entries) {
+    const { source } = row
+    const note = row.kind === 'note' ? row.note : undefined
+    const location = (book.format === 'pdf' ? 'Page ' : 'Section ') + source.page
+    const title =
+      note && note.title !== titleFromText(source.quote)
+        ? ' · ' + literal(note.title).replaceAll('\n', ' ')
+        : ''
+    sections.push('## ' + location + title)
+    if (source.quote) sections.push(quote(source.quote))
+    if (note?.body) sections.push(rewrite(note.body))
+    if (note?.question) sections.push('**Recall question**\n\n' + literal(note.question))
+    if (note?.tags.length) sections.push(note.tags.map(literal).join(' · '))
+    if (note) {
+      const linked = lists(fileLinks(note, paths))
+      if (linked) sections.push(linked.replace(/^## /gm, '### '))
+    }
+  }
+  return sections.join('\n\n')
+}
+
+function fileLinks(note: Note, paths: Map<string, string>): Connections {
+  const own = paths.get(note.id)
+  const path = (id: string) => (paths.get(id) === own ? undefined : paths.get(id))
+  return {
+    earlier: note.predecessor ? path(note.predecessor) : undefined,
+    manual: [...new Set(note.links.flatMap((id) => path(id) ?? []))],
+    descriptions: (note.descriptions ?? []).flatMap(({ to, label, reason }) => {
+      const file = path(to)
+      return file ? [{ to: file, label, reason }] : []
+    }),
+  }
+}
+
+const quote = (text: string) => '> ' + literal(text).replaceAll('\n', '\n> ')
+
+function citedText(body: string, note: Note, books: Map<string, Book>, notes: Map<string, Note>) {
+  const sources = sourcesOf(note)
+  if (!sources.length) return body
+  const numbered = sources.length > 1 || note.body.search(marker) >= 0
+  const lines = sources.map((source, i) => {
+    const book = books.get(source.bookId)
+    const location =
+      literal(book?.title ?? 'Original source').replaceAll('\n', ' ') +
+      ' · ' +
+      (book?.format === 'pdf' ? 'p. ' : '§ ') +
+      source.page
+    const entry = source.entryId ? notes.get(source.entryId) : undefined
+    const comment =
+      entry?.role === 'reference' &&
+      entry.source?.bookId === source.bookId &&
+      entry.source.page === source.page
+        ? entry.body
+        : undefined
+    const passage = quote(source.quote || comment || 'Page comment')
+    if (!numbered) return passage + '\n>\n> — ' + location
+    return i + 1 + '. ' + location + '\n\n    ' + passage.replaceAll('\n', '\n    ')
+  })
+  const parts = numbered ? [body, '## Sources', ...lines] : [...lines, body]
+  return parts.filter(Boolean).join('\n\n')
+}
+
 /** A plain Markdown vault. File names are safe on Windows and macOS, even
- * when two different titles reduce to the same base name. */
+ * when two different titles reduce to the same base name. Each book has one
+ * file and every entry in it shares that file's destination. */
 export function notesArchive(data: Library) {
   const taken = new Set<string>()
   const paths = new Map<string, string>()
   const titles = new Map<string, string>()
-  for (const n of data.notes) {
-    const base = safeName(n.title)
+  const books = new Map(data.books.map((b) => [b.id, b]))
+  const notes = new Map(data.notes.map((n) => [n.id, n]))
+  function reserve(title: string) {
+    const base = safeName(title)
     let filename = base,
       i = 1
     while (taken.has(normalize(filename))) filename = base + '-' + ++i
+    taken.add(normalize(filename))
+    return filename
+  }
+  function register(n: Note, filename: string) {
     paths.set(n.id, filename)
     titles.set(normalize(n.title), filename)
-    taken.add(normalize(filename))
   }
+  const ordinary = data.notes.filter(
+    (n) => n.role !== 'reference' || !n.source || !books.has(n.source.bookId),
+  )
+  for (const n of ordinary) register(n, reserve(n.title))
+  const notebooks = referenceBooks(data).map(({ book, entries }) => {
+    const title = 'Reference note - ' + book.title
+    const filename = reserve(title)
+    let created = book.updated,
+      updated = book.updated
+    for (const entry of entries)
+      if (entry.kind === 'note') {
+        register(entry.note, filename)
+        created = Math.min(created, entry.note.created)
+        updated = Math.max(updated, entry.note.updated)
+      }
+    return { book, entries, filename, title, created, updated }
+  })
+  const rewrite = (body: string) =>
+    body.replace(wiki, (match, name: string) => {
+      const file = titles.get(normalize(name))
+      return file ? '[[' + file + ']]' : match
+    })
   const files: Record<string, Uint8Array> = {}
-  for (const n of data.notes) {
-    const book = data.books.find((b) => b.id === n.source?.bookId)
-    const connections: Connections = {
-      manual: n.links.flatMap((id) => paths.get(id) ?? []),
-      descriptions: (n.descriptions ?? []).flatMap(({ to, label, reason }) => {
-        const file = paths.get(to)
-        return file ? [{ to: file, label, reason }] : []
-      }),
-    }
-    const footer = lists(connections)
+  function write(
+    filename: string,
+    n: Pick<Note, 'title' | 'tags' | 'created' | 'updated' | 'question' | 'role' | 'filed'>,
+    body: string,
+    connections?: Connections,
+  ) {
+    const footer = connections ? lists(connections) : ''
     const lines = [
       '---',
       'title: ' + field(n.title),
@@ -87,22 +187,16 @@ export function notesArchive(data: Library) {
     if (n.role) lines.push('lumen-role: ' + n.role)
     if (n.filed && n.role && n.role !== 'main') lines.push('lumen-filed: true')
     lines.push('---')
-    const parts = [lines.join('\n'), '# ' + literal(n.title)]
-    if (n.source) {
-      const ref =
-        literal(book?.title ?? 'Original source').replaceAll('\n', ' ') +
-        ' · ' +
-        (book?.format === 'pdf' ? 'p. ' : '§ ') +
-        n.source.page
-      parts.push('> ' + literal(n.source.quote).replaceAll('\n', '\n> ') + '\n>\n> — ' + ref)
-    }
-    parts.push(
-      n.body.replace(wiki, (match, name: string) =>
-        titles.has(normalize(name)) ? '[[' + titles.get(normalize(name)) + ']]' : match,
-      ),
-    )
-    if (footer) parts.push(footer)
-    files['Notes/' + paths.get(n.id) + '.md'] = strToU8(parts.filter(Boolean).join('\n\n') + '\n')
+    const parts = [lines.join('\n'), '# ' + literal(n.title), body, footer]
+    files['Notes/' + filename + '.md'] = strToU8(parts.filter(Boolean).join('\n\n') + '\n')
+  }
+  for (const n of ordinary) {
+    const body = citedText(rewrite(n.body), n, books, notes)
+    write(paths.get(n.id)!, n, body, fileLinks(n, paths))
+  }
+  for (const { book, entries, filename, title, created, updated } of notebooks) {
+    const body = notebookText(book, entries, rewrite, paths)
+    write(filename, { title, tags: [], created, updated, role: 'reference', filed: true }, body)
   }
   return new Blob([new Uint8Array(zipSync(files, { level: 3 }))], { type: 'application/zip' })
 }
@@ -110,6 +204,7 @@ export function notesArchive(data: Library) {
 function validConnections(value: Connections) {
   const stem = (s: string) => typeof s === 'string' && s.trim() && !/[\[\]\n\r]/.test(s)
   return (
+    (value?.earlier === undefined || stem(value.earlier)) &&
     Array.isArray(value?.manual) &&
     value.manual.every(stem) &&
     Array.isArray(value.descriptions) &&
@@ -166,6 +261,11 @@ function reconnect(note: Note, info: Connections, names: Map<string, string>) {
   const body = note.body.slice(0, -footer.length).trimEnd()
   const inline = new Set([...body.matchAll(wiki)].map((m) => normalize(m[1])))
   const missing: Connections = { manual: [], descriptions: [] }
+  if (info.earlier) {
+    const id = names.get(normalize(info.earlier))
+    if (id && id !== note.id && isMain(note)) note.predecessor = id
+    else missing.earlier = info.earlier
+  }
   const links = new Set<string>()
   for (const file of info.manual) {
     const id = names.get(normalize(file))
@@ -243,6 +343,20 @@ export async function readMarkdown(files: File[], existing: Note[], progress?: (
   for (let i = 0; i < queued.length; i += batch) {
     notes.push(...(await Promise.all(queued.slice(i, i + batch).map(read))))
     progress?.(notes.length + skipped)
+  }
+  // Resolve the whole batch before accepting a branch, including when its
+  // parent follows the child. A partial, edited or cyclic branch is just text.
+  if (notes.some((n) => n.predecessor)) {
+    const byId = new Map([...existing, ...notes].map((n) => [n.id, n]))
+    const invalid = notes.filter((n) => !validPredecessor(byId, n.id, n.predecessor))
+    for (const note of invalid) {
+      const earlier = byId.get(note.predecessor!)?.title
+      if (earlier)
+        note.body = [note.body, lists({ earlier, manual: [], descriptions: [] })]
+          .filter(Boolean)
+          .join('\n\n')
+      delete note.predecessor
+    }
   }
   return { notes, skipped }
 }
