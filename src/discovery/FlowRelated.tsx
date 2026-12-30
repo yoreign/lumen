@@ -8,7 +8,7 @@ import type { Note } from '../types'
 import { useStudyKeys } from '../navigation/useStudyKeys'
 import { reflectionQuery } from './flowMatches'
 import { excerpt, type Suggestion } from './rank'
-import { useSuggestions } from './useSuggestions'
+import { useSuggestionPool, useSuggestions } from './useSuggestions'
 import './flowRelated.css'
 
 function Evidence({ item }: { item: Suggestion }) {
@@ -56,13 +56,14 @@ export function FlowRelated({
     [material, explanation, title, candidates, waiting],
   )
   const literal = useSuggestions(query, rows, 'reflection')
+  const pool = useSuggestionPool(query, rows)
   const [semantic, setSemantic] = useState(false)
   const options = useMemo(
     () =>
       semantic
-        ? rows.filter((n) => n !== query).map((n) => ({ n, shared: [], score: 0, cross: false }))
+        ? pool.filter((n) => n !== query).map((n) => ({ n, shared: [], score: 0, cross: false }))
         : undefined,
-    [rows, query, semantic],
+    [pool, query, semantic],
   )
   const { matches, unavailable } = useMeaning(query, options, semantic)
   const found = semantic ? matches : literal

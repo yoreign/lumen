@@ -14,6 +14,7 @@ import {
   X,
 } from 'lucide-react'
 import { assetUrl } from '../edition'
+import { useVisibility } from '../assistant/visibility'
 import { useWorkspace, byDate, tagsOf, relative, color } from '../context'
 import { useStudyKeys } from '../navigation/useStudyKeys'
 import { useWorkspaceSearch } from '../navigation/useWorkspaceSearch'
@@ -69,7 +70,15 @@ function Sketch({ board }: { board: MapBoard }) {
   )
 }
 
-function Card({ hit, visit }: { hit: BoardHit; visit: (hit: BoardHit) => void }) {
+function Card({
+  hit,
+  visit,
+  allowed,
+}: {
+  hit: BoardHit
+  visit: (hit: BoardHit) => void
+  allowed: ReturnType<typeof useVisibility>
+}) {
   const { data } = useWorkspace()
   const { item: board, match } = hit
   // A blind Studio attempt has only a public title. Don't draw its members
@@ -106,10 +115,13 @@ function Card({ hit, visit }: { hit: BoardHit; visit: (hit: BoardHit) => void })
       <span className="map-card-intro" data-match={!!match || undefined}>
         {match
           ? mapHint(match)
-          : premise ||
+          : (allowed.text(premise) && premise) ||
             steps
               .slice(0, 3)
-              .map((s) => byId.get(s.noteId)?.title)
+              .map((s) => {
+                const note = byId.get(s.noteId)
+                return note && allowed.note(note) ? note.title : undefined
+              })
               .filter(Boolean)
               .join(' · ') ||
             'Open this map to choose its entry points.'}
@@ -126,6 +138,7 @@ function Card({ hit, visit }: { hit: BoardHit; visit: (hit: BoardHit) => void })
 }
 
 export default function MapIndex({ missing = false }: { missing?: boolean }) {
+  const allowed = useVisibility()
   const w = useWorkspace()
   const { data, active, go, show } = w
   const [query, setQuery] = useState('')
@@ -294,7 +307,7 @@ export default function MapIndex({ missing = false }: { missing?: boolean }) {
           </div>
           <div className="map-cards" ref={grid}>
             {entries.slice(0, limit).map((hit) => (
-              <Card key={hit.item.id} hit={hit} visit={visit} />
+              <Card key={hit.item.id} hit={hit} visit={visit} allowed={allowed} />
             ))}
           </div>
           {entries.length > limit && (

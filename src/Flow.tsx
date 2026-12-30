@@ -99,7 +99,7 @@ export default function Flow() {
     toast,
   } = useWorkspace()
   const session = data.flow
-  const { current, items, notes, setSelected, move } = useMaterials(data, id)
+  const { current, items, automatic, allowed, notes, setSelected, move } = useMaterials(data, id)
   const change = changedSource(session, current?.note, data.noteHistory)
   // A learner may revisit Read after writing. Keep the cue stable until
   // they explicitly choose a different prompt or edit the later question.
@@ -156,10 +156,12 @@ export default function Flow() {
   const other = links.find((n) => n.id === session?.link)
   const localIdea =
     !current?.note && current?.source
-      ? near.find((n) =>
-          sourcesOf(n).some(
-            (s) => s.bookId === current.source?.bookId && s.page === current.source?.page,
-          ),
+      ? near.find(
+          (n) =>
+            allowed.note(n) &&
+            sourcesOf(n).some(
+              (s) => s.bookId === current.source?.bookId && s.page === current.source?.page,
+            ),
         )
       : undefined
   const source = current?.source
@@ -517,6 +519,7 @@ export default function Flow() {
                     <MaterialPicker
                       current={current}
                       items={items}
+                      automatic={automatic}
                       book={book}
                       linked={near.length}
                       select={setSelected}
@@ -906,6 +909,17 @@ export default function Flow() {
                 </>
               )}
             </section>
+          ) : items.length ? (
+            <section className="flow-content">
+              <h1>Choose your starting material</h1>
+              <p>
+                Your study material is hidden during recall. Finish the exercise or choose what to read
+                yourself.
+              </p>
+              <button className="flow-next" onClick={() => setSelected(items[0].id)}>
+                Browse study material <ArrowRight size={17} />
+              </button>
+            </section>
           ) : (
             <section className="flow-content">
               <h1>Begin with one idea.</h1>
@@ -917,7 +931,7 @@ export default function Flow() {
                 <BookOpen size={17} /> Open library
               </button>
               <button className="flow-next" onClick={() => edit()}>
-                New note <ArrowRight size={17} />
+                New main note <ArrowRight size={17} />
               </button>
             </section>
           )}

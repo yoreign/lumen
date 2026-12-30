@@ -4,6 +4,7 @@ import { byDate } from './context'
 import { entryForSource, entrySource, sourcesOf } from './zettel/references'
 import { fromHighlight } from './passages'
 import { rankedMatches } from './search'
+import { useVisibility } from './assistant/visibility'
 import type { Book, Library, Note, Source } from './types'
 
 export type Material = {
@@ -28,6 +29,7 @@ function fromReading(item: Material) {
 }
 
 export function useMaterials(data: Library, id: string) {
+  const allowed = useVisibility()
   const [selected, setSelected] = useState(id)
   const books = useMemo(() => new Map(data.books.map((b) => [b.id, b])), [data.books])
   const notes = useMemo(() => data.notes.slice().sort(byDate), [data.notes])
@@ -57,29 +59,40 @@ export function useMaterials(data: Library, id: string) {
   )
   const noteId = data.flow?.noteId
   const excerpt = data.flow?.passage
+  // Preserve explicit choices and resumable sessions. Default and shuffled
+  // prompts must not expose an answer from another unfinished exercise.
+  const automatic = useMemo(
+    () =>
+      !allowed.concealed || data.flow
+        ? items
+        : items.filter((item) => (item.note ? allowed.note(item.note) : allowed.source(item.source))),
+    [items, allowed, !!data.flow],
+  )
   const current = useMemo(() => {
     // Only a fresh picker can default to the first item. An older backup
     // can still hold an answer after its starting note has disappeared.
     if (noteId) return items.find((item) => item.note?.id === noteId)
     if (excerpt) return passage(excerpt, books.get(excerpt.bookId))
-    return items.find((item) => item.id === selected) ?? items[0]
-  }, [items, selected, noteId, excerpt, books])
+    return items.find((item) => item.id === selected) ?? automatic[0]
+  }, [items, selected, noteId, excerpt, books, automatic])
   function move(delta: number) {
     const i = items.findIndex((item) => item.id === current?.id)
     if (items.length) setSelected(items[(i + delta + items.length) % items.length].id)
   }
-  return { current, items, notes, setSelected, move }
+  return { current, items, automatic, allowed, notes, setSelected, move }
 }
 
 export function MaterialPicker({
   current,
   items,
+  automatic,
   select,
   book,
   linked,
 }: {
   current: Material
   items: Material[]
+  automatic: Material[]
   select: (id: string) => void
   book?: Book
   linked: number
@@ -125,10 +138,10 @@ export function MaterialPicker({
               ? 'Starting note'
               : 'Starting passage'}
         </span>
-        {items.length > 1 && (
+        {automatic.some((n) => n.id !== current.id) && (
           <button
             onClick={() => {
-              const rest = items.filter((n) => n.id !== current.id)
+              const rest = automatic.filter((n) => n.id !== current.id)
               pick(rest[Math.floor(Math.random() * rest.length)].id)
             }}
           >

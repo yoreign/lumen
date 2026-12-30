@@ -6,6 +6,7 @@ import { Placement } from './zettel/Placement'
 import { validPredecessor } from './zettel/branches'
 import { sourcesOf } from './zettel/references'
 import { NoteSelect } from './NoteSelect'
+import { useVisibility } from './assistant/visibility'
 import { Paged } from './Paged'
 import { shortestPath } from './layout'
 import { Body } from './Notes'
@@ -17,6 +18,7 @@ export function Connection({ left, right }: { left: string; right?: string }) {
   const { data, write, openNote, show, toast, store } = useWorkspace()
   const { byId, adjacent, labels } = indexIdeas(data.notes)
   const a = byId.get(left)
+  const allowed = useVisibility()
   const others = useMemo(() => [...byId.values()].filter((n) => n.id !== left), [byId, left])
   const [id, setId] = useState(right)
   const candidates = useMemo(() => {
@@ -25,8 +27,11 @@ export function Connection({ left, right }: { left: string; right?: string }) {
     if (!a) return []
     const direct = adjacent.get(left)!
     const second = new Set<string>()
-    for (const mid of direct) for (const id of adjacent.get(mid) ?? []) second.add(id)
+    for (const mid of direct) {
+      if (allowed.note(byId.get(mid)!)) for (const id of adjacent.get(mid) ?? []) second.add(id)
+    }
     return others
+      .filter(allowed.note)
       .map((n) => ({
         n,
         score:
@@ -35,17 +40,20 @@ export function Connection({ left, right }: { left: string; right?: string }) {
           Number(!n.tags.some((t) => a.tags.includes(t))) * 2,
       }))
       .sort((x, y) => y.score - x.score)
-  }, [a, adjacent, left, others])
+  }, [a, adjacent, byId, left, others, allowed])
   const b = (id ? byId.get(id) : undefined) ?? candidates[0]?.n
   const [answer, setAnswer] = useState('')
   const [shown, reveal] = useState(false)
   const [make, setMake] = useState(true)
   const [predecessor, setPredecessor] = useState<string>()
   const [key] = useState(() => uid())
-  const route = useMemo(
-    () => (a && b && shown ? shortestPath(data.notes, a.id, b.id) : []),
-    [a, b, data.notes, shown],
-  )
+  const route = useMemo(() => {
+    if (!a || !b || !shown) return []
+    const pool = allowed.concealed
+      ? data.notes.filter((n) => n === a || n === b || allowed.note(n))
+      : data.notes
+    return shortestPath(pool, a.id, b.id)
+  }, [a, b, data.notes, shown, allowed])
 
   const descriptions = useMemo(
     () =>
@@ -72,6 +80,20 @@ export function Connection({ left, right }: { left: string; right?: string }) {
     [route, labels, byId],
   )
 
+  if (a && !b && others.length)
+    return (
+      <div className="stack connection">
+        <h2>Choose a main note to compare</h2>
+        <p>Hidden study material stays out of automatic pairs until you reveal it.</p>
+        <NoteSelect
+          items={others}
+          optional
+          emptyLabel="Choose a main note"
+          label="Compare with"
+          choose={setId}
+        />
+      </div>
+    )
   if (!a || !b) return <p>Make at least two main notes to try this exercise.</p>
   const title = a.title + ' × ' + b.title
   const prompt = 'How does “' + a.title + '” relate to “' + b.title + '”?'
@@ -151,6 +173,7 @@ export function Connection({ left, right }: { left: string; right?: string }) {
               <NoteSelect label="Compare with" items={others} value={b} choose={setId} />
               <button
                 className="btn"
+                disabled={!candidates.some(({ n }) => n.id !== b.id)}
                 onClick={() =>
                   setId(
                     candidates[(candidates.findIndex((c) => c.n.id === b.id) + 1) % candidates.length].n

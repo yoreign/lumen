@@ -22,7 +22,7 @@ async function open(p: Page, start = true) {
   await expect(btn(p, 'Think')).toBeEnabled()
   await p.keyboard.press('f')
   await expect(pick(p, 'First idea')).toHaveValue('idea-3')
-  await expect(pick(p, 'Second idea')).toHaveValue('idea-0')
+  await expect(pick(p, 'Second idea')).toHaveValue(start ? 'idea-0' : 'idea-2')
   await expect(answer(p)).toBeVisible()
 }
 async function read(p: Page) {
@@ -40,6 +40,9 @@ test('a map exercise keeps an unfinished individual session and saves a claim an
   await answer(p).fill(separate)
   await answer(p).blur()
   await open(p, false)
+  // The pending individual answer is skipped automatically. A deliberate
+  // choice can still compare those two ideas without losing the other draft.
+  await pick(p, 'Second idea').selectOption('idea-0')
   await expect(p.locator('.compared-note')).toHaveCount(0)
   await p.keyboard.press('Space')
   await expect(answer(p)).toBeFocused()

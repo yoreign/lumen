@@ -89,7 +89,7 @@ type ThoughtProps = {
   draft?: PairDraft
   a: Note
   b: Note
-  next: () => void
+  next?: () => void
   addedStep: RefObject<string | undefined>
 }
 export function Thought({ board, a, b, next, addedStep, draft }: ThoughtProps) {
@@ -251,7 +251,7 @@ export function Thought({ board, a, b, next, addedStep, draft }: ThoughtProps) {
       return
     e.preventDefault()
     if (e.repeat) return
-    if (done) next()
+    if (done) next?.()
     else area.current?.focus()
   })
   const saved = store.snapshot().status === 'saved'
@@ -272,10 +272,12 @@ export function Thought({ board, a, b, next, addedStep, draft }: ThoughtProps) {
         </h2>
         <p>{t.answer}</p>
         <div className="row wrap">
-          <button className="btn primary" onClick={() => next()}>
-            Next pair
-            <ArrowRight size={16} />
-          </button>
+          {next && (
+            <button className="btn primary" onClick={() => next()}>
+              Next pair
+              <ArrowRight size={16} />
+            </button>
+          )}
           {compose && (
             <button className="btn" onClick={() => w.openNote(done.noteId)}>
               Open new main note

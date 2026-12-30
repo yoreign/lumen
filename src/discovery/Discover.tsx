@@ -1,4 +1,5 @@
 import { useMeaning } from '../assistant/useMeaning'
+import { useVisibility } from '../assistant/visibility'
 import { LinkAdvisor, useCodexRanking } from '../assistant/ModelAid'
 import { useStudyKeys } from '../navigation/useStudyKeys'
 import { useEffect, useMemo, useRef, useState } from 'react'
@@ -28,6 +29,7 @@ const filters: { key: Choice; name: string }[] = [
 ]
 function Explore({ start }: { start: Note }) {
   const { data, active, openNote, show, go, write, back } = useWorkspace()
+  const allowed = useVisibility()
   const network = indexIdeas(data.notes)
   const notes = useMemo(() => [...network.byId.values()], [network.byId])
   const all = useSuggestions(start, data.notes, 'all')
@@ -349,8 +351,14 @@ function Explore({ start }: { start: Note }) {
                 </>
               ) : (
                 <>
-                  <h2>All main notes already connected</h2>
-                  <p>This note has a direct link with every other main note in the library.</p>
+                  <h2>
+                    {allowed.concealed ? 'No suggestions available' : 'All main notes already connected'}
+                  </h2>
+                  <p>
+                    {allowed.concealed
+                      ? 'Hidden study material stays out of suggestions until you reveal it.'
+                      : 'This note has a direct link with every other main note in the library.'}
+                  </p>
                   <button className="btn" onClick={() => go('atlas', start.id)}>
                     Explore Connections
                   </button>
@@ -367,7 +375,8 @@ function Explore({ start }: { start: Note }) {
 export default function Discover() {
   const { data, id, edit, go } = useWorkspace()
   const { byId } = indexIdeas(data.notes)
-  const start = byId.get(id) ?? byId.values().next().value
+  const allowed = useVisibility()
+  const start = byId.get(id) ?? [...byId.values()].find(allowed.note)
   return start && byId.size > 1 ? (
     <Explore key={start.id} start={start} />
   ) : (
@@ -377,8 +386,21 @@ export default function Discover() {
           <ArrowLeft size={15} /> Connections
         </button>
         <h1>Find connections</h1>
-        <p>Add two main notes to compare their words, tags and links.</p>
+        <p>
+          {byId.size > 1
+            ? 'Hidden study material stays out of suggestions until you reveal it.'
+            : 'Add two main notes to compare their words, tags and links.'}
+        </p>
       </header>
+      {byId.size > 1 && (
+        <NoteSelect
+          items={[...byId.values()]}
+          label="Starting main note"
+          optional
+          emptyLabel="Choose a main note"
+          choose={(id) => go('discover', id)}
+        />
+      )}
       <button className="btn primary" style={{ alignSelf: 'start' }} onClick={() => edit()}>
         New main note
       </button>

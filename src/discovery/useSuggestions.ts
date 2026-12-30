@@ -12,6 +12,7 @@ import {
 } from './rank'
 import { sourcesOf } from '../zettel/references'
 import type { ScanMessage, Scored } from './scanner.worker'
+import { useVisibility } from '../assistant/visibility'
 
 // Copy only the bounded text needed for discovery. Links in this private
 // message are adjacency lists, including incoming and wiki references.
@@ -113,10 +114,21 @@ function compare(note: Note, notes: Note[], mode: SuggestionMode, done: (items: 
   timer = window.setTimeout(begin, 90)
   return stop
 }
-export function useSuggestions(note: Note, notes: Note[], mode: SuggestionMode = 'top') {
+// Keep concealed answers out of both the displayed matches and the shared
+// connection used to explain a match. Manual navigation uses the full library.
+export function useSuggestionPool(note: Note, all: Note[]) {
+  const allowed = useVisibility()
+  return useMemo(() => {
+    if (!allowed.concealed) return all
+    return allowed.note(note) ? all.filter(allowed.note) : []
+  }, [allowed, note, all])
+}
+
+export function useSuggestions(note: Note, all: Note[], mode: SuggestionMode = 'top') {
+  const notes = useSuggestionPool(note, all)
   const immediate = useMemo(
     () =>
-      !isMain(note)
+      !isMain(note) || !notes.length
         ? empty
         : notes.length <= 120 &&
             notes.reduce(

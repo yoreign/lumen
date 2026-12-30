@@ -8,7 +8,8 @@ import { useStudyKeys } from '../navigation/useStudyKeys'
 import { editable } from '../utils'
 import { getBoard } from '../studio/boards'
 import type { Note } from '../types'
-import { mapped, lastStep, lastPair, rememberStep, type MapBoard } from './workspace'
+import { mapped, lastPair, rememberStep, type MapBoard } from './workspace'
+import { useVisibility } from '../assistant/visibility'
 import { HiddenBoard } from './HiddenBoard'
 import { Thought } from './Thought'
 import './bridge.css'
@@ -18,23 +19,27 @@ function PairSession({ board, members }: { board: MapBoard; members: Note[] }) {
   const progress = flowProgress(data.flow)
   const [, refresh] = useReducer((n) => n + 1, 0)
   const addedStep = useRef<string | undefined>(undefined)
-  const cursor = lastStep(store, board)
-  const index = Math.max(
-    0,
-    members.findIndex((n) => n.id === cursor),
-  )
-  const first = members[index]
   const pair = lastPair(store, board)
+  const allowed = useVisibility()
+  // Respect a deliberate choice in either selector or on the map. Only
+  // automatic pairs and the Next/Previous controls skip concealed material.
+  const automatic = useMemo(() => members.filter(allowed.note), [members, allowed])
+  const first = members.find((n) => n.id === pair?.member) ?? automatic[0]
+  const index = members.indexOf(first)
+  const position = automatic.indexOf(first)
+  const canRotate = automatic.length >= 2
   const second =
-    members.find((n) => n.id === pair?.partner && n.id !== first.id) ??
-    members[(index + 1) % members.length]
-  const draft = pair?.member === first.id && pair.partner === second.id ? pair.draft : undefined
+    members.find((n) => n.id === pair?.partner && n.id !== first?.id) ??
+    (position < 0 ? automatic[0] : canRotate ? automatic[(position + 1) % automatic.length] : undefined)
+  const draft = pair && pair.member === first?.id && pair.partner === second?.id ? pair.draft : undefined
   function change(left: string, right?: string) {
     rememberStep(store, board.id, left, right)
     refresh()
   }
   function next(increment = 1) {
-    change(members[(index + increment + members.length) % members.length].id)
+    if (!canRotate) return
+    const offset = position < 0 && increment < 0 ? 0 : position
+    change(automatic[(offset + increment + automatic.length) % automatic.length].id)
   }
   function leave(page: 'maps' | 'studio') {
     // Moving the cursor at save time would switch pairs before the learner
@@ -65,19 +70,25 @@ function PairSession({ board, members }: { board: MapBoard; members: Note[] }) {
       leave('maps')
     }
   })
-  function chooser(note: Note, left: boolean) {
+  function chooser(note: Note | undefined, left: boolean) {
     return (
       <label className="idea-choice">
         <span className="eyebrow">{left ? 'First idea' : 'Second idea'}</span>
-        <b>{note.title}</b>
+        <b>{note?.title ?? 'Choose a main note'}</b>
         <select
           aria-label={left ? 'First idea' : 'Second idea'}
-          value={note.id}
+          disabled={!left && !first}
+          value={note?.id ?? ''}
           onChange={(e) => {
             if (left) change(e.currentTarget.value)
-            else change(first.id, e.currentTarget.value)
+            else if (first) change(first.id, e.currentTarget.value)
           }}
         >
+          {!note && (
+            <option value="" disabled>
+              Choose a main note
+            </option>
+          )}
           {members.map((n, i) => (
             <option key={n.id} disabled={!left && n === first} value={n.id}>
               {i + 1}. {n.title}
@@ -127,12 +138,13 @@ function PairSession({ board, members }: { board: MapBoard; members: Note[] }) {
       </div>
       <div className="pair-nav between">
         <span>
-          Pair starting at {index + 1} of {members.length}
+          {first ? 'Pair starting at ' + (index + 1) + ' of ' + members.length : 'Choose a pair'}
         </span>
         <span className="row">
           <button
             className="icon-btn"
             aria-label="Previous pair"
+            disabled={!canRotate}
             title="Previous pair (K)"
             onClick={() => next(-1)}
           >
@@ -141,6 +153,7 @@ function PairSession({ board, members }: { board: MapBoard; members: Note[] }) {
           <button
             className="icon-btn"
             aria-label="Next pair"
+            disabled={!canRotate}
             title="Next pair (J)"
             onClick={() => next()}
           >
@@ -154,21 +167,29 @@ function PairSession({ board, members }: { board: MapBoard; members: Note[] }) {
           className="icon-btn"
           aria-label="Swap ideas"
           title="Swap ideas"
-          onClick={() => change(second.id, first.id)}
+          disabled={!first || !second}
+          onClick={() => first && second && change(second.id, first.id)}
         >
           <ArrowLeftRight size={18} />
         </button>
         {chooser(second, false)}
       </div>
-      <Thought
-        key={JSON.stringify([first.id, second.id, draft?.request])}
-        draft={draft}
-        a={first}
-        b={second}
-        board={board}
-        addedStep={addedStep}
-        next={next}
-      />
+      {first && second ? (
+        <Thought
+          key={JSON.stringify([first.id, second.id, draft?.request])}
+          draft={draft}
+          a={first}
+          b={second}
+          board={board}
+          addedStep={addedStep}
+          next={canRotate ? next : undefined}
+        />
+      ) : (
+        <p>
+          Hidden study material stays out of automatic pairs. Choose two main notes yourself or finish
+          recall first.
+        </p>
+      )}
     </div>
   )
 }

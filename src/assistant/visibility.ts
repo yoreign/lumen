@@ -3,6 +3,7 @@ import { useWorkspace } from '../context'
 import { indexNotes } from '../links'
 import { pendingAnswer } from '../recentNotes'
 import type { Library, Note, Source } from '../types'
+import { sourcesOf } from '../zettel/references'
 
 // Do not reveal an outstanding answer indirectly via a suggestion, a second
 // note about the same passage or an outline. This filter is local only.
@@ -15,7 +16,14 @@ export function visibility(data?: Library) {
     if (text?.trim()) answers.add(normalize(text))
   }
   function hideSource(source?: Source) {
-    if (source?.entryId) hidden.add(source.entryId)
+    if (source?.entryId) {
+      hidden.add(source.entryId)
+      const entry = byId?.get(source.entryId)
+      if (entry?.role === 'reference') {
+        hide(entry.title)
+        hide(entry.body)
+      }
+    }
     hide(source?.quote)
   }
   function hideNote(id?: string) {
@@ -24,7 +32,7 @@ export function visibility(data?: Library) {
     const n = byId?.get(id)
     hide(n?.title)
     hide(n?.body)
-    if (n?.role === 'reference') hideSource(n.source)
+    if (n) sourcesOf(n).forEach(hideSource)
   }
   const pending = data && pendingAnswer(data)
   if (pending) {
@@ -52,8 +60,14 @@ export function visibility(data?: Library) {
     }
     return true
   }
+  const concealed = hidden.size > 0 || answers.size > 0
   function note(n: Partial<Note>) {
-    return (!n.id || !hidden.has(n.id)) && text(n.title) && text(n.body)
+    // A suggestion can quote any of its sources, including a secondary
+    // citation of the same passage under a completely different title.
+    return (
+      !concealed ||
+      ((!n.id || !hidden.has(n.id)) && text(n.title) && text(n.body) && sourcesOf(n).every(source))
+    )
   }
   function source(s?: Source) {
     if (s?.entryId) {
@@ -68,7 +82,7 @@ export function visibility(data?: Library) {
     }
     return text(s?.quote)
   }
-  return { note, text, source }
+  return { note, text, source, concealed }
 }
 export function useVisibility() {
   const data = useWorkspace()?.data
