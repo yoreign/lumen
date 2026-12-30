@@ -6,19 +6,24 @@ import { compareTo, modelText } from './meaning'
 import { readModel } from './vectors'
 import type { Message, Response } from './meaning.worker'
 
-let modelFile: Promise<ArrayBuffer> | undefined
+let cached: ArrayBuffer | undefined
+let loading: Promise<ArrayBuffer> | undefined
 function readBytes() {
-  if (!modelFile)
-    modelFile = fetch(assetUrl('/potion-en-v1.bin'), { redirect: 'error', credentials: 'omit' })
+  if (cached) return cached
+  if (!loading)
+    loading = fetch(assetUrl('/potion-en-v1.bin'), {
+      credentials: 'same-origin',
+      redirect: 'error',
+      cache: 'no-cache',
+    })
       .then((r) => {
         if (!r.ok) throw Error('Missing offline model')
         return r.arrayBuffer()
       })
-      .catch((error) => {
-        modelFile = undefined
-        throw error
+      .finally(() => {
+        loading = undefined
       })
-  return modelFile
+  return loading
 }
 
 // Request only the next block once the previous one has been consumed.
@@ -27,6 +32,7 @@ function scan(source: Note, rows: Suggestion[], done: (positions?: number[]) => 
   let cancelled = false
   let frame = 0
   let worker: Worker | undefined
+  let bytes: ArrayBuffer
   function stop() {
     cancelled = true
     if (frame) cancelAnimationFrame(frame)
@@ -34,11 +40,13 @@ function scan(source: Note, rows: Suggestion[], done: (positions?: number[]) => 
   }
   function finish(positions?: number[]) {
     if (cancelled) return
+    // A host may return an HTML sign-in page with status 200. Cache only
+    // bytes that the worker or the local fallback has actually used.
+    if (positions) cached = bytes
     stop()
     done(positions)
   }
   async function start() {
-    let bytes: ArrayBuffer
     try {
       bytes = await readBytes()
     } catch {
@@ -111,6 +119,7 @@ export function useMeaning(source: Note, rows: Suggestion[] | undefined, enabled
   const [result, setResult] = useState<Result>()
   useEffect(() => {
     if (!enabled || !rows?.length) return
+    setResult(undefined)
     return scan(source, rows, (positions) =>
       setResult({ source, rows, matches: positions?.map((i) => ({ ...rows[i], semantic: true })) }),
     )
