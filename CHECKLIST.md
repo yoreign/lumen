@@ -1,6 +1,13 @@
 # Implementation checklist
 
-## Current priority • One study library (paused at the user’s request, 29 December 2026)
+## Current priority • Integrated release, resumed 30 December 2026
+
+- [x] Resume the saved application and assign independent review, interaction and packaging roles
+- [ ] Give new and returning learners direct entry to reading, note development and writing from a named map
+- [ ] Validate browser and keyboard continuity from a citation through a paired explanation
+- [ ] Document AI support, the offline model evaluation, known limitations and local data handling
+- [ ] Regenerate the illustrated tour, keyboard guide and complete trial and local downloads
+- [ ] Rehearse the release from the actual downloaded files with no external services
 
 - [x] Resume the paused checkpoint and run the four book-recall scenarios on three engines
 - [x] Compare the author’s public material with the existing workflow and independent learner critique

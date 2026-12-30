@@ -1,5 +1,13 @@
 # Lumen • build plan
 
+## Release pass • 30 December 2026
+
+Resumed at `027308d` on the user's request. The goal is one dependable study library. The first screen should offer a short path into the full reading and writing process, with ordinary keyboard-driven review one action away. A returning reader should be able to resume a capture, a train of thought or a piece of writing without setting up a session again.
+
+1. Evaluate related-note retrieval on independently written examples before enabling the optional local model. Make results inspectable and keep search, deliberate links and card prompts available offline.
+2. Improve the first session and daily handoffs. Protect interrupted writing, source checks and blind attempts. Keep a clear distinction between a suggested connection and a link the learner has approved.
+3. Run a fresh independent walkthrough and focused browser regressions. Package the integrated trial and persistent local build, then exercise them using disposable profiles. Rerun the full unit, browser, offline, migration and packaging gates on the release candidate. Record results and the limits of what was tested.
+
 ## Requested pause • 29 December 2026, 21:52 UTC
 
 The last integrated application checkpoint is `0a777e8`. Development and local test sessions stopped at the user’s request. Current downloads predate this integration. No new release has been published.
