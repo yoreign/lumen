@@ -1,6 +1,7 @@
 import { useMemo, useRef, useState } from 'react'
 import { ArrowUpRight, Link2, MapPin, Moon, Plus, Search } from 'lucide-react'
 import { limits } from '../assistant/local'
+import { useMeaning } from '../assistant/useMeaning'
 import { LinkAdvisor } from '../assistant/ModelAid'
 import { useWorkspace } from '../context'
 import { useFiltered, useSuggestions } from '../discovery/useSuggestions'
@@ -13,7 +14,7 @@ import { appendSteps, mapLimit } from './model'
 import { enterMap, rememberStep, type MapBoard } from './workspace'
 import './mapIdeas.css'
 
-const scopes = ['Related', 'On this map', 'Elsewhere'] as const
+const scopes = ['Related', 'By meaning', 'On this map', 'Elsewhere'] as const
 const size = limits.candidates
 
 export function MapIdeas({ board, note }: { board: MapBoard; note: Note }) {
@@ -24,17 +25,20 @@ export function MapIdeas({ board, note }: { board: MapBoard; note: Note }) {
   const rows = useRef<HTMLDivElement>(null)
   const found = useSuggestions(note, w.data.notes, 'all')
   const members = useMemo(() => new Set(board.structure.steps.map((s) => s.noteId)), [board.structure])
+  const semantic = scope === 'By meaning'
   const choices = useMemo(() => {
     // A learner can deliberately place a capture on a map. Elsewhere,
     // propose only developed ideas so a citation isn't mistaken for a claim.
     return found?.filter((h) => {
       const inside = members.has(h.n.id)
       if (!inside && isCapture(h.n)) return false
+      if (scope === 'By meaning') return true
       if (scope === 'Related') return h.score > 0 || inside
       return scope === 'On this map' ? inside : !inside
     })
   }, [scope, found, members])
-  const { list, busy } = useFiltered(choices, 'all', text)
+  const { matches, unavailable } = useMeaning(note, choices, semantic)
+  const { list, busy } = useFiltered(matches, 'all', text)
   const cursor = Math.min(list.length - 1, index)
   const hit = list[cursor]
   const inside = hit && members.has(hit.n.id)
@@ -74,8 +78,10 @@ export function MapIdeas({ board, note }: { board: MapBoard; note: Note }) {
     >
       <h2>Find links</h2>
       <p>
-        Compare <strong>{note.title}</strong> with unlinked notes. Look for a common term, topic or
-        mutual connection.
+        Compare <strong>{note.title}</strong> with unlinked notes.{' '}
+        {semantic
+          ? 'An offline English model ranks similar language. Check the context before linking.'
+          : 'Look for a common term, topic or mutual connection.'}
       </p>
       <div className="row wrap map-idea-scopes" role="group" aria-label="Where to look">
         {scopes.map((s) => (
@@ -190,9 +196,13 @@ export function MapIdeas({ board, note }: { board: MapBoard; note: Note }) {
           <p className="muted">
             {text
               ? 'No matches here. Try another word.'
-              : scope === 'Related'
-                ? 'No unlinked notes share a clue yet. Choose Elsewhere to look farther.'
-                : 'No unlinked notes in this group.'}
+              : unavailable
+                ? 'The local model could not open. Choose Related to compare words and shared connections.'
+                : semantic
+                  ? 'No close matches. Try Related or Elsewhere.'
+                  : scope === 'Related'
+                    ? 'No unlinked notes share a clue yet. Choose Elsewhere to look farther.'
+                    : 'No unlinked notes in this group.'}
           </p>
         )
       )}

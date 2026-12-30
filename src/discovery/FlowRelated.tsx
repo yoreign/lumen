@@ -1,4 +1,5 @@
 import { ChevronLeft, ChevronRight, Link2, ScanSearch } from 'lucide-react'
+import { useMeaning } from '../assistant/useMeaning'
 import { useMemo, useState } from 'react'
 import type { Material } from '../FlowMaterial'
 import Modal from '../Modal'
@@ -14,7 +15,7 @@ function Evidence({ item }: { item: Suggestion }) {
   return (
     <article className="flow-match stack">
       <small>
-        {item.mention ? 'Title mentioned' : 'Shared words'}
+        {item.semantic ? 'Similar language' : item.mention ? 'Title mentioned' : 'Shared words'}
         {item.shared.length > 0 && ' · ' + item.shared.join(' · ')}
       </small>
       <h3 dir="auto">{item.n.title}</h3>
@@ -53,7 +54,17 @@ export function FlowRelated({
     () => reflectionQuery(material, explanation, title, candidates, waiting),
     [material, explanation, title, candidates, waiting],
   )
-  const found = useSuggestions(query, rows, 'reflection')
+  const literal = useSuggestions(query, rows, 'reflection')
+  const [semantic, setSemantic] = useState(false)
+  const options = useMemo(
+    () =>
+      semantic
+        ? rows.filter((n) => n !== query).map((n) => ({ n, shared: [], score: 0, cross: false }))
+        : undefined,
+    [rows, query, semantic],
+  )
+  const { matches, unavailable } = useMeaning(query, options, semantic)
+  const found = semantic ? matches : literal
   const list = found ?? []
   const [cursor, setCursor] = useState(0)
   const index = Math.min(cursor, Math.max(0, list.length - 1))
@@ -75,9 +86,39 @@ export function FlowRelated({
         <h2 tabIndex={-1} data-initial-focus>
           <ScanSearch size={19} aria-hidden="true" /> Related notes
         </h2>
-        <p>These matches use words from your reflection and what you read. Does a connection hold up?</p>
+        <div className="row wrap" role="group" aria-label="Match notes by">
+          <button
+            type="button"
+            className="btn small-btn"
+            aria-pressed={!semantic}
+            onClick={() => {
+              setSemantic(false)
+              setCursor(0)
+            }}
+          >
+            Shared words
+          </button>
+          <button
+            type="button"
+            className="btn small-btn"
+            aria-pressed={semantic}
+            onClick={() => {
+              setSemantic(true)
+              setCursor(0)
+            }}
+          >
+            By meaning
+          </button>
+        </div>
+        <p>
+          {semantic
+            ? 'An offline English model compares your opening lines with other notes. Check each suggestion.'
+            : 'These matches use words from your reflection and what you read. Does a connection hold up?'}
+        </p>
         <div role="status" aria-atomic="true">
-          {!found ? (
+          {unavailable ? (
+            <p>The local model could not open. Try Shared words instead.</p>
+          ) : !found ? (
             <p>Looking through your notes…</p>
           ) : item ? (
             <>

@@ -15,6 +15,7 @@ export type Suggestion = {
   via?: Note
   topic?: string
   cross: boolean
+  semantic?: boolean
 }
 export type SuggestionMode = 'top' | 'all' | 'reflection'
 export type Filter = 'suggestions' | 'mentions' | 'across' | 'path' | 'all'
@@ -239,5 +240,5 @@ export function clue(hit: Suggestion) {
   if (hit.mention) return hit.mention === 'both' ? 'Mutual mentions' : 'Title mention'
   if (hit.via) return 'Via ' + hit.via.title
   if (hit.shared.length) return hit.shared.slice(0, 2).join(' · ')
-  return hit.topic ? 'Topic · ' + hit.topic : 'No shared clues'
+  return hit.topic ? 'Topic · ' + hit.topic : hit.semantic ? 'Similar language' : 'No shared clues'
 }

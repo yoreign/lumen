@@ -22,9 +22,12 @@ A match is a reason to look. Check that the passages support the relationship yo
 - **Mentions** match another title in the note text or its source quote, ignoring case, differences in spacing and common Unicode variants. The arrow follows the mention when only one note names the other.
 - **Shared connections** identify an actual intermediate note that both notes touch. When several qualify, the less connected one is a more specific clue. Directions can differ.
 - **Shared terms** come from titles, text and source passages. Less frequent terms rank higher. Very common words are filtered. The small stop list is English and there is no translation or synonym inference.
+- **By meaning** uses an English model stored with Lumen. It can surface pairs with different vocabulary. The list may include contradictions and unrelated passages, so compare the notes before adding a link. See [What the local models do](models.md).
 - **Across topics** shows pairs that each have topics but no topic in common. **All unconnected notes** also includes untagged notes without textual clues.
 
 Lumen checks up to 24,576 characters per note body and per source quote for title mentions. Vocabulary uses the first 8,192 characters of the combined title, body and quote. An explicit search covers the full text and the titles in the chosen set. Longer collections are processed on this device in a temporary background worker. Changing the source cancels the old scan.
+
+From a named map, press **U** for **Find links**. Choose **On this map**, **Elsewhere** or **By meaning**. **Describe and link** opens an editable relationship. **Think together** sends two existing members to a paired exercise in Flow. For an outside note, **Add to map** changes membership on its own. **Explore the whole library** opens the larger comparison view.
 
 ## Keyboard
 

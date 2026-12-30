@@ -1,3 +1,8 @@
+.flow-matches .btn[aria-pressed='true'] {
+  background: var(--peach);
+  border-color: var(--accent);
+  color: var(--ink);
+}
 .flow-find {
   min-height: 32px;
   font-size: 12px;

@@ -165,6 +165,7 @@ const shortcuts: Record<Page, Section> = {
       ['Change pair', 'J / K'],
       ['Focus your explanation or continue after saving', 'Space'],
       ['Compare notes or keep an explanation', save],
+      ['Write in Studio', 'W'],
       ['Return to map', 'Esc'],
     ],
   },

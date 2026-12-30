@@ -77,7 +77,7 @@ function Passage({
 function Evidence({ start, hit }: { start: Note; hit: Suggestion }) {
   const { openNote } = useWorkspace()
   const { via, shared, mention, n, topic } = hit
-  if (!hit.score)
+  if (!hit.score && !hit.semantic)
     return <p className="muted">No matching text or shared links found. What relationship do you see?</p>
   return (
     <section className="find-clues stack" aria-label="Why this pair?">
@@ -85,6 +85,12 @@ function Evidence({ start, hit }: { start: Note; hit: Suggestion }) {
         <Network size={17} /> Why this pair?
       </h3>
       <ul>
+        {hit.semantic && (
+          <li>
+            An on-device English model found similar language in the titles or opening passages. Check
+            whether the ideas actually belong together.
+          </li>
+        )}
         {mention && (
           <li>
             {mention === 'both' ? (

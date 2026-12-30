@@ -107,6 +107,10 @@
   padding-inline: 8px;
 }
 @media (max-width: 520px) {
+  .map-idea-scopes {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
   .map-idea-scopes button {
     padding-inline: 6px;
   }

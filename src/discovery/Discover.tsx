@@ -1,3 +1,4 @@
+import { useMeaning } from '../assistant/useMeaning'
 import { LinkAdvisor } from '../assistant/ModelAid'
 import { useStudyKeys } from '../navigation/useStudyKeys'
 import { useEffect, useMemo, useRef, useState } from 'react'
@@ -15,8 +16,10 @@ import { Pair } from './Pair'
 import './discover.css'
 
 const pageSize = 6
-const filters: { key: Filter; name: string }[] = [
+type Choice = Filter | 'meaning'
+const filters: { key: Choice; name: string }[] = [
   { key: 'suggestions', name: 'Suggested pairs' },
+  { key: 'meaning', name: 'By meaning · English' },
   { key: 'mentions', name: 'Unlinked mentions' },
   { key: 'across', name: 'Across topics' },
   { key: 'path', name: 'Shared connections' },
@@ -26,7 +29,7 @@ function Explore({ start }: { start: Note }) {
   const { data, active, openNote, show, go, write, back } = useWorkspace()
   const { notes } = data
   const found = useSuggestions(start, notes, 'all')
-  const [filter, setFilter] = useState<Filter>('suggestions')
+  const [filter, setFilter] = useState<Choice>('suggestions')
   const [query, setQuery] = useState('')
   const [chosen, choose] = useState('')
   const [swapped, swap] = useState('')
@@ -44,7 +47,8 @@ function Explore({ start }: { start: Note }) {
     if (added) confirmation.current?.scrollIntoView({ block: 'nearest' })
   }, [added])
   const label = added ? network.labels.get(added.from + '/' + added.to) : undefined
-  const { list, busy } = useFiltered(found, filter, query)
+  const { matches, unavailable } = useMeaning(start, found, filter === 'meaning')
+  const { list, busy } = useFiltered(matches, filter === 'meaning' ? 'all' : filter, query)
   const index = useMemo(() => {
     const selected = chosen ? list.findIndex((x) => x.n.id === chosen) : -1
     return selected >= 0 ? selected : Math.max(0, Math.min(list.length - 1, position))
@@ -66,7 +70,7 @@ function Explore({ start }: { start: Note }) {
     }
   }
   const move = (delta: number) => select(index + delta, true)
-  function changeFilter(next: Filter) {
+  function changeFilter(next: Choice) {
     setFilter(next)
     choose('')
     setPosition(0)
@@ -197,7 +201,7 @@ function Explore({ start }: { start: Note }) {
             }}
             aria-label="Filter connections"
             value={filter}
-            onChange={(e) => changeFilter(e.target.value as Filter)}
+            onChange={(e) => changeFilter(e.target.value as Choice)}
           >
             {filters.map((f) => (
               <option key={f.key} value={f.key}>
@@ -277,6 +281,11 @@ function Explore({ start }: { start: Note }) {
               drawn from the first 8,192. The comparison runs on this device.
             </p>
             <p>
+              By meaning uses a small English model on this device. It ranks up to 12 matches by the
+              wording of the title and the first 1,600 characters of each note. A cited passage stands in
+              for an empty note. Similar wording can express opposing ideas.
+            </p>
+            <p>
               Direct links in either direction are excluded. Across topics shows notes with different
               topic tags. Choose All unconnected notes to browse beyond the suggestions. Only you decide
               which links to keep.
@@ -305,7 +314,7 @@ function Explore({ start }: { start: Note }) {
                 <h2>Comparing your notes…</h2>
               ) : found?.length ? (
                 <>
-                  <h2>No pairs match this view</h2>
+                  <h2>{unavailable ? 'The local model could not open' : 'No pairs match this view'}</h2>
                   <p>Look through all unconnected notes to find a connection of your own.</p>
                   <button
                     className="btn"

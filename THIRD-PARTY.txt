@@ -4,8 +4,8 @@ The following notices cover the included model and installed production dependen
 
 ============================================================
 
-Potion-base-2M • English text embeddings • MinishLab
-https://huggingface.co/minishlab/potion-base-2M/tree/389b9f64be5aa4ae7a6bc6fe95ef20ce485ae5da
+Potion-base-4M • English text embeddings • MinishLab
+https://huggingface.co/minishlab/potion-base-4M/tree/9b3cff412d30be9ae8603fe10224c224f3401869
 https://github.com/MinishLab/model2vec
 
 The model card declares the MIT license. Lumen distributes a modified
