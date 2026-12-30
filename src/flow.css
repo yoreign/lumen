@@ -220,6 +220,16 @@
 .flow-content .flow-prompt {
   font-size: 14px;
 }
+.flow-recall .flow-link {
+  align-self: center;
+  min-height: 40px;
+  gap: 4px;
+}
+.flow-recall p:not(:empty) {
+  margin-top: 8px;
+  color: var(--gold);
+  line-height: 1.6;
+}
 .flow-reading {
   border-left: 2px solid #ffd79080;
   padding-left: 19px;

@@ -128,6 +128,45 @@ test('two passages on one page yield distinct questions on cards and one-day che
   expect(sources[0]).not.toBe(sources[1])
 })
 
+test('Flow keeps the answer out of a margin-based cue and preserves a hand-written question', async ({
+  page,
+}) => {
+  const button = (name: string) => page.getByRole('button', { name, exact: true })
+  const box = (name: string) => page.getByRole('textbox', { name, exact: true })
+  const observation = 'Another turn of the tap before the hot water arrives can cause an overshoot.'
+  const answer = 'Wait for one adjustment to take effect before making another.'
+  const question = 'How could you avoid overshooting the desired temperature?'
+  await page.goto('/#reader/guide-1')
+  await expect(button('Select text')).toBeVisible()
+  await page.keyboard.press('m')
+  await box('Margin note').fill(observation)
+  await box('Margin note').press('Control+Enter')
+  await button('Open saved note').click()
+  await button('Study in Flow').click()
+  await page.getByRole('button', { name: /Start session/ }).click()
+  await page.getByRole('button', { name: /Hide note/ }).click()
+  await expect(page.getByRole('main').getByText(observation, { exact: true })).not.toBeVisible()
+  await box('Your explanation').fill(answer)
+  await box('Your explanation').press('Control+Enter')
+  await page.keyboard.press('Control+Enter')
+  const later = box('Question for later')
+  const title = box('Reflection title')
+  await expect(later).toHaveValue('')
+  await expect(later).toHaveAccessibleDescription(/may give away the answer/)
+  await title.fill('Response delay')
+  await expect(later).toHaveValue(/^Response delay/)
+  await title.fill(answer)
+  await expect(later).toHaveValue('')
+  await later.fill(question)
+  await title.fill('E = mc²')
+  await expect(later).toHaveValue(question)
+  await title.fill('Avoiding overshoot')
+  await title.press('Control+Enter')
+  await button('Make card').click()
+  await expect(box('Front')).toHaveValue(question)
+  await expect(box('Back')).toHaveValue(answer)
+})
+
 test('quick save stays available when a repeated prompt needs a better cue', async ({ page }) => {
   await page.goto('/#flow/idea-0')
   const later = page.getByRole('textbox', { name: 'Question for later' })

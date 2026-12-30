@@ -1,4 +1,5 @@
 import { sameSource } from './versions'
+import { titleFromText } from './zettel/roles'
 import type { Library, Note } from './types'
 
 type Session = NonNullable<Library['flow']>
@@ -26,17 +27,39 @@ export function detachedReflection({ title, laterQuestion, draft, rationale, fir
   return { title, question: laterQuestion, body: parts.filter((s) => s?.trim()).join('\n\n') }
 }
 
+// A capture can have its first line as the title, sometimes shortened
+// or numbered for uniqueness. Do not put that observation on the front.
+function repeatsAnswer(heading: string, answers: readonly (string | undefined)[]) {
+  const plain = (text: string) =>
+    text
+      .normalize('NFKC')
+      .toLowerCase()
+      .replace(/\s+/g, ' ')
+      .trim()
+      .replace(/[.！!。]+$/, '')
+  const label = plain(heading.replace(/ \(\d+\)$/, ''))
+  if (!label) return false
+  return answers.some((answer) => {
+    if (!answer) return false
+    const start = answer.trimStart().slice(0, 512)
+    return plain(titleFromText(start)) === label || plain(start) === label
+  })
+}
+
 // A page or section can contain several ideas. Prefer a title the learner
-// supplied and never use the quotation or the answer as a hint.
+// supplied. A missing suggestion distinguishes answer leakage (null) from
+// a repeated prompt ('') so each case can offer relevant advice.
 export function suggestedQuestion(
   title: string | undefined,
   source: string,
   prompt: string,
   notes: readonly Pick<Note, 'question'>[],
+  answers: readonly (string | undefined)[] = [],
 ) {
   const topic = title?.trim()
   if (topic && topic.length <= 4000 && /[?？؟]$/.test(topic)) return topic
   const heading = (topic || source).slice(0, 220).replace(/[\uD800-\uDBFF]$/, '')
+  if (heading.includes('=') || repeatsAnswer(heading, answers)) return null
   const cue = heading + '\n' + prompt
   const previous = heading + '\n\n' + prompt
   // Leave the question optional instead of silently reusing a generic cue.

@@ -139,6 +139,15 @@ test('a changed title keeps the earlier generated cue and a removed citation is 
     'placeholder',
     'Reflection on Retrieval practice',
   )
+  await btn(page, 'Back').click()
+  await btn(page, 'Back').click()
+  await expect(page.getByText('Retrieval practice', { exact: true })).toHaveCount(0)
+  await btn(page, 'Title hint').click()
+  await expect(page.getByText('Retrieval practice', { exact: true })).toBeVisible()
+  await expect(page.getByText('Confidence in reading')).toHaveCount(0)
+  await answer(page).press('Control+Enter')
+  await answer(page).press('Control+Enter')
+  await expect(later(page)).toHaveValue(cue)
   await later(page).press('Control+Enter')
   const dialog = confirmation(page)
   await expect(dialog).toContainText('Confidence in reading')

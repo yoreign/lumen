@@ -7,6 +7,8 @@ import {
   ArrowRight,
   BookOpen,
   Check,
+  ChevronDown,
+  ChevronUp,
   Layers,
   Moon,
   NotebookPen,
@@ -43,6 +45,34 @@ const prompts = {
   apply: 'Where could you use this idea? Predict an outcome and explain why it follows.',
   challenge: 'Under what conditions might this idea fail? Give an example and explain the limit.',
 }
+
+// A title can be the entire claim. Keep the hint inside this step so it
+// closes on Back from Check, on a fresh attempt and when resuming Flow.
+function RecallHeading({ title }: { title?: string }) {
+  const [shown, setShown] = useState(false)
+  return (
+    <div className="flow-recall">
+      <div className="between wrap">
+        <h1>From memory</h1>
+        {title && (
+          <button
+            className="flow-link"
+            aria-expanded={shown}
+            aria-controls="flow-recall-title"
+            onClick={() => setShown(!shown)}
+          >
+            {shown ? 'Hide title' : 'Title hint'}
+            {shown ? <ChevronUp size={15} /> : <ChevronDown size={15} />}
+          </button>
+        )}
+      </div>
+      <p id="flow-recall-title" aria-live="polite">
+        {shown && title}
+      </p>
+    </div>
+  )
+}
+
 type Session = NonNullable<Library['flow']>
 // A pending submission can outlive this view if the learner changes tabs.
 // Key it by the immutable session so editing or Back immediately releases it.
@@ -140,11 +170,18 @@ export default function Flow() {
   const suggestion = useMemo(() => {
     if (step !== 3 || !current || session?.laterQuestion !== undefined) return
     if (revision && !reference && (!session?.prompt || !session.title?.trim())) return
-    return prompt === 'custom' ? question : suggestedQuestion(session?.title, topic!, question, notes)
+    if (prompt === 'custom') return question
+    const original = reference ?? (!revision ? current : undefined)
+    return suggestedQuestion(session?.title, topic!, question, notes, [
+      draft,
+      original?.body,
+      original?.source?.quote,
+    ])
   }, [
     step,
     current,
     topic,
+    draft,
     prompt,
     question,
     notes,
@@ -155,6 +192,12 @@ export default function Flow() {
     !!revision,
   ])
   const laterQuestion = session?.laterQuestion ?? suggestion ?? ''
+  const cueHint =
+    suggestion === null
+      ? 'The title may give away the answer. Try asking about it in your own words.'
+      : suggestion === ''
+        ? 'Another note uses this prompt. Give this idea its own question.'
+        : ''
   const original = current?.note ? (
     <Body text={current.body || source?.quote || current.title} />
   ) : (
@@ -489,11 +532,17 @@ export default function Flow() {
                 )}
                 {step === 1 && (
                   <>
-                    <h1>{reference?.title ?? (revision ? 'Your explanation' : current.title)}</h1>
-                    <p className="flow-question">{question}</p>
+                    <RecallHeading
+                      key={session?.started}
+                      title={current.note ? reference?.title : current.title}
+                    />
+                    <p className="flow-question" id="flow-recall-question">
+                      {question}
+                    </p>
                     <textarea
                       ref={response}
                       aria-label="Your explanation"
+                      aria-describedby="flow-recall-question"
                       rows={6}
                       placeholder="From memory, I think…"
                       value={draft}
@@ -591,25 +640,19 @@ export default function Flow() {
                     <div className="stack flow-field">
                       <div className="between wrap">
                         <label htmlFor="flow-later">Question for later</label>
-                        <small id="flow-later-use">Cards · One-day checks</small>
+                        <small id="flow-later-use">Saved with the note</small>
                       </div>
                       <textarea
                         ref={cue}
                         id="flow-later"
-                        aria-describedby={
-                          suggestion === '' ? 'flow-later-use flow-later-hint' : 'flow-later-use'
-                        }
+                        aria-describedby={cueHint ? 'flow-later-use flow-later-hint' : 'flow-later-use'}
                         rows={3}
                         maxLength={4000}
                         placeholder="Ask about one idea or leave blank"
                         value={laterQuestion}
                         onChange={(e) => patch({ laterQuestion: e.target.value })}
                       />
-                      {suggestion === '' && (
-                        <small id="flow-later-hint">
-                          Another note uses this prompt. Give this idea its own question.
-                        </small>
-                      )}
+                      {cueHint && <small id="flow-later-hint">{cueHint}</small>}
                     </div>
                     {!!links.length && (
                       <div className="stack flow-connect">
@@ -701,10 +744,7 @@ export default function Flow() {
                     </h1>
                     {result ? (
                       <>
-                        <p>
-                          Return to your reflection, explore its neighborhood, or turn it into a
-                          retrieval question.
-                        </p>
+                        <p>Your reflection is saved as a main note. Make a card for scheduled review.</p>
                         <button className="flow-result" onClick={() => openNote(result.id)}>
                           <NotebookPen size={19} />
                           <span className="grow truncate">{result.title}</span>
@@ -713,7 +753,7 @@ export default function Flow() {
                         <div className="row wrap">
                           <button className="flow-link" onClick={() => go('atlas', result.id)}>
                             <Waypoints size={17} />
-                            View map
+                            View connections
                           </button>
                           <button className="flow-link" onClick={() => card(noteCard(result))}>
                             <Layers size={17} />

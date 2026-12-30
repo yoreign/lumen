@@ -9,12 +9,13 @@ import {
 } from '../src/flowSession'
 import { seed } from '../src/seed'
 import { saveNote } from '../src/versions'
+import { captureTitle } from '../src/zettel/roles'
 
 it('uses the named idea or a question as the cue and never recycles a generic section prompt', () => {
   const source = 'Living Systems · § 2'
   const prompt = 'Where could you use this idea?'
-  const question = suggestedQuestion(undefined, source, prompt, [])
-  expect(question).toBe(source + '\n' + prompt)
+  const question = source + '\n' + prompt
+  expect(suggestedQuestion(undefined, source, prompt, [])).toBe(question)
   expect(suggestedQuestion(' ', source, prompt, [{ question }])).toBe('')
   expect(suggestedQuestion('', source, prompt, [{ question: source + '\n\n' + prompt }])).toBe('')
   expect(suggestedQuestion('Water level', source, prompt, [{ question }])).toBe('Water level\n' + prompt)
@@ -23,6 +24,26 @@ it('uses the named idea or a question as the cue and never recycles a generic se
   expect(suggestedQuestion('x'.repeat(219) + '🌱', source, prompt, [])).toBe(
     'x'.repeat(219) + '\n' + prompt,
   )
+})
+
+it('keeps an equation, an answer and the first line of a captured note off the suggested front', () => {
+  const short = 'Darker surfaces absorb more sunlight.'
+  const long =
+    'In the morning a darker surface absorbs more of the sunlight that reaches it than the adjacent ice does.'
+  const heading = captureTitle(long, new Set(), 'Section 1')
+  const prompt = 'How would you explain this idea?'
+  const suggest = (title?: string) =>
+    suggestedQuestion(title, short, prompt, [], [short, long, 'A small pause.'])
+  expect(suggest()).toBeNull()
+  expect(suggest(short.toUpperCase() + ' (2)')).toBeNull()
+  expect(suggest(heading)).toBeNull()
+  expect(suggest('A small pause')).toBeNull()
+  expect(suggest('a² + b² = c²')).toBeNull()
+  expect(suggest('Which side is missing from a² + b² = ?')).toBe(
+    'Which side is missing from a² + b² = ?',
+  )
+  expect(suggest('Surface color')).toBe('Surface color\n' + prompt)
+  expect(suggest('Sunlight')).toBe('Sunlight\n' + prompt)
 })
 
 it('guards each part of an unfinished response, including a first attempt during a rewrite', () => {

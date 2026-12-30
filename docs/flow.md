@@ -3,9 +3,11 @@
 Choose a note or a saved highlight in **Flow**. In a book, you can select a passage and press **Shift + F** to start with those words.
 
 1. **Read** the reference once. Choose a prompt, then press **Space** to hide the source.
-2. **Recall** the idea in your own words. Press **Ctrl/⌘ + Enter** to compare.
+2. **Recall** the idea in your own words. The title stays hidden because it may give away the answer. If you need a reminder, choose **Title hint** or press **Shift + Tab** from the writing field, then **Enter**. The hint closes when you leave this step. Press **Ctrl/⌘ + Enter** to compare.
 3. **Check** your explanation against the original and correct it. Open **Your first attempt** to see what changed. Press **Ctrl/⌘ + Enter** again.
-4. **Connect** the reflection to another idea if useful. Press **Tab** to name your reflection, then **Tab** again to write a **Question for later**. Press **Ctrl/⌘ + Enter** to save. The reflection is a separate note.
+4. **Connect** the reflection to another idea if useful. Press **Tab** to name your reflection, then **Tab** again to write a **Question for later**. Press **Ctrl/⌘ + Enter** to save your reflection as a separate main note.
+
+**View connections** opens the links around your reflection. To place it on a topic map, open the new note and choose **Add to map**. Saving a reflection leaves your review schedule unchanged.
 
 ## Give each idea a distinct cue
 
@@ -13,7 +15,7 @@ Imagine two claims in one chapter on musical practice. For one you might ask “
 
 Flow suggests a question using the title you enter and your recall prompt. Pick a short topic such as “Sight-reading” to keep the answer off the front. A title phrased as a question can stand on its own. **My question** keeps the original note’s wording.
 
-Once you edit the question, changing the title leaves your wording alone. If another note already uses the same generated prompt, the field starts blank. You can leave it blank and write a question later.
+Once you edit the question, changing the title leaves your wording alone. If another note already uses the same generated prompt, the field starts blank. It can also start blank with a reminder to write a fresh question when the title would put an equation or a copied observation on the front. You can leave it blank and write a question later.
 
 After saving, **Make card** uses the question on the front. **Predict recall** uses it for a [one-day check](forecast.md). Both let you edit the wording. Flow allows up to 4,000 characters for a question. The one-day check asks you to shorten anything over 2,000. Existing cards and the original note keep their wording.
 
@@ -23,7 +25,7 @@ At **Connect**, choose **Find related notes** or press **U** outside a text fiel
 
 For instance, a paper on delayed temperature readings might bring back a note called “A burnt batch.” Look for a mechanism the two cases share, such as a sensor that lags behind the temperature of the pan. Write what would make the comparison fail.
 
-Matches use literal words and title mentions. Similar wording can be a coincidence and synonyms can go unnoticed. The scan uses up to 3,750 characters each from the explanation and reference plus short title excerpts. It omits the starting note, a pending one-day check and an empty citation of the same passage. You can always choose a different title manually or save without a second note.
+**Shared words** uses title mentions and up to 3,750 characters each from the explanation and reference. **By meaning** uses an [offline English model](models.md) to look for similar ideas with different vocabulary. Either can return coincidences or contradictions. The suggestions omit the starting note, a pending one-day check and an empty citation of the same passage. You can always choose a different title manually or save without a second note.
 
 ## Return to unfinished work
 
