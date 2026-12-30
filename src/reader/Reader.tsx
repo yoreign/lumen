@@ -1,4 +1,12 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
+import {
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type CSSProperties,
+} from 'react'
 import {
   ArrowLeft,
   Bookmark as BookmarkIcon,
@@ -20,6 +28,7 @@ import {
   TextSelect,
   Undo2,
 } from 'lucide-react'
+import { getPalette, watchAppearance } from '../appearance'
 import { useStudyKeys } from '../navigation/useStudyKeys'
 import { fromHighlight } from '../passages'
 import type { ReaderProps, Source } from '../types'
@@ -68,6 +77,8 @@ function OpenBook(props: ReaderProps) {
   const [marginRequest, setMarginRequest] = useState<{ source?: Source }>()
   const [preferences, setPreferences] = useState(false)
   const [display, setDisplay] = useState(readDisplay)
+  const palette = useSyncExternalStore(watchAppearance, getPalette)
+  const autoTheme = palette === 'day' ? 'paper' : 'night'
   const [clip, setClip] = useState<Clip>()
   const [extending, setExtending] = useState(false)
   const [choices, setChoices] = useState<NoteChoices>()
@@ -604,7 +615,8 @@ function OpenBook(props: ReaderProps) {
       onPointerDownCapture={() => {
         pendingSelection.current = undefined
       }}
-      data-theme={display.theme}
+      data-theme={display.theme === 'auto' ? autoTheme : display.theme}
+      data-moonlight={display.theme === 'auto' && palette === 'moonlight' ? '' : undefined}
       data-format={book.format}
     >
       <div className="reader-toolbar">

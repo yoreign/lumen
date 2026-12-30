@@ -2,6 +2,8 @@
 
 Press **G** then **L** for Library. Open a book, or try _Living Systems_ from the starter library. Choose **Contents → Delays in a system**. As you read about watering a plant, ask yourself what might happen if you water it twice before the first dose spreads.
 
+Press **A** for reading preferences. **Auto** follows the workspace as you switch between Day, Night and Moonlight. **Paper**, **Sepia** and **Night** keep the page color fixed across books and sessions. Choose **Paper** to check original PDF colors. EPUB illustrations keep their colors in every mode. Press **Z** to focus on the page.
+
 ## Capture one idea
 
 Drag across the plant example, or press **S** and wait for the passage controls. Use **↑/↓** to move and **Shift+↑/↓** to extend. On a phone tap the text selection icon at the lower left. Tap the passage or use **Previous** and **Next**. Turn on **Extend** to tap an end point. Long paragraphs can span several selections. Check the words before acting, especially in a PDF. Scrolling the selection out of view can dismiss it.

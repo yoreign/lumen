@@ -2,6 +2,8 @@
   --page-color: #292921;
   --page-bg: #fff;
   --reader-muted: #74756f;
+  --reader-scheme: light;
+  --reader-accent: #ac401c;
   position: relative;
   container: reading / inline-size;
   display: flex;
@@ -21,6 +23,31 @@
   --page-bg: #232621;
   --page-color: #e4e6d9;
   --reader-muted: #bdc0b2;
+  --reader-scheme: dark;
+  --reader-accent: #ffbea7;
+}
+.reader[data-moonlight] {
+  --page-bg: #101c2d;
+  --page-color: #fcf4dc;
+  --reader-muted: #b5c0d0;
+  --reader-accent: #ffdb96;
+}
+.reader[data-moonlight] .reader-body .reader-ref {
+  text-decoration-color: var(--reader-accent);
+}
+.reader[data-moonlight] :is(.reader-actions, .reader-notice) {
+  color: var(--page-color);
+  background: #1d2d43;
+  box-shadow:
+    inset 0 0 0 1px #ffffff26,
+    0 6px 20px #0004;
+}
+.reader[data-moonlight] :is(.reader-chapters button[aria-current], .reader-pick-tools > span) {
+  color: var(--reader-accent);
+}
+.reader[data-moonlight][data-format='epub'] ::selection {
+  color: var(--page-bg);
+  background: var(--reader-accent);
 }
 .reader [data-highlight='yellow'] {
   --mark: #f9d875;
@@ -52,6 +79,13 @@
 }
 .reader[data-theme='night'] ::highlight(reader-note) {
   text-decoration-color: #94c6b9;
+}
+.reader[data-theme='night'] ::highlight(reader-search) {
+  background-color: rgb(255 209 104 / 0.27);
+}
+.reader[data-theme='night'] ::highlight(reader-target) {
+  background-color: rgb(235 150 80 / 0.31);
+  text-decoration-color: var(--reader-accent);
 }
 .reader-toolbar,
 .reader-bottom {
@@ -238,20 +272,32 @@
   height: 35px;
   border: 1px solid #d9d8ca;
   background-color: white;
+  color: #292921;
   border-radius: 50%;
   display: grid;
   place-items: center;
 }
 .reader-themes button[aria-pressed='true'] i {
-  outline: 1px solid #65645e;
+  outline: 2px solid var(--ink);
   outline-offset: 2px;
+}
+.reader-themes button[data-theme='auto'] i {
+  background: linear-gradient(125deg, #fcf4dc 49%, #101c2d 51%);
+}
+.reader-themes button[data-theme='auto'] svg {
+  background: var(--ink);
+  color: var(--paper);
+  padding: 2px;
+  width: 19px;
+  height: 19px;
+  border-radius: 50%;
 }
 .reader-themes button[data-theme='sepia'] i {
   background-color: #f8efdb;
 }
 .reader-themes button[data-theme='night'] i {
   background-color: #232621;
-  border-color: #232621;
+  border-color: light-dark(#232621, #7c8583);
   color: #fff;
 }
 .reader-main {
@@ -333,6 +379,7 @@
   }
 }
 .reader-scroll {
+  color-scheme: var(--reader-scheme);
   position: relative;
   flex: 1;
   overflow: auto;
@@ -509,6 +556,25 @@
 }
 .reader[data-format='pdf'][data-theme='night'] .reader-body canvas {
   filter: invert(0.88) hue-rotate(180deg);
+}
+/* Tint only the PDF canvas. Highlights sit above the glyphs in the text
+   layer, so their backgrounds must stay translucent. */
+.reader[data-format='pdf'][data-moonlight] .reader-body {
+  isolation: isolate;
+  background: var(--page-bg);
+}
+.reader[data-format='pdf'][data-moonlight] .reader-body canvas {
+  filter: invert(1) hue-rotate(180deg) brightness(0.91) sepia(0.32);
+  mix-blend-mode: screen;
+}
+.reader[data-format='pdf'][data-theme='night'] ::highlight(reader-yellow) {
+  background-color: rgb(255 213 75 / 0.28);
+}
+.reader[data-format='pdf'][data-theme='night'] ::highlight(reader-mint) {
+  background-color: rgb(76 213 158 / 0.26);
+}
+.reader[data-format='pdf'][data-theme='night'] ::highlight(reader-rose) {
+  background-color: rgb(245 132 132 / 0.3);
 }
 .reader-message,
 .reader-scanned {
@@ -1137,7 +1203,10 @@
 .shell:has(.reader[data-focus='true']) > .work > .app-top {
   display: none;
 }
-.reader[data-focus='true']:is([data-theme='night'], [data-theme='sepia']) {
+.reader[data-focus='true'] {
+  color-scheme: var(--reader-scheme);
+  --accent: var(--reader-accent);
+  --ring: var(--reader-accent);
   --paper: var(--page-bg);
   --ink: var(--page-color);
   --line: color-mix(in srgb, var(--page-color) 16%, var(--page-bg));
@@ -1160,7 +1229,7 @@
     .reader-finish:hover,
     .reader-quote-options button:hover
   ) {
-  color: #ffbea7;
+  color: var(--reader-accent);
 }
 .reader-toolbar .reader-bookmark[aria-pressed='true'] {
   color: var(--accent);

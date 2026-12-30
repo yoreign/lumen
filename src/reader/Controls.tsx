@@ -27,7 +27,7 @@ import type { NoteChoices } from './noteAnchors'
 import type { PdfDestination } from './pdfLinks'
 import { colors, type MarkColor } from './text'
 
-export const themes = ['paper', 'sepia', 'night'] as const
+export const themes = ['auto', 'paper', 'sepia', 'night'] as const
 export type Display = {
   theme: (typeof themes)[number]
   serif: boolean
@@ -38,7 +38,7 @@ export type Display = {
 
 export function readDisplay(): Display {
   const defaults: Display = {
-    theme: document.documentElement.dataset.appearance === 'night' ? 'night' : 'paper',
+    theme: 'auto',
     serif: true,
     fontSize: 20,
     scale: 100,
@@ -116,11 +116,12 @@ export function DisplayMenu({
           </button>
         </div>
       )}
-      <div className="reader-themes">
+      <div className="reader-themes" role="group" aria-label="Page color">
         {themes.map((theme) => (
           <button
             key={theme}
             data-theme={theme}
+            title={theme === 'auto' ? 'Follow the workspace appearance' : undefined}
             aria-pressed={settings.theme === theme}
             onClick={() => update({ ...settings, theme })}
           >

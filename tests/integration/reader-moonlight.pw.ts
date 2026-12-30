@@ -1,0 +1,87 @@
+import type { Page } from '@playwright/test'
+import { epubFixture, pdfFixture } from '../reader/fixtures'
+import { expect, goToDesk, test } from './harness'
+
+const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
+const sky = 'rgb(16, 28, 45)'
+
+async function switchTo(page: Page, palette: 'day' | 'moonlight') {
+  await page.keyboard.press('Control+k')
+  const search = page.getByRole('textbox', { name: 'Search workspace' })
+  await search.fill(palette === 'moonlight' ? 'Switch to Moonlight' : 'Switch to day mode')
+  await search.press('Enter')
+  await expect(page.locator('html')).toHaveAttribute('data-appearance', palette)
+}
+
+test('Auto follows the workspace through a long EPUB in narrow focus mode', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 680 })
+  await page.goto('/#library')
+  await button(page, 'Import book').click()
+  await page.getByLabel('Import book file').setInputFiles(epubFixture())
+  const area = page.getByRole('region', { name: 'Reading area' })
+  await expect(area.getByAltText('Embedded image')).toBeVisible()
+  await page.keyboard.press('a')
+  await expect(button(page, 'Auto')).toHaveAttribute('aria-pressed', 'true')
+  for (const theme of ['Auto', 'Paper', 'Sepia', 'Night']) {
+    await expect(button(page, theme)).toBeInViewport({ ratio: 1 })
+  }
+  await button(page, 'Larger text').click()
+  await button(page, 'Close preferences').click()
+  await switchTo(page, 'moonlight')
+  await expect(area).toHaveCSS('background-color', sky)
+  await expect(area).toHaveCSS('color', 'rgb(252, 244, 220)')
+  await expect(area.getByAltText('Embedded image')).toHaveCSS('filter', 'none')
+  await expect(area.locator('svg circle')).toHaveCSS('fill', 'rgb(136, 136, 136)')
+  await page.keyboard.press('z')
+  await expect(page.locator('.reader-toolbar')).toHaveCSS('background-color', sky)
+  await button(page, 'Follow the clouds').click()
+  const end = area.getByText('Cumulus clouds')
+  await expect(end).toBeInViewport()
+  await switchTo(page, 'day')
+  await expect(area).toHaveCSS('background-color', 'rgb(255, 255, 255)')
+  await expect(end).toBeInViewport()
+  await page.reload()
+  await expect(end).toBeInViewport()
+  await switchTo(page, 'moonlight')
+  await expect(area).toHaveCSS('background-color', sky)
+})
+
+test('existing and new page choices stay fixed until Auto is selected', async ({ page }) => {
+  await goToDesk(page)
+  await page.evaluate(() => localStorage.setItem('lumen.reader', JSON.stringify({ theme: 'sepia' })))
+  await page.getByRole('button', { name: /Living Systems/ }).click()
+  const area = page.getByRole('region', { name: 'Reading area' })
+  await expect(area).toHaveCSS('background-color', 'rgb(248, 239, 219)')
+  await switchTo(page, 'moonlight')
+  await expect(area).toHaveCSS('background-color', 'rgb(248, 239, 219)')
+  await page.keyboard.press('a')
+  await button(page, 'Paper').click()
+  await page.reload()
+  await expect(area).toHaveCSS('background-color', 'rgb(255, 255, 255)')
+  await page.keyboard.press('a')
+  await button(page, 'Night').click()
+  await expect(area).toHaveCSS('background-color', 'rgb(35, 38, 33)')
+  await button(page, 'Auto').click()
+  await expect(area).toHaveCSS('background-color', sky)
+  await page.reload()
+  await expect(area).toHaveCSS('background-color', sky)
+})
+
+test('Moonlight filters the PDF canvas and preserves selectable highlights', async ({ page }) => {
+  await page.goto('/#library')
+  await expect(button(page, 'Import book')).toBeVisible()
+  await switchTo(page, 'moonlight')
+  await button(page, 'Import book').click()
+  await page.getByLabel('Import book file').setInputFiles(pdfFixture())
+  const canvas = page.locator('.reader-body canvas')
+  await expect(canvas).toHaveCSS('filter', /invert/)
+  await expect(page.locator('.reader-body .textLayer')).toHaveCSS('filter', 'none')
+  await page.keyboard.press('s')
+  await button(page, 'Highlight').click()
+  const marked = () => page.evaluate(() => CSS.highlights.get('reader-yellow')?.size)
+  await expect.poll(marked).toBe(1)
+  await page.keyboard.press('a')
+  await button(page, 'Paper').click()
+  await expect(canvas).toHaveCSS('filter', 'none')
+  await expect.poll(marked).toBe(1)
+})
