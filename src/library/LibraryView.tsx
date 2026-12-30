@@ -143,9 +143,16 @@ function Books() {
       inboxButton.current?.focus()
     } else if (pending.current) {
       const target = document.getElementById('book-' + pending.current)
-      target?.focus({ preventScroll: true })
-      target?.scrollIntoView({ block: 'nearest' })
       pending.current = undefined
+      if (!target) return
+      target.focus({ preventScroll: true })
+      // The shell resets the main scroll position when a route changes.
+      // Reveal the book afterwards, unless the reader has already moved on.
+      requestAnimationFrame(() => {
+        if (document.activeElement !== target) return
+        target.closest('article')?.scrollIntoView({ block: 'nearest' })
+        target.scrollIntoView({ block: 'nearest' })
+      })
     }
   })
 

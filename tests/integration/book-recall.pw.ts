@@ -162,6 +162,60 @@ test('resume book recall keeps an unfinished answer out of the backup, URL and b
   expect(await settings(p)).toEqual(before)
 })
 
+test('removing a paused reference keeps the attempt and requires an explicit replacement', async ({
+  page: p,
+}) => {
+  await start(p)
+  await compare(p)
+  await find(p)
+  await expect(result(p)).toContainText(quote)
+  await p.goBack()
+  await expect(shelf(p)).toBeVisible()
+  await p.goto('/#notes/idea-6')
+  const note = p.getByRole('article')
+  await expect(note).toContainText(quote)
+  await note.getByRole('button', { name: 'Edit', exact: true }).click()
+  await button(p, 'Remove citation').click()
+  await noteTitle(p).press('Control+Enter')
+  await expect(dialog(p)).toHaveCount(0)
+  await expect(note).not.toContainText(quote)
+
+  await button(p, 'New').click()
+  await p.getByRole('button', { name: /Resume book recall/ }).click()
+  await expect(result(p)).toBeFocused()
+  await expect(search(p)).toHaveValue('thermostat')
+  await expect(result(p).getByRole('status')).toContainText('Your reference changed or is unavailable')
+  await expect(p.getByText(attempt, { exact: true })).toBeVisible()
+  await p.keyboard.press('Escape')
+  await expect(search(p)).toHaveValue('')
+  await p.keyboard.press('n')
+  await expect(dialog(p)).toHaveCount(0)
+  await button(p, 'Show first match').click()
+  await expect(result(p)).toBeFocused()
+  await expect(result(p)).toContainText('Feedback loops')
+  await p.keyboard.press('n')
+  await expect(answer(p)).toHaveValue(attempt)
+  await expect(dialog(p)).toContainText('In a feedback loop, the result of an action')
+})
+
+test('leaving recall returns focus to the book below the fold in a sorted phone library', async ({
+  page: p,
+}) => {
+  await p.setViewportSize({ width: 320, height: 568 })
+  await p.goto('/#library')
+  const order = p.getByRole('combobox', { name: 'Sort books' })
+  await order.selectOption('Position')
+  const book = p.locator('#book-guide-1')
+  await expect(book).toHaveAccessibleName(/Living Systems/)
+  await expect(book).not.toBeInViewport()
+  await button(p, 'Recall ' + title).click()
+  await expect(response(p)).toBeFocused()
+  await response(p).press('Escape')
+  await expect(order).toHaveValue('Position')
+  await expect(book).toBeFocused()
+  await expect(book).toBeInViewport({ ratio: 0.95 })
+})
+
 test('a failed correction and the next attempt on the same book recover independently', async ({
   page: p,
 }) => {
