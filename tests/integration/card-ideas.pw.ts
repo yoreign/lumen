@@ -27,6 +27,34 @@ async function passageCard(page: Page) {
   return start(page)
 }
 
+test('the save action and validation stay in sight on a short laptop and a phone', async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 768 })
+  await page.goto('/#notes/idea-0')
+  await button(page, 'Make card').click()
+  const front = input(page, 'Front')
+  const save = button(page, 'Save card')
+  await expect(front).toBeFocused()
+  await expect(save).toBeInViewport({ ratio: 1 })
+  await save.click()
+  await expect(front).toBeFocused()
+  const alert = page.getByText('Write both a prompt and an answer before saving.')
+  await expect(alert).toBeInViewport({ ratio: 1 })
+  await expect(save).toBeInViewport({ ratio: 1 })
+  await front.fill('What should you do between reading a passage and checking it again?')
+  const warning = page.getByText('This deck already has a card with the same prompt.')
+  await expect(warning).toBeInViewport({ ratio: 1 })
+  await page.setViewportSize({ width: 320, height: 568 })
+  await expect(save).toBeInViewport({ ratio: 1 })
+  await expect(warning).toBeInViewport({ ratio: 1 })
+  await button(page, 'Use idea').click()
+  await expect(front).toHaveValue('What does a closed book change?')
+  await expect(warning).toHaveCount(0)
+  await expect(save).toBeInViewport({ ratio: 1 })
+  await front.press('Control+Enter')
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await expect(page.getByText('Card saved', { exact: true })).toBeVisible()
+})
+
 test('a selected EPUB sentence offers an editable question and a reversible gap without changing the selection', async ({
   page,
 }) => {

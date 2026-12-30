@@ -296,8 +296,18 @@
   border-color: color-mix(in srgb, var(--line), var(--ink) 25%);
 }
 
-@media (max-width: 909px) and (min-height: 460px) {
-  .lc-form .lc-form-actions {
+.lc-save {
+  display: grid;
+  gap: 8px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.lc-save p {
+  font-size: 13px;
+  overflow: auto;
+  max-height: min(12dvh, 78px);
+}
+@media (min-height: 460px) {
+  .lc-save {
     position: sticky;
     bottom: 0;
     z-index: 2;
@@ -305,9 +315,13 @@
     border-top: 1px solid var(--line);
     padding-block: 10px;
     margin-bottom: -10px;
+    box-shadow: 0 -9px 8px -8px var(--paper);
   }
   .lc-editor,
   .lc-form :is(input, textarea, select, button) {
-    scroll-margin-bottom: 64px;
+    scroll-margin-bottom: 72px;
+  }
+  .lc-form:has(.lc-save p) :is(input, textarea, select, button) {
+    scroll-margin-bottom: calc(82px + min(12dvh, 78px));
   }
 }

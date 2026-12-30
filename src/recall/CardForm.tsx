@@ -1,7 +1,7 @@
 import { useLayoutEffect, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
 import { ArrowDownUp, BookOpen, Brackets, ImagePlus, Undo2, X } from 'lucide-react'
 import { prepareFigure } from '../figures'
-import { uid } from '../utils'
+import { modifierKey, uid } from '../utils'
 import { sameSource } from '../versions'
 import { NoteSelect } from '../NoteSelect'
 import FigureEditor from './FigureEditor'
@@ -505,24 +505,26 @@ export default function CardForm({
           />
         )}
       </div>
-      {error ? (
-        <p role="alert" className="lc-form-error">
-          {error}
-        </p>
-      ) : duplicate ? (
-        <p role="status">
-          {duplicate === (deck.trim() || 'General')
-            ? 'This deck already has a card with the same prompt.'
-            : 'The same material already has this prompt in “' + duplicate + '”.'}
-        </p>
-      ) : null}
-      <div className="lc-form-actions">
-        <button type="button" className="btn" onClick={onClose}>
-          Cancel
-        </button>
-        <button type="submit" className="btn primary" disabled={preparing || reattach}>
-          Save card <kbd aria-hidden="true">⌘ / Ctrl ↵</kbd>
-        </button>
+      <div className="lc-save">
+        {error ? (
+          <p role="alert" className="lc-form-error">
+            {error}
+          </p>
+        ) : duplicate ? (
+          <p role="status">
+            {duplicate === (deck.trim() || 'General')
+              ? 'This deck already has a card with the same prompt.'
+              : 'The same material already has this prompt in “' + duplicate + '”.'}
+          </p>
+        ) : null}
+        <div className="lc-form-actions">
+          <button type="button" className="btn" onClick={onClose}>
+            Cancel
+          </button>
+          <button type="submit" className="btn primary" disabled={preparing || reattach}>
+            Save card <kbd aria-hidden="true">{modifierKey} ↵</kbd>
+          </button>
+        </div>
       </div>
     </form>
   )
