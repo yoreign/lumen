@@ -107,17 +107,19 @@ for (const [width, height] of [
   })
 }
 
-for (const theme of ['day', 'night'])
+for (const theme of ['day', 'night', 'moonlight'])
   test(
     'critical study paths have no serious automated accessibility violations in ' + theme + ' mode',
     async ({ page }) => {
       test.setTimeout(180_000)
-      if (theme === 'night') {
+      if (theme !== 'day') {
         await goToDesk(page)
         await page.getByRole('button', { name: 'Settings', exact: true }).click()
-        await page.getByRole('button', { name: 'Night', exact: true }).click()
+        await page
+          .getByRole('button', { name: theme === 'night' ? 'Night' : 'Moonlight', exact: true })
+          .click()
         await page.keyboard.press('Escape')
-        await expect(page.locator('html')).toHaveAttribute('data-appearance', 'night')
+        await expect(page.locator('html')).toHaveAttribute('data-appearance', theme)
       }
       for (const [path, locator] of [
         ['desk', 'Today'],

@@ -4,6 +4,8 @@ Download **Lumen-trial.html** and open the saved file in desktop Firefox or anot
 
 ## Try a full study session
 
+The trial opens in **Moonlight**. To try another theme, use **Backup options → Appearance** or press **Ctrl+K** or **⌘K** and search for **Day**, **Night**, **Moonlight** or **System**.
+
 1. On the Study guide, choose **Read the passage → See linked note → Add sample map**. Reading the sample keeps your regular page in the book.
 2. On _Fluency and familiarity_, press **L** to see the backlink. Press **F**, explain the connection from memory and compare the two notes. Keep your answer as a **Main note**.
 3. Press **W** for Studio. Write from the map. **Save synthesis** lets you keep the argument in a linked note and put a shorter answer on a card.

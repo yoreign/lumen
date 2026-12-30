@@ -31,6 +31,8 @@ In **Notes** or on **Desk**, **Q** opens a [one-day check](forecast.md). In Atla
 
 Use **Settings → Open Lumen to** to choose a preferred workspace. It applies to the plain app address, including an installed app that starts there. A bookmark with a specific destination such as `/#studio` always opens that destination.
 
+For Flow's blue and gold palette across the library, choose **Settings → Appearance → Moonlight**. From the keyboard, press **Ctrl+K** or **⌘K**, type **Moonlight**, then press **Enter**. Choose **System** to alternate between Day and Night with the device. In a book, **A → Auto** follows the workspace. Paper, Sepia and Night keep their own page colors. The temporary trial starts in Moonlight. The local app remembers your choice in this browser.
+
 **Last workspace** remembers the last view in this browser. A book returns to its saved reading position. A note, board or Atlas item opened with its own address keeps that selection. Recently checked citations leave the original study context in place. A review returns to the Flashcards list. No grade is recorded by opening the app.
 
 The starting preference lives in browser settings, separate from your library backup. Last workspace adds the view name and a selection identifier where relevant. Changing to a fixed start removes that record. The default is Desk.

@@ -14,7 +14,7 @@ import MapDialogs from './maps/MapDialogs'
 import ImportBook from './library/ImportBook'
 import MapRecall from './MapRecall'
 import NoteHistory from './NoteHistory'
-import { chooseAppearance, getAppearance, watchAppearance } from './appearance'
+import { appearances, chooseAppearance, getAppearance, watchAppearance } from './appearance'
 import { Connection } from './Connection'
 import Modal from './Modal'
 import { Offline } from './Offline'
@@ -27,9 +27,7 @@ import {
   FileText,
   HardDrive,
   RotateCcw,
-  Moon,
-  Sun,
-  Monitor,
+  Check,
   Keyboard,
   Lightbulb,
   Plus,
@@ -54,25 +52,25 @@ function AppearanceSetting() {
     <section className="stack">
       <h3>Appearance</h3>
       <div className="appearance-control" role="group" aria-label="Appearance">
-        {(
-          [
-            ['day', 'Day', Sun],
-            ['night', 'Night', Moon],
-            ['system', 'System', Monitor],
-          ] as const
-        ).map(([value, name, Icon]) => (
+        {appearances.map(({ id, name, icon: Icon }) => (
           <button
-            key={value}
+            key={id}
             type="button"
-            onClick={() => chooseAppearance(value)}
-            aria-pressed={value === current}
+            data-swatch={id}
+            onClick={() => chooseAppearance(id)}
+            aria-pressed={id === current}
           >
-            <Icon size={16} />
+            <span aria-hidden="true">
+              <Icon size={18} />
+            </span>
             {name}
+            {id === current && <Check aria-hidden="true" size={14} />}
           </button>
         ))}
       </div>
-      <small className="muted">Change the page color separately in the reader’s display settings.</small>
+      <small className="muted">
+        Reader pages follow this choice on Auto. Set a separate page color in the reader.
+      </small>
     </section>
   )
 }

@@ -1,6 +1,7 @@
 import { TimerButton } from './FocusClock'
 import { activeMap } from './maps/workspace'
 import { trial, assetUrl } from './edition'
+import { getPalette, watchAppearance } from './appearance'
 import { pendingChecks } from './lab/records'
 import { TourRibbon } from './tour/run'
 import { useGuide } from './tour/useGuide'
@@ -76,6 +77,7 @@ export default function Shell({ children }: { children: ReactNode }) {
               : 'desk'
   const { status, disconnected } = store.snapshot()
   const unfinished = useSyncExternalStore(watchDraftCount, draftCount)
+  const palette = useSyncExternalStore(watchAppearance, getPalette)
   const draftLabel =
     unfinished + ' unfinished ' + (unfinished === 1 ? 'draft' : 'drafts') + ' in this tab'
   const chosen =
@@ -124,7 +126,12 @@ export default function Shell({ children }: { children: ReactNode }) {
       <aside className="rail" aria-label="Sidebar">
         <div className="brand-row between">
           <button onClick={() => go('desk')}>
-            <img src={assetUrl('/sun.svg')} width={33} height={33} alt="" />
+            <img
+              src={assetUrl(palette === 'moonlight' ? '/moonlight.svg' : '/sun.svg')}
+              width={33}
+              height={33}
+              alt=""
+            />
             Lumen
           </button>
           <button

@@ -71,8 +71,13 @@ export function Overview({
       ctx.clearRect(0, 0, w, h)
       ctx.scale(ratio, ratio)
       ctx.translate(box.width / 2 + cam.x, box.height / 2 + cam.y)
-      const muted = document.documentElement.dataset.appearance === 'night' ? '#91a8ba' : '#797a75'
-      const emph = document.documentElement.dataset.appearance === 'night' ? '#ffbb90' : '#bb5731'
+      const theme = document.documentElement.dataset.appearance
+      const [muted, emph] =
+        theme === 'moonlight'
+          ? ['#94b7df', '#ffdb96']
+          : theme === 'night'
+            ? ['#91a8ba', '#ffbb90']
+            : ['#797a75', '#bb5731']
       // Keep path and focus lines distinct from the background even on hubs.
       for (const strong of [false, true]) {
         ctx.beginPath()

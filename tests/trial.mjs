@@ -181,6 +181,7 @@ try {
   await page.reload()
   await guide()
   await expect(page.locator('.trial-bar')).toContainText('Temporary trial')
+  await expect(page.locator('html')).toHaveAttribute('data-appearance', 'moonlight')
   await expect(page.getByLabel('Starting note')).toHaveValue('idea-0')
   const warned = () =>
     page.evaluate(() => !window.dispatchEvent(new Event('beforeunload', { cancelable: true })))

@@ -115,7 +115,7 @@ input:not([type='checkbox'], [type='radio'], [type='range'], [type='file'], [typ
 textarea,
 select {
   background: var(--paper);
-  border: 1px solid light-dark(#d9d8d3, #465255);
+  border: 1px solid var(--control-line, light-dark(#d9d8d3, #465255));
   border-radius: 9px;
   min-width: 0;
   padding: 10px 12px;
@@ -144,7 +144,7 @@ kbd {
   align-items: center;
   justify-content: center;
   padding: 4px 5px;
-  border: 1px solid light-dark(#dfded8, #475255);
+  border: 1px solid var(--control-line, light-dark(#dfded8, #475255));
   border-radius: 5px;
   color: light-dark(#70716c, #acb9be);
   background: var(--paper);
@@ -162,21 +162,21 @@ kbd {
 }
 .btn {
   background: var(--paper);
-  border: 1px solid light-dark(#deded7, #465255);
+  border: 1px solid var(--control-line, light-dark(#deded7, #465255));
   box-shadow: var(--shadow);
 }
 .btn:hover:not(:disabled) {
-  background: light-dark(#f6f5ef, #344044);
-  border-color: light-dark(#c9c8c0, #626e72);
+  background: var(--control-hover, light-dark(#f6f5ef, #344044));
+  border-color: var(--line-hover, light-dark(#c9c8c0, #626e72));
 }
 .btn.primary {
-  color: var(--paper);
-  background: var(--ink);
-  border-color: var(--ink);
+  color: var(--primary-ink, var(--paper));
+  background: var(--primary, var(--ink));
+  border-color: var(--primary, var(--ink));
 }
 .btn.primary:hover:not(:disabled) {
-  background: light-dark(#383b35, #ffdeae);
-  border-color: light-dark(#383b35, #ffdeae);
+  background: var(--primary-hover, light-dark(#383b35, #ffdeae));
+  border-color: var(--primary-hover, light-dark(#383b35, #ffdeae));
 }
 .btn.danger {
   background: #b13822;

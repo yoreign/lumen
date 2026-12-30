@@ -74,6 +74,8 @@ for (const image of [
   'sun.svg',
   'valley.webp',
   'night.webp',
+  'moonlight.webp',
+  'moonlight.svg',
   'moon.webp',
   'atlas.webp',
   'crane.webp',

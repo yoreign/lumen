@@ -18,6 +18,7 @@ import {
 import { createRoot } from 'react-dom/client'
 import { flushSync } from 'react-dom'
 import './base.css'
+import './moonlight.css'
 import './appearance'
 import { openLibrary, type Store } from './store'
 import {

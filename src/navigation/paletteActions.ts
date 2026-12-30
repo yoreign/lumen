@@ -23,7 +23,6 @@ import {
   Waypoints,
   Moon,
   Timer,
-  Sun,
   Sunrise,
   Keyboard,
   Lightbulb,
@@ -35,7 +34,7 @@ import type { BoardHit, Hit, SearchAction } from './workspaceSearch'
 import { enterMap, mapped, mapLabel, rememberStep } from '../maps/workspace'
 import { hasPair, mapHint } from '../maps/search'
 import { type Workspace, noteCard } from '../context'
-import { chooseAppearance } from '../appearance'
+import { appearances, chooseAppearance } from '../appearance'
 import { jot } from '../zettel/roles'
 import { afterSave, type drafts } from '../drafts'
 import { fromHighlight } from '../passages'
@@ -307,18 +306,16 @@ export function workspaceActions(w: Workspace, actions: Action[]) {
       icon: BookOpen,
       run: () => show({ kind: 'guide' }),
     },
-    {
-      label:
-        document.documentElement.dataset.appearance === 'night'
-          ? 'Switch to day mode'
-          : 'Switch to night mode',
-      icon: document.documentElement.dataset.appearance === 'night' ? Sun : Moon,
+    ...appearances.map(({ id, name, icon, command, alias }) => ({
+      label: command,
+      aliases: [name, alias],
+      icon,
       detail: 'Appearance',
       run: () => {
-        chooseAppearance(document.documentElement.dataset.appearance === 'night' ? 'day' : 'night')
+        chooseAppearance(id)
         show(null)
       },
-    },
+    })),
     { label: 'Learning science', icon: Lightbulb, run: () => show({ kind: 'science' }) },
     { label: 'Markdown import and export', icon: FileText, run: () => show({ kind: 'markdown' }) },
     {

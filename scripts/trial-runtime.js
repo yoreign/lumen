@@ -53,7 +53,7 @@ async function startTrial() {
     const setup = data ? `;(${install.toString()})(${JSON.stringify(data)});\n` : ''
     files[name] = create([setup, data === ocr ? engine : '', '\n;', content], 'text/javascript')
   }
-  document.querySelector('link[rel=icon]').href = file('sun.svg')
+  document.querySelector('link[rel=icon]').href = file('moonlight.svg')
   const css = document.createElement('style')
   css.textContent = styles.replace(
     /url\((["']?)\/([^)"']+)\1\)/g,

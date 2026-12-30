@@ -29,8 +29,10 @@ export function MapEdges({ edges, points, current, path, colors, tree, narrow, d
       edges.filter(([a, b]) => isActive(a, b, current, path)),
     )
   }, [points, edges, current, path, narrow, tree, dragging])
-  const strong = 'light-dark(#c0714c,#ffbb90)'
-  const dim = narrow ? 'light-dark(#d6d5cd,#445458)' : 'light-dark(#c9c9c2,#5a6a72)'
+  const strong = 'var(--edge-active,light-dark(#c0714c,#ffbb90))'
+  const dim = narrow
+    ? 'var(--edge-muted,light-dark(#d6d5cd,#445458))'
+    : 'var(--edge-muted,light-dark(#c9c9c2,#5a6a72))'
   const rest: ReactNode[] = []
   const selected: ReactNode[] = []
   edges.forEach(([a, b], i) => {

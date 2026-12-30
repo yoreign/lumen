@@ -41,7 +41,7 @@ test('text changes with the page background even in the first frame of a theme s
 }) => {
   await goToDesk(page)
   await page.getByRole('button', { name: 'Settings', exact: true }).click()
-  for (const name of ['Night', 'Day']) {
+  for (const name of ['Night', 'Moonlight', 'Day']) {
     const colors = await page
       .getByRole('button', { name, exact: true })
       .evaluate((choice: HTMLButtonElement) => {
@@ -54,4 +54,85 @@ test('text changes with the page background even in the first frame of a theme s
     expect(colors.foreground).not.toBe(colors.old)
     expect(colors.foreground).toBe(colors.target)
   }
+})
+
+test('saved and linked dark palettes load before the app bundle', async ({ page }) => {
+  await page.route('**/assets/index-*.js', (route) => route.abort())
+  await page.addInitScript(() => localStorage.setItem('lumen-appearance', 'night'))
+  await page.goto('/')
+  const root = page.locator('html')
+  await expect(root).toHaveCSS('background-color', 'rgb(21, 29, 33)')
+  await page.goto('/?theme=moonlight')
+  await expect(root).toHaveCSS('background-color', 'rgb(16, 28, 45)')
+  await expect(page.locator('meta[name=theme-color]')).toHaveAttribute('content', '#101c2d')
+  await expect(page.locator('link[rel=icon]')).toHaveAttribute('href', '/moonlight.svg')
+  await expect(page.locator('#root')).toBeEmpty()
+})
+
+test('Moonlight link applies once and retains the current route and subsequent choices', async ({
+  page,
+}) => {
+  await page.goto('/?theme=moonlight&guide=1#desk')
+  const root = page.locator('html')
+  await expect(root).toHaveAttribute('data-appearance', 'moonlight')
+  await expect(page).toHaveURL(/\?guide=1#desk$/)
+  await expect(page.locator('meta[name=theme-color]')).toHaveAttribute('content', '#101c2d')
+  await expect(page.locator('link[rel=icon]')).toHaveAttribute('href', '/moonlight.svg')
+  await expect(page.locator('.brand-row img')).toHaveAttribute('src', '/moonlight.svg')
+  const hero = page.locator('.hero')
+  await expect(hero).toBeVisible()
+  expect(await hero.evaluate((el) => getComputedStyle(el, '::before').backgroundImage)).toContain(
+    'moonlight.webp',
+  )
+  await page.reload()
+  await expect(root).toHaveAttribute('data-appearance', 'moonlight')
+  const button = (name: string) => page.getByRole('button', { name, exact: true })
+  await button('Settings').click()
+  await expect(button('Moonlight')).toHaveAttribute('aria-pressed', 'true')
+  await button('Day').click()
+  await page.reload()
+  await expect(root).toHaveAttribute('data-appearance', 'day')
+  await expect(page.locator('link[rel=icon]')).toHaveAttribute('href', '/sun.svg')
+})
+
+test('Moonlight can be chosen from the keyboard and a narrow settings view across tabs', async ({
+  page,
+  context,
+}) => {
+  await goToDesk(page)
+  const other = await context.newPage()
+  await other.goto('/#flow')
+  await expect(other.locator('.flow')).toBeVisible()
+  await page.keyboard.press('Control+k')
+  const search = page.getByRole('textbox', { name: 'Search workspace' })
+  await search.fill('Moonlight')
+  await search.press('Enter')
+  await expect(other.locator('html')).toHaveAttribute('data-appearance', 'moonlight')
+  await page.emulateMedia({ colorScheme: 'dark' })
+  await page.emulateMedia({ colorScheme: 'light' })
+  await expect(page.locator('html')).toHaveAttribute('data-appearance', 'moonlight')
+  await page.evaluate(() => {
+    window.dispatchEvent(
+      new StorageEvent('storage', {
+        key: 'lumen-appearance',
+        newValue: 'night',
+        storageArea: localStorage,
+      }),
+    )
+  })
+  await expect(page.locator('html')).toHaveAttribute('data-appearance', 'moonlight')
+  await page.getByRole('button', { name: 'Settings', exact: true }).click()
+  await page.setViewportSize({ width: 320, height: 620 })
+  const appearance = page.getByRole('group', { name: 'Appearance' })
+  for (const name of ['Night', 'System', 'Moonlight']) {
+    const choice = appearance.getByRole('button', { name, exact: true })
+    await choice.click()
+    await expect(choice).toHaveAttribute('aria-pressed', 'true')
+    expect(await choice.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true)
+    await expect(other.locator('html')).toHaveAttribute(
+      'data-appearance',
+      name === 'System' ? 'day' : name.toLowerCase(),
+    )
+  }
+  await other.close()
 })
