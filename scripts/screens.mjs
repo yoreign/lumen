@@ -221,10 +221,21 @@ try {
   await writing.fill(
     'Close the book when the answer starts to look obvious. A pianist can try the transition without the score. A pause points to the bar to check. Try it once more tomorrow, when the tune is less familiar.',
   )
+  // Keep the answer and its entire Save action in the frame at both widths.
+  const frameSynthesis = (padding) =>
+    btn('Save synthesis').evaluate((button, inset) => {
+      const main = button.closest('main')
+      main.scrollBy({
+        top: button.getBoundingClientRect().bottom - main.getBoundingClientRect().bottom + inset,
+        behavior: 'instant',
+      })
+    }, padding)
   await p.getByRole('main').evaluate((el) => el.scrollTo({ top: 0, behavior: 'instant' }))
+  await frameSynthesis(14)
   await both('Draft', async () => {
     if (await p.locator('.studio-write').isVisible()) await p.locator('.studio-write').click()
-    await center(writing)
+    await p.evaluate(() => new Promise(requestAnimationFrame))
+    await frameSynthesis(42)
   })
   await writing.press('Control+Enter')
   const back = type('Review answer')

@@ -48,6 +48,14 @@ An independent reader flagged a focus problem after returning to a long shelf. A
 
 All 632 unit checks passed with a single worker at normal priority. A lower-priority run during concurrent browser checks exceeded two default time limits. The repeat used the original assertions and time limits. Both the Node and Python launchers and both archive checks passed on Linux. Use the extracted local app and matching 456-case suite for the final browser pass.
 
+### Download tests
+
+The guided session passed without network access in Firefox and WebKit. A separate trial test now exports the session after importing 12 supported Anki cards, adding an EPUB and a scanned PDF, and making a new card from a checked line on page three. It verifies that the field guide, the original reference note and the grade survive alongside those imports. The portable edition received the backup, reloaded and produced an identical export in each browser. The files were 665,299 bytes in Firefox and 559,514 in WebKit. Each engine renders its own scan fixture.
+
+Offline upgrades from the 1.2 and 1.3 builds succeeded in Chromium. A note saved while the old version was still open survived the update and offline restart. Both runs retained 16 notes and 19,457 bytes of attachments. A prior browser run exposed an outdated H shortcut label in the test for phone help. The revised test checks the new wording together with its binding.
+
+The illustrated tour follows one reader from a passage through a margin note, card, claim, map, paired explanation, written synthesis and shortened review answer. It uses 24 of 71 captures from the production app. The standalone gallery passed at seven widths from 320 to 1600 pixels, including keyboard navigation and three automated accessibility scans. The four-workspace overview and printed study exercise accompany the offline tour.
+
 ## Historical checkpoints
 
 ### Requested pause • 29 December 2026, 21:52 UTC

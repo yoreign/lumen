@@ -33,8 +33,10 @@
 - [x] Explain which edition can recover an interrupted draft and where to keep a verified copy
 - [x] Check a removed reference on resuming book recall and return the selected book to view on a phone
 - [x] Verify all 632 unit checks and the four portable launcher and archive checks
-- [ ] Regenerate the illustrated tour, keyboard guide and complete trial and local downloads
-- [ ] Rehearse the release from the actual downloaded files with no external services
+- [x] Regenerate the illustrated tour, keyboard guide and complete trial and local downloads
+- [x] Rehearse the release from the actual downloaded files with no external services
+- [x] Include the illustrated book, Anki import, scanned page, its new card and the field guide in the transfer
+- [x] Upgrade both earlier offline installations and compare every attachment after restart
 
 ## Integrated study workflow
 
@@ -492,7 +494,7 @@
 
 ### Integration and release
 - [x] Carry the planned 1.3 checks forward into the integrated 2.0 release gate above
-- [ ] Rebuild the standalone trial and both archives, test migration and restore, and verify the offline tour
+- [x] Rebuild the standalone trial and both archives, test migration and restore, and verify the offline tour
 - [x] Compare ways to return to specific places across several long books
 - [x] Transfer a trial backup to the 1.2 download and re-export it unchanged on Firefox and WebKit
 - [x] Confirm that held drafts, topic names, citations and practice options stay out of native storage and history in the trial
