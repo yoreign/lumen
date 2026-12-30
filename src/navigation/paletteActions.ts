@@ -44,6 +44,7 @@ import type { PassageHit } from '../bookSearch'
 import type { Board, Source } from '../types'
 import { canPractice } from '../recall/scheduler'
 import { uid } from '../utils'
+import { flowProgress } from '../flowSession'
 
 export type Action = SearchAction & {
   icon: typeof BookOpen
@@ -90,6 +91,16 @@ export function captureActions(w: Workspace, held: ReturnType<typeof drafts>) {
       run: () => show(jot()),
     },
   ]
+  const progress = flowProgress(w.data.flow)
+  if (progress)
+    actions.push({
+      label: 'Resume Flow',
+      aliases: ['Study session', 'Individual Flow'],
+      detail: progress,
+      icon: Moon,
+      key: 'G F',
+      run: () => w.go('flow'),
+    })
   // Hidden boards still count toward New. Offer one way back per board,
   // without putting a draft or its source note titles in search.
   const hidden = new Map<Board, number>()
@@ -262,7 +273,17 @@ export function workspaceActions(w: Workspace, actions: Action[]) {
       detail: 'Atlas',
       run: () => show({ kind: 'mapDetails' }),
     },
-    { label: 'Study session', aliases: ['Flow'], icon: Moon, detail: 'Flow', run: () => go('flow') },
+    ...(flowProgress(data.flow)
+      ? []
+      : [
+          {
+            label: 'Study session',
+            aliases: ['Flow'],
+            icon: Moon,
+            detail: 'Flow',
+            run: () => go('flow'),
+          },
+        ]),
     { label: 'Focus timer', detail: 'G B', icon: Timer, run: () => show({ kind: 'timer' }) },
     {
       label: 'Keyboard shortcuts',

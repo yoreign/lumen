@@ -27,7 +27,7 @@ Matches use literal words and title mentions. Similar wording can be a coinciden
 
 ## Return to unfinished work
 
-Switch workspaces and reopen Flow to continue. The saved draft includes your first attempt, revision, question and connection. **End session** asks before discarding your writing. A [library backup](backup.md) includes unfinished Flow work. Finish the reflection before moving to an older release that cannot read backups with unfinished questions.
+Choose **Resume Flow** from Home or **New** to return to an unfinished answer. **G F** always returns to individual Flow. When you’re working on a map or its Studio board, the **Flow** tab opens [a pair of ideas](maps.md#think-through-a-pair-in-flow) from that map. Use **Resume individual Flow** there to switch back. The two exercises keep separate answers. The saved draft includes your first attempt, revision, question and connection. **End session** asks before discarding your writing. A [library backup](backup.md) includes unfinished Flow work. Finish the reflection before moving to an older release that cannot read backups with unfinished questions.
 
 If the last change is still saving when you choose **Save reflection**, Flow waits for the complete text, including an intentionally cleared question. **Back** or editing before your draft finishes saving cancels the request. If storage fails, use **Retry**. Wait for **Complete** before closing the tab.
 

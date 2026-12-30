@@ -55,7 +55,7 @@ test('a guided reading previews a real citation, adds one ordered map on request
   await button(p, 'Desk').click()
   await expect(tip(p)).toHaveCount(0)
   await expect(home(p)).toContainText(sample)
-  await button(p, 'Continue draft').click()
+  await button(p, 'Continue Studio draft').click()
   await expect(field(p, 'Your synthesis')).toHaveValue(draft)
   await jump(p, 't')
   await expect(next(p)).toContainText(sample)

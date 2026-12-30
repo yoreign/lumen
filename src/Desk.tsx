@@ -8,6 +8,7 @@ import {
   FileText,
   Inbox,
   Layers,
+  Moon,
   PenLine,
   Plus,
   Pin,
@@ -29,51 +30,62 @@ import { exampleTitle, exampleTrainId } from './maps/example'
 import { mapLabel } from './maps/workspace'
 import { useTour } from './tour/run'
 import { inInbox } from './zettel/roles'
+import { flowProgress } from './flowSession'
 
 function ContinueStudy() {
   const w = useWorkspace()
   const { board, sample } = useHomeMap()
   const { follow } = useTour()
   const inbox = useMemo(() => w.data.notes.filter(inInbox).length, [w.data.notes])
-  if (!board && !sample && !inbox) return null
-  function open() {
-    if (board) w.go(board.hidden ? 'studio' : 'maps', board.id)
-    else if (sample) {
-      follow({ board: exampleTrainId })
-      openExample(w)
-    } else w.go('notes', 'inbox:')
+  const progress = flowProgress(w.data.flow)
+  if (!board && !sample && !inbox && !progress) return null
+  function primaryAction() {
+    if (board)
+      return {
+        icon: Route,
+        label: board.hidden ? 'Writing from memory' : mapLabel(board.structure.kind),
+        title: board.title,
+        action: board.hidden ? 'Resume in Studio' : 'Open map',
+        open: () => w.go(board.hidden ? 'studio' : 'maps', board.id),
+      }
+    // An in-progress answer takes precedence over the invitation to try a sample.
+    if (progress)
+      return {
+        icon: Moon,
+        label: 'Individual Flow',
+        title: progress,
+        action: 'Resume Flow',
+        open: () => w.go('flow'),
+      }
+    if (sample)
+      return {
+        icon: Route,
+        label: 'Sample train of thought',
+        title: exampleTitle,
+        action: 'Add sample map',
+        open: () => {
+          follow({ board: exampleTrainId })
+          openExample(w)
+        },
+      }
+    return {
+      icon: Inbox,
+      label: 'Notes to develop',
+      title: inbox === 1 ? 'One note in your inbox' : inbox.toLocaleString() + ' notes in your inbox',
+      action: 'Open inbox',
+      open: () => w.go('notes', 'inbox:'),
+    }
   }
-  const action = board
-    ? board.hidden
-      ? 'Resume in Studio'
-      : 'Open map'
-    : sample
-      ? 'Add sample map'
-      : 'Open inbox'
+  const { icon: Icon, label, title, action, open } = primaryAction()
   return (
     <section className="desk-thread" aria-label="Continue thinking">
       <button className="thread-map" onClick={open}>
         <span className="thread-icon">
-          {board || sample ? <Route size={19} /> : <Inbox size={19} />}
+          <Icon size={19} />
         </span>
         <span className="thread-copy">
-          <span>
-            {board
-              ? board.hidden
-                ? 'Writing from memory'
-                : mapLabel(board.structure.kind)
-              : sample
-                ? 'Sample train of thought'
-                : 'Notes to develop'}
-          </span>
-          <strong className="truncate">
-            {board?.title ??
-              (sample
-                ? exampleTitle
-                : inbox === 1
-                  ? 'One note in your inbox'
-                  : inbox.toLocaleString() + ' notes in your inbox')}
-          </strong>
+          <span>{label}</span>
+          <strong className="truncate">{title}</strong>
         </span>
         <span className="thread-action">
           {action} <ArrowRight size={15} />
@@ -82,10 +94,23 @@ function ContinueStudy() {
       {board && !board.hidden && (
         <button className="inline-action thread-extra" onClick={() => w.go('studio', board.id)}>
           <PenLine size={15} />
-          {board.draft.trim() ? 'Continue draft' : 'Write in Studio'}
+          {board.resultId
+            ? 'Open in Studio'
+            : board.draft.trim()
+              ? 'Continue Studio draft'
+              : 'Write in Studio'}
         </button>
       )}
-      {!!inbox && (board || sample) && (
+      {board && progress && (
+        <button
+          className="inline-action thread-extra thread-flow"
+          title="Resume individual Flow (G F)"
+          onClick={() => w.go('flow')}
+        >
+          <Moon size={15} /> Resume Flow <b>{progress}</b>
+        </button>
+      )}
+      {!!inbox && (board || sample || progress) && (
         <button
           className="inline-action thread-extra"
           onClick={() => w.go('notes', 'inbox:')}

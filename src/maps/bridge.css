@@ -19,6 +19,17 @@
 .bridge-nav .inline-action:first-child {
   max-width: calc(100% - 88px);
 }
+.bridge-nav .resume-solo {
+  color: var(--blue);
+  margin-inline: auto 13px;
+}
+@container (max-width:620px) {
+  .bridge-nav .resume-solo {
+    order: 1;
+    flex-basis: 100%;
+    justify-content: start;
+  }
+}
 .bridge-banner {
   border-radius: 18px;
   isolation: isolate;

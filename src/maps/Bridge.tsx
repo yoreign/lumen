@@ -2,6 +2,7 @@ import { useMemo, useReducer, useRef } from 'react'
 import { ArrowLeft, ArrowLeftRight, ChevronLeft, ChevronRight, Moon, PenLine } from 'lucide-react'
 import { useWorkspace } from '../context'
 import { assetUrl } from '../edition'
+import { flowProgress } from '../flowSession'
 import { indexNotes } from '../links'
 import { useStudyKeys } from '../navigation/useStudyKeys'
 import { editable } from '../utils'
@@ -13,7 +14,8 @@ import { Thought } from './Thought'
 import './bridge.css'
 
 function PairSession({ board, members }: { board: MapBoard; members: Note[] }) {
-  const { active, go, store } = useWorkspace()
+  const { active, go, store, data } = useWorkspace()
+  const progress = flowProgress(data.flow)
   const [, refresh] = useReducer((n) => n + 1, 0)
   const addedStep = useRef<string | undefined>(undefined)
   const cursor = lastStep(store, board)
@@ -93,6 +95,15 @@ function PairSession({ board, members }: { board: MapBoard; members: Note[] }) {
           <ArrowLeft size={15} />
           <span className="truncate">{board.title}</span>
         </button>
+        {progress && (
+          <button
+            className="inline-action resume-solo"
+            title={'Resume individual Flow · ' + progress + ' (G F)'}
+            onClick={() => go('flow')}
+          >
+            <Moon size={15} /> Resume individual Flow
+          </button>
+        )}
         <button
           className="inline-action"
           aria-keyshortcuts="W"

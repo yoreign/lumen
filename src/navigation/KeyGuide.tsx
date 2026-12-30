@@ -27,7 +27,7 @@ const navigation: Section = {
     ['Desk', 'G D'],
     ['Atlas', 'G M'],
     ['Maps', 'G A'],
-    ['Flow', 'G F'],
+    ['Individual Flow', 'G F'],
     ['Studio', 'G S'],
     ['Library', 'G L'],
     ['Notes', 'G N'],

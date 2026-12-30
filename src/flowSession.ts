@@ -3,11 +3,19 @@ import type { Library, Note } from './types'
 
 type Session = NonNullable<Library['flow']>
 
+export const flowSteps = ['Read', 'Recall', 'Check', 'Connect']
+
 export function hasUnfinishedFlow(flow?: Session) {
   if (!flow || flow.step === 4) return false
   return [flow.draft, flow.first, flow.title, flow.laterQuestion, flow.rationale].some((value) =>
     value?.trim(),
   )
+}
+
+// Resume from other workspaces without disclosing a cue or an answer.
+export function flowProgress(flow?: Session) {
+  if (flow && hasUnfinishedFlow(flow))
+    return flowSteps[flow.step] + ' · ' + (flow.step + 1) + '/' + flowSteps.length
 }
 
 // A page or section can contain several ideas. Prefer a title the learner

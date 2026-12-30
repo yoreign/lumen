@@ -772,3 +772,14 @@
     display: none;
   }
 }
+@container (max-width:840px) {
+  .desk-thread:has(.thread-flow) .thread-map {
+    flex-basis: 100%;
+  }
+  .desk-thread:has(.thread-flow) .thread-extra {
+    padding-inline: 0;
+  }
+  .desk-thread:has(.thread-flow) .thread-extra:before {
+    display: none;
+  }
+}

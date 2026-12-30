@@ -258,7 +258,7 @@ function App({ store, recovered }: { store: Store; recovered: Recovered[] }) {
         kind: 'confirm',
         title: 'Switch the material in Flow?',
         description:
-          'You have an unfinished response. Switching sources discards it. Cancel and open the Flow tab to continue where you stopped.',
+          'You have an unfinished response. Switching sources discards it. Cancel and press G then F to continue where you stopped.',
         label: 'Discard and switch',
         action: switchSource,
       })

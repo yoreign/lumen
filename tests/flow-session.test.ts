@@ -1,6 +1,12 @@
 import { expect, it } from 'vitest'
 import { exportBackup, parseBackup } from '../src/backup'
-import { changedSource, hasUnfinishedFlow, startTime, suggestedQuestion } from '../src/flowSession'
+import {
+  changedSource,
+  flowProgress,
+  hasUnfinishedFlow,
+  startTime,
+  suggestedQuestion,
+} from '../src/flowSession'
 import { seed } from '../src/seed'
 import { saveNote } from '../src/versions'
 
@@ -23,9 +29,12 @@ it('guards each part of an unfinished response, including a first attempt during
   const empty = { noteId: 'a', step: 2, started: 1, draft: ' ' }
   expect(hasUnfinishedFlow()).toBe(false)
   expect(hasUnfinishedFlow(empty)).toBe(false)
+  expect(flowProgress(empty)).toBeUndefined()
   for (const field of ['draft', 'first', 'title', 'laterQuestion', 'rationale']) {
     const unfinished = { ...empty, [field]: 'My own words' }
     expect(hasUnfinishedFlow(unfinished)).toBe(true)
+    expect(flowProgress(unfinished)).toBe('Check · 3/4')
+    expect(flowProgress({ ...unfinished, step: 4 })).toBeUndefined()
     expect(hasUnfinishedFlow({ ...unfinished, step: 4 })).toBe(false)
   }
 })

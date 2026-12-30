@@ -25,13 +25,18 @@ import { Body } from './Notes'
 import { editable, uid } from './utils'
 import type { Note, Library } from './types'
 import { MaterialPicker, useMaterials, type Material } from './FlowMaterial'
-import { changedSource, hasUnfinishedFlow, startTime, suggestedQuestion } from './flowSession'
+import {
+  changedSource,
+  flowSteps as steps,
+  hasUnfinishedFlow,
+  startTime,
+  suggestedQuestion,
+} from './flowSession'
 import { sameSource } from './versions'
 import { CitationChange, FlowSourceReview } from './FlowSourceReview'
 import { FlowRelated } from './discovery/FlowRelated'
 import './flow.css'
 
-const steps = ['Read', 'Recall', 'Check', 'Connect']
 const prompts = {
   explain: 'How would you explain this idea to a friend? Give a concrete example.',
   apply: 'Where could you use this idea? Predict an outcome and explain why it follows.',
