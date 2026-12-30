@@ -1,3 +1,4 @@
+import { takeHighlight } from '../passages'
 import type { Library } from '../types'
 
 // Several cards can share one diagram in a backup.
@@ -7,22 +8,41 @@ function cardImages(data: Library) {
   return ids.size
 }
 
+// Count notebooks in the total. Individual entries have a separate line.
+// Include independent highlights from older backups the same way the reader does.
+export function noteCounts({ notes, highlights }: Pick<Library, 'notes' | 'highlights'>) {
+  const books = new Set(highlights.map((mark) => mark.bookId))
+  const marks = new Map(highlights.map((mark) => [mark.id, mark]))
+  let main = 0,
+    fleeting = 0,
+    entries = 0
+  for (const note of notes) {
+    if (note.role === 'reference') {
+      entries++
+      books.add(note.source?.bookId ?? note.id)
+      if (note.source) takeHighlight(marks, { ...note.source, entryId: note.id })
+    } else if (note.role === 'fleeting') fleeting++
+    else main++
+  }
+  return {
+    Notes: main + fleeting + books.size,
+    'Main notes': main,
+    'Fleeting notes': fleeting,
+    'Reference notes': books.size,
+    'Reference entries': entries + marks.size,
+  }
+}
+
 export const inventory = (data: Library) => ({
   Books: data.books.length,
-  Notes: data.notes.length,
+  ...noteCounts(data),
   Highlights: data.highlights.length,
   Flashcards: data.cards.length,
-  'Card images': cardImages(data),
+  'Flashcard images': cardImages(data),
   Reviews: data.logs.length,
   Boards: data.boards?.length ?? 0,
   'Named maps': data.boards?.filter((b) => b.structure).length ?? 0,
-  'Main notes': data.notes.filter((n) => !n.role || n.role === 'main').length,
-  'Reference notes': new Set(
-    data.notes.filter((n) => n.role === 'reference').map((n) => n.source?.bookId ?? n.id),
-  ).size,
-  'Reference entries': data.notes.filter((n) => n.role === 'reference').length,
   'Deleted reference entries': data.deletedEntries?.length ?? 0,
-  'Fleeting notes': data.notes.filter((n) => n.role === 'fleeting').length,
   'Note versions': data.noteHistory?.length ?? 0,
 })
 

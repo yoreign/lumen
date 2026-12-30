@@ -32,7 +32,7 @@ async function checksum(blob: Blob, progress?: Progress) {
   return (crc ^ -1) >>> 0
 }
 async function checkFigure(blob: Blob, figure: Figure) {
-  const error = Error('Invalid card image. Your library is unchanged.')
+  const error = Error('Invalid flashcard image. Your library is unchanged.')
   if (blob.size > maxImageBytes) throw error
   const info = await imageInfo(blob)
   if (info.width !== figure.width || info.height !== figure.height || info.type === 'image/webp')

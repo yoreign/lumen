@@ -88,11 +88,27 @@ it('keeps one entry per occurrence across highlight retries, recoloring, comment
   data = setFlag(data, first.id, true)
   data.notes = [...data.notes, idea('Jot', { role: 'fleeting' }), idea('Question', { role: 'fleeting' })]
   expect(inventory(data)).toMatchObject({
+    Notes: 3,
     'Reference notes': 1,
     'Reference entries': 10,
     'Fleeting notes': 2,
   })
   expect(data.notes.filter(inInbox)).toHaveLength(3)
+  // An older backup can have marks with no separate comment record.
+  const unpaired = { ...data, notes: data.notes.slice(1) }
+  expect(inventory(unpaired)).toMatchObject({
+    Notes: 3,
+    'Reference notes': 1,
+    'Reference entries': 10,
+  })
+  const other = { ...mark, bookId: books[1].id, id: 'other-book' }
+  expect(
+    inventory({ ...data, books: books.slice(0, 2), highlights: [...data.highlights, other] }),
+  ).toMatchObject({
+    Notes: 4,
+    'Reference notes': 2,
+    'Reference entries': 11,
+  })
   expect(usedEntries(data).size).toBe(0)
   expect(entryForSource(data, { bookId: mark.bookId, page: 1, quote: 'Seed' })).toBeUndefined()
   expect(entryForSource(data, { ...mark, entryId: 'missing' })).toBeUndefined()

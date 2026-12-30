@@ -7,6 +7,15 @@ export function fromHighlight(h: Highlight): Source {
   return { ...source, highlightId: id }
 }
 
+// A margin comment and its highlight share one row only when their
+// saved locations agree. A second comment on an older mark is its own row.
+export function takeHighlight(marks: Map<string, Highlight>, source: Source) {
+  const mark = source.highlightId ? marks.get(source.highlightId) : undefined
+  if (!mark || !samePassage(fromHighlight(mark), source)) return
+  marks.delete(mark.id)
+  return mark
+}
+
 export function samePassage(a?: Source, b?: Source) {
   if (!a || !b || a.bookId !== b.bookId || a.page !== b.page || a.quote !== b.quote) return false
   if (a.entryId && b.entryId && a.entryId !== b.entryId) return false

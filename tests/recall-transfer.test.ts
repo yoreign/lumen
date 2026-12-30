@@ -71,7 +71,7 @@ describe('plain-text deck transfer', () => {
     ['#html:true\nA\tB', 'HTML'],
     ['#deck column:0\na\tb', 'column number'],
     ['#deck column:1\n#guid column:1\na\tb', 'conflicts'],
-    ['# ignored\n', 'No cards'],
+    ['# ignored\n', 'No flashcards'],
     ['ok\tyes\nwrong\n', 'Line 2'],
     ['\tmissing front\n', 'Line 1'],
     ['"bad\tquote', 'Unclosed'],

@@ -2,9 +2,11 @@
 
 ## Before leaving a device
 
-**Settings → Local library** shows this library’s address. Each browser profile has its own storage for that address. The HTML trial and the portable edition have separate libraries. Keep a backup outside the browser when moving between them.
+**Settings → Local library** shows this library’s address. A book with any highlights or margin comments counts as one reference note. The breakdown shows the total number of entries across reference notes. The backup preview uses the same counts.
 
-1. Use **New** to finish any open notes, margin observations, cards, book recall attempts or paired Flow explanations. These drafts are private to the tab. Export and verification show how many are excluded. An exact match covers the saved library, including unfinished individual Flow and Studio writing. Wait for saves and check for warnings about other tabs.
+Each browser profile has its own storage for that address. The HTML trial and the portable edition have separate libraries. Keep a backup outside the browser when moving between them.
+
+1. Use **New** to finish any open notes, margin comments, flashcards, book recall attempts or paired Flow explanations. These drafts are private to the tab. Export and verification show how many are excluded. An exact match covers the saved library, including unfinished individual Flow and Studio writing. Wait for saves and check for warnings about other tabs.
 2. Use **Settings → Export backup**. Keep the dated `.lumen` file in a private location outside the app folder. Keep the originals of your books and more than one recent backup.
 3. Choose **Settings → Verify backup and check storage → Choose backup**. Select your download. Lumen checks the file and compares its record counts with this tab. Named maps are part of the board total. Reference and fleeting notes are part of the note total. Checking a file makes no changes to your library.
 4. For stronger assurance, choose **Compare with library**. Lumen builds a fresh backup from this tab, checks the saved revision and compares all bytes, including the attachments. An exact match means your file matches the current complete export. A difference may come from a later edit, a changed reading position or export format, or even a different order of records. Check both copies before deciding what to keep.
@@ -52,6 +54,6 @@ If you see **Saving… Keep this tab open**, wait for the message to clear. For 
 When navigation interrupts a single-note or passage Flow session or Studio writing, Lumen tries to preserve the latest text in this tab. On return, **Recover your writing** appears only for changes the library does not already contain.
 
 - **Resume in Flow** or **Resume in Studio** reapplies your text after checking the original task and edited fields. A conflicting edit, a renamed board or a different stage prevents direct resumption. Concealed Studio writing stays separate from a blind attempt.
-- **Keep as draft**, Escape or closing the dialog keeps a separate note draft under **New → Resume note**. Save it before closing the tab. You can review the text before adding it to your library.
+- **Keep as draft**, Escape or closing the dialog keeps a separate note draft under **New → Resume main note**. Save it before closing the tab. You can review the text before adding it to your library.
 
 This fallback needs a page-exit event and enough available session storage. An abrupt browser or device failure can prevent it from running. It covers completed text input, without restoring a selection, opening a different question or applying a grade. An unsaved recovery draft is outside the exported library.

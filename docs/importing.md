@@ -18,5 +18,5 @@ For a single exact match, **Open existing** returns to the saved book. **Add ano
 ## Limits and storage
 
 - Choose up to 100 files at a time, each up to 256 MiB. One batch can add up to 1 GiB total, or 256 MiB when the browser needs to buffer files for storage. The picker shows the limit for this browser. Uncheck large files and import them in a later batch.
-- Choose unlocked PDFs and DRM-free EPUBs. Some very large or complex EPUB archives cannot be unpacked safely. Scanned PDFs support [text recognition and diagram cards](reading.md).
+- Choose unlocked PDFs and DRM-free EPUBs. Some very large or complex EPUB archives cannot be unpacked safely. Scanned PDFs support [text recognition and diagram flashcards](reading.md).
 - Available space depends on your browser and device. Keep the source files and make regular copies with **Settings → Export backup**. The backup includes your books and study material. Store it somewhere private.

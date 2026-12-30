@@ -98,7 +98,7 @@ export function parseDeck(text: string): TextDeck {
       const key = row.comment.slice(0, split).trim().toLowerCase()
       const value = row.comment.slice(split + 1).trim()
       if (key === 'separator' && value.toLowerCase() !== 'tab') {
-        throw Error('Choose the tab separator when exporting your cards.')
+        throw Error('Choose the tab separator when exporting your flashcards.')
       }
       if (key === 'html' && value.toLowerCase() !== 'false') {
         throw Error('Export again with HTML and media references turned off.')
@@ -145,7 +145,8 @@ export function parseDeck(text: string): TextDeck {
       throw Error('Shorten the deck name on line ' + row.line + ' to 512 characters.')
     cards.push({ front: fields[front], back: fields[back], deck: destination })
   }
-  if (!cards.length) throw Error('No cards found. Include at least one row with a front and a back.')
+  if (!cards.length)
+    throw Error('No flashcards found. Include at least one row with a front and a back.')
   return { cards, ignoredFields }
 }
 

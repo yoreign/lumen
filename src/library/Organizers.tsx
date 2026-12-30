@@ -283,8 +283,7 @@ export function ShelfForm({ previous, onSave }: { previous: string; onSave: (key
               show({
                 kind: 'confirm',
                 title: 'Remove “' + previous + '”?',
-                description:
-                  'All books, notes and cards will stay in your library. Only the shelf will go away.',
+                description: 'Your books, notes and flashcards will stay in the library.',
                 label: 'Remove shelf',
                 action: () => apply(''),
               })

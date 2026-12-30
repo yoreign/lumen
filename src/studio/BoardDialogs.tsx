@@ -162,7 +162,7 @@ function NameBoard({ board }: { board?: Board }) {
         board.title +
         '”, ' +
         (board.structure ? 'its map, branches, reasons, ' : 'its arrangement, ') +
-        'comments and draft will be deleted. Saved notes, highlights and cards stay in the library.',
+        'comments and draft will be deleted. Saved notes, highlights and flashcards stay in the library.',
       label: deleteLabel,
       action: () => {
         write((d) => ({ ...d, boards: d.boards?.filter((b) => b.id !== board.id) }))

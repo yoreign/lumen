@@ -112,7 +112,7 @@ export function exampleWarning(data: Library, removed = removals(data)) {
   const list = new Intl.ListFormat('en').format(
     [
       count(removed.books.size, 'guide'),
-      count(removed.notes.size, 'note'),
+      count(removed.notes.size, 'main note'),
       count(removed.cards.size, 'flashcard'),
       count(removed.boards.size, 'board'),
     ].filter(Boolean),

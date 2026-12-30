@@ -109,6 +109,10 @@ test('ten highlights and three comments make one reference note. Only the flag a
   page: p,
 }) => {
   await load(p)
+  await button(p, 'Settings').click()
+  await expect(modal(p)).toContainText('1 book · 5 notes · 1 flashcard · 0 reviews')
+  await expect(modal(p)).toContainText('1 main note · 3 fleeting notes · 1 reference note (10 entries)')
+  await p.keyboard.press('Escape')
   const rail = p.getByRole('navigation', { name: 'Workspace' })
   await expect(rail.getByRole('button', { name: /Flashcards 1/ })).toBeVisible()
   await button(rail, 'Reference notes').click()

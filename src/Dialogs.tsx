@@ -1,6 +1,7 @@
 import { separateMapSources } from './maps/legacy'
 import { EntryReview, BookReview } from './zettel/DeletionReview'
 import { RestorePreview, type Replacement } from './storage/RestorePreview'
+import { noteCounts } from './storage/inventory'
 import { BackupDrafts } from './storage/BackupDrafts'
 import { trial, assetUrl } from './edition'
 import { Opening } from './navigation/Opening'
@@ -22,7 +23,7 @@ import Modal from './Modal'
 import { Offline } from './Offline'
 import { CodexSetting } from './assistant/CodexSetting'
 import { canConnect } from './assistant/codex'
-import { lazy, useSyncExternalStore, useState, useEffect, useRef, type ReactNode } from 'react'
+import { lazy, useMemo, useSyncExternalStore, useState, useEffect, useRef, type ReactNode } from 'react'
 import {
   ArrowRight,
   ShieldCheck,
@@ -108,8 +109,13 @@ function LastBackupCheck() {
   )
 }
 
+function count(value: number, name: string, plural = name + 's') {
+  return value + ' ' + (value === 1 ? name : plural)
+}
+
 function Settings() {
   const { data, updateExamples, show, store, restoreBackup, startFresh } = useWorkspace()
+  const counts = useMemo(() => noteCounts(data), [data.notes, data.highlights])
   const [status, setStatus] = useState('')
   const [busy, setBusy] = useState(false)
   const input = useRef<HTMLInputElement>(null)
@@ -254,9 +260,18 @@ function Settings() {
           {trial ? 'Temporary library' : 'Local library'}
         </h3>
         <p>
-          {data.books.length} books · {data.notes.length} notes · {data.cards.length} flashcards ·{' '}
-          {data.logs.length} reviews
+          {count(data.books.length, 'book')} · {count(counts.Notes, 'note')} ·{' '}
+          {count(data.cards.length, 'flashcard')} · {count(data.logs.length, 'review')}
         </p>
+        {!!counts.Notes && (
+          <small className="muted">
+            {count(counts['Main notes'], 'main note')} ·{' '}
+            {count(counts['Fleeting notes'], 'fleeting note')} ·{' '}
+            {count(counts['Reference notes'], 'reference note')}
+            {counts['Reference notes'] > 0 &&
+              ' (' + count(counts['Reference entries'], 'entry', 'entries') + ')'}
+          </small>
+        )}
         {!trial && saveState === 'saved' && <LastBackupCheck />}
         {trial ? (
           <p>

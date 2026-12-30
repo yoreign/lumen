@@ -290,7 +290,7 @@ export function Thought({ board, a, b, next, addedStep, draft }: ThoughtProps) {
           )}
           {done.cardId && (
             <button className="btn" onClick={() => w.review({ ids: [done.cardId!], practice: true })}>
-              Practice card
+              Practice flashcard
             </button>
           )}
           <button

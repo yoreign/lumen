@@ -5,10 +5,10 @@ An annotated reading list and a practical guide to the study loop. The studies b
 ## Read, retrieve, connect, revisit
 
 1. **Read for a question.** Highlight a short passage and keep the source. Highlighting can mark what deserves attention. On its own it provides little evidence that you can remember or use the idea later. [Dunlosky et al. (2013)](https://doi.org/10.1177/1529100612453266) reviewed ten study techniques and found stronger, more general support for practice testing and distributed practice than for highlighting.
-2. **Explain the idea from memory.** Close the passage. Write one claim in a short note. Add the reason, an example, or a counterexample. Check back against the text. A [meta-analysis by Bisra et al. (2018)](https://doi.org/10.1007/s10648-018-9434-x) found benefits from prompts to self-explain. The one-claim format is a design choice that makes an idea easier to reuse.
-3. **Make a meaningful link.** Connect the claim to an earlier note and say *why* the link matters. Try predicting a consequence, drawing a distinction or naming a shared mechanism. [Nesbit and Adesope (2006)](https://doi.org/10.3102/00346543076003413) found benefits for learning with concept and knowledge maps across varied settings. A map of links can help you explore. To test your understanding, look away and reconstruct a relationship. [Karpicke and Blunt (2011)](https://doi.org/10.1126/science.1199327) found an advantage for retrieval practice over elaborative study with concept mapping in their experiments.
+2. **Explain the idea from memory.** Close the passage. Write one claim in a main note. Add the reason, an example, or a counterexample. Check back against the text. A [meta-analysis by Bisra et al. (2018)](https://doi.org/10.1007/s10648-018-9434-x) found benefits from prompts to self-explain. The one-claim format is a design choice that makes an idea easier to reuse.
+3. **Make a meaningful link.** Connect the claim to an earlier main note and say *why* the link matters. Try predicting a consequence, drawing a distinction or naming a shared mechanism. [Nesbit and Adesope (2006)](https://doi.org/10.3102/00346543076003413) found benefits for learning with concept and knowledge maps across varied settings. A map of links can help you explore. To test your understanding, look away and reconstruct a relationship. [Karpicke and Blunt (2011)](https://doi.org/10.1126/science.1199327) found an advantage for retrieval practice over elaborative study with concept mapping in their experiments.
 4. **Write a question with a checkable answer.** Ask for an explanation, prediction or application. Include enough context to know what counts as a correct answer. Try answering before you reveal the back. Then compare your answer with the reference and correct errors. [Roediger and Karpicke (2006)](https://doi.org/10.1111/j.1467-9280.2006.01693.x) found benefits of retrieval on delayed retention of prose. The cue and feedback in this app are practical design choices.
-5. **Space the next attempt.** Come back when the card is due. [Cepeda et al. (2006)](https://doi.org/10.1037/0033-2909.132.3.354) synthesized the evidence for distributed practice in verbal recall. Useful intervals depend on the task and how long you need to retain the material.
+5. **Space the next attempt.** Come back when the flashcard is due. [Cepeda et al. (2006)](https://doi.org/10.1037/0033-2909.132.3.354) synthesized the evidence for distributed practice in verbal recall. Useful intervals depend on the task and how long you need to retain the material.
 
 ## Check an idea in a different setting
 
@@ -39,19 +39,19 @@ This cue asks for a prediction *and* a mechanism. If the mechanism proves hard t
 | 3 · Good | I got it right with normal effort. |
 | 4 · Easy | I got it right immediately and confidently. |
 
-Use **Again** for a miss. **Hard** still signals a successful retrieval. When you repeatedly miss the same card, check for an ambiguous cue, an overly broad answer or a missing prerequisite. In **Flashcards → Cards**, the **Repeated misses** filter finds cards rated Again at least twice in the last seven local calendar days. This threshold is a practical reminder to check the prompt. It has no effect on the schedule.
+Use **Again** for a miss. **Hard** still signals a successful retrieval. When you repeatedly miss the same flashcard, check for an ambiguous cue, an overly broad answer or a missing prerequisite. In **Flashcards → Browse flashcards**, the **Repeated misses** filter finds flashcards rated Again at least twice in the last seven local calendar days. This threshold is a practical reminder to check the prompt. It has no effect on the schedule.
 
 ## How scheduling works
 
-Lumen uses the [Free Spaced Repetition Scheduler](https://open-spaced-repetition.github.io/ts-fsrs/guide/scheduler/) with the FSRS-6 model and its preset weights. It updates the card's estimated stability and difficulty after each scheduled review. The model aims for 90% recall at review time. Actual recall can differ across people, topics and cards.
+Lumen uses the [Free Spaced Repetition Scheduler](https://open-spaced-repetition.github.io/ts-fsrs/guide/scheduler/) with the FSRS-6 model and its preset weights. It updates the flashcard's estimated stability and difficulty after each scheduled review. The model aims for 90% recall at review time. Actual recall can differ across people, topics and flashcards.
 
-The learning steps are 1 and 10 minutes. On a new card, **Again** schedules one minute, **Hard** schedules five and a half minutes, **Good** schedules ten minutes and **Easy** graduates the card. Rating a review-stage card **Again** starts a ten-minute relearning step. Passing the due time alone does not count as a miss. The exact review intervals then depend on each card's history. The app shows rounded intervals, stores precise due times and uses no random interval adjustment.
+The learning steps are 1 and 10 minutes. On a new flashcard, **Again** schedules one minute, **Hard** schedules five and a half minutes, **Good** schedules ten minutes and **Easy** graduates the flashcard. Rating a review-stage flashcard **Again** starts a ten-minute relearning step. Passing the due time alone does not count as a miss. The exact review intervals then depend on each flashcard's history. The app shows rounded intervals, stores precise due times and uses no random interval adjustment.
 
-Due learning steps come first, followed by due reviews and unseen cards. Burying hides a card until the next local midnight. Suspending keeps it out of the queue until you resume it. Practice is a separate pass that leaves the schedule and review log unchanged.
+Due learning steps come first, followed by due reviews and unseen flashcards. Burying hides a flashcard until the next local midnight. Suspending keeps it out of the queue until you resume it. Practice is a separate pass that leaves the schedule and review log unchanged.
 
 ## Compare a prediction with recall
 
-Press **Q** on Desk or in Notes. Predict whether you’ll answer one question without help tomorrow. After 24 hours try it, commit your answer and compare it with the saved reference. Grade your response before you look at your prediction. If it felt obvious while reading but proved hard to retrieve, practice with the material out of sight.
+Press **Q** on Desk or in Main notes. Predict whether you’ll answer one question without help tomorrow. After 24 hours try it, commit your answer and compare it with the saved reference. Grade your response before you look at your prediction. If it felt obvious while reading but proved hard to retrieve, practice with the material out of sight.
 
 [Roediger and Karpicke (2006)](https://europepmc.org/article/MED/16507066) found that extra study could increase confidence even when retrieval produced better delayed recall. [Rhodes and Tauber (2011)](https://europepmc.org/article/MED/21219059) studied the benefits of delaying a **prediction**. Lumen collects an immediate prediction and delays the **test**. Neither finding validates the specific 24–48 hour window.
 
@@ -60,5 +60,5 @@ Look for patterns within your self-graded questions. This small, self-selected s
 ## Limits
 
 - Zettelkasten, keyboard shortcuts, visual layouts and the exact combination of these features are workflow choices. Research on retrieval and spacing does not establish the superiority of this particular interface.
-- Self-grading depends on honest judgment. Reviewing more cards, drawing more links and spending more time in an app are activity measures. To check whether learning transfers, try explaining the ideas in a new context without the source.
+- Self-grading depends on honest judgment. Reviewing more flashcards, drawing more links and spending more time in an app are activity measures. To check whether learning transfers, try explaining the ideas in a new context without the source.
 - Flashcards complement longer exercises. Include substantial reading, worked problems, writing, projects and feedback when the material calls for them.

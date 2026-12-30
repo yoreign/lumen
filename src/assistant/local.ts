@@ -171,7 +171,7 @@ export async function suggestCard(
 ): Promise<Card> {
   signal.throwIfAborted()
   const text = clip(input.text, limits.text)
-  if (!text) throw new Error('Select text to make a card.')
+  if (!text) throw new Error('Select text to create a flashcard.')
   const fields = {
     text,
     question: clip(input.question ?? '', limits.question) || undefined,

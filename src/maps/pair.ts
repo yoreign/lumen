@@ -137,7 +137,7 @@ export function checkThought(data: Library, t: PairThought) {
     if (!t.question.trim() || t.question.trim().length > 4000)
       return 'Write a question of up to 4,000 characters.'
     if (data.cards.some((c) => normalize(c.front) === normalize(t.question)))
-      return 'A card already asks this question. Change the prompt or save the idea without a card.'
+      return 'A flashcard already asks this question. Change the prompt or save the idea without a flashcard.'
   }
   return ''
 }

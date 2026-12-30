@@ -264,7 +264,7 @@ it('keeps changed and missing guide entries with identical starter metadata, eve
   }
   const review = await inspectExamples(data, read)
   expect(review.source).toBe(data)
-  expect(review.description).toContain('1 guide, 15 notes')
+  expect(review.description).toContain('1 guide, 15 main notes')
   expect(review.notice).toMatch(/Art of Memory.*differs.*Living Systems.*could not be read/)
   const after = review.apply()
   expect(after.files).toEqual({})
@@ -277,7 +277,7 @@ it('keeps changed and missing guide entries with identical starter metadata, eve
   expect(added.files['guide-0']).toBeUndefined()
   expect(added.files['guide-1']).toBeUndefined()
   const check = await inspectExamples(added.data, async (id) => added.files[id] ?? read(id))
-  expect(check.description).toContain('3 guides, 15 notes')
+  expect(check.description).toContain('3 guides, 15 main notes')
   expect(check.apply().data).toEqual(after.data)
 })
 

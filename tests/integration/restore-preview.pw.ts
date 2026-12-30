@@ -44,7 +44,7 @@ test('preview compares counts, offers an exact export and cancels without replac
     ['Books', 3],
     ['Boards', 1],
     ['Reviews', 1],
-    ['Card images', 0],
+    ['Flashcard images', 0],
   ] as const) {
     const tr = table.getByRole('row', { name: new RegExp('^' + row) })
     await expect(tr.getByRole('cell')).toHaveText([String(here), '0'])

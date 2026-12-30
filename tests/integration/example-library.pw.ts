@@ -65,7 +65,7 @@ test('a personal v8 archive can add and remove examples without losing edits, se
   expect(mixed.data.boards).toHaveLength(2)
   expect(await mixed.files[book.id].arrayBuffer()).toEqual(await bytes.arrayBuffer())
   await button('Remove examples').click()
-  await expect(modal).toContainText('3 guides, 15 notes, 12 flashcards, and 1 board')
+  await expect(modal).toContainText('3 guides, 15 main notes, 12 flashcards, and 1 board')
   await expect(modal).not.toContainText(/closes the current one-day check|ends the open Flow session/)
   await button('Remove examples').click()
   await expect(modal).toHaveCount(0)
@@ -108,7 +108,7 @@ test('a modified EPUB with the original guide ID, metadata and byte length survi
   const reason = /The Art of Memory.*file differs/
   await expect(modal).toContainText(reason)
   await button('Remove examples').click()
-  await expect(modal).toContainText('2 guides, 15 notes')
+  await expect(modal).toContainText('2 guides, 15 main notes')
   await expect(modal).toContainText(reason)
   await button('Remove examples').click()
   await expect(button('Settings')).toBeEnabled()

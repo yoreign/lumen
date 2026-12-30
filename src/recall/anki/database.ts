@@ -163,7 +163,7 @@ function readCards(db: Database): PackageDeck {
     check(bytes <= 8 * 1024 * 1024, oversized)
     cards.push(converted)
   }
-  check(result.summary.total, 'This Anki collection contains no cards.')
+  check(result.summary.total, 'This Anki collection contains no flashcards.')
   return result
 }
 

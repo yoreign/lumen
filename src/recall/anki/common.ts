@@ -6,10 +6,10 @@ export const maxCards = 10_000
 
 export const skipLabels = {
   media: 'Images, sound or other media',
-  model: 'Unsupported note type or card template',
+  model: 'Unsupported Anki note type or flashcard template',
   markup: 'Unsupported formatting or scripts',
   cloze: 'Missing or complex cloze deletions',
-  incomplete: 'Missing field, card side or deck',
+  incomplete: 'Missing field, flashcard side or deck',
   oversized: 'Text or deck name too long',
 } as const
 

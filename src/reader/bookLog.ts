@@ -1,4 +1,4 @@
-import { fromHighlight, samePassage } from '../passages'
+import { fromHighlight, takeHighlight } from '../passages'
 import type { Flashcard } from '../recall/types'
 import type { Book, Highlight, Library, Note, Source } from '../types'
 import { download } from '../utils'
@@ -49,9 +49,7 @@ export function bookEntries(
     citations.set(note.id, source)
     // A highlight and its comment form a single reference entry. A main
     // note citing that same passage must never consume the highlight.
-    const candidate = reference && source.highlightId ? marks.get(source.highlightId) : undefined
-    const mark = candidate && samePassage(fromHighlight(candidate), source) ? candidate : undefined
-    if (mark) marks.delete(mark.id)
+    const mark = reference ? takeHighlight(marks, source) : undefined
     rows.push({
       id: note.id,
       kind: 'note',
