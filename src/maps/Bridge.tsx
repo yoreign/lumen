@@ -1,4 +1,4 @@
-import { useMemo, useReducer } from 'react'
+import { useMemo, useReducer, useRef } from 'react'
 import { ArrowLeft, ArrowLeftRight, ChevronLeft, ChevronRight, Moon, PenLine } from 'lucide-react'
 import { useWorkspace } from '../context'
 import { assetUrl } from '../edition'
@@ -15,6 +15,7 @@ import './bridge.css'
 function PairSession({ board, members }: { board: MapBoard; members: Note[] }) {
   const { active, go, store } = useWorkspace()
   const [, refresh] = useReducer((n) => n + 1, 0)
+  const addedStep = useRef<string | undefined>(undefined)
   const cursor = lastStep(store, board)
   const index = Math.max(
     0,
@@ -31,6 +32,13 @@ function PairSession({ board, members }: { board: MapBoard; members: Note[] }) {
   function next(increment = 1) {
     change(members[(index + increment + members.length) % members.length].id)
   }
+  function leave(page: 'maps' | 'studio') {
+    // Moving the cursor at save time would switch pairs before the learner
+    // can see the result. Select their new claim only as they leave.
+    const id = addedStep.current
+    if (id && members.some((n) => n.id === id)) rememberStep(store, board.id, id)
+    go(page, board.id)
+  }
   useStudyKeys(active, (e) => {
     if (e.metaKey || e.ctrlKey || e.altKey) return
     if (editable(e.target)) {
@@ -44,9 +52,13 @@ function PairSession({ board, members }: { board: MapBoard; members: Note[] }) {
       e.preventDefault()
       next(e.key === 'j' ? 1 : -1)
     }
+    if (e.key === 'w') {
+      e.preventDefault()
+      if (!e.repeat) leave('studio')
+    }
     if (e.key === 'Escape') {
       e.preventDefault()
-      go('maps', board.id)
+      leave('maps')
     }
   })
   function chooser(note: Note, left: boolean) {
@@ -75,13 +87,18 @@ function PairSession({ board, members }: { board: MapBoard; members: Note[] }) {
   return (
     <div className="bridge-workspace">
       <div className="bridge-nav between wrap">
-        <button className="inline-action" onClick={() => go('maps', board.id)}>
+        <button className="inline-action" onClick={() => leave('maps')}>
           <ArrowLeft size={15} />
           <span className="truncate">{board.title}</span>
         </button>
-        <button className="inline-action" onClick={() => go('studio', board.id)}>
+        <button
+          className="inline-action"
+          aria-keyshortcuts="W"
+          title="Write in Studio (W)"
+          onClick={() => leave('studio')}
+        >
           <PenLine size={15} />
-          Write
+          Write <kbd aria-hidden>W</kbd>
         </button>
       </div>
       <div className="bridge-banner">
@@ -135,6 +152,7 @@ function PairSession({ board, members }: { board: MapBoard; members: Note[] }) {
         a={first}
         b={second}
         board={board}
+        addedStep={addedStep}
         next={next}
       />
     </div>

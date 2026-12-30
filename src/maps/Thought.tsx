@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react'
+import { useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react'
 import { ArrowRight, Check, ChevronRight, Eye, Feather, Layers, Link2, RotateCcw } from 'lucide-react'
 import { useWorkspace } from '../context'
 import { hold, discard, drafts, finishDraft, transientOnly } from '../drafts'
@@ -7,6 +7,7 @@ import { Body, Citation } from '../Notes'
 import { LinkLabel } from '../LinkLabel'
 import { useStudyKeys } from '../navigation/useStudyKeys'
 import { modifierKey, uid, editable } from '../utils'
+import type { Store } from '../store'
 import type { Note } from '../types'
 import { mapLimit } from './model'
 import {
@@ -15,18 +16,17 @@ import {
   lenses,
   pairPrompt,
   pairDraft,
+  pairEvidence,
+  pairReason,
   revisit,
   startPair,
   type PairThought,
 } from './pair'
 import { enterMap, rememberStep, type MapBoard } from './workspace'
 
-function contextFor(board: MapBoard, n: Note) {
-  return board.structure.steps.find((s) => s.noteId === n.id)?.reason
-}
 function Compared({ note, board }: { note: Note; board: MapBoard }) {
   const { openNote } = useWorkspace()
-  const reason = contextFor(board, note)
+  const reason = pairReason(board, note)
   return (
     <section className="compared-note">
       <h3>
@@ -42,7 +42,14 @@ function Compared({ note, board }: { note: Note; board: MapBoard }) {
   )
 }
 
-function initial(board: MapBoard, a: Note, b: Note) {
+// Back from a citation should return to comparison. Never put evidence in
+// history or the draft, or reveal it on a new visit, pair, or draft.
+type Comparison = { scope: string; evidence: string; empty?: PairThought }
+const comparisons = new WeakMap<Store, Comparison>()
+function comparisonScope(visit: number, board: MapBoard, a: Note, b: Note, draft?: string) {
+  return JSON.stringify([visit, board.id, a.id, b.id, draft])
+}
+function initial(store: Store, visit: number, board: MapBoard, a: Note, b: Note) {
   const entry = drafts().find(
     (d) =>
       d.kind === 'note' &&
@@ -50,10 +57,18 @@ function initial(board: MapBoard, a: Note, b: Note) {
       d.bridge.first === a.id &&
       d.bridge.second === b.id,
   )
-  if (entry?.kind === 'note' && entry.bridge) return { key: entry.key, thought: entry.bridge }
+  const last = comparisons.get(store)
+  const resume = last?.scope === comparisonScope(visit, board, a, b, entry?.key) ? last : undefined
+  const held = entry?.kind === 'note' ? entry.bridge : undefined
+  const thought = held ??
+    resume?.empty ?? {
+      ...startPair(board.id, a, b),
+      addToMap: board.structure.steps.length < mapLimit,
+    }
   return {
-    key: uid(),
-    thought: { ...startPair(board.id, a, b), addToMap: board.structure.steps.length < mapLimit },
+    key: entry?.key ?? uid(),
+    thought,
+    reviewed: resume?.evidence,
   }
 }
 const outputs = [
@@ -62,26 +77,28 @@ const outputs = [
   ['card', 'Card only', Layers],
 ] as const
 
-export function Thought({ board, a, b, next }: { board: MapBoard; a: Note; b: Note; next: () => void }) {
+type ThoughtProps = {
+  board: MapBoard
+  a: Note
+  b: Note
+  next: () => void
+  addedStep: RefObject<string | undefined>
+}
+export function Thought({ board, a, b, next, addedStep }: ThoughtProps) {
   const w = useWorkspace()
   const { data, store, show, write, toast } = w
-  const [entry, set] = useState(() => initial(board, a, b))
-  const { key } = entry
+  const [visit] = useState<number>(() => history.state?.key ?? 0)
+  const [entry, set] = useState(() => initial(store, visit, board, a, b))
+  const { key, reviewed } = entry
   const t = revisit(entry.thought, a, b)
   const [done, setDone] = useState<{ noteId: string; cardId?: string; added: boolean }>()
   // An edit arriving from another tab can change the evidence while
   // the learner is writing. Require comparison with that version too.
-  const evidence = useMemo(
-    () =>
-      JSON.stringify(
-        [a, b].map((n) => [n.title, n.body, n.source, n.links, n.descriptions, contextFor(board, n)]),
-      ),
-    [a, b, board],
-  )
-  const [reviewed, reveal] = useState<string>()
+  const evidence = useMemo(() => pairEvidence(board, a, b, data.books), [board, a, b, data.books])
   const checked = reviewed === evidence
   const [problem, explain] = useState('')
   const area = useRef<HTMLTextAreaElement>(null)
+  const response = useRef<HTMLDivElement>(null)
   const review = useRef<HTMLHeadingElement>(null)
   const message = useRef<HTMLParagraphElement>(null)
   const idx = indexNotes(data.notes)
@@ -105,10 +122,21 @@ export function Thought({ board, a, b, next }: { board: MapBoard; a: Note; b: No
       item.label.trim() ||
       item.question !== pairPrompt(a, b, item.lens)
     )
+  const written = hasContent(t)
+  const scope = comparisonScope(visit, board, a, b, written ? key : undefined)
+  const empty = written ? undefined : entry.thought
+  useLayoutEffect(() => {
+    if (reviewed && !done) comparisons.set(store, { scope, evidence: reviewed, empty })
+    else comparisons.delete(store)
+  }, [store, scope, reviewed, empty, done])
+  useLayoutEffect(() => {
+    addedStep.current = done?.added ? done.noteId : undefined
+    if (checked || done) review.current?.focus()
+  }, [checked, done, addedStep])
   function change(fields: Partial<PairThought>) {
     const thought = { ...t, ...fields }
     const fallback = pairDraft(thought, a, b)
-    set({ key, thought: fallback.bridge })
+    set({ ...entry, thought: fallback.bridge })
     explain('')
     // Keep a portable note draft as a fallback if either source or the map
     // disappears while this tab is away. Never make a card on interruption.
@@ -123,13 +151,12 @@ export function Thought({ board, a, b, next }: { board: MapBoard; a: Note; b: No
   function reset() {
     if (!done) discard(key)
     setDone(undefined)
-    set({ key: uid(), thought: { ...startPair(board.id, a, b), addToMap: canAdd } })
-    reveal(undefined)
+    set({ key: uid(), thought: { ...startPair(board.id, a, b), addToMap: canAdd }, reviewed: undefined })
     explain('')
     requestAnimationFrame(() => area.current?.focus())
   }
   function clear() {
-    if (!hasContent(t)) return reset()
+    if (!written) return reset()
     show({
       kind: 'confirm',
       title: 'Discard this response?',
@@ -141,8 +168,8 @@ export function Thought({ board, a, b, next }: { board: MapBoard; a: Note; b: No
   }
   function save() {
     if (!checked) {
-      reveal(evidence)
-      requestAnimationFrame(() => review.current?.focus({ preventScroll: false }))
+      rememberStep(store, board.id, a.id, b.id)
+      set({ ...entry, reviewed: evidence })
       return
     }
     const submitted = { ...t, addToMap: canAdd && t.addToMap }
@@ -162,7 +189,6 @@ export function Thought({ board, a, b, next }: { board: MapBoard; a: Note; b: No
       finishDraft(store, key, () =>
         toast(link ? 'Connection saved' : compose ? 'Main note saved' : 'Card saved'),
       )
-      requestAnimationFrame(() => review.current?.focus())
     }
     if (link && prior && (prior.label !== t.label.trim() || prior.reason !== t.answer.trim())) {
       show({
@@ -179,6 +205,19 @@ export function Thought({ board, a, b, next }: { board: MapBoard; a: Note; b: No
     } else apply()
   }
   useStudyKeys(w.active, (e) => {
+    if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && !done) {
+      const target = e.target
+      if (
+        target !== document.body &&
+        target !== document.documentElement &&
+        target !== review.current &&
+        !(target instanceof Node && response.current?.contains(target))
+      )
+        return
+      e.preventDefault()
+      if (!e.repeat) save()
+      return
+    }
     if (
       e.key !== ' ' ||
       e.ctrlKey ||
@@ -243,15 +282,7 @@ export function Thought({ board, a, b, next }: { board: MapBoard; a: Note; b: No
       </section>
     )
   return (
-    <div
-      className={checked ? 'pair-attempt comparing' : 'pair-attempt'}
-      onKeyDown={(e) => {
-        if (e.key === 'Enter' && (e.metaKey || e.ctrlKey) && !e.nativeEvent.isComposing) {
-          e.preventDefault()
-          if (!e.repeat) save()
-        }
-      }}
-    >
+    <div className={checked ? 'pair-attempt comparing' : 'pair-attempt'}>
       {checked && (
         <div className="pair-evidence">
           <h2 tabIndex={-1} ref={review}>
@@ -270,7 +301,7 @@ export function Thought({ board, a, b, next }: { board: MapBoard; a: Note; b: No
           <Compared note={b} board={board} />
         </div>
       )}
-      <div className="pair-response">
+      <div className="pair-response" ref={response}>
         {reviewed && !checked && (
           <p role="status">
             These ideas changed while you were writing. Compare the updated notes before saving.
@@ -310,13 +341,13 @@ export function Thought({ board, a, b, next }: { board: MapBoard; a: Note; b: No
         />
         <div className="between wrap answer-status">
           <span>
-            {hasContent(t)
+            {written
               ? transientOnly()
                 ? 'Draft until reload'
                 : 'Draft kept in this tab'
               : 'No grades or schedule changes'}
           </span>
-          {hasContent(t) && (
+          {written && (
             <button type="button" className="inline-action" onClick={clear}>
               <RotateCcw size={13} />
               Clear
@@ -420,7 +451,7 @@ export function Thought({ board, a, b, next }: { board: MapBoard; a: Note; b: No
             <button
               className="btn"
               onClick={() => {
-                reveal(undefined)
+                set({ ...entry, reviewed: undefined })
                 area.current?.focus()
               }}
             >

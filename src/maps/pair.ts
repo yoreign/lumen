@@ -1,11 +1,37 @@
 import { indexNotes, normalize } from '../links'
 import { createCard } from '../recall/scheduler'
 import { getBoard, putBoard } from '../studio/boards'
-import type { Library, Note } from '../types'
+import type { Book, Library, Note } from '../types'
 import { uid } from '../utils'
 import { saveNote } from '../versions'
 import { captureTitle } from '../zettel/roles'
 import { appendSteps, isMember, mapLimit } from './model'
+import type { MapBoard } from './workspace'
+
+export function pairReason(board: MapBoard, n: Note) {
+  return board.structure.steps.find((s) => s.noteId === n.id)?.reason
+}
+
+// Compare what the learner reviewed. Opening a book changes its reading
+// position, but losing the citation target or revising a map reason matters.
+export function pairEvidence(board: MapBoard, a: Note, b: Note, books: Book[]) {
+  return JSON.stringify(
+    [a, b].map((n) => {
+      const book = n.source && books.find((book) => book.id === n.source?.bookId)
+      return [
+        n.id,
+        n.title,
+        n.body,
+        n.links,
+        n.descriptions,
+        pairReason(board, n),
+        n.source,
+        book?.title,
+        book?.format,
+      ]
+    }),
+  )
+}
 
 export const lenses = {
   explain: 'What does the first idea help explain about the second?',

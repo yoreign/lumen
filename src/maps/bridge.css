@@ -456,6 +456,7 @@
   scroll-margin-block-start: 60px;
 }
 @media (pointer: coarse), (max-width: 600px) {
+  .bridge-nav kbd,
   .pair-question kbd {
     display: none;
   }
