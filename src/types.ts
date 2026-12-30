@@ -6,10 +6,13 @@ export interface Source {
   start?: number
   end?: number
   highlightId?: string
+  /** Stable identity of the entry within this book's reference note. */
+  entryId?: string
 }
 export interface Highlight extends Source {
   id: string
   color: string
+  hidden?: boolean
 }
 export interface Book {
   id: string
@@ -40,12 +43,22 @@ export interface Note {
   question?: string
   tags: string[]
   links: string[]
+  /** Related flashcards chosen independently of a flashcard's creation source. */
+  cardIds?: string[]
   descriptions?: LinkDescription[]
   /** Older notes and new independent claims are main notes by default. */
   role?: NoteRole
   /** Remove a processed capture from the inbox without removing its text. */
   filed?: boolean
+  /** Only flagged reference entries are in the Inbox. */
+  flagged?: boolean
+  /** A reference entry's own locator or the first citation for a main note. */
   source?: Source
+  /** Ordered citations. The primary source above is maintained for older readers. */
+  sources?: Source[]
+  /** Original placement is independent of cross-links and structure notes. */
+  address?: string
+  predecessor?: string
   updated: number
   created: number
   pinned?: boolean
@@ -104,6 +117,7 @@ export interface Structure {
   kind: 'hub' | 'train'
   premise?: string
   steps: MapStep[]
+  showInConnections?: boolean
 }
 export interface Board {
   id: string
@@ -121,12 +135,20 @@ export interface Board {
   publication?: { response: string; material: string; includeOutline: boolean }
   hidden?: boolean
 }
+export interface DeletedEntry {
+  id: string
+  at: number
+  note: Note
+  highlight?: Highlight
+  bookTitle?: string
+}
 export interface Library {
   forecast?: import('./forecast/model').Forecast
   comparison?: import('./lab/records').Comparison
   /** New cards across every deck per local day. Null removes the limit. */
   dailyNew?: number | null
   noteHistory?: NoteVersion[]
+  deletedEntries?: DeletedEntry[]
   boards?: Board[]
 
   books: Book[]

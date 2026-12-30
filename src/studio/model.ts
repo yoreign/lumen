@@ -1,3 +1,5 @@
+import { isMain } from '../zettel/branches'
+import { entryForSource, entrySource, sameCitation } from '../zettel/references'
 import { getBoard, putBoard } from './boards'
 export { getBoard, putBoard, newBoard } from './boards'
 import { samePassage } from '../passages'
@@ -22,7 +24,9 @@ export function pinLabel(data: Library, pin: Pin | Evidence) {
   if (pin.noteId) {
     return (
       indexNotes(data.notes).byId.get(pin.noteId)?.title ??
-      data.noteHistory?.find((x) => x.note.id === pin.noteId && x.kind === 'delete')?.note.title ??
+      data.noteHistory?.find(
+        (x) => x.note.id === pin.noteId && x.kind === 'delete' && x.note.role !== 'reference',
+      )?.note.title ??
       'Note removed'
     )
   }
@@ -33,12 +37,18 @@ export function pinLabel(data: Library, pin: Pin | Evidence) {
   return 'title' in pin ? pin.title : ''
 }
 export function pinText(data: Library, pin: Pin | Evidence) {
-  const note = pin.noteId ? indexNotes(data.notes).byId.get(pin.noteId) : undefined
+  const note = pin.noteId
+    ? indexNotes(data.notes).byId.get(pin.noteId)
+    : entryForSource(data, pin.source)
+  if (note?.role === 'reference') return [note.source?.quote, note.body].filter(Boolean).join('\n\n')
   return note?.body || note?.source?.quote || pin.source?.quote || ''
 }
 export function hasPin(board: Board, pin: Pin) {
   return board.items.some((e) =>
-    pin.noteId ? e.noteId === pin.noteId : samePassage(e.source, pin.source),
+    pin.noteId
+      ? e.noteId === pin.noteId || e.source?.entryId === pin.noteId
+      : (pin.source?.entryId !== undefined && pin.source.entryId === e.noteId) ||
+        samePassage(e.source, pin.source),
   )
 }
 export function addPin(board: Board, pin: Pin, lane: EvidenceLane, memo = '') {
@@ -138,10 +148,12 @@ function sameInputs(data: Library, board: Board, saved: Board['publication']) {
 // whether two selections refer to the same occurrence, including legacy marks.
 function passageNotes(notes: Note[]) {
   const groups = new Map<string, Note[]>()
+  const byEntry = new Map<string, Note>()
   const key = (s: Source) => s.bookId + '/' + s.page + '/' + s.quote
   function add(note: Note) {
     const source = note.source
     if (!source) return
+    if (note.role === 'reference') byEntry.set(note.id, note)
     const k = key(source)
     const group = groups.get(k)
     if (group) group.push(note)
@@ -151,10 +163,14 @@ function passageNotes(notes: Note[]) {
   return {
     add,
     find(s: Source) {
+      if (s.entryId) {
+        const exact = byEntry.get(s.entryId)
+        return exact && samePassage(entrySource(exact), s) ? exact : undefined
+      }
       const group = groups.get(key(s))
       return (
         group?.find((n) => n.role === 'reference' && samePassage(n.source, s)) ??
-        group?.find((n) => samePassage(n.source, s))
+        group?.find((n) => !n.source?.entryId && samePassage(n.source, s))
       )
     },
   }
@@ -266,6 +282,7 @@ export type Publication = {
   answer?: string
   includeOutline: boolean
   repairOf?: string
+  predecessor?: string
 }
 
 function mapOutline(structure: Structure, notes: Map<string, Note>, reference: (n: Note) => string) {
@@ -279,7 +296,7 @@ function mapOutline(structure: Structure, notes: Map<string, Note>, reference: (
     const indent = indents[level]
     // A missing parent cannot make its children part of the preceding branch.
     indents[level + 1] = indent
-    if (!member) continue
+    if (!member || !isMain(member)) continue
     const marker = train && !indent ? ++number + '. ' : '- '
     const next = indent + ' '.repeat(marker.length)
     indents[level + 1] = next
@@ -288,13 +305,13 @@ function mapOutline(structure: Structure, notes: Map<string, Note>, reference: (
     lines.push(indent + marker + label + detail)
   }
   if (!lines.length && !premise?.trim()) return
-  const heading = train ? '### Train of thought' : '### Topic hub'
+  const heading = train ? '### Structure note' : '### Topic hub'
   return [heading, literal(premise?.trim() || ''), lines.join('\n')].filter(Boolean).join('\n\n')
 }
 
-// A passage becomes its own source note so that every citation, even in a
-// synthesis involving several books, can be followed from the map and cards.
-// Publish the notes, optional card and board marker in one transaction.
+// A passage becomes its own reference entry. Give the pin, entry and
+// synthesis the same identity in the same transaction, including raw PDF
+// passages that were never highlighted.
 export function publish(data: Library, board: Board, options: Publication) {
   const previous = getBoard(data, board.id)
   const result = previous?.resultId && indexNotes(data.notes).byId.get(previous.resultId)
@@ -329,7 +346,11 @@ export function publish(data: Library, board: Board, options: Publication) {
   const added: Note[] = []
   const links = new Set<string>()
   const outline: string[] = []
+  const citations: Source[] = []
+  const pinEntries = new Map<string, string>()
   function reference(note: Note) {
+    const source = entrySource(note)
+    if (source && !citations.some((s) => sameCitation(s, source))) citations.push(source)
     // An explicit duplicate would survive removing the wiki link in Notes.
     if (!options.includeOutline || !canUseWikiLink(note.title, data.notes)) links.add(note.id)
     return options.includeOutline ? wikiOrText(note.title, data.notes) : ''
@@ -339,7 +360,10 @@ export function publish(data: Library, board: Board, options: Publication) {
       const section = mapOutline(board.structure, index.byId, reference)
       if (section) outline.push(section)
     } else {
-      for (const { noteId } of board.structure.steps) if (index.byId.has(noteId)) links.add(noteId)
+      for (const { noteId } of board.structure.steps) {
+        const member = index.byId.get(noteId)
+        if (member && isMain(member)) links.add(noteId)
+      }
     }
   }
   for (const lane of lanes) {
@@ -351,6 +375,7 @@ export function publish(data: Library, board: Board, options: Publication) {
       if (source && sources) {
         ref = sources.find(source)
         if (!ref) {
+          if (source.entryId) throw new Error('This reference entry changed. Check the pin in Studio.')
           const name = cleanTitle(source.quote)
           const label =
             name.length > 78
@@ -359,21 +384,23 @@ export function publish(data: Library, board: Board, options: Publication) {
                   .replace(/[\uD800-\uDBFF]$/, '')
                   .replace(/\s+\S*$/, '') + '…'
               : name
+          const id = uid()
           ref = {
-            id: uid(),
+            id,
             title: uniqueTitle(label || pinLabel(data, item)),
             body: options.includeOutline ? item.memo || '' : '',
             tags: ['Sources'],
             role: 'reference',
             filed: true,
             links: [],
-            source,
+            source: { ...source, entryId: id },
             created: t,
             updated: t,
           }
           added.push(ref)
           sources.add(ref)
         }
+        if (ref.role === 'reference' && !source.entryId) pinEntries.set(item.id, ref.id)
         // A restored board can carry a note ID and a separate passage on one pin.
         if (pinned && pinned !== ref) links.add(pinned.id)
       }
@@ -390,6 +417,8 @@ export function publish(data: Library, board: Board, options: Publication) {
     body: options.includeOutline && outline.length ? [body, ...outline].join('\n\n') : body,
     links: [...links],
     tags: ['Synthesis'],
+    predecessor: options.predecessor,
+    ...(citations.length ? { source: citations[0], sources: citations } : {}),
     created: t,
     updated: t,
   }
@@ -406,6 +435,12 @@ export function publish(data: Library, board: Board, options: Publication) {
     },
     {
       ...board,
+      items: pinEntries.size
+        ? board.items.map((item) => {
+            const entryId = pinEntries.get(item.id)
+            return entryId && item.source ? { ...item, source: { ...item.source, entryId } } : item
+          })
+        : board.items,
       resultId: record.id,
       hidden: false,
       publication: {

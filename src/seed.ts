@@ -31,6 +31,7 @@ export function starterOnly(data: Library) {
     !!(data.notes.length || data.cards.length || data.boards?.length) &&
     !data.highlights.length &&
     !data.noteHistory?.length &&
+    !data.deletedEntries?.length &&
     data.books.every(plainGuide) &&
     data.notes.every(starterNote) &&
     data.cards.every(starterCard) &&
@@ -43,6 +44,8 @@ export function starterOnly(data: Library) {
 function removals(data: Library) {
   const books = new Set(data.books.filter(plainGuide).map((b) => b.id))
   for (const highlight of data.highlights) books.delete(highlight.bookId)
+  // A page comment may be the only thing in the book's reference note.
+  for (const n of data.notes) if (n.role === 'reference' && n.source) books.delete(n.source.bookId)
   const candidates = data.notes.filter(starterNote)
   const notes = new Set(candidates.map((n) => n.id))
   // A legacy archive can have two owners for a wiki title. Removing
@@ -59,6 +62,8 @@ function removals(data: Library) {
   }
   // A reverted note can still have authored versions worth keeping.
   for (const { note } of data.noteHistory ?? []) notes.delete(note.id)
+  // Never orphan a personal branch via Settings → Remove examples.
+  for (const n of data.notes) if (n.predecessor) notes.delete(n.predecessor)
   const cards = new Set(data.cards.filter(starterCard).map((c) => c.id))
   const boards = new Set(data.boards?.filter(sampleBoard).map((b) => b.id))
   return {
@@ -82,9 +87,10 @@ export function exampleMapWarning(data: Library, removed = removals(data)) {
   const boards = data.boards ?? []
   const train = boards.find((b) => b.id === exampleTrainId)
   const parts: string[] = []
-  if (removed.boards.has(exampleTrainId)) parts.push('This also removes the unchanged sample train.')
+  if (removed.boards.has(exampleTrainId))
+    parts.push('This also removes the unchanged sample structure note.')
   else if (train?.title === exampleTitle)
-    parts.push('Your edited sample train and its Studio work stay.')
+    parts.push('Your edited sample structure note and its Studio work stay.')
   if (
     boards.some(
       (b) =>
@@ -101,20 +107,20 @@ export function exampleMapWarning(data: Library, removed = removals(data)) {
 
 export function exampleWarning(data: Library, removed = removals(data)) {
   if (!removed.any)
-    return 'Add three illustrated guides, 15 notes, 12 cards and a Studio board. Fresh copies use separate names where needed. Your existing work stays.'
+    return 'Add three illustrated guides, 15 main notes, 12 flashcards and a Studio board. Fresh copies use separate names where needed. Your existing work stays.'
   const count = (size: number, name: string) => (size ? size + ' ' + name + (size === 1 ? '' : 's') : '')
   const list = new Intl.ListFormat('en').format(
     [
       count(removed.books.size, 'guide'),
       count(removed.notes.size, 'note'),
-      count(removed.cards.size, 'card'),
+      count(removed.cards.size, 'flashcard'),
       count(removed.boards.size, 'board'),
     ].filter(Boolean),
   )
   return [
     'This removes ' +
       list +
-      ' plus their reading progress and card reviews. Personal work, edited examples and guides with bookmarks or highlights stay. Links to removed examples become unavailable.',
+      ' plus their reading progress and flashcard reviews. Personal work, edited examples and guides with bookmarks, highlights or comments stay. Links to removed examples become unavailable.',
     exampleMapWarning(data, removed),
     data.forecast?.active &&
       removed.notes.has(data.forecast.active.noteId) &&

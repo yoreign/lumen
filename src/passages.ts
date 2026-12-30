@@ -3,13 +3,14 @@ import type { Highlight, Source } from './types'
 // Offsets index the original document. Whitespace in a saved quote can differ
 // from that text, so retain both endpoints and any scroll hint verbatim.
 export function fromHighlight(h: Highlight): Source {
-  const { id, color: _color, ...source } = h
+  const { id, color: _color, hidden: _hidden, ...source } = h
   return { ...source, highlightId: id }
 }
 
 export function samePassage(a?: Source, b?: Source) {
   if (!a || !b || a.bookId !== b.bookId || a.page !== b.page || a.quote !== b.quote) return false
-  if (!a.quote) return a.start === b.start && a.fraction === b.fraction
+  if (a.entryId && b.entryId && a.entryId !== b.entryId) return false
+  if (!a.quote) return a.entryId === b.entryId && a.start === b.start && a.fraction === b.fraction
 
   // The same saved mark can be missing an offset in an older citation.
   // Conflicting IDs or known coordinates must never merge two occurrences.
@@ -23,6 +24,6 @@ export function samePassage(a?: Source, b?: Source) {
   if (a.start !== b.start || a.end !== b.end) return false
   // Keep legacy unmarked pins reusable. A fresh selection can stand in for
   // a saved mark only when its complete span matches, even after reflow.
-  if (!a.highlightId && !b.highlightId) return true
+  if (!a.highlightId && !b.highlightId && a.entryId === b.entryId) return true
   return a.start != null && a.end != null && a.end > a.start
 }

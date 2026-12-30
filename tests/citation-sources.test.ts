@@ -98,6 +98,16 @@ it('keeps each distinct pin and links its exact source note on publication', () 
     { title: 'Seasonal differences', includeOutline: false },
   )
   const cited = result.data.notes.filter((n) => result.note.links.includes(n.id))
-  expect(cited.map((n) => n.source)).toStrictEqual(sources)
+  // The pre-existing note keeps its legacy locator. Each new reference
+  // entry, board pin and citation now share one stable entry ID.
+  expect(cited).toHaveLength(sources.length)
   expect(cited[0]).toBe(existing)
+  const entries = cited.slice(1).map((note, i) => ({ ...sources[i + 1], entryId: note.id }))
+  expect(cited.slice(1).every((note) => note.role === 'reference')).toBe(true)
+  const expected = [first, ...entries]
+  expect(cited.map((n) => n.source)).toStrictEqual(expected)
+  expect(result.data.boards?.find((b) => b.id === board.id)?.items.map((i) => i.source)).toStrictEqual(
+    expected,
+  )
+  expect(result.note.sources).toStrictEqual(entries)
 })

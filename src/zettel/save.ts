@@ -25,11 +25,18 @@ export function saveIdea(
   if (!current || current !== parent || !child.body.trim()) return d
   const nextBody = move && replacement(origin, child.title)
   if (move && !nextBody) return d
-  const note = { ...child, links: [...new Set([parent.id, ...child.links])] }
+  const note =
+    parent.role === 'reference' && parent.source
+      ? { ...child }
+      : { ...child, links: [...new Set([parent.id, ...child.links])] }
   if (!nextBody) {
     const next = saveNote(d, undefined, note)
     return file && origin.developing && inInbox(parent)
-      ? saveNote(next, parent, { ...parent, filed: true, updated: child.updated })
+      ? saveNote(next, parent, {
+          ...parent,
+          ...(parent.role === 'reference' ? { flagged: false } : { filed: true }),
+          updated: child.updated,
+        })
       : next
   }
   // Keep the rationale attached to any wiki link that moved with the text.

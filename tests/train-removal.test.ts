@@ -26,7 +26,7 @@ it('removes an untouched train with its starter notes even after a backup round 
   const saved = await exportBackup(original, async (id) => files[id])
   const restored = (await parseBackup(saved)).data
   expect(starterOnly(restored)).toBe(true)
-  expect(exampleMapWarning(restored)).toMatch(/removes the unchanged sample train/i)
+  expect(exampleMapWarning(restored)).toMatch(/removes the unchanged sample structure note/i)
   expect(exampleMapWarning(restored)).not.toMatch(/missing/i)
   const clean = toggleExamples(restored).data
   expect(clean.boards).toEqual([])
@@ -40,7 +40,7 @@ it('keeps the edited train and reconnects its original members when adding the e
   train.structure.steps[1].reason = 'My reason for the transition'
   const edited = putBoard(data, train)
   expect(starterOnly(edited)).toBe(false)
-  expect(exampleMapWarning(edited)).toMatch(/edited sample train.*missing.*add examples again/i)
+  expect(exampleMapWarning(edited)).toMatch(/edited sample structure note.*missing.*add examples again/i)
   const stripped = toggleExamples(edited).data
   expect(stripped.boards).toEqual(edited.boards.slice(1))
   expect(stripped.notes).toEqual([])
@@ -82,14 +82,14 @@ it('protects personal maps even with identical sample content and distinguishes 
   expect(exampleMapWarning(data)).toBe('')
   const mixed = putBoard(data, personal)
   expect(exampleMapWarning(mixed)).toMatch(/missing.*add examples again/i)
-  expect(exampleMapWarning(mixed)).not.toMatch(/sample train/i)
+  expect(exampleMapWarning(mixed)).not.toMatch(/sample structure note/i)
   expect(toggleExamples(mixed).data.boards?.map((b) => b.id)).toEqual([personal.id])
   const mapped = putBoard(data, appendSteps(data.boards[0], ['idea-0']))
   expect(exampleMapWarning(mapped)).toMatch(/missing.*add examples again/i)
   expect(toggleExamples(mapped).data.boards).toEqual(mapped.boards)
 })
 
-it('requires the actual route notes and their guides before offering the sample train', () => {
+it('requires the actual route notes and their guides before offering the sample structure note', () => {
   const { data } = seed()
   const personal = { ...data.notes[0], body: 'My own reconstruction' }
   expect(canIllustrate({ ...data, notes: [personal, ...data.notes.slice(1)] })).toBe(false)

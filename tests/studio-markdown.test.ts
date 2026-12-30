@@ -89,7 +89,7 @@ Consider both surfaces.
 
 Measure the change.
 
-## Train of thought
+## Structure note
 
 1. Ice cover · [Note 1](#note-1) — Check the sky.
    - Ice cover · [Note 2](#note-2) — Compare temperatures.

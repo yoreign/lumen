@@ -1,5 +1,5 @@
 import { trial } from '../edition'
-import { useLayoutEffect, useMemo, useRef } from 'react'
+import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Download, FileArchive } from 'lucide-react'
 import { useWorkspace } from '../context'
 import { hasUnfinishedFlow } from '../flowSession'
@@ -34,6 +34,11 @@ export function RestorePreview({
   const heading = useRef<HTMLHeadingElement>(null)
   const local = useMemo(() => inventory(before), [before])
   const file = useMemo(() => inventory(incoming), [incoming])
+  const [acknowledged, acknowledge] = useState(false)
+  const lost = useMemo(() => {
+    const saved = new Set(incoming.deletedEntries?.map((x) => x.id))
+    return before.deletedEntries?.filter((x) => !saved.has(x.id)).length ?? 0
+  }, [before, incoming])
   const outdated = data !== before || store.snapshot().status !== 'saved'
   const writing =
     hasUnfinishedFlow(before.flow) ||
@@ -62,6 +67,17 @@ export function RestorePreview({
       <BackupTable local={local} file={file} replacing />
       <div className="restore-advice">
         <p>Equal counts can hide changes. Export this library first to keep both copies.</p>
+        {lost > 0 && (
+          <label className="row danger-text">
+            <input
+              type="checkbox"
+              checked={acknowledged}
+              onChange={(e) => acknowledge(e.target.checked)}
+            />
+            I understand that {lost} deleted reference {lost === 1 ? 'entry is' : 'entries are'} missing
+            from this backup and will be lost from Note history.
+          </label>
+        )}
         {writing && (
           <p className="danger-text">This also replaces your current Flow and Studio writing.</p>
         )}
@@ -111,7 +127,7 @@ export function RestorePreview({
         </button>
         <button
           className="btn danger"
-          disabled={busy || outdated}
+          disabled={busy || outdated || (lost > 0 && !acknowledged)}
           onClick={() => {
             show(null)
             apply()

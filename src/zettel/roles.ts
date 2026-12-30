@@ -4,7 +4,7 @@ import { normalize } from '../links'
 
 export const roleNames: Record<NoteRole, string> = {
   main: 'Main note',
-  reference: 'Reference note',
+  reference: 'Reference entry',
   fleeting: 'Fleeting note',
 }
 
@@ -14,8 +14,8 @@ export function roleOf(note: Pick<Note, 'role'>): NoteRole {
 export function isCapture(note: Pick<Note, 'role'>) {
   return roleOf(note) !== 'main'
 }
-export function inInbox(note: Pick<Note, 'role' | 'filed'>) {
-  return isCapture(note) && !note.filed
+export function inInbox(note: Pick<Note, 'role' | 'filed' | 'flagged'>) {
+  return note.role === 'reference' ? !!note.flagged : note.role === 'fleeting' && !note.filed
 }
 
 export function titleFromText(text: string) {
@@ -50,12 +50,22 @@ export function jot(): Extract<Overlay, { kind: 'note' }> {
 export function develop(parent: Note, afterFile?: () => void): Extract<Overlay, { kind: 'note' }> {
   return {
     kind: 'note',
-    draft: { links: [parent.id], tags: [...parent.tags], source: parent.source },
+    draft: {
+      links: parent.role === 'reference' ? [] : [parent.id],
+      tags: [...parent.tags],
+      source:
+        parent.role === 'reference' && parent.source
+          ? { ...parent.source, entryId: parent.id }
+          : parent.source,
+    },
     extraction: {
       parent,
       developing: true,
       afterFile,
-      passage: { kind: roleNames[roleOf(parent)], text: parent.body.trim() || parent.title },
+      passage: {
+        kind: roleNames[roleOf(parent)],
+        text: parent.body.trim() || parent.source?.quote || parent.title,
+      },
     },
   }
 }

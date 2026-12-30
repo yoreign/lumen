@@ -89,7 +89,7 @@ it.each([true, false])(
       expect(first.note.body).toBe(
         [
           draft,
-          '### Train of thought',
+          '### Structure note',
           'Compare the surfaces.',
           [
             '1. [[Ice cover]] — Start here.',

@@ -16,7 +16,12 @@ export const inventory = (data: Library) => ({
   Reviews: data.logs.length,
   Boards: data.boards?.length ?? 0,
   'Named maps': data.boards?.filter((b) => b.structure).length ?? 0,
-  'Reference notes': data.notes.filter((n) => n.role === 'reference').length,
+  'Main notes': data.notes.filter((n) => !n.role || n.role === 'main').length,
+  'Reference notes': new Set(
+    data.notes.filter((n) => n.role === 'reference').map((n) => n.source?.bookId ?? n.id),
+  ).size,
+  'Reference entries': data.notes.filter((n) => n.role === 'reference').length,
+  'Deleted reference entries': data.deletedEntries?.length ?? 0,
   'Fleeting notes': data.notes.filter((n) => n.role === 'fleeting').length,
   'Note versions': data.noteHistory?.length ?? 0,
 })

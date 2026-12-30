@@ -1,3 +1,4 @@
+import { isMain } from '../zettel/branches'
 import { samePassage } from '../passages'
 import type { Flashcard } from '../recall/types'
 import { getBoard, newBoard } from '../studio/boards'
@@ -61,7 +62,7 @@ export function planContinuation(data: Library, mapId: string | undefined, from:
     return { problem: 'This map has reached its limit of ' + mapLimit + ' notes.' }
   const index = steps.findIndex((step) => step.noteId === from)
   if (index < 0) return { problem: 'The starting note is no longer on this map.' }
-  const anchor = data.notes.find((note) => note.id === from)
+  const anchor = data.notes.find((note) => note.id === from && isMain(note))
   if (!anchor)
     return { problem: 'The starting note has been removed. You can restore it from note history.' }
   const depth = level(steps[index])

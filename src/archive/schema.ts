@@ -1,6 +1,7 @@
 import { comparisonSchema } from '../lab/validation'
 import { forecastSchema } from '../forecast/validation'
 import { z } from './validation'
+import { assignAddresses, isAddress, isMain } from '../zettel/branches'
 import type { Library, Note } from '../types'
 import type { Figure } from '../recall/types'
 import { maxSide } from '../figures'
@@ -20,6 +21,7 @@ const source = z.object({
   start: num.optional(),
   end: num.optional(),
   highlightId: id.optional(),
+  entryId: id.optional(),
 })
 const book = z.object({
   id,
@@ -52,17 +54,49 @@ const note = z.object({
   question: z.string().max(4000).optional(),
   tags: z.array(z.string()),
   links: z.array(id),
+  cardIds: z
+    .array(id)
+    .refine((xs) => new Set(xs).size === xs.length)
+    .optional(),
   descriptions: z
     .array(description)
     .refine((items) => new Set(items.map((x) => x.to)).size === items.length)
     .optional(),
   role: z.enum(['fleeting', 'reference', 'main']).optional(),
   filed: z.boolean().optional(),
+  flagged: z.boolean().optional(),
+  sources: z.array(source).optional(),
+  address: z.string().refine(isAddress).optional(),
+  predecessor: id.optional(),
   source: source.optional(),
   updated: time,
   created: time,
   pinned: z.boolean().optional(),
 })
+const highlight = source.extend({
+  id,
+  color: z.enum(['yellow', 'mint', 'rose']),
+  hidden: z.boolean().optional(),
+})
+const deletedEntry = z
+  .object({
+    id,
+    at: time,
+    note,
+    highlight: highlight.optional(),
+    bookTitle: z.string().optional(),
+  })
+  .refine(
+    (x) =>
+      x.note.role === 'reference' &&
+      !!x.note.source &&
+      (!x.note.source.entryId || x.note.source.entryId === x.note.id) &&
+      (!x.highlight ||
+        (x.note.source.highlightId === x.highlight.id &&
+          x.note.source.bookId === x.highlight.bookId &&
+          x.note.source.page === x.highlight.page &&
+          (!x.highlight.entryId || x.highlight.entryId === x.note.id))),
+  )
 const schedule = z.object({
   stability: z.number().positive(),
   difficulty: z.number().positive(),
@@ -146,6 +180,7 @@ const evidence = z.object({
 })
 const structure = z.object({
   kind: z.enum(['hub', 'train']),
+  showInConnections: z.boolean().optional(),
   premise: z.string().max(4000).optional(),
   steps: z
     .array(
@@ -216,7 +251,7 @@ const shape: Record<Name, Definition> = {
   notes: { kind: 'list', schema: note },
   cards: { kind: 'list', schema: card },
   logs: { kind: 'list', schema: log },
-  highlights: { kind: 'list', schema: source.extend({ id, color: z.enum(['yellow', 'mint', 'rose']) }) },
+  highlights: { kind: 'list', schema: highlight },
   positions: { kind: 'positions', schema: z.tuple([id, point]) },
   comparison: { kind: 'value', schema: comparisonSchema, optional: true },
   forecast: { kind: 'value', schema: forecastSchema, optional: true },
@@ -224,6 +259,7 @@ const shape: Record<Name, Definition> = {
   noteHistory: { kind: 'list', schema: noteVersion, optional: true },
   boards: { kind: 'list', schema: board, optional: true },
   flow: { kind: 'value', schema: flow, optional: true },
+  deletedEntries: { kind: 'list', schema: deletedEntry, optional: true },
 }
 export type Field = Definition & { code: number; name: Name }
 export const fields: Field[] = (Object.keys(shape) as Name[]).map((name, code) => ({
@@ -258,7 +294,30 @@ export function imageList(data: Library) {
   return [...images.values()]
 }
 
-export const latestVersion = 8
+export const latestVersion = 9
+
+function needsV9(data: Library) {
+  const marked = (n: Note) =>
+    n.sources !== undefined ||
+    n.cardIds !== undefined ||
+    n.flagged !== undefined ||
+    n.address !== undefined ||
+    n.predecessor !== undefined ||
+    n.source?.entryId !== undefined
+  return (
+    data.deletedEntries !== undefined ||
+    data.notes.some(marked) ||
+    data.noteHistory?.some((v) => marked(v.note)) ||
+    data.highlights.some((h) => h.hidden !== undefined || h.entryId !== undefined) ||
+    data.cards.some((c) => c.source?.entryId !== undefined) ||
+    data.boards?.some(
+      (b) =>
+        b.structure?.showInConnections !== undefined ||
+        b.items.some((i) => i.source?.entryId !== undefined),
+    ) ||
+    data.flow?.passage?.entryId !== undefined
+  )
+}
 
 function needsV8(data: Library) {
   const marked = (note: Note) => note.role !== undefined || note.filed !== undefined
@@ -285,6 +344,7 @@ export function checkReferences(
     (data.forecast && version < 5) ||
     (data.flow?.laterQuestion !== undefined && version < 7) ||
     (version < 8 && needsV8(data)) ||
+    (version < 9 && needsV9(data)) ||
     (data.noteHistory?.length ?? 0) > 50 ||
     (active && !data.notes.some((n) => n.id === active.noteId)) ||
     files !== data.books.length + images ||
@@ -298,6 +358,7 @@ export function checkReferences(
     data.cards,
     data.highlights,
     data.noteHistory ?? [],
+    data.deletedEntries ?? [],
     data.boards ?? [],
   ]) {
     const seen = new Set<string>()
@@ -306,9 +367,71 @@ export function checkReferences(
       seen.add(item.id)
     }
   }
+  if (needsV9(data)) {
+    const notes = new Map(data.notes.map((n) => [n.id, n]))
+    const retired = new Set<string>()
+    for (const entry of data.deletedEntries ?? []) {
+      if (notes.has(entry.note.id) || retired.has(entry.note.id)) throw failure
+      retired.add(entry.note.id)
+    }
+    const checkSource = (s: Note['source']) => {
+      if (!s?.entryId) return
+      const n = notes.get(s.entryId)
+      if (n?.role !== 'reference' || n.source?.bookId !== s.bookId || n.source.page !== s.page)
+        throw failure
+    }
+    for (const n of data.notes) {
+      if (!isMain(n) && (n.address || n.predecessor || n.sources)) throw failure
+      if (n.flagged !== undefined && n.role !== 'reference') throw failure
+      if (n.role === 'reference' && n.source?.entryId && n.source.entryId !== n.id) throw failure
+      checkSource(n.source)
+      if (n.sources) {
+        if (
+          !n.sources.length ||
+          !n.source ||
+          n.sources[0].entryId !== n.source.entryId ||
+          n.sources[0].bookId !== n.source.bookId ||
+          n.sources[0].page !== n.source.page ||
+          n.sources[0].quote !== n.source.quote ||
+          n.sources[0].start !== n.source.start ||
+          n.sources[0].end !== n.source.end ||
+          n.sources[0].highlightId !== n.source.highlightId
+        )
+          throw failure
+        const seen = new Set<string>()
+        for (const s of n.sources) {
+          checkSource(s)
+          if (s.entryId && seen.has(s.entryId)) throw failure
+          if (s.entryId) seen.add(s.entryId)
+        }
+      }
+    }
+    data.cards.forEach((c) => checkSource(c.source))
+    const marked = new Set<string>()
+    for (const h of data.highlights) {
+      checkSource(h)
+      if (!h.entryId) continue
+      if (marked.has(h.entryId) || notes.get(h.entryId)?.source?.highlightId !== h.id) throw failure
+      marked.add(h.entryId)
+    }
+    for (const board of data.boards ?? []) {
+      for (const step of board.structure?.steps ?? []) {
+        const n = notes.get(step.noteId)
+        if (n && !isMain(n)) throw failure
+      }
+      board.items.forEach((item) => checkSource(item.source))
+    }
+    checkSource(data.flow?.passage)
+    try {
+      assignAddresses(data.notes)
+    } catch {
+      throw failure
+    }
+  }
 }
 
 export function ordinaryVersion(data: Library, images: number) {
+  if (needsV9(data)) return 9
   if (needsV8(data)) return 8
   // Readers through v6 silently strip custom questions in unfinished sessions.
   if (data.flow?.laterQuestion !== undefined) return 7

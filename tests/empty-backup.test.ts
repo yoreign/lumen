@@ -29,7 +29,9 @@ it('keeps exact classic and framed backups after removing examples', async () =>
   const classic = await exportBackup(clean.data, app.getBlob)
   expect(await classic.slice(0, 8).text()).toBe('LUMEN-3\n')
   app = await reopen(app, classic)
-  app.write((data) => ({ ...data, notes: [{ ...initial.notes[0], id: 'mine', role: 'reference' }] }))
+  // A v8 entry has no main-note branch address.
+  const { address: _address, ...legacy } = initial.notes[0]
+  app.write((data) => ({ ...data, notes: [{ ...legacy, id: 'mine', role: 'reference' }] }))
   await expect.poll(() => app.snapshot().status).toBe('saved')
   const framed = await exportBackup(app.snapshot().data, app.getBlob)
   expect(await framed.slice(0, 8).text()).toBe('LUMEN-8\n')

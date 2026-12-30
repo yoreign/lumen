@@ -109,6 +109,8 @@ export function backupCodec(policy: Partial<Limits> = {}) {
   async function parseBackup(file: Blob, progress?: Progress) {
     const error = Error('Invalid or incomplete Lumen backup. Your library is unchanged.')
     const magic = await file.slice(0, 8).text()
+    if (/^LUMEN-[1-9]\d/.test(magic))
+      throw Error('This backup needs a newer Lumen release. Your library is unchanged.')
     if (!/^LUMEN-[1-9]\n$/.test(magic)) throw error
     const version = Number(magic[6])
     if (version > latestVersion)

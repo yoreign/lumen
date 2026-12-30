@@ -111,7 +111,8 @@ it('publishes distinct references, skips vanished notes and preserves the full r
     deck: 'Synthesis',
   })
   expect(getBoard(result.data, board.id)?.resultId).toBe(result.note.id)
-  const again = publish(result.data, board, { title: 'Another version', includeOutline: false })
+  const saved = getBoard(result.data, board.id)!
+  const again = publish(result.data, saved, { title: 'Another version', includeOutline: false })
   expect(again.data.notes.length).toBe(result.data.notes.length + 1)
   expect(again.note.links).toHaveLength(2)
   expect(again.note.body).toBe(board.draft)
@@ -129,7 +130,11 @@ it('excludes memos on request and safely shortens unspaced Unicode titles', () =
   expect(ref.title).toBe('漢'.repeat(75) + '…')
   expect(() => encodeURIComponent(ref.title)).not.toThrow()
   expect(ref.body).toBe('')
-  expect(ref.source).toEqual(source)
+  expect(ref.source).toEqual({ ...source, entryId: ref.id })
+  const saved = getBoard(result.data, board.id)!
+  expect(saved.items[0].source).toEqual(ref.source)
+  expect(result.note.sources).toEqual([ref.source])
+  expect(matchesPublication(result.data, saved)).toBe(true)
   expect(result.note.links).toEqual([ref.id])
   expect(result.note.title).toBe('Example')
   expect(() => publish(data, { ...board, draft: ' ' }, { title: 'Test', includeOutline: true })).toThrow(
@@ -226,7 +231,7 @@ it('recognizes changed questions, sources, comments, ordering and content withou
   const revised = publish(saved.data, repositioned, { title: b.title, includeOutline: false })
   expect(
     revised.data.notes.filter((n) => revised.note.links.includes(n.id)).map((n) => n.source),
-  ).toContainEqual(later)
+  ).toContainEqual(expect.objectContaining(later))
   const changed = {
     ...saved.data,
     notes: saved.data.notes.map((n) => (n.id === 'idea-0' ? { ...n, body: 'A changed source.' } : n)),
@@ -267,8 +272,10 @@ function crossing(includeOutline: boolean) {
     'support',
   )
   const options = { title: 'Crossing', includeOutline, question: board.title }
-  const { data, note } = publish(putBoard(blank(), board), board, options)
-  const saved = getBoard(data, board.id)!
+  const { data: published, note } = publish(putBoard(blank(), board), board, options)
+  // Legacy boards could only address an occurrence by its book and span.
+  const saved = { ...getBoard(published, board.id)!, items: board.items }
+  const data = putBoard(published, saved)
   const [original] = indexNotes(data.notes).outgoing.get(note.id)!
   return { data, note, original, saved, options }
 }
@@ -320,7 +327,16 @@ it.each([true, false])(
   (outline) => {
     const { data, note, original, saved, options } = crossing(outline)
     const repair = { ...options, repairOf: note.id }
-    const deleted = deleteNote(data, original.id)
+    // Linked reference entries now require manual resolution. Exercise
+    // restoration with a legacy main note carrying this passage instead.
+    expect(deleteNote(data, original.id)).toBe(data)
+    const legacy = {
+      ...data,
+      notes: data.notes.map((n) =>
+        n.id === original.id ? { ...n, role: 'main' as const, source: river } : n,
+      ),
+    }
+    const deleted = deleteNote(legacy, original.id)
     expect(matchesPublication(deleted, saved)).toBe(false)
     const recreated = publish(deleted, saved, {
       ...repair,

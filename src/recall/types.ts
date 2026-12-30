@@ -26,7 +26,11 @@ export type Figure = {
   cue?: string
 }
 /** Unsaved images live in the tab. Only figure metadata belongs in the card block. */
-export type CardDraft = Partial<Flashcard> & { imageData?: string }
+export type CardDraft = Partial<Flashcard> & {
+  imageData?: string
+  selection?: string
+  withholdCoach?: boolean
+}
 export interface Flashcard {
   figure?: Figure
   id: string

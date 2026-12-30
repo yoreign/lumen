@@ -1,9 +1,10 @@
 import { openDB, type DBSchema, type IDBPObjectStore, type IDBPTransaction } from 'idb'
 import type { Library, Write } from './types'
+import { assignAddresses } from './zettel/branches'
 import { seed, blank } from './seed'
 import { trial } from './edition'
 
-const groups = ['books', 'cards', 'notes', 'highlights', 'logs', 'boards'] as const
+const groups = ['books', 'cards', 'notes', 'highlights', 'logs', 'boards', 'deletedEntries'] as const
 type Group = (typeof groups)[number]
 const BLOCK = 128
 const fields = ['positions', 'flow', 'noteHistory', 'dailyNew', 'comparison', 'forecast'] as const
@@ -15,10 +16,10 @@ interface Database extends DBSchema {
   books: { key: string; value: Blob | { bytes: ArrayBuffer; type: string } }
 }
 const stores = ['library', 'revision', 'parts', 'working', 'books'] as const
-// Earlier writers can drop note roles, filing state and map outlines.
-// Version 5 blocks them without rewriting any v2–4 records.
+// Older writers can silently flatten sources or lose the recovery archive.
+// Version 6 closes their connections without discarding any existing records.
 const db = (blocked: (() => void) | undefined, disconnect: () => void) =>
-  openDB<Database>('lumen-library', 5, {
+  openDB<Database>('lumen-library', 6, {
     blocked,
     upgrade(db, version, _, transaction) {
       // The open request reports upgrade failures to the caller. idb also
@@ -86,8 +87,8 @@ function changedBlocks(
     let first = 0
     // Boards are optional. An empty first block preserves an explicit []
     // across reloads so the next backup still matches byte for byte.
-    if (key === 'boards' && !items.length) {
-      add(next.boards ? table.put([], [key, 0]) : table.delete([key, 0]))
+    if ((key === 'boards' || key === 'deletedEntries') && !items.length) {
+      add(next[key] ? table.put([], [key, 0]) : table.delete([key, 0]))
       first = 1
     }
     for (let i = first; i < Math.max(items.length, old.length); i += size) {
@@ -176,7 +177,11 @@ function validLegacyManifest({ revision, data }: Database['library']['value']) {
     Number.isSafeInteger(revision) &&
     revision >= 1 &&
     !!data?.positions &&
-    groups.every((key) => Array.isArray(data[key]) || (key === 'boards' && data.boards === undefined))
+    groups.every(
+      (key) =>
+        Array.isArray(data[key]) ||
+        ((key === 'boards' || key === 'deletedEntries') && data[key] === undefined),
+    )
   )
 }
 
@@ -214,7 +219,7 @@ async function loadLibrary(conn: Awaited<ReturnType<typeof db>>) {
     )
       throw Error('Missing library revision')
     if (old && !validLegacyManifest(old)) throw Error('Invalid library manifest')
-    data = initial.data
+    data = old ? initial.data : { ...initial.data, notes: assignAddresses(initial.data.notes) }
     revision = (old?.revision ?? 0) + 1
     await writeBatch(tx, (add) => {
       add(meta.put(revision, 'main'))

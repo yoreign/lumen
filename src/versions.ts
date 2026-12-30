@@ -1,4 +1,7 @@
 import { canUseWikiLink, indexNotes, literal, normalize, removeNote, rename, wiki } from './links'
+import { deleteEntry } from './zettel/deletion'
+import { entryForSource, sourcesOf, replaceCitation } from './zettel/references'
+import { validPredecessor } from './zettel/branches'
 import { uid } from './utils'
 import type { Library, Note, NoteVersion, Source, LinkDescription } from './types'
 
@@ -52,7 +55,8 @@ export function sameSource(a?: Source, b?: Source) {
       a.quote === b.quote &&
       a.start === b.start &&
       a.end === b.end &&
-      a.highlightId === b.highlightId,
+      a.highlightId === b.highlightId &&
+      a.entryId === b.entryId,
     )
   )
 }
@@ -83,14 +87,20 @@ export function sameContent(a: Note, b: Note) {
     a.question === b.question &&
     (a.role ?? 'main') === (b.role ?? 'main') &&
     !!a.filed === !!b.filed &&
-    sameSource(a.source, b.source) &&
+    !!a.flagged === !!b.flagged &&
+    a.predecessor === b.predecessor &&
+    sourcesOf(a).length === sourcesOf(b).length &&
+    sourcesOf(a).every((s, i) => sameSource(s, sourcesOf(b)[i])) &&
     sameList(a.tags, b.tags) &&
     sameList(a.links, b.links) &&
+    sameList(a.cardIds ?? [], b.cardIds ?? []) &&
     sameDescriptions(a.descriptions, b.descriptions)
   )
 }
 
 export function saveNote(d: Library, old: Note | undefined, note: Note): Library {
+  if (note.role === 'reference' && note.source && note.source.entryId !== note.id)
+    note = { ...note, source: { ...note.source, entryId: note.id } }
   note = retainDescriptions(d.notes, note)
   const changed = old && !sameContent(old, note)
   // A restored session may come from a device with a faster clock.
@@ -114,9 +124,17 @@ export function setNoteLink(d: Library, from: string, to: string, linked = true)
   return saveNote(d, note, { ...note, links, updated: Date.now() })
 }
 
-export function deleteNote(d: Library, id: string): Library {
+export function deleteNote(d: Library, id: string, detachBranches = false): Library {
   const note = d.notes.find((n) => n.id === id)
   if (!note) return d
+  if (note.role === 'reference' && note.source) return deleteEntry(d, note)
+  if (d.notes.some((n) => n.predecessor === id)) {
+    if (!detachBranches) return d
+    d = {
+      ...d,
+      notes: d.notes.map((n) => (n.predecessor === id ? { ...n, predecessor: undefined } : n)),
+    }
+  }
   const incomingDescriptions = d.notes.flatMap((n) => {
     const description = n.descriptions?.find((x) => x.to === id)
     return description ? [{ from: n.id, description }] : []
@@ -194,7 +212,7 @@ export function restoreVersion(d: Library, version: NoteVersion, copy = false) {
   const title = restoredTitle(d.notes, saved, copy)
   const links = new Set(saved.links.filter((id) => id !== saved.id && valid.has(id)))
   const body = restoredBody(d.notes, version, title, links)
-  const candidate: Note = {
+  let candidate: Note = {
     ...saved,
     id: copy ? uid() : saved.id,
     title,
@@ -203,6 +221,36 @@ export function restoreVersion(d: Library, version: NoteVersion, copy = false) {
     updated: now,
     pinned: copy ? false : (current ?? deleted?.note ?? saved).pinned,
     links: [...links],
+  }
+  // Never reassign someone's original placement during a text restore.
+  candidate.cardIds = saved.cardIds?.filter((id) => d.cards.some((c) => c.id === id))
+  if (copy) {
+    candidate.address = undefined
+    candidate.predecessor = undefined
+  } else {
+    candidate.address = current?.address ?? saved.address
+    candidate.predecessor = current ? current.predecessor : saved.predecessor
+    if (!validPredecessor(d.notes, candidate.id, candidate.predecessor))
+      candidate.predecessor = undefined
+    if (!current && candidate.address && d.notes.some((n) => n.address === candidate.address))
+      candidate.address = undefined
+  }
+  if (saved.role === 'reference' && saved.source) {
+    if (!current) return { data: d, note: saved }
+    candidate.source = current.source
+    candidate.flagged = current.flagged
+  } else {
+    // A version can show historical evidence without reviving a removed
+    // citation. Keep only references that still belong to this note.
+    const sources = sourcesOf(candidate)
+    for (let i = sources.length - 1; i >= 0; i--) {
+      const s = sources[i]
+      if (
+        s.entryId &&
+        (!entryForSource(d, s) || (current && !sourcesOf(current).some((x) => x.entryId === s.entryId)))
+      )
+        candidate = replaceCitation(candidate, i)
+    }
   }
   const data = saveNote(d, current, candidate)
   // Use the filtered note again below, never the unvalidated snapshot.

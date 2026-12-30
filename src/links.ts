@@ -30,7 +30,7 @@ export function related(n: Note, notes: Note[]) {
 }
 // Link topology is shared by Notes, Atlas, Flow and the command palette.
 // Edits use immutable arrays, so each version can reuse its index safely.
-function buildLinks(notes: Note[]) {
+function buildLinks(notes: Note[], allNames?: Map<string, Note>) {
   const byName = new Map<string, Note>()
   const ambiguous = new Set<string>()
   for (const n of notes) {
@@ -38,6 +38,9 @@ function buildLinks(notes: Note[]) {
     if (byName.has(key)) ambiguous.add(key)
     byName.set(key, n)
   }
+  // Resolve a written name against the whole library before filtering by role.
+  // Otherwise a duplicate title could turn a source into a link between ideas.
+  const names = allNames ?? byName
   const byId = new Map(notes.map((n) => [n.id, n]))
   const outgoing = new Map(notes.map((n) => [n.id, [] as Note[]]))
   const incoming = new Map(notes.map((n) => [n.id, [] as Note[]]))
@@ -45,7 +48,8 @@ function buildLinks(notes: Note[]) {
   const edges = new Map<string, [string, string]>()
   const labels = new Map<string, LinkDescription>()
   for (const n of notes) {
-    const links = targetIds(n, byName)
+    const links = targetIds(n, names)
+    if (allNames && n.predecessor) links.add(n.predecessor)
     for (const d of n.descriptions ?? []) {
       if (links.has(d.to) && byId.has(d.to) && d.to !== n.id) labels.set(n.id + '/' + d.to, d)
     }
@@ -70,7 +74,19 @@ export function indexNotes(notes: Note[]) {
   }
   return index
 }
-export const graph = (notes: Note[]) => indexNotes(notes).edges
+const ideaIndexes = new WeakMap<Note[], ReturnType<typeof buildLinks>>()
+export function indexIdeas(notes: Note[]) {
+  let index = ideaIndexes.get(notes)
+  if (!index) {
+    index = buildLinks(
+      notes.filter((n) => (n.role ?? 'main') === 'main'),
+      indexNotes(notes).byName,
+    )
+    ideaIndexes.set(notes, index)
+  }
+  return index
+}
+export const graph = (notes: Note[]) => indexIdeas(notes).edges
 export function rename(notes: Note[], prev: Note | undefined, next: Note) {
   if (!prev) return [...notes, next]
   // A legacy archive can contain names that compare equal. Only the
@@ -117,8 +133,8 @@ export function removeNote(d: Library, id: string) {
 // Reflection queries have no links. Avoid rebuilding the complete graph for
 // a transient row each time the learner asks for related material in Flow.
 export function suggestionIndex(notes: Note[], mode: SuggestionMode) {
-  if (mode !== 'reflection') return indexNotes(notes)
-  return { byId: new Map(notes.map((n) => [n.id, n])), adjacent: new Map<string, Set<string>>() }
+  if (mode !== 'reflection') return indexIdeas(notes)
+  return { byId: indexIdeas(notes).byId, adjacent: new Map<string, Set<string>>() }
 }
 export function recommendationPass(note: Note, notes: Note[], mode: SuggestionMode = 'top') {
   return rank(note, notes, suggestionIndex(notes, mode), mode)

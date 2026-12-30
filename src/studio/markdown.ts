@@ -1,3 +1,5 @@
+import { sourcesOf } from '../zettel/references'
+import { isMain } from '../zettel/branches'
 import { literal } from '../links'
 import { samePassage } from '../passages'
 import type { Board, Book, Library, Source } from '../types'
@@ -88,12 +90,14 @@ export function studioMarkdown(data: Library, board: Board): string {
     if (existing) return existing
     const note = byId.get(id)
     if (!note) {
-      const old = data.noteHistory?.find((v) => v.kind === 'delete' && v.note.id === id)
+      const old = data.noteHistory?.find(
+        (v) => v.kind === 'delete' && v.note.id === id && v.note.role !== 'reference',
+      )
       return join('**Note unavailable**', old && line(old.note.title))
     }
     const title = line(note.title) || 'Untitled note'
     const number = notes.length + 1
-    const heading = join(title, note.source && sources.cite(note.source))
+    const heading = join(title, ...sourcesOf(note).map(sources.cite))
     notes.push(blocks('### Note ' + number, heading, text(note.body)))
     const label = join(title, ref('Note', number))
     references.set(id, label)
@@ -108,14 +112,19 @@ export function studioMarkdown(data: Library, board: Board): string {
     const train = structure.kind === 'train'
     const indents = ['']
     let number = 0
-    const rows = structure.steps.map(({ noteId, level = 0, reason }) => {
-      const marker = train && level === 0 ? ++number + '. ' : '- '
-      const prefix = indents[level] + marker
-      indents[level + 1] = ' '.repeat(prefix.length)
-      // Keep missing parents in place so their reasons and branches survive.
-      return row(prefix, noteRef(noteId), reason)
-    })
-    result.push(blocks(train ? '## Train of thought' : '## Topic hub', rows.join('\n')))
+    const rows = structure.steps
+      .filter(({ noteId }) => {
+        const note = byId.get(noteId)
+        return !note || isMain(note)
+      })
+      .map(({ noteId, level = 0, reason }) => {
+        const marker = train && level === 0 ? ++number + '. ' : '- '
+        const prefix = (indents[level] ?? '') + marker
+        indents[level + 1] = ' '.repeat(prefix.length)
+        // Keep missing parents in place so their reasons and branches survive.
+        return row(prefix, noteRef(noteId), reason)
+      })
+    result.push(blocks(train ? '## Structure note' : '## Topic hub', rows.join('\n')))
   }
   for (const lane of lanes) {
     const rows: string[] = []
