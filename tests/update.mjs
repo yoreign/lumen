@@ -77,6 +77,8 @@ try {
   await button(old, 'Settings').click()
   const before = await exportFromSettings(old)
   assert(before.data.notes.some((n) => n.title === text && n.body.includes('[[Feedback loops]]')))
+  // Preserve the previous reader's preference even on the first offline load.
+  await old.evaluate(() => localStorage.setItem('lumen-appearance', 'night'))
   const worker = await incoming
   await context.setOffline(true)
   await old.close()
@@ -99,6 +101,19 @@ try {
   const nextEntry = await entry(next)
   assert.notEqual(nextEntry, initialEntry, 'Still running the previous edition')
   assert((await readFile(resolve(current, 'index.html'), 'utf8')).includes(nextEntry))
+  await expect(next.locator('html')).toHaveAttribute('data-appearance', 'night')
+  const moonlight = await next.goto(origin + '?theme=moonlight#desk')
+  assert(moonlight.fromServiceWorker(), 'The offline copy did not handle the setup link')
+  await expect(next.locator('.hero')).toBeVisible({ timeout: 30000 })
+  await expect(next.locator('html')).toHaveAttribute('data-appearance', 'moonlight')
+  assert.equal(next.url(), origin + '#desk')
+  await next.evaluate(async () => {
+    for (const src of ['/moonlight.webp', '/moonlight.svg']) {
+      const image = new Image()
+      image.src = src
+      await image.decode()
+    }
+  })
   await button(next, 'Settings').click()
   const after = await exportFromSettings(next)
   assert.deepEqual(after.data, before.data)
@@ -109,6 +124,7 @@ try {
   await expect(next.getByRole('dialog', { name: 'One-day check' })).toBeVisible()
   await next.keyboard.press('Escape')
   await next.getByRole('button', { name: /The Art of Memory/ }).click()
+  await expect(next.locator('.reader')).toHaveAttribute('data-moonlight', '', { timeout: 30000 })
   await expect(
     next
       .getByRole('region', { name: 'Reading area' })
