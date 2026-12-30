@@ -1,4 +1,4 @@
-// Static by default. Explicit --codex adds four bounded, loopback-only study tasks.
+// Static by default. Explicit --codex enables bounded, loopback-only study tasks.
 import { createServer } from 'node:http'
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { dirname, join, relative, extname } from 'node:path'

@@ -43,6 +43,36 @@ test(
     if (data.text === 'fail') throw Error('PRIVATE')
     else if (data.text === 'bad') answer({question:'ok', answer:1, secret:'PRIVATE'})
     else if (data.text === 'slow') setTimeout(()=>answer({question:'Too late',answer:'No'}),15000)
+    else if (data.text === 'duplicate') console.log('{"question":"one","question":"two","answer":"three"}')
+    else if(data.task) {
+      assert.equal(schema.additionalProperties,false)
+      assert.equal(data.id,undefined)
+      if(data.task==='split'){
+        assert.deepEqual(data.parts.map(part=>part.slot),['s1','s2'])
+        assert.deepEqual(schema.properties.slot.enum,['s2','none'])
+        answer({slot:'s2',left:'One idea',right:'Another idea',reason:'Two claims.'})
+      } else if(data.task==='title')answer({title:'Practice takes time',reason:'Names the claim.'})
+      else if(data.task==='edit')answer({before:'A claim',after:'An idea',reason:'Clearer.'})
+      else if(schema.properties.question) {
+        assert.deepEqual(schema.required,['question'])
+        assert.ok(raw.includes('guiding question'))
+        assert.ok(!raw.includes('SECRET'))
+        answer({question:'What supports this idea?'})
+      } else {
+        assert.deepEqual(schema.required,['feedback'])
+        answer({feedback:'The next step explains the first.'})
+      }
+    }
+    else if(data.side==='front'){
+      assert.deepEqual(schema.required,['question'])
+      assert.equal(data.question,undefined)
+      answer({question:'How many?'})
+    }
+    else if(data.side==='back'){
+      assert.deepEqual(schema.required,['answer'])
+      assert.equal(data.answer,undefined)
+      answer({answer:'Three.'})
+    }
     else if (data.text) answer({ question:'How many?', answer:'Three.' })
     else if (data.candidates) {
       assert.equal(data.candidates[0].slot,'s1')
@@ -106,6 +136,107 @@ test(
       reason: 'Both discuss solar power.',
     })
     assert.deepEqual(await (await post('rank', options)).json(), { slots: ['s1'] })
+    for (const data of [
+      { ...card, side: 'both', question: 'Private draft' },
+      { ...card, side: 'front', question: 'Private draft' },
+      { ...card, side: 'back', answer: 'Private draft' },
+      { ...card, side: 'flip' },
+      { ...card, goal: 'arbitrary role' },
+      { ...card, instruction: 'x'.repeat(241) },
+      { ...card, side: 'front', answer: null },
+      { ...card, side: 'both', id: 'x' },
+    ])
+      assert.equal((await post('card', data)).status, 400)
+    assert.deepEqual(
+      await (
+        await post('card', {
+          ...card,
+          side: 'front',
+          answer: 'Three',
+          instruction: 'Ask for a number.',
+          goal: 'fact',
+        })
+      ).json(),
+      { question: 'How many?' },
+    )
+    assert.deepEqual(
+      await (await post('card', { ...card, side: 'back', question: 'How many?' })).json(),
+      { answer: 'Three.' },
+    )
+    assert.deepEqual(await (await post('card', { ...card, side: 'both' })).json(), {
+      question: 'How many?',
+      answer: 'Three.',
+    })
+    for (const data of [
+      {},
+      null,
+      { task: 'unknown', text: 'A claim' },
+      { task: 'constructor', text: 'A claim' },
+      { task: 'main', text: 'A claim', reference: 'SECRET' },
+      { task: 'main', text: 'A claim', instruction: { url: 'file://x' } },
+      { task: 'main', text: 'A claim', instruction: 'x'.repeat(241) },
+      { task: 'title', text: 'A claim', id: 'SECRET' },
+      { task: 'recall', text: 'A claim' },
+      { task: 'interpretation', text: 'A claim' },
+      { task: 'split', parts: ['One'] },
+      { task: 'split', parts: ['a'.repeat(2000), 'b'.repeat(2000)] },
+      { task: 'split', parts: Array(25).fill('A') },
+      { task: 'outline', text: 'A claim', steps: [{ ...from, id: 'SECRET' }] },
+      { task: 'outline', text: 'A claim', steps: Array(9).fill(from) },
+      { task: 'train', steps: [from, from], directions: ['maybe'] },
+      { task: 'train', steps: [from, from], directions: [] },
+      { task: 'train', steps: [from], directions: [] },
+      { task: 'train', steps: [from, from], directions: ['forward'], text: 'SECRET' },
+      { task: 'explain', text: '   ' },
+      { task: 'explain', text: '💡'.repeat(3001) },
+    ])
+      assert.equal((await post('coach', data)).status, 400)
+    const text = 'A claim'
+    const reference = 'The source'
+    const question = { question: 'What supports this idea?' }
+    const feedback = { feedback: 'The next step explains the first.' }
+    for (const task of ['main', 'reasoning', 'naming', 'placement', 'comment', 'fleeting']) {
+      assert.deepEqual(
+        await (await post('coach', { task, text, instruction: 'Focus on the main idea.' })).json(),
+        question,
+      )
+    }
+    for (const task of ['interpretation', 'evidence'])
+      assert.deepEqual(await (await post('coach', { task, text, reference })).json(), question)
+    for (const task of ['recall', 'practice'])
+      assert.deepEqual(await (await post('coach', { task, text, reference })).json(), feedback)
+    for (const task of ['explain', 'explore'])
+      assert.deepEqual(await (await post('coach', { task, text })).json(), feedback)
+    for (const task of ['outline', 'hub'])
+      assert.deepEqual(await (await post('coach', { task, text, steps: [from] })).json(), question)
+    assert.deepEqual(
+      await (await post('coach', { task: 'split', parts: ['First.', 'Second.'] })).json(),
+      { slot: 's2', left: 'One idea', right: 'Another idea', reason: 'Two claims.' },
+    )
+    assert.deepEqual(await (await post('coach', { task: 'title', text })).json(), {
+      title: 'Practice takes time',
+      reason: 'Names the claim.',
+    })
+    assert.deepEqual(await (await post('coach', { task: 'edit', text })).json(), {
+      before: 'A claim',
+      after: 'An idea',
+      reason: 'Clearer.',
+    })
+    assert.deepEqual(
+      await (
+        await post('coach', { task: 'train', steps: [from, from], directions: ['forward'] })
+      ).json(),
+      feedback,
+    )
+    assert.deepEqual(await (await post('place', options)).json(), {
+      slot: 's1',
+      reason: 'Both discuss solar power.',
+    })
+    assert.equal((await post('place', { ...options, candidates: Array(7).fill(from) })).status, 400)
+    assert.equal((await post('place', { ...options, relationship: 'Contrast' })).status, 400)
+    assert.equal((await post('link', { ...options, relationship: 'Arbitrary prompt' })).status, 400)
+    assert.equal((await post('rank', { ...options, instruction: 'x'.repeat(241) })).status, 400)
+    assert.equal((await post('link', { ...options, relationship: 'Contrast' })).status, 200)
     const scan = (body) =>
       post('scan', {}, { headers: { ...headers, 'Content-Type': 'image/png' }, body })
     assert.equal((await scan('no image')).status, 400)
@@ -114,7 +245,7 @@ test(
       'base64',
     )
     assert.deepEqual(await (await scan(png)).json(), { text: 'Two lines.' })
-    for (const text of ['bad', 'fail']) {
+    for (const text of ['bad', 'fail', 'duplicate']) {
       const result = await post('card', { text })
       assert.equal(result.status, 502)
       assert.doesNotMatch(await result.text(), /PRIVATE/)
