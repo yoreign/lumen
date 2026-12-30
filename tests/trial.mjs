@@ -70,7 +70,7 @@ async function nativeState(seed) {
   return result
 }
 
-async function checkPortable(browser, directory, backup) {
+async function checkPortable(browser, directory, backup, prompt) {
   const server = await serve(directory)
   const errors = []
   try {
@@ -100,13 +100,23 @@ async function checkPortable(browser, directory, backup) {
     ])
     const saved = await readFile(await download.path())
     assert(saved.equals(backup), 'Portable export changed after restoring the trial and reloading')
+    await page.keyboard.press('Escape')
+    await page.keyboard.press('g')
+    await page.keyboard.press('c')
+    await button('Cards').click()
+    await page.getByRole('textbox', { name: 'Search cards' }).fill(prompt)
+    await page.getByRole('button').filter({ hasText: prompt }).click()
+    await page.getByRole('button', { name: /Recall reader.*p\. 3/ }).click()
+    await expect(page.getByText('Citation preview', { exact: true })).toBeVisible()
+    await expect(page.getByLabel('Jump to page')).toHaveValue('3')
+    await expect(button('Read text from scan')).toBeVisible()
     await page.close()
     assert.deepEqual(errors, [])
     console.log(
       name,
       'portable import, reload and export matched all',
       saved.length,
-      'trial backup bytes.',
+      'trial backup bytes. The card opened the scan on page 3.',
     )
   } finally {
     await server.stop()
@@ -412,7 +422,7 @@ try {
   assert.equal(await page.title(), 'Storage control')
   assert.deepEqual(await page.evaluate(nativeState, false), before)
   assert.deepEqual(errors, [])
-  if (process.argv[3]) await checkPortable(browser, process.argv[3], complete)
+  if (process.argv[3]) await checkPortable(browser, process.argv[3], complete, prompt)
   console.log(name, 'offline trial passed: 4 modes, EPUB, PDF, note, review, reset, backup and restore.')
   console.log(
     'Native storage guards:',

@@ -42,7 +42,11 @@ function repeatsAnswer(heading: string, answers: readonly (string | undefined)[]
   return answers.some((answer) => {
     if (!answer) return false
     const start = answer.trimStart().slice(0, 512)
-    return plain(titleFromText(start)) === label || plain(start) === label
+    const line = plain(titleFromText(start))
+    if (line === label || plain(start) === label) return true
+    // A short capture can keep several sentences in its generated title.
+    // Match the opening claim, preserving shorter topic cues and decimals.
+    return line.split(/[.!](?=\s)|。/u, 1)[0] === label
   })
 }
 

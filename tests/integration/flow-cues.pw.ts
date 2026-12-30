@@ -134,7 +134,8 @@ test('Flow keeps the answer out of a margin-based cue and preserves a hand-writt
   const button = (name: string) => page.getByRole('button', { name, exact: true })
   const box = (name: string) => page.getByRole('textbox', { name, exact: true })
   const observation = 'Another turn of the tap before the hot water arrives can cause an overshoot.'
-  const answer = 'Wait for one adjustment to take effect before making another.'
+  const rule = 'Wait for one adjustment to take effect before making another.'
+  const answer = rule + ' Check the water.'
   const question = 'How could you avoid overshooting the desired temperature?'
   await page.goto('/#reader/guide-1')
   await expect(button('Select text')).toBeVisible()
@@ -155,6 +156,10 @@ test('Flow keeps the answer out of a margin-based cue and preserves a hand-writt
   await expect(later).toHaveAccessibleDescription(/may give away the answer/)
   await title.fill('Response delay')
   await expect(later).toHaveValue(/^Response delay/)
+  await title.fill(rule)
+  await expect(later).toHaveValue('')
+  await title.fill('Wait')
+  await expect(later).toHaveValue(/^Wait\n/)
   await title.fill(answer)
   await expect(later).toHaveValue('')
   await later.fill(question)

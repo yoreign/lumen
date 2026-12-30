@@ -46,6 +46,17 @@ it('keeps an equation, an answer and the first line of a captured note off the s
   expect(suggest('Sunlight')).toBe('Sunlight\n' + prompt)
 })
 
+it('withholds the opening sentence of a short answer and keeps a partial topic usable', () => {
+  const prompt = 'What happens?'
+  const suggest = (source: string, answer = 'Ice reflects light. Fresh snow reflects more.') =>
+    suggestedQuestion('', source, prompt, [], [answer])
+  expect(suggest('Ice reflects light')).toBeNull()
+  expect(suggest('Ice reflects light. (2)')).toBeNull()
+  expect(suggest('Ice')).toBe('Ice\n' + prompt)
+  expect(suggest('At 1', 'At 1.5 m the color changes. Look again.')).toBe('At 1\n' + prompt)
+  expect(suggest('冰反射光线', '冰反射光线。新雪反射得更多。')).toBeNull()
+})
+
 it('guards each part of an unfinished response, including a first attempt during a rewrite', () => {
   const empty = { noteId: 'a', step: 2, started: 1, draft: ' ' }
   expect(hasUnfinishedFlow()).toBe(false)

@@ -15,7 +15,7 @@ Imagine two claims in one chapter on musical practice. For one you might ask “
 
 Flow suggests a question using the title you enter and your recall prompt. Pick a short topic such as “Sight-reading” to keep the answer off the front. A title phrased as a question can stand on its own. **My question** keeps the original note’s wording.
 
-Once you edit the question, changing the title leaves your wording alone. If another note already uses the same generated prompt, the field starts blank. It can also start blank with a reminder to write a fresh question when the title would put an equation or a copied observation on the front. You can leave it blank and write a question later.
+Once you edit the question, changing the title leaves your wording alone. If another note already uses the same generated prompt, the field starts blank. It can also start blank with a reminder to write a fresh question when the title would put an equation or a copied observation on the front. For instance, Flow can suggest “Ice” as a topic while withholding “Ice reflects light” when that is the first sentence of the answer. You can leave the field blank and write a question later.
 
 After saving, **Make card** uses the question on the front. **Predict recall** uses it for a [one-day check](forecast.md). Both let you edit the wording. Flow allows up to 4,000 characters for a question. The one-day check asks you to shorten anything over 2,000. Existing cards and the original note keep their wording.
 
