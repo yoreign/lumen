@@ -198,7 +198,7 @@ export function SourceEditor({
                   type="button"
                   className="inline-action"
                   disabled={preview}
-                  aria-label={'Insert citation ' + (i + 1)}
+                  aria-label={'Cite source ' + (i + 1)}
                   title="Insert a marker at the cursor"
                   onClick={() => insert(i)}
                 >
@@ -245,7 +245,9 @@ export function SourceEditor({
               <div className="stack source-confirm">
                 <p>
                   Remove this source
-                  {uses ? ' and ' + uses + ' inline ' + (uses === 1 ? 'citation' : 'citations') : ''}{' '}
+                  {uses
+                    ? ' and ' + uses + ' inline ' + (uses === 1 ? 'citation' : 'citations')
+                    : ''}{' '}
                   from the draft? Your writing and the reference entry stay intact.
                 </p>
                 <div className="row wrap">

@@ -7,6 +7,7 @@ import { descriptionFor } from '../descriptions'
 import { indexIdeas } from '../links'
 import { NoteSelect } from '../NoteSelect'
 import { maskStyle } from '../recall/masks'
+import { sourcesOf } from '../zettel/references'
 import { download, editable, modifierKey, uid } from '../utils'
 import { compose, draw, maskFor, maxBranches, questionFor, type Choice } from './diagram'
 import './mapCard.css'
@@ -96,9 +97,10 @@ function Builder({ id, hide }: { id: string; hide?: string }) {
   function next() {
     if (!ready || !scene.current) return
     try {
+      const citations = sourcesOf(byId.get(noteId)!)
       card({
         noteId,
-        source: byId.get(noteId)?.source,
+        source: citations.length === 1 ? citations[0] : undefined,
         deck: 'Map recall',
         front,
         back,

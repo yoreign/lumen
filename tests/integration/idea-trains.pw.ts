@@ -247,7 +247,7 @@ test('a new branch keeps its original main note, ID and two independent citation
     const picker = p.getByLabel('Find a reference entry')
     await picker.fill(passage)
     await picker.press('Enter')
-    await button(p, 'Insert citation ' + (i + 1)).click()
+    await button(p, 'Cite source ' + (i + 1)).click()
   }
   await expect(body).toHaveValue('Both passages support the idea.[^1][^2]')
   expect(await p.getByRole('dialog').evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThan(2)

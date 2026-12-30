@@ -4,6 +4,7 @@ import gfm from 'remark-gfm'
 import { remarkStudyMath } from '../math/markdown'
 import type { Note } from '../types'
 import type { Overlay } from '../context'
+import { marker, replaceCitation, sourcesOf } from './references'
 
 export type Passage = {
   text: string
@@ -68,9 +69,25 @@ export function selectedPassage(body: string, selection: string, rendered = body
 }
 
 export function prepareIdea(parent: Note, passage: Passage): Extract<Overlay, { kind: 'note' }> {
+  const sources = sourcesOf(parent)
+  let draft: Partial<Note> = {
+    body: passage.text,
+    links: [parent.id],
+    tags: parent.tags,
+    source: sources[0],
+  }
+  if (sources.length > 1) {
+    draft.sources = sources
+    const cited = new Set([...passage.text.matchAll(marker)].map((m) => Number(m[1]) - 1))
+    // Without an inline citation the writer decides which sources apply.
+    // Remove unused entries backwards so each original index stays valid.
+    if (sources.some((_, i) => cited.has(i))) {
+      for (let i = sources.length - 1; i >= 0; i--) if (!cited.has(i)) draft = replaceCitation(draft, i)
+    }
+  }
   return {
     kind: 'note',
-    draft: { body: passage.text, links: [parent.id], tags: parent.tags, source: parent.source },
+    draft,
     extraction: { parent, passage },
   }
 }

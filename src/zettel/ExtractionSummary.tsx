@@ -3,6 +3,7 @@ import { NotebookPen } from 'lucide-react'
 import { useWorkspace } from '../context'
 import { hasOpenEdit } from '../drafts'
 import type { Extraction } from './passages'
+import { sourcesOf } from './references'
 import './extract.css'
 
 export function ExtractionSummary({
@@ -10,6 +11,7 @@ export function ExtractionSummary({
   title,
   move,
   setMove,
+  canToggleSource,
   keepSource,
   setKeepSource,
 }: {
@@ -17,6 +19,7 @@ export function ExtractionSummary({
   title: string
   move: boolean
   setMove: (value: boolean) => void
+  canToggleSource: boolean
   keepSource: boolean
   setKeepSource: (value: boolean) => void
 }) {
@@ -25,6 +28,7 @@ export function ExtractionSummary({
   const book = data.books.find((b) => b.id === parent.source?.bookId)
   const locked = useMemo(() => hasOpenEdit(parent.id), [parent.id])
   const span = passage.span
+  const multiple = sourcesOf(parent).length > 1
   return (
     <div className="extraction-summary stack">
       <div className="row">
@@ -50,7 +54,8 @@ export function ExtractionSummary({
           </blockquote>
         )}
       </details>
-      {parent.source && parent.role !== 'reference' && (
+      {multiple && <small>Review the sources below. Remove any this idea doesn’t use.</small>}
+      {!multiple && canToggleSource && parent.source && parent.role !== 'reference' && (
         <label>
           <input
             type="checkbox"

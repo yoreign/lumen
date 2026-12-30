@@ -9,7 +9,20 @@ import { passages, prepareIdea, selectedPassage } from './passages'
 import { develop, isCapture } from './roles'
 import './extract.css'
 
-export function selectedInArticle(button: HTMLElement | null): string {
+// Rendered superscripts belong to the source list, never to an answer.
+// Work on a copy so a partial selection keeps its full citation number
+// without disturbing the reader's selection.
+function restoreMarkers(copy: ParentNode, keep: boolean) {
+  const citations = copy.querySelectorAll<HTMLButtonElement>('.source-reference')
+  for (const citation of citations)
+    citation.replaceWith(keep && citation.textContent ? '[^' + citation.value + ']' : '')
+  return citations.length
+}
+
+export function selectedInArticle(
+  button: HTMLElement | null,
+  target: 'flashcard' | 'idea' = 'flashcard',
+): string {
   const container = button?.closest('article')?.querySelector(':scope > .prose')
   const selection = document.getSelection()
   if (
@@ -22,7 +35,14 @@ export function selectedInArticle(button: HTMLElement | null): string {
   const range = selection.getRangeAt(0)
   // Select a complete Markdown block instead of copying invisible math markup.
   if ([...container.querySelectorAll('.katex')].some((el) => range.intersectsNode(el))) return ''
-  return selection.toString().trim()
+  const root = range.commonAncestorContainer
+  if ((root instanceof Element ? root : root.parentElement)?.closest('.source-reference')) return ''
+  if (!container.querySelector('.source-reference')) return selection.toString().trim()
+  const copy = range.cloneContents()
+  if (!restoreMarkers(copy, target === 'idea')) return selection.toString().trim()
+  for (const block of copy.querySelectorAll('p, h1, h2, h3, h4, h5, h6')) block.after('\n\n')
+  for (const line of copy.querySelectorAll('br, li, tr')) line.after('\n')
+  return (copy.textContent ?? '').replace(/\n{3,}/g, '\n\n').trim()
 }
 
 export function ExtractAction({ note, afterFile }: { note: Note; afterFile?: () => void }) {
@@ -32,7 +52,13 @@ export function ExtractAction({ note, afterFile }: { note: Note; afterFile?: () 
   const capture = isCapture(note)
   function start(text: string) {
     if (capture) return show(develop(note, afterFile))
-    const rendered = trigger.current?.closest('article')?.querySelector(':scope > .prose')?.textContent
+    const article = trigger.current?.closest('article')?.querySelector(':scope > .prose')
+    let rendered = article?.textContent
+    if (article && text.includes('[^')) {
+      const copy = article.cloneNode(true) as Element
+      restoreMarkers(copy, true)
+      rendered = copy.textContent
+    }
     const choice = selectedPassage(note.body, text, rendered ?? '')
     if (choice) show(prepareIdea(note, choice))
     else show({ kind: 'extract', id: note.id })
@@ -48,7 +74,7 @@ export function ExtractAction({ note, afterFile }: { note: Note; afterFile?: () 
     )
       return
     e.preventDefault()
-    if (!e.repeat) start(selectedInArticle(trigger.current))
+    if (!e.repeat) start(selectedInArticle(trigger.current, 'idea'))
   })
   if (!capture && !note.body.trim()) return null
   return (
@@ -60,10 +86,10 @@ export function ExtractAction({ note, afterFile }: { note: Note; afterFile?: () 
       }
       ref={trigger}
       onPointerDown={() => {
-        captured.current = selectedInArticle(trigger.current)
+        captured.current = selectedInArticle(trigger.current, 'idea')
       }}
       onClick={(e) => {
-        const text = (e.detail && captured.current) || selectedInArticle(trigger.current)
+        const text = (e.detail && captured.current) || selectedInArticle(trigger.current, 'idea')
         captured.current = ''
         start(text)
       }}

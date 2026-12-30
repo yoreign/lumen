@@ -22,7 +22,7 @@ import { useEditorFocus } from './navigation/useEditorFocus'
 import { uid, modifierKey } from './utils'
 import { canUseWikiLink, normalize } from './links'
 import { titleMatches } from './search'
-import { saveNote } from './versions'
+import { sameSource, saveNote } from './versions'
 import type { Note, NoteRole, Library, Source } from './types'
 import { captureTitle, roleNames, inInbox, titleFromText } from './zettel/roles'
 import { ExtractionSummary } from './zettel/ExtractionSummary'
@@ -451,6 +451,11 @@ export default function NoteForm({
           title={title}
           move={move}
           setMove={setMove}
+          canToggleSource={
+            citations.length === 1 &&
+            sameSource(citations[0], extraction.parent.source) &&
+            (!keepSource || !body.includes('[^1]'))
+          }
           keepSource={keepSource}
           setKeepSource={setKeepSource}
         />

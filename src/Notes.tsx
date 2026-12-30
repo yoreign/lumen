@@ -90,6 +90,7 @@ export function Body({
                 <button
                   type="button"
                   className="source-reference"
+                  value={number}
                   aria-label={'Open source ' + number}
                   onClick={() => {
                     if (onSource) return onSource(sources[number - 1])

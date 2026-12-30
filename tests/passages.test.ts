@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { passages, prepareIdea, replacement, saveIdea, selectedPassage } from '../src/zettel/passages'
+import { sourcesOf, withSources } from '../src/zettel/references'
 import { indexNotes } from '../src/links'
 import { restoreVersion } from '../src/versions'
 import { seed } from '../src/seed'
@@ -57,6 +58,34 @@ describe('extracting a linked idea', () => {
     expect(replacement({ parent: { ...parent, body: raw }, passage: chosen }, 'Ocean')).toBe(
       raw.replace('水と塩。', '[[Ocean]]'),
     )
+  })
+  it('keeps the cited subset in source order and renumbers repeated and out-of-order markers', () => {
+    const sources = ['A', 'B', 'C', 'D'].map((quote, i) => ({ quote, page: i + 1, bookId: 'guide' }))
+    const multi = withSources(
+      { ...parent, body: 'One.[^1]\n\nFour.[^4] Two.[^2] Four again.[^4]\n\nThree.[^3]' },
+      sources,
+    )
+    const blocks = passages(multi.body)
+    const { draft, extraction } = prepareIdea(multi, blocks[1])
+    expect(draft.body).toBe('Four.[^2] Two.[^1] Four again.[^2]')
+    expect(sourcesOf(draft)).toEqual([sources[1], sources[3]])
+    expect(draft.source).toBe(sources[1])
+    expect(extraction?.passage.text).toBe('Four.[^4] Two.[^2] Four again.[^4]')
+    expect(replacement(extraction!, 'Review')).toBe('One.[^1]\n\n[[Review]]\n\nThree.[^3]')
+    const last = prepareIdea(multi, blocks[2]).draft
+    expect(last.body).toBe('Three.[^1]')
+    expect(sourcesOf(last)).toEqual([sources[2]])
+    expect(sourcesOf(multi)).toHaveLength(4)
+  })
+  it('keeps sources available when no valid inline citation identifies a passage', () => {
+    const sources = ['A', 'B'].map((quote, i) => ({ quote, page: i + 1, bookId: 'guide' }))
+    const multi = withSources(parent, sources)
+    for (const text of ['My own words.', 'Unresolved.[^7]', 'Both.[^1][^2]']) {
+      const { draft } = prepareIdea(multi, { kind: 'Selection', text })
+      expect(draft.body).toBe(text)
+      expect(sourcesOf(draft)).toEqual(sources)
+      expect(draft.source).toBe(sources[0])
+    }
   })
   it('links a copy without rewriting the parent or recording a spurious version', () => {
     const draft = prepareIdea(parent, passage).draft

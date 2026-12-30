@@ -112,7 +112,7 @@ export default function CardForm({
   const selected = useSelection && linkedNote?.id === draft.noteId ? picked : undefined
   const chooseOrigin =
     !draft.id &&
-    !figure &&
+    (!figure || cites.length > 1) &&
     linkedNote &&
     (linkedNote.role ?? 'main') === 'main' &&
     (!source || citedIndex >= 0) &&
@@ -121,7 +121,7 @@ export default function CardForm({
     ? 'selection'
     : citedIndex >= 0
       ? String(citedIndex)
-      : whole === noteId
+      : figure || whole === noteId
         ? 'note'
         : ''
   const needsChoice = !!chooseOrigin && !scope
@@ -432,7 +432,7 @@ export default function CardForm({
           {chooseOrigin && (
             <div className="lc-origin">
               <label>
-                Use for this flashcard
+                {figure ? 'Flashcard source' : 'Use for this flashcard'}
                 <select
                   ref={materialInput}
                   autoFocus={needsChoice}
@@ -446,11 +446,12 @@ export default function CardForm({
                     </option>
                   )}
                   {picked && noteId === draft.noteId && <option value="selection">Selected text</option>}
-                  <option value="note">Whole main note</option>
+                  <option value="note">{figure ? 'Main note only' : 'Whole main note'}</option>
                   {cites.map((citation, i) => {
                     const owner = books.find((b) => b.id === citation.bookId)
                     return (
                       <option key={i} value={String(i)}>
+                        {cites.length > 1 && i + 1 + '. '}
                         {owner?.title ?? 'Book'} · {owner?.format === 'epub' ? 'Section' : 'Page'}{' '}
                         {citation.page} ·{' '}
                         {(
