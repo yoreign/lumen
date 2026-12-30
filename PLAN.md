@@ -8,6 +8,12 @@ Resumed at `027308d` on the user's request. The goal is one dependable study lib
 2. Improve the first session and daily handoffs. Protect interrupted writing, source checks and blind attempts. Keep a clear distinction between a suggested connection and a link the learner has approved.
 3. Run a fresh independent walkthrough and focused browser regressions. Package the integrated trial and persistent local build, then exercise them using disposable profiles. Rerun the full unit, browser, offline, migration and packaging gates on the release candidate. Record results and the limits of what was tested.
 
+### Offline matches and first use
+
+The 128-dimensional English table in `b12e191` retrieves 31 of 64 independently chosen associations in the first six results, compared with 24 on the smaller table. It also returns candidates for every distractor. Keep this optional, expose the texts for comparison and ask the learner to name a link. [The model guide](docs/models.md) records the source, score limits and local processing. Fifteen targeted discovery, paired reflection and map writing scenarios each passed in Chromium, Firefox and WebKit. The resumed 38-case checkpoint also passed in Firefox and WebKit. The checked pair in `a265657` survives a visit to the cited passage, provided the learner returns to the same attempt with the same evidence. A reload keeps the draft for another comparison.
+
+The guide now starts at a sentence in *The Art of Memory*. Reading the source and seeing the example note do not create a map. Explicitly trying the sample brings six notes into a train. Use the same map for a paired explanation, a card and an answer in Studio. A returning writer should see the most recently edited map, an entry to their draft and a count of captures awaiting development. Respect a hidden Studio board at every entry point. Independent review found that the pin dialog could expose membership and that the delete preview missed a note used only in a map. Verify both corrections with recovery and narrow screen cases before packaging.
+
 ## Requested pause • 29 December 2026, 21:52 UTC
 
 The last integrated application checkpoint is `0a777e8`. Development and local test sessions stopped at the user’s request. Current downloads predate this integration. No new release has been published.

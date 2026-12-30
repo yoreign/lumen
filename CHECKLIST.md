@@ -3,9 +3,9 @@
 ## Current priority • Integrated release, resumed 30 December 2026
 
 - [x] Resume the saved application and assign independent review, interaction and packaging roles
-- [ ] Give new and returning learners direct entry to reading, note development and writing from a named map
-- [ ] Validate browser and keyboard continuity from a citation through a paired explanation
-- [ ] Document AI support, the offline model evaluation, known limitations and local data handling
+- [x] Give new and returning learners direct entry to reading, note development and writing from a named map
+- [x] Validate browser and keyboard continuity from a citation through a paired explanation
+- [x] Document AI support, the offline model evaluation, known limitations and local data handling
 - [ ] Regenerate the illustrated tour, keyboard guide and complete trial and local downloads
 - [ ] Rehearse the release from the actual downloaded files with no external services
 
@@ -29,14 +29,17 @@
 - [x] Trace a published draft to its selected claims and sources and export the writing
 - [x] Continue a thought directly from a map step, choosing a sibling or a branch
 - [x] Surface promising links within and outside the chosen map, with reasons the reader can inspect
-- [ ] Evaluate and package a small English text embedding model for offline links even without a browser language model
-- [ ] Show what evidence the suggestions used and distinguish semantic similarity from a factual claim
+- [x] Evaluate and package a small English text embedding model for offline links even without a browser language model
+- [x] Show what evidence the suggestions used and distinguish semantic similarity from a factual claim
 - [ ] Protect blind Studio attempts and paused or interrupted comparisons across all entry points
 - [x] Prevent example cleanup from removing user work, including archives with similar IDs
 - [x] Exercise one continuous reading, making, thinking, writing and recovery session
-- [ ] Preserve an unchanged pair’s comparison on a citation round-trip and restore the advertised shortcuts
-- [ ] Resume the interrupted WebKit batch and check new branch and link paths in Firefox and WebKit
-- [ ] Update navigation, study guide and starter material around one continuous journey
+- [x] Preserve an unchanged pair’s comparison on a citation round-trip and restore the advertised shortcuts
+- [x] Resume the interrupted WebKit batch and check new branch and link paths in Firefox and WebKit
+- [x] Update navigation, study guide and starter material around one continuous journey
+- [x] Bring the opening diagram into view on a laptop and check the same task on a phone
+- [ ] Close membership leaks from hidden Studio pins, guide tiles and stale editors
+- [ ] Warn before removing a map-only idea and check recovery when its name has been reused
 - [ ] Test a novice and expert path, interruption, accessibility, dark mode and narrow phones
 - [ ] Resolve review findings, run the complete cross-engine gate, verify offline migration and fresh downloads
 
