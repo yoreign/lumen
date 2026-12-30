@@ -1,6 +1,6 @@
 # Workspace search review
 
-I evaluated the palette’s action and ranking code from the working tree at `00a77b9` in Node with synthetic records, a synchronous memo callback and stub navigation. The only local palette change at inspection was the highlight citation handoff. Keyboard and accessibility observations come from source review. No browser or personal library was involved.
+I evaluated the palette’s action and ranking code from the working tree at `cf54b02` in Node with synthetic records, a synchronous memo callback and stub navigation. The only local palette change at inspection was the highlight citation handoff. Keyboard and accessibility observations come from source review. No browser or personal library was involved.
 
 ## Findings in priority order
 

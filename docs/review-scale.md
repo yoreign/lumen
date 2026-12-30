@@ -22,7 +22,7 @@ Use a disposable browser profile for each collection. In that profile, remove th
 
 ## What was measured
 
-The browser checks compared isolated production builds `cc8a7c2` and `4193134` in Chromium, with one worker and synthetic Markdown. The initial hub import mounted 2,000 note rows and over 30,000 page elements. The revised view mounted 100 rows and about 1,460 elements. Atlas displayed 17 nodes per full hub page. Network fit used a canvas, and searching for the last note mounted 18 interactive labels at 1366 × 850. The second branch page held the same titles at 390 × 844. These counts describe this fixture and viewport. Browser timings on a shared machine vary substantially.
+The browser checks compared isolated production builds `23b0396` and `b2c6e59` in Chromium, with one worker and synthetic Markdown. The initial hub import mounted 2,000 note rows and over 30,000 page elements. The revised view mounted 100 rows and about 1,460 elements. Atlas displayed 17 nodes per full hub page. Network fit used a canvas, and searching for the last note mounted 18 interactive labels at 1366 × 850. The second branch page held the same titles at 390 × 844. These counts describe this fixture and viewport. Browser timings on a shared machine vary substantially.
 
 The disk-backed chain opened at page 20 of 20. An interior note showed a forward link, a backlink and suggestions. The 1,999-step path used 67 pages of at most 30 notes. Following a step, choosing **Isolate**, pressing J then Enter and reloading reopened the chosen note. Allow time for large file selections. The 2,000-file preview took about 31 seconds in one heavily loaded run, including Playwright transfer time.
 

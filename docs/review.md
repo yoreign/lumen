@@ -2,7 +2,7 @@
 
 ## Lumen 2.0 • 30 December 2026
 
-The application and checks are frozen at `9d2b521`. The reference run uses a Linux workspace with Node.js 24.22.3 and Playwright 1.66.1. Each engine opens a separate loopback address with disposable profiles. The app comes from the extracted portable edition and the tests come from the corresponding source archive. The release runs use one worker per engine with a 135-second case limit and a 20-second assertion limit unless a test sets its own. Traces are off. The normal development defaults are in [Playwright configuration](../playwright.config.ts).
+The application and checks are frozen at `d564cb9`. The reference run uses a Linux workspace with Node.js 24.22.3 and Playwright 1.66.1. Each engine opens a separate loopback address with disposable profiles. The app comes from the extracted portable edition and the tests come from the corresponding source archive. The release runs use one worker per engine with a 135-second case limit and a 20-second assertion limit unless a test sets its own. Traces are off. The normal development defaults are in [Playwright configuration](../playwright.config.ts).
 
 | Check | Result |
 | --- | --- |

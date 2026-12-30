@@ -1,6 +1,6 @@
 # Six months with one Lumen library
 
-Snapshot `3ead717`, compared with release `48089d5`. I exercised the committed TypeScript modules in memory with synthetic records and a generated PDF. The launcher, service worker and UI findings come from source inspection. No browser or existing library was used.
+Snapshot `f82ac86`, compared with release `33f62a9`. I exercised the committed TypeScript modules in memory with synthetic records and a generated PDF. The launcher, service worker and UI findings come from source inspection. No browser or existing library was used.
 
 ## 1. High · An older copy can silently discard newer fields
 

@@ -8,7 +8,7 @@ The standalone trial is temporary. Keep a downloaded backup before closing or re
 
 ## Release pass • 30 December 2026
 
-Resumed at `027308d` on the user's request. The goal is one dependable study library. The first screen should offer a short path into the full reading and writing process, with ordinary keyboard-driven review one action away. A returning reader should be able to resume a capture, a train of thought or a piece of writing without setting up a session again.
+Resumed at `2f336c3` on the user's request. The goal is one dependable study library. The first screen should offer a short path into the full reading and writing process, with ordinary keyboard-driven review one action away. A returning reader should be able to resume a capture, a train of thought or a piece of writing without setting up a session again.
 
 1. Evaluate related-note retrieval on independently written examples before enabling the optional local model. Make results inspectable and keep search, deliberate links and card prompts available offline.
 2. Improve the first session and daily handoffs. Protect interrupted writing, source checks and blind attempts. Keep a clear distinction between a suggested connection and a link the learner has approved.
@@ -16,7 +16,7 @@ Resumed at `027308d` on the user's request. The goal is one dependable study lib
 
 ### Offline matches and first use
 
-The 128-dimensional English table in `b12e191` retrieves 31 of 64 independently chosen associations in the first six results, compared with 24 on the smaller table. It also returns candidates for every distractor. Keep this optional, expose the texts for comparison and ask the learner to name a link. [The model guide](docs/models.md) records the source, score limits and local processing. Fifteen targeted discovery, paired reflection and map writing scenarios each passed in Chromium, Firefox and WebKit. The resumed 38-case checkpoint also passed in Firefox and WebKit. The checked pair in `a265657` survives a visit to the cited passage, provided the learner returns to the same attempt with the same evidence. A reload keeps the draft for another comparison.
+The 128-dimensional English table in `ce72bcc` retrieves 31 of 64 independently chosen associations in the first six results, compared with 24 on the smaller table. It also returns candidates for every distractor. Keep this optional, expose the texts for comparison and ask the learner to name a link. [The model guide](docs/models.md) records the source, score limits and local processing. Fifteen targeted discovery, paired reflection and map writing scenarios each passed in Chromium, Firefox and WebKit. The resumed 38-case checkpoint also passed in Firefox and WebKit. The checked pair in `22e04d8` survives a visit to the cited passage, provided the learner returns to the same attempt with the same evidence. A reload keeps the draft for another comparison.
 
 The guide now starts at a sentence in *The Art of Memory*. Reading the source and seeing the example note do not create a map. Explicitly trying the sample brings six notes into a train. Use the same map for a paired explanation, a card and an answer in Studio. A returning writer should see the most recently edited map, an entry to their draft and a count of captures awaiting development. Respect a hidden Studio board at every entry point. Independent review found that the pin dialog could expose membership and that the delete preview missed a note used only in a map. Verify both corrections with recovery and narrow screen cases before packaging.
 
@@ -44,11 +44,11 @@ The main rehearsal produced 71 reference screenshots, including the 12 steps in 
 
 ### Release rehearsal and recall
 
-The first integrated 2.0 candidate at `fc34d95` passed 631 unit checks and four portable package checks. In isolated Firefox and WebKit profiles, both the guided exercise and a personal session worked from a single local HTML file with networking disabled. Imported books, a note and a review survived the move to the persistent edition. After restoring and reloading, each browser's export matched its original trial download byte for byte.
+The first integrated 2.0 candidate at `ec27e64` passed 631 unit checks and four portable package checks. In isolated Firefox and WebKit profiles, both the guided exercise and a personal session worked from a single local HTML file with networking disabled. Imported books, a note and a review survived the move to the persistent edition. After restoring and reloading, each browser's export matched its original trial download byte for byte.
 
 The first candidate rebuilt from the standalone source archive using a cached, clean dependency install. The rebuilt trial, unpacked archive contents and app files matched the originals. In the next revision, solo Flow withholds titles until requested and avoids offering a card cue that repeats the answer. Studio brings the title and claim into view on return to a step in a long outline. All 16 targeted solo Flow and Studio cases passed on each browser engine. Repeat the exercises on the distributed files and record the complete results.
 
-### Integrated candidate • `2a84fa9`
+### Integrated candidate • `a265705`
 
 An independent reader flagged a focus problem after returning to a long shelf. At 320 × 568 pixels the title had focus 927 pixels from the top of the window. Reveal the selected book after navigation, provided the learner has not moved. The retest put the title at 347 pixels, with its controls in view. In a separate rehearsal, remove a paused answer’s source, resume it and check that saving a different citation requires an explicit choice. The six book recall cases passed in each engine. The original Chromium shelf test selected the first book in descending order. The corrected case starts with the last one off screen.
 
@@ -62,7 +62,7 @@ Offline upgrades from the 1.2 and 1.3 builds succeeded in Chromium. A note saved
 
 The illustrated tour follows one reader from a passage through a margin note, card, claim, map, paired explanation, written synthesis and shortened review answer. It uses 24 of 71 captures from the production app. The standalone gallery passed at seven widths from 320 to 1600 pixels, including keyboard navigation and three automated accessibility scans. The four-workspace overview and printed study exercise accompany the offline tour.
 
-### Final application and test snapshot • `9d2b521`
+### Final application and test snapshot • `d564cb9`
 
 Independent review caught a short title that could repeat the first complete sentence of an answer. Check it against the generated question, keep a shorter topic usable, and leave a hand-written question alone. All 633 unit checks passed. The revised phone help and Flow checks passed separately on Chromium, Firefox and WebKit. The same production app, extracted from the portable archive, now serves the full browser suite from its matching source download.
 
@@ -72,7 +72,7 @@ Firefox and WebKit each completed the offline guided exercise and transferred a 
 
 ### Requested pause • 29 December 2026, 21:52 UTC
 
-The last integrated application checkpoint is `0a777e8`. Development and local test sessions stopped at the user’s request. Current downloads predate this integration. No new release has been published.
+The last integrated application checkpoint is `733a0f8`. Development and local test sessions stopped at the user’s request. Current downloads predate this integration. No new release has been published.
 
 The PDF-to-publication rehearsal including fresh-profile restore passed on Chromium, Firefox and WebKit. The later 23-case assistance and discovery batch passed on Chromium and Firefox. WebKit was deliberately stopped after 16 passes, with one scenario interrupted and six unstarted. The new branch, placement and cross-map link journeys also passed on Chromium. The most recent example-file protection changes have focused tests, not a full release gate.
 
@@ -98,7 +98,7 @@ The user has tried the four workspaces and wants an integrated system. This take
 
 Use the lake field guide and a fresh book to exercise fact → card and observation → main note → map → explanation → writing. Verify keyboard-only operation, small screens, light and dark modes, deliberate cancellation, failed writes, backups and independent review. Preserve existing user data through versioned storage and test upgrades offline. Rebuild user downloads only after clean rehearsals. Record research scope and adaptations in [Method](docs/method.md).
 
-The previous pause finished at `73b8c83`. On resuming, all four pending book recall tests passed in Chromium, Firefox and WebKit after making the Likely selector exact. The WebKit journal failure was reproduced by holding a database transaction. Show the distinction between a selected mark and its completed save before a deliberate reload.
+The previous pause finished at `8e3123f`. On resuming, all four pending book recall tests passed in Chromium, Firefox and WebKit after making the Likely selector exact. The WebKit journal failure was reproduced by holding a database transaction. Show the distinction between a selected mark and its completed save before a deliberate reload.
 
 ### Implementation record
 
@@ -106,7 +106,7 @@ The previous pause finished at `73b8c83`. On resuming, all four pending book rec
 - **Shared map identity.** Maps now have dedicated addresses in Atlas. A map ID also selects the writing board and the pair exercise. Preserve the last chosen member in this tab. Keep the existing network and individual Flow sessions reachable without changing the selected notes or overwriting work.
 - **Offline suggestions.** Begin with reversible prompts based on the learner’s own text. Model access is optional and limited to an explicit on-device request. No API keys, remote study data, or automatic links.
 
-- **Integrated checkpoint `905e262`.** The new map index, branches, search, topic and map practice, paired Flow, Studio outline, publication and export now work together. The 33 connected scenarios have passed on each of Chromium, Firefox and WebKit, including upgrading an existing board. Independent review is checking hidden sources and interrupted sessions.
+- **Integrated checkpoint `3f5a331`.** The new map index, branches, search, topic and map practice, paired Flow, Studio outline, publication and export now work together. The 33 connected scenarios have passed on each of Chromium, Firefox and WebKit, including upgrading an existing board. Independent review is checking hidden sources and interrupted sessions.
 - **Next design pass.** Make it easy to continue a particular idea, choosing a follow-up or a side branch at composition time. Invite connection suggestions across the library with the evidence visible and no automatic links. Exercise one book all the way to a saved, restored piece of writing, using the journey to tune navigation and first use.
 
 ### Connection and authoring pass
@@ -373,7 +373,7 @@ The new guide makes the same promise on each entry path. The selected note shoul
 
 The reading reviewer reproduced a real timing gap with a densely drawn PDF. The text layer was selectable before the final chart had painted. A native selection now carries its original offsets immediately. A queued keyboard selection waits for its passage to appear. From a book or an existing highlight, use L to add a source to an existing note after checking it. The committed reference index and the history of that same note are the acceptance criteria.
 
-The first release rehearsal at 950b397 passed 343 unit tests. Three earlier builds, including both previous portable editions, upgraded with the network disconnected. A second independent pass identified interrupted changes that had just moved to a different field, such as a hidden Studio answer after revealing the sources. Exercise these transitions, protect unfinished questions and check repeated recovery before shipping.
+The first release rehearsal at 4229d69 passed 343 unit tests. Three earlier builds, including both previous portable editions, upgraded with the network disconnected. A second independent pass identified interrupted changes that had just moved to a different field, such as a hidden Studio answer after revealing the sources. Exercise these transitions, protect unfinished questions and check repeated recovery before shipping.
 
 ## Primary library safeguards
 
@@ -389,7 +389,7 @@ For the next round, trace two longer-term uses of a primary library. First, foll
 
 ## Download and practice without a server
 
-Build 1.2 at 3363ead corrected the keyboard selection issue. The new case and the original passage-to-question sequence passed on three engines. Clean source installation passed 348 unit tests and reproduced the entire portable build. All three offline upgrades retained the original attachment bytes. The personal preview remains on 1.1 after its restart was blocked. Treat the portable download as the release.
+Build 1.2 at 2726432 corrected the keyboard selection issue. The new case and the original passage-to-question sequence passed on three engines. Clean source installation passed 348 unit tests and reproduced the entire portable build. All three offline upgrades retained the original attachment bytes. The personal preview remains on 1.1 after its restart was blocked. Treat the portable download as the release.
 
 A morning trial should take one file and open locally. Build an additional, offline, temporary edition from the same source. Keep its learning and reading features, separate all browser state from installed copies, refuse network access in the page, show the lifetime of its library at all times and make export easy. Prefer the portable server edition for a durable library. Verify the trial in several browser engines, including reopening it from disk, and move a real exported library into the durable version.
 
@@ -407,7 +407,7 @@ Three narrow fixes for native menus are in review. Confirm the guide, Library fi
 
 ## Trial and named places
 
-The temporary file built from e5f9a59 is available with a tested transfer into the 1.2 app. Firefox and WebKit opened the same file with outside requests blocked. Each engine imported a new illustrated EPUB, a scanned PDF and twelve Anki cards. Both read all three test lines from the image. The trial guards a first draft before any other save. It stores topic names and passage details in memory, and stale history returns to the guide. All 75 measurements of native menus in Chromium and WebKit passed after three changes to vertical padding.
+The temporary file built from fa2a488 is available with a tested transfer into the 1.2 app. Firefox and WebKit opened the same file with outside requests blocked. Each engine imported a new illustrated EPUB, a scanned PDF and twelve Anki cards. Both read all three test lines from the image. The trial guards a first draft before any other save. It stores topic names and passage details in memory, and stale history returns to the guide. All 75 measurements of native menus in Chromium and WebKit passed after three changes to vertical padding.
 
 Search now finds the learner’s own names for places across books. The first Chromium rehearsal revisited 25.37% of an EPUB section without moving the 84% reading position, then chose to adopt the saved position. Another case used a passage from preview in Flow. Check those actions on other engines alongside the next release.
 
@@ -415,7 +415,7 @@ Independent review found two more continuity risks. Keep a changed Flow referenc
 
 ## Frozen 1.3 candidate and checks beyond first use
 
-The 340-case browser suites started on the same application and test snapshot at 6b341ef. Targeted cases for earlier answers, edited Flow sources, bookmarks and missed cards passed on all three engines. The independent learner pass reproduced all six intended outcomes. The first WebKit run of the PDF notebook workflow reached a saved position, but its bookmark control still said Add. Investigate the transition and verify the visible control alongside the fractional position.
+The 340-case browser suites started on the same application and test snapshot at 08e66cb. Targeted cases for earlier answers, edited Flow sources, bookmarks and missed cards passed on all three engines. The independent learner pass reproduced all six intended outcomes. The first WebKit run of the PDF notebook workflow reached a saved position, but its bookmark control still said Add. Investigate the transition and verify the visible control alongside the fractional position.
 
 The two-sided guide traces one idea across four workspaces, then gives a compact keyboard reference. Both pages were rendered and checked. All three fonts are embedded. The six-page field guide remained byte-identical after sharing font code. The launcher and archive fixtures now cover both guides. Include them in clean releases.
 
@@ -443,10 +443,10 @@ An independent reviewer found a risk in the first book exercise implementation. 
 
 The user requested a pause. No test or build jobs continue. The existing hosted preview remains at 1.1. Automatic approval review declined its restart because of possible exposure of private study files. Leave the preview alone. The public-facing downloads in the local release folder are unchanged. The portable app and source are 1.2. The temporary HTML trial is a separate early 1.3 build. Export a backup before leaving the trial.
 
-The latest completed note and citation checkpoint is `5ccf974`. The next commit stores an **unreleased** book exercise. Its 9 model tests and production build passed. Its four new browser tests have been written and enumerated, and have **not run**. The first layout received a keyboard and accessibility pass in Chromium. The subsequent fixes for failed writes, Cancel, stale links, mobile focus and returning to the exercise still need browser verification.
+The latest completed note and citation checkpoint is `dbe60bb`. The next commit stores an **unreleased** book exercise. Its 9 model tests and production build passed. Its four new browser tests have been written and enumerated, and have **not run**. The first layout received a keyboard and accessibility pass in Chromium. The subsequent fixes for failed writes, Cancel, stale links, mobile focus and returning to the exercise still need browser verification.
 
-The frozen 1.3 portable candidate at `05b9ced` is in `.cache/checkpoint-NUUL/release`. A clean install ran 404 unit tests and reproduced both archives. The standalone candidate `.cache/hand13.html` passed offline use, imports, OCR and backup transfer in Firefox and WebKit. The restored backup matched 418,012 bytes in Firefox and 417,976 bytes in WebKit. Release migration checks, a fresh tour and the rest of the browser gate remain pending. Do not replace the current downloads yet.
+The frozen 1.3 portable candidate at `61cfdb2` is in `.cache/checkpoint-NUUL/release`. A clean install ran 404 unit tests and reproduced both archives. The standalone candidate `.cache/hand13.html` passed offline use, imports, OCR and backup transfer in Firefox and WebKit. The restored backup matched 418,012 bytes in Firefox and 417,976 bytes in WebKit. Release migration checks, a fresh tour and the rest of the browser gate remain pending. Do not replace the current downloads yet.
 
-The earlier 340-case suites on `6b341ef` were interrupted on request. The logs in `.cache/ridge-*-test.log` show 189 passes in Chromium, 132 in Firefox and 121 in WebKit. WebKit reported two failures before interruption. The PDF bookmark fix at `0579ae5` subsequently passed stronger targeted checks in all three engines. **Start by reproducing the WebKit two-week journal failure** in `tests/integration/fortnight.pw.ts:85`. The Key fact → Missed choice remained unselected. The captured evidence is in `.cache/ridge-webkit-results/fortnight*`. Distinguish the three deliberate interruptions from failures.
+The earlier 340-case suites on `08e66cb` were interrupted on request. The logs in `.cache/ridge-*-test.log` show 189 passes in Chromium, 132 in Firefox and 121 in WebKit. WebKit reported two failures before interruption. The PDF bookmark fix at `d0ec9b4` subsequently passed stronger targeted checks in all three engines. **Start by reproducing the WebKit two-week journal failure** in `tests/integration/fortnight.pw.ts:85`. The Key fact → Missed choice remained unselected. The captured evidence is in `.cache/ridge-webkit-results/fortnight*`. Distinguish the three deliberate interruptions from failures.
 
 Then run `tests/integration/book-recall.pw.ts` on the checkpoint. The local test configuration `.cache/readback.config.ts` uses the copied source and test files in `.cache/source-SX9A` and serves `.cache/window2`. Use a fresh build and app tests for fixes. Add proof of a changed citation in a second tab, an exact saved highlight, an exercise that loses its only source and a shelf selection below the fold. Update the reader and evidence guides. Run a clean three-engine gate, migration and offline checks before publishing new downloads.

@@ -1,6 +1,6 @@
 # Predicting recall of one passage
 
-**Try one optional check at a time.** Start from a question in Notes or a finished Flow reflection. Bring it back on Desk after 24 hours. Keep ordinary study available. Design review of the working tree after `e069a39`.
+**Try one optional check at a time.** Start from a question in Notes or a finished Flow reflection. Bring it back on Desk after 24 hours. Keep ordinary study available. Design review of the working tree after `1f1bdff`.
 
 ## Which approach fits?
 

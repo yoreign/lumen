@@ -1,6 +1,6 @@
 # A reading inbox worth testing
 
-Source review of `6f7a7bd`. The proposed trial has yet to run.
+Source review of `0ab5e1b`. The proposed trial has yet to run.
 
 **Try a Highlights view in Library.** After marking six papers, a learner wants to find passages still missing a note or card. [Notebooks](book-notebook.md) organize one book at a time. [Flow](../src/FlowMaterial.tsx) offers recall from any highlight. [Studio](../src/studio/BoardDialogs.tsx) filters highlights against the chosen board. None identifies uncited passages across a shelf.
 
