@@ -112,6 +112,11 @@ it('publishes distinct references, skips vanished notes and preserves the full r
   })
   expect(getBoard(result.data, board.id)?.resultId).toBe(result.note.id)
   const saved = getBoard(result.data, board.id)!
+  expect(matchesPublication(result.data, saved)).toBe(true)
+  for (const submission of [saved, board])
+    expect(publish(result.data, submission, { title: saved.title, includeOutline: true }).data).toBe(
+      result.data,
+    )
   const again = publish(result.data, saved, { title: 'Another version', includeOutline: false })
   expect(again.data.notes.length).toBe(result.data.notes.length + 1)
   expect(again.note.links).toHaveLength(2)
@@ -279,6 +284,40 @@ function crossing(includeOutline: boolean) {
   const [original] = indexNotes(data.notes).outgoing.get(note.id)!
   return { data, note, original, saved, options }
 }
+
+it('retains a legacy quote-only stamp and avoids a second publication for blank comments', () => {
+  const { data, original, saved, options } = crossing(false)
+  // Captured before reader pins included their live reference comments.
+  expect(saved.publication?.material).toBe('2q-1r8re7e-120skwy')
+  const whitespace = saveNote(data, original, { ...original, body: '  \n' })
+  for (const library of [data, whitespace]) {
+    expect(matchesPublication(library, saved)).toBe(true)
+    expect(publish(library, saved, options).data).toBe(library)
+  }
+})
+
+it('tracks added, edited and removed reader comments while keeping earlier syntheses intact', () => {
+  const { data, note, original, saved, options } = crossing(false)
+  const bound: Board = { ...saved, items: [{ ...saved.items[0], source: original.source }] }
+  let library: Library = putBoard(data, bound)
+  let item = original
+  let board = bound
+  for (const body of ['A low crossing.', 'A wide crossing.', '']) {
+    const next = { ...item, body }
+    library = saveNote(library, item, next)
+    item = next
+    expect(publicationState(library, board).status).toBe('changed')
+    const revised = publish(library, board, options)
+    expect(revised.note.id).not.toBe(board.resultId)
+    expect(revised.data.notes).toContain(note)
+    expect(revised.data.cards).toBe(data.cards)
+    library = revised.data
+    board = getBoard(library, board.id)!
+    expect(matchesPublication(library, board)).toBe(true)
+    expect(publish(library, board, options).data).toBe(library)
+  }
+  expect(board.publication?.material).toBe(saved.publication?.material)
+})
 
 it.each([true, false])(
   'checks the exact linked occurrence and preserves independent edits and grades (outline %s)',

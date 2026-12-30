@@ -8,6 +8,7 @@ import { canUseWikiLink, indexNotes, literal, wikiOrText, normalize } from '../l
 import { createCard } from '../recall/scheduler'
 import type { Board, Evidence, EvidenceLane, Library, Note, Source, Structure } from '../types'
 import { uid } from '../utils'
+import { sameSource } from '../versions'
 
 export type Pin = { noteId: string; source?: never } | { source: Source; noteId?: never }
 export type StudioAction =
@@ -116,13 +117,16 @@ function materialStamp(data: Library, board: Board) {
       .filter((i) => i.lane === lane)
       .map((i) => {
         const note = i.noteId ? notes.get(i.noteId) : undefined
+        // A reader pin displays its entry's live comment. Keep the old
+        // empty slot for a bare quotation, including older unbound pins.
+        const comment = !i.noteId && i.source ? entryForSource(data, i.source)?.body : undefined
         return [
           i.title,
           i.memo || '',
           i.noteId,
           citation(i.source),
           note?.title,
-          note?.body,
+          note?.body ?? (comment?.trim() ? comment : undefined),
           noteCitations(note),
         ]
       }),
@@ -333,6 +337,25 @@ export function publish(data: Library, board: Board, options: Publication) {
       return { data, note: result }
     board = previous
   }
+  // A repeated submission can still carry the raw pin from before the first
+  // save assigned its entry ID. Reuse only that pin's unchanged locator.
+  if (
+    previous &&
+    result &&
+    previous.items !== board.items &&
+    board.items.some((i) => i.source && !i.source.entryId)
+  ) {
+    const saved = new Map(previous.items.map((i) => [i.id, i.source]))
+    board = {
+      ...board,
+      items: board.items.map((item) => {
+        const source = saved.get(item.id)
+        return source?.entryId && sameSource(item.source, { ...source, entryId: undefined })
+          ? { ...item, source }
+          : item
+      }),
+    }
+  }
   const body = board.draft.trim()
   if (!body || !cleanTitle(options.title)) throw Error('Give the synthesis a title and a response.')
   if (
@@ -432,29 +455,32 @@ export function publish(data: Library, board: Board, options: Publication) {
     answer && options.question?.trim() && !hasSynthesisCard(data, options.question, answer)
       ? createCard({ front: options.question, back: answer, deck: 'Synthesis', noteId: record.id }, t)
       : undefined
-  const next = putBoard(
-    {
-      ...data,
-      notes: [...data.notes, ...added, record],
-      cards: card ? [...data.cards, card] : data.cards,
+  // Publication can create both an entry and its first comment from a
+  // pin memo. Compare future edits against the committed material.
+  const published = {
+    ...data,
+    notes: [...data.notes, ...added, record],
+    cards: card ? [...data.cards, card] : data.cards,
+  }
+  const resolved = {
+    ...board,
+    items: pinEntries.size
+      ? board.items.map((item) => {
+          const entryId = pinEntries.get(item.id)
+          return entryId && item.source ? { ...item, source: { ...item.source, entryId } } : item
+        })
+      : board.items,
+  }
+  const next = putBoard(published, {
+    ...resolved,
+    resultId: record.id,
+    hidden: false,
+    publication: {
+      response: stamp(body),
+      material: materialStamp(published, resolved),
+      includeOutline: options.includeOutline,
     },
-    {
-      ...board,
-      items: pinEntries.size
-        ? board.items.map((item) => {
-            const entryId = pinEntries.get(item.id)
-            return entryId && item.source ? { ...item, source: { ...item.source, entryId } } : item
-          })
-        : board.items,
-      resultId: record.id,
-      hidden: false,
-      publication: {
-        response: stamp(body),
-        material: materialStamp(data, board),
-        includeOutline: options.includeOutline,
-      },
-    },
-  )
+  })
   return { data: next, note: record }
 }
 
