@@ -4,7 +4,7 @@ Press **G** then **L** for Library. Open a book, or try _Living Systems_ from th
 
 ## Capture one idea
 
-Drag across the plant example, or press **S** and wait for the passage controls. Use **↑/↓** to move and **Shift+↑/↓** to extend. On a phone choose **Select text**, tap the passage or use **Previous** and **Next**. Turn on **Extend** to tap an end point. Long paragraphs can span several selections. Check the words before acting, especially in a PDF. Scrolling the selection out of view can dismiss it.
+Drag across the plant example, or press **S** and wait for the passage controls. Use **↑/↓** to move and **Shift+↑/↓** to extend. On a phone tap the text selection icon at the lower left. Tap the passage or use **Previous** and **Next**. Turn on **Extend** to tap an end point. Long paragraphs can span several selections. Check the words before acting, especially in a PDF. Scrolling the selection out of view can dismiss it.
 
 | If you want to…                          | With the passage selected                                                                                      |
 | ---------------------------------------- | -------------------------------------------------------------------------------------------------------------- |

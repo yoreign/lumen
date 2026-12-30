@@ -208,7 +208,7 @@ try {
   const outline = p.getByRole('region', { name: 'Map outline' })
   await outline.locator('[aria-current="step"]').filter({ hasText: transition }).waitFor()
   await p.waitForTimeout(2900)
-  await both('Outline', () => center(outline.locator('[aria-current="step"]')))
+  await both('Outline', () => center(outline.locator('li[data-current]')))
   const writing = type('Your synthesis')
   await btn('Hide sources').click()
   await writing.fill(
@@ -221,6 +221,7 @@ try {
   await writing.fill(
     'Close the book when the answer starts to look obvious. A pianist can try the transition without the score. A pause points to the bar to check. Try it once more tomorrow, when the tune is less familiar.',
   )
+  await p.getByRole('main').evaluate((el) => el.scrollTo({ top: 0, behavior: 'instant' }))
   await both('Draft', async () => {
     if (await p.locator('.studio-write').isVisible()) await p.locator('.studio-write').click()
     await center(writing)

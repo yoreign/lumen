@@ -30,12 +30,14 @@ LUMEN    /    PORTABLE EDITION
    you left off. Keep the terminal open while studying. Press Ctrl+C
    there to stop.
 
-Your books, notes and grades live in the browser profile at this
-address. Return with the same browser and profile each time. Changing
-the port, hostname, profile or computer opens separate storage.
+Use a regular browser window. Closing a private window can erase the
+library. Your books, notes and grades live in this browser profile at
+this address. Changing the port, hostname, profile or computer opens
+separate storage.
 
-Keep several private .lumen files using Settings > Export backup. Check
-each download with Settings > Verify backup and check storage.
+Keep several private .lumen backups outside the extracted app folder.
+Use Settings > Export backup, then check each download with Settings >
+Verify backup and check storage.
 
 Moving from Lumen-trial.html? Finish drafts in New. Choose Backup
 options > Export backup, then Verify backup > Choose backup. Use

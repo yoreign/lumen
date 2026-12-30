@@ -58,12 +58,13 @@ To build the optional self-contained HTML trial from source, run `npm run trial`
 
 The standalone **Lumen-tour.html** follows one question from the margin of a book to a map, an explanation and a piece of writing. Download it separately from the app. Its 12 steps each include a desktop and phone view from an isolated example library. Press 1 to 4 for workspaces, J or K to step, P for the phone view and F to enlarge. Open Quick start to jump into a running copy of the portable edition.
 
-To recreate the guide after a production build, run the commands below with Chromium available. The second step embeds WebP images when an ImageMagick `convert` command is available. Otherwise it uses the original PNGs. The verification step tests the standalone document with networking off.
+To recreate the guide after a production build, run the commands below with Chromium available. The second step embeds WebP images when an ImageMagick `convert` command is available. Otherwise it uses the original PNGs. The verification step tests the standalone document with networking off. The last step makes a one-page overview from the same study session.
 
 ```sh
 node scripts/screens.mjs
 node scripts/gallery.mjs
 node tests/gallery.mjs
+node scripts/overview.mjs
 ```
 
 The [printable keyboard guide](output/pdf/lumen-keyboard-guide.pdf) and [lake workbook](output/pdf/lake-feedback.pdf) are included in both archives. To regenerate them from the source after `npm ci`, use Python with ReportLab, Pillow with WebP support, fontTools and Brotli. Run `python3 scripts/keyboard-guide.py` and `python3 scripts/field-guide.py`. The app uses the included workbook, so rebuild the app after changing it.

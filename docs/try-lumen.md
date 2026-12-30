@@ -30,9 +30,9 @@ Choose **Main note** to keep your claim linked to both ideas. Give it a title. L
 
 Press **W** for Studio. The outline follows you. Open a step to see the claim and its connections. Pick one idea that supports your answer and one that limits it.
 
-Press **W** again to write. Answer the question in two or three sentences. For a harder attempt, choose **Hide sources** before writing, then **Ctrl+Enter** to compare.
+Press **W** again to write. Answer the question in two or three sentences. For a harder attempt, choose **Hide sources** before writing. **Ctrl+Enter** compares your first attempt with the source notes. Press **W** to return to **Your synthesis** and write the version you want to keep.
 
-Use **Ctrl+Enter** with sources visible to open **Save synthesis**. Keep the full paragraph in the note. Check **Also make a review card** and shorten **Review answer** to one testable point. Choose **Save note and card**.
+With the sources visible, choose **Save synthesis** or press **Ctrl+Enter** in the editor. Keep the full paragraph in the note. Check **Also make a review card** and shorten **Review answer** to one testable point. Choose **Save note and card**.
 
 ## 5. Try it again • 1 minute
 

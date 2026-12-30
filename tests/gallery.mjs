@@ -73,7 +73,7 @@ try {
         const detail = page.locator('#tasks [aria-pressed="true"] small')
         if (phone) {
           assert.equal(await detail.locator('kbd').count(), 0)
-          if (i === 1) assert.match(await detail.innerText(), /Tap Select text/)
+          if (i === 1) assert.match(await detail.innerText(), /text icon at bottom left/)
           if (i === 2) assert.match(await detail.innerText(), /Practice/)
           if (i === 4) assert.match(await detail.innerText(), /Mind map/)
           if (i === 5) assert.match(await detail.innerText(), /Try sample train/)

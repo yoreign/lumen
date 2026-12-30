@@ -44,6 +44,8 @@ Keep the original full backup. Open a recovery file in a separate browser profil
 
 ## If a reload interrupts writing
 
+These recovery steps apply to the **portable edition**. Reloading the **temporary trial** clears its library and unfinished drafts. Finish your drafts and [export a verified backup](trial.md) before you leave that page.
+
 If you see **Saving… Keep this tab open**, wait for the message to clear. For paired Flow writing, look under **New → Resume connection** in the same tab. If Studio is hiding the notes for a memory exercise, show sources there first. If the map or either member is gone, look for the response text under **New → Resume note**. Check the links before saving. **Draft until reload** means you need to save or copy the text now.
 
 When navigation interrupts a single-note or passage Flow session or Studio writing, Lumen tries to preserve the latest text in this tab. On return, **Recover your writing** appears only for changes the library does not already contain.
