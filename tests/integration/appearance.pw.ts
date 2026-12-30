@@ -1,4 +1,5 @@
 import { expect, test, goToDesk } from './harness'
+import { AxeBuilder } from '@axe-core/playwright'
 
 test('night appearance follows the system, persists and respects the reader’s own page choice', async ({
   page,
@@ -135,4 +136,51 @@ test('Moonlight can be chosen from the keyboard and a narrow settings view acros
     )
   }
   await other.close()
+})
+
+test('the empty Desk keeps readable actions and keyboard focus in every theme at phone width', async ({
+  page,
+}) => {
+  const button = (name: string) => page.getByRole('button', { name, exact: true })
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await goToDesk(page)
+  await button('Settings').click()
+  await button('Remove examples').click()
+  await button('Remove examples').click()
+  await expect(page.locator('.first-reading')).toBeVisible()
+  for (const [name, scheme, palette] of [
+    ['Day', 'light', 'day'],
+    ['Night', 'light', 'night'],
+    ['Moonlight', 'light', 'moonlight'],
+    ['System', 'light', 'day'],
+    ['System', 'dark', 'night'],
+  ] as const) {
+    await page.emulateMedia({ colorScheme: scheme })
+    await page.setViewportSize({ width: 1280, height: 800 })
+    await button('Settings').click()
+    await button(name).click()
+    await page.keyboard.press('Escape')
+    await expect(page.locator('html')).toHaveAttribute('data-appearance', palette)
+    await page.setViewportSize({ width: 320, height: 568 })
+    await page.evaluate(async () => await document.fonts.ready)
+    const library = button('View library')
+    await expect(library).toHaveAccessibleDescription(/Flag a passage/)
+    await library.focus()
+    await page.keyboard.press('Tab')
+    await expect(button('New main note')).toBeFocused()
+    await page.keyboard.press('Tab')
+    await expect(button('Create flashcard')).toBeFocused()
+    const boxes = page.locator('.first-actions, .first-reading')
+    expect(
+      await boxes.evaluateAll((rows) => rows.every((row) => row.scrollWidth <= row.clientWidth + 1)),
+    ).toBe(true)
+    if (name !== 'System') {
+      const check = await new AxeBuilder({ page })
+        .include('.first-actions')
+        .include('.first-reading')
+        .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+        .analyze()
+      expect(check.violations).toEqual([])
+    }
+  }
 })

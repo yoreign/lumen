@@ -20,7 +20,7 @@ import {
 import { starterOnly } from './seed'
 import { newExampleCount } from './recall/scheduler'
 import { laterToday, shortTime, minutes } from './planning'
-import { useMemo } from 'react'
+import { useId, useMemo } from 'react'
 import type { Book, Note } from './types'
 import { color, relative, useWorkspace } from './context'
 import { deskBooks, progress } from './library/shelves'
@@ -193,6 +193,32 @@ export function NoteRow({ n }: { n: Note }) {
   )
 }
 
+function FirstAction({
+  icon: Icon,
+  label,
+  help,
+  open,
+}: {
+  icon: typeof BookOpen
+  label: string
+  help: string
+  open: () => void
+}) {
+  const id = useId()
+  return (
+    <div className="first-action">
+      <Icon size={18} />
+      <span>
+        <button aria-describedby={id} onClick={open}>
+          {label}
+        </button>
+        <small id={id}>{help}</small>
+      </span>
+      <ArrowRight size={16} />
+    </div>
+  )
+}
+
 function FirstSteps() {
   const { show, go, edit, card } = useWorkspace()
   return (
@@ -222,33 +248,24 @@ function FirstSteps() {
           </button>
         </div>
         <div className="panel">
-          <button onClick={() => go('library')} aria-label="View library">
-            <BookOpen size={18} />
-            <span>
-              <strong>View library</strong>
-              <small>Flag a passage for your Inbox. Fleeting notes go there automatically.</small>
-            </span>
-            <ArrowRight size={16} />
-          </button>
-          <button onClick={() => edit()} aria-label="New main note">
-            <FileText size={18} />
-            <span>
-              <strong>New main note</strong>
-              <small>
-                Write one idea in your own words. Link it to an earlier idea or start a new train of
-                thought.
-              </small>
-            </span>
-            <ArrowRight size={16} />
-          </button>
-          <button onClick={() => card()} aria-label="Create flashcard">
-            <Layers size={18} />
-            <span>
-              <strong>Create flashcard</strong>
-              <small>Choose what you want to recall. Flashcards due for review will appear here.</small>
-            </span>
-            <ArrowRight size={16} />
-          </button>
+          <FirstAction
+            icon={BookOpen}
+            label="View library"
+            help="Flag a passage for your Inbox. Fleeting notes go there automatically."
+            open={() => go('library')}
+          />
+          <FirstAction
+            icon={FileText}
+            label="New main note"
+            help="Write one idea in your own words. Link it to an earlier idea or start a new train of thought."
+            open={() => edit()}
+          />
+          <FirstAction
+            icon={Layers}
+            label="Create flashcard"
+            help="Choose what you want to recall. Flashcards due for review will appear here."
+            open={() => card()}
+          />
         </div>
       </section>
     </>

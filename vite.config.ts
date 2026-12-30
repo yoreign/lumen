@@ -40,5 +40,18 @@ export default defineConfig({
       JSON.parse(readFileSync('package.json', 'utf8')).version,
     ),
   },
+  // Cache the rendering runtime independently when only study features change.
+  // Keep the shell and first keyboard handlers in the initial app bundle.
+  build: {
+    rolldownOptions: {
+      output: {
+        codeSplitting: {
+          groups: [
+            { name: 'react-runtime', test: /[\\/]node_modules[\\/](?:react|react-dom|scheduler)[\\/]/ },
+          ],
+        },
+      },
+    },
+  },
   plugins: [react(), offlineAssets()],
 })

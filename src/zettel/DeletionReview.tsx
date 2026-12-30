@@ -9,6 +9,8 @@ import type { Library, Note } from '../types'
 import { deleteEntry, hiddenEntries, entryUses, resolveUse, type Use } from './deletion'
 import {
   entryForSource,
+  marker,
+  sameCitation,
   ownedMark,
   saveHighlight,
   setMarkVisible,
@@ -102,6 +104,25 @@ function pendingDrafts(data: Library, entry: Note) {
   })
 }
 
+// Keep review in the reader's language. Only the marker under review is
+// emphasized. Other numbered citations remain visible for context.
+function CitationExcerpt({ text, index }: { text: string; index: number }) {
+  return (
+    <>
+      {text.split(marker).map((piece, i) => {
+        if (i % 2 === 0) return piece
+        const number = (
+          <>
+            <span className="sr-only">Source </span>
+            {piece}
+          </>
+        )
+        return Number(piece) === index + 1 ? <mark key={i}>{number}</mark> : <sup key={i}>{number}</sup>
+      })}
+    </>
+  )
+}
+
 function Usage({
   entry,
   library,
@@ -135,6 +156,12 @@ function Usage({
   const canReplace =
     ['link', 'origin', 'mention', 'citation', 'pin'].includes(part.kind) && options.length > 0
   const replacement = (canReplace && options.find((n) => n.id === replacementId)) || undefined
+  const merging =
+    replacement?.source &&
+    part.kind === 'citation' &&
+    note &&
+    sourcesOf(note).some((s, i) => i !== part.index && sameCitation(s, replacement.source!))
+  const contexts = [...new Set(part.context?.filter(Boolean))]
   const pending = drafts().some(
     (d) =>
       (d.kind === use.kind && d.draft.id === use.id) || (d.kind === 'note' && d.draft.id === entry.id),
@@ -165,11 +192,6 @@ function Usage({
           Open {typeLabel(use, data).toLowerCase()} <ArrowUpRight size={15} />
         </button>
       </div>
-      {note && (
-        <p className="delete-context" tabIndex={0}>
-          {note.body}
-        </p>
-      )}
       {flash && (
         <details>
           <summary>Show flashcard answer</summary>
@@ -195,14 +217,20 @@ function Usage({
         </label>
       )}
       <strong>{part.label}</strong>
-      {part.context?.map(
-        (t, i) =>
-          t && (
-            <p className="delete-excerpt" key={i}>
-              {t}
-            </p>
-          ),
+      {note?.body && !contexts.length && (
+        <p className="delete-context" tabIndex={0}>
+          <CitationExcerpt text={note.body} index={-1} />
+        </p>
       )}
+      {contexts.map((text, i) => (
+        <p className="delete-excerpt" key={i}>
+          {part.kind === 'citation' && part.index !== undefined ? (
+            <CitationExcerpt text={text} index={part.index} />
+          ) : (
+            text
+          )}
+        </p>
+      ))}
       <Preview note={entry} />
       {canReplace && (
         <label className="stack">
@@ -219,9 +247,11 @@ function Usage({
       )}
       {replacement && <Preview note={replacement} />}
       <p className="muted">
-        {replacement
-          ? 'Only this link will point to the selected entry. Other links stay as they are.'
-          : explanation}
+        {merging
+          ? 'This entry is already cited. The two citations will share one source and any later sources will be renumbered.'
+          : replacement
+            ? 'Only this link will point to the selected entry. Other links stay as they are.'
+            : explanation}
       </p>
       {pending && (
         <p role="alert">Finish or discard the unfinished edit in New before changing this link.</p>

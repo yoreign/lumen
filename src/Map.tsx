@@ -91,6 +91,8 @@ export default function Atlas() {
     setCursor(0)
   }
   const detail = useRef<HTMLElement>(null)
+  const memberHeading = useRef<HTMLHeadingElement>(null)
+  const openedMember = useRef(false)
   const [panel, setPanel] = useState(() => !matchMedia(compactMap).matches)
   const [mode, setMode] = useState<'link' | 'path' | null>(null)
   const [route, setPath] = useState<string[]>([])
@@ -125,6 +127,12 @@ export default function Atlas() {
   useSelectedNote(board ? undefined : current?.id)
   useLayoutEffect(() => {
     detail.current?.scrollTo(0, 0)
+    // Opening a member replaces its button. Keep focus in this panel so
+    // the next Tab reaches the main note controls instead of the app bar.
+    if (openedMember.current) {
+      openedMember.current = false
+      memberHeading.current?.focus({ preventScroll: true })
+    }
   }, [focused?.id])
   const neighbors = adjacent.get(current?.id) ?? new Set<string>()
   const outline = useMemo(
@@ -870,7 +878,10 @@ export default function Atlas() {
             setSelectedMap('')
             setPanel(false)
           }}
-          choose={(n) => choose(n, true)}
+          choose={(n) => {
+            openedMember.current = true
+            choose(n, true)
+          }}
         />
       )}
       {!board && current && panel && (
@@ -884,7 +895,7 @@ export default function Atlas() {
               <X size={17} />
             </button>
           </div>
-          <h1 aria-live="polite">
+          <h1 ref={memberHeading} tabIndex={-1} aria-live="polite">
             {showIDs && current.address && <small>{current.address} · </small>}
             {current.title}
           </h1>

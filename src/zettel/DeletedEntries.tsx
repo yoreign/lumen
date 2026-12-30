@@ -125,7 +125,7 @@ export function DeletedEntries({ back }: { back: () => void }) {
             autoFocus
             type="search"
             aria-label="Search deleted reference entries"
-            placeholder="Search by book, quotation or comment"
+            placeholder="Search history…"
             value={query}
             onChange={(e) => {
               search(e.target.value)

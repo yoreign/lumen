@@ -92,7 +92,7 @@
     padding: 0 10px;
     gap: 6px;
   }
-  .desk-review-actions:has(.desk-review-mine) .primary svg {
+  .hero:not(.first-reading) .desk-review-actions:has(.desk-review-mine) .primary svg {
     display: none;
   }
 }
@@ -822,7 +822,10 @@
 .first-actions .panel {
   padding: 0 clamp(14px, 2.5cqw, 28px);
 }
-.first-actions .panel button {
+.first-action {
+  position: relative;
+  display: flex;
+  align-items: center;
   width: 100%;
   text-align: left;
   gap: clamp(12px, 2cqw, 22px);
@@ -830,13 +833,26 @@
   justify-content: flex-start;
   line-height: 1.5;
 }
-.first-actions .panel button + button {
+.first-action + .first-action {
   border-top: 1px solid var(--line);
 }
-.first-actions .panel button > span {
+.first-action > span {
   flex: 1;
 }
-.first-actions .panel strong {
+.first-action button::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 7px;
+}
+.first-action button:focus-visible {
+  outline: none;
+}
+.first-action button:focus-visible::after {
+  outline: 3px solid var(--ring);
+  outline-offset: -2px;
+}
+.first-action button {
   font: 670 15px/1.45 var(--display);
 }
 .first-actions .panel small,
@@ -855,11 +871,21 @@
   flex: none;
   color: var(--muted);
 }
-.first-actions .panel button:hover :is(strong, svg) {
+.first-action:is(:hover, :focus-within) :is(button, svg) {
   color: color-mix(in srgb, var(--ring) 84%, var(--ink));
 }
 .note-row .recent-kind {
   font-size: 11px;
+}
+@container (max-width: 535px) {
+  .hero.first-reading h2 {
+    max-width: 79%;
+    text-wrap: balance;
+  }
+  .hero.first-reading p {
+    max-width: min(77%, 32ch);
+    text-wrap: balance;
+  }
 }
 @container (max-width: 465px) {
   .first-reading .desk-review-actions {
@@ -869,7 +895,7 @@
     gap: 7px;
     flex-wrap: wrap;
   }
-  .first-actions .panel button {
+  .first-action {
     align-items: flex-start;
   }
   .first-actions .panel svg {

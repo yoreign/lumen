@@ -477,7 +477,7 @@ export default function CardForm({
             <LinkedNoteComparison
               key={linkedNote.id}
               initiallyOpen={openComparison}
-              differentSource={!!source && !sameSource(source, linkedNote.source)}
+              differentSource={!!source && citedIndex < 0}
               note={linkedNote}
               front={front}
               back={back}

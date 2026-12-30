@@ -1,6 +1,6 @@
 import { AxeBuilder } from '@axe-core/playwright'
 import type { Page } from '@playwright/test'
-import { ensureEntry } from '../../src/zettel/references'
+import { ensureEntry, withSources } from '../../src/zettel/references'
 import { seed } from '../../src/seed'
 import { exportBackup } from '../../src/backup'
 import { downloadBackup } from './download'
@@ -185,6 +185,25 @@ test('each side can be reverted independently and the chosen text survives a res
   await button(page, 'Save flashcard').click()
   const { card } = await backup(page)
   expect(card).toMatchObject({ front: question, back: ownBack, deck: 'Arithmetic', noteId: 'idea-0' })
+})
+
+test('comparison recognizes a flashcard citation anywhere in the linked main note', async ({ page }) => {
+  await setup(page, ({ data }) => {
+    const first = ensureEntry(data, data.notes[0].source!)
+    data.notes = first.data.notes
+    data.notes[0] = withSources(data.notes[0], [first.source, data.cards[0].source!])
+  })
+  await edit(page)
+  await compare(page).click()
+  await expect(current(page)).toContainText(question)
+  await expect(current(page)).not.toContainText('Check the citation before saving')
+  await button(page, 'Use answer').click()
+  await page.keyboard.press('Control+Enter')
+  await expect(page.getByText('Flashcard saved', { exact: true })).toBeVisible()
+  const { card, note } = await backup(page)
+  expect(card.back).toBe(answer)
+  expect(card.source).toEqual(note.sources?.[1])
+  expect(card.source).not.toEqual(note.sources?.[0])
 })
 
 test('the picker changes the comparison explicitly and the source quote never replaces the card citation', async ({

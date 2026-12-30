@@ -60,7 +60,21 @@
   margin-top: 8px;
 }
 .delete-excerpt {
-  font-size: 13px;
+  font: 16px/1.52 var(--serif);
+}
+.delete-excerpt mark,
+.entry-review sup {
+  font: 650 12px/1.3 var(--display);
+  padding-inline: 3px;
+}
+.delete-excerpt mark {
+  background: var(--peach);
+  color: color-mix(in srgb, var(--ring) 76%, var(--ink));
+  padding: 2px 5px;
+  margin-inline: 2px;
+  border-radius: 5px;
+  vertical-align: super;
+  outline: 1px solid currentColor;
 }
 .uses-list {
   border-block: 1px solid var(--line);

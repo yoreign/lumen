@@ -324,7 +324,7 @@
 }
 .inbox-review {
   background: var(--peach);
-  color: var(--ring);
+  color: color-mix(in srgb, var(--ring) 83%, var(--ink));
   display: flex;
   align-items: center;
   gap: 8px;
