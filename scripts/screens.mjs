@@ -193,7 +193,14 @@ try {
   await both('Pair')
   await thought.press('Control+Enter')
   await p.getByRole('heading', { name: 'Check your explanation' }).waitFor()
-  await both('Pair-check')
+  // Show the complete Save main note action beneath the comparison.
+  await p.locator('.bridge-banner').evaluate((banner) => {
+    banner.scrollIntoView({ block: 'start', behavior: 'instant' })
+    banner.closest('main').scrollBy({ top: -12, behavior: 'instant' })
+  })
+  await both('Pair-check', () =>
+    p.getByRole('main').evaluate((el) => el.scrollTo({ top: 0, behavior: 'instant' })),
+  )
   const transition = 'A pause reveals where to practice'
   await p.getByLabel(/Claim title/).fill(transition)
   await p.getByLabel('Also make a flashcard').check()

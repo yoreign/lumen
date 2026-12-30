@@ -7,6 +7,9 @@ The application and checks are frozen at `9d2b521`. The reference run uses a Lin
 | Check | Result |
 | --- | --- |
 | Unit and algorithm tests | 633 passed in 80 files with one worker |
+| Chromium | 456 passed |
+| Firefox | 455 passed. One Chromium-only worker interception skipped. |
+| WebKit | 455 passed. One Chromium-only worker interception skipped. |
 | Portable launchers and archives | Four passed, including clean start, occupied port and restart with Node.js and Python |
 | Standalone trial | The printed exercise and a personal library passed offline in Firefox and WebKit |
 | Transfer to persistent storage | In each browser, every backup byte matched after restore and reload. A card made from the scan opened its original PDF on page three. |
@@ -14,7 +17,9 @@ The application and checks are frozen at `9d2b521`. The reference run uses a Lin
 | Visual guide | 24 desktop and phone images, seven display widths, keyboard navigation and three automated accessibility checks passed |
 | Rebuild | A cache-only clean install from the downloaded source reproduced the trial, compiled app and contents of both archives |
 
-The [method notes](method.md) distinguish the reading and writing design from the evidence for learning techniques. The [model checks](models.md) use the shipped local weights. The optional generative browser API was simulated. This environment could open the trial as a local file in Firefox and WebKit. It restricts local files in managed Chromium.
+The same 456 cases ran from 117 files in each engine. The final runs recorded 1,366 passes and no failures. The only exclusions involve intercepting a dedicated worker request to simulate a missing OCR model. All three engines ran the offline scan, corrected citation and cropped card exercises. The earlier phone help assertion still expected the old highlight caption. The current test checks the visible wording and its H key together.
+
+This was a software release test with example material. It covers neither a live classroom nor long-term retention in learners. The [method notes](method.md) distinguish the reading and writing design from the evidence for learning techniques. The [model checks](models.md) use the shipped local weights. The optional generative browser API was simulated. This environment could open the trial as a local file in Firefox and WebKit. It restricts local files in managed Chromium.
 
 ## Release priorities
 

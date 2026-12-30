@@ -1,6 +1,8 @@
 # Implementation checklist
 
-## Current priority • Integrated release, resumed 30 December 2026
+## Lumen 2.0 • Verified local release, 30 December 2026
+
+See the [release verification record](docs/review.md) for the tested application revision, coverage and exceptions. The hosted preview remains on the older release.
 
 - [x] Resume the saved application and assign independent review, interaction and packaging roles
 - [x] Give new and returning learners direct entry to reading, note development and writing from a named map
@@ -40,7 +42,7 @@
 - [x] Keep a repeated opening sentence out of a suggested title cue while allowing a partial topic
 - [x] Verify all 633 unit checks, the revised phone help and the new opening sentence guard
 - [x] Rebuild both editions from the portable source and check the restored scan card opens page three
-- [ ] Record the complete browser runs on the frozen build, regenerate documentation and compare all files
+- [x] Record all 1,366 applicable browser passes on the frozen build and compare the final downloads
 
 ## Integrated study workflow
 
@@ -75,8 +77,8 @@
 - [x] Bring the opening diagram into view on a laptop and check the same task on a phone
 - [x] Close membership leaks from hidden Studio pins, guide tiles and stale editors
 - [x] Warn before removing a map-only idea and check recovery when its name has been reused
-- [ ] Test a novice and expert path, interruption, accessibility, dark mode and narrow phones
-- [ ] Resolve review findings, run the complete cross-engine gate, verify offline migration and fresh downloads
+- [x] Test the guided first visit, keyboard workflows, interruptions, accessibility, night mode and narrow phones
+- [x] Resolve review findings, run the complete cross-engine gate, verify offline migration and fresh downloads
 
 - [x] Inspect environment and prepare local Git repository
 - [x] Assign reader, recall and independent QA roles
@@ -92,7 +94,7 @@
 - [x] FSRS flashcards, review and research guide
 - [x] Independent review and browser acceptance
 - [x] Visual and accessibility refinement
-- [ ] Production check, preview and handoff
+- [x] Production check, offline visual preview and local handoff
 
 ### Refinement pass
 - [x] Compare scheduler output against reference implementation
@@ -106,7 +108,7 @@
 - [x] Add tab-scoped drafts with explicit recovery
 - [x] Store changed library blocks and verify an upgrade from the original database
 - [x] Verify WebKit startup with binary fallback
-- [ ] Complete cross-browser review and retest any failures
+- [x] Complete cross-browser review and retest any failures
 - [x] Deliver start guide, artwork, source, tests and compiled edition
 
 ### Daily-use pass
@@ -134,7 +136,7 @@
 ### Appearance and accessibility
 - [x] Apply day, night and system appearance across each workspace
 - [x] Verify reader color choices independently
-- [ ] Check desktop and phone contrast, controls and reduced motion
+- [x] Check desktop and phone contrast, controls and reduced motion
 
 ### Diagrams and scale
 - [x] Scan eight study surfaces for critical or serious automated accessibility issues in both themes
@@ -199,7 +201,7 @@
 - [x] Check due learning steps between prompts, undo and filtered practice
 - [x] Follow a source from practice and return without affecting the grade history
 - [x] Browse long EPUB search results and follow anchors within one section
-- [ ] Verify all additions together across Chromium, Firefox and WebKit
+- [x] Verify all additions together across Chromium, Firefox and WebKit
 
 ### First use and delayed comparison
 
@@ -297,7 +299,7 @@
 - [x] Keep the first pending draft recoverable while editing the same note again
 - [x] Retest a rejected first save, a cancelled second edit and recovery after reload
 - [x] Run the 199-scenario baseline in Chromium and Firefox and the expanded 219-scenario suite on WebKit
-- [ ] Refresh the complete cross-engine results with matching test and app snapshots
+- [x] Refresh the complete cross-engine results with matching test and app snapshots
 - [x] Make the next verified version available privately and as a portable download
 
 ### Visual guide
@@ -361,7 +363,7 @@
 - [x] Test a passage picker and a first-span S shortcut in all three browser engines
 - [x] Recheck Studio on Firefox using matching tests and build
 - [x] Diagnose rapid G C immediately after importing 110 notes on WebKit
-- [ ] Full regression pass and new portable, source, trial and tour releases
+- [x] Full regression pass and new portable, source, trial and tour releases
 - Hosted preview refresh deferred after automatic approval review. The existing 1.1 preview and the offline downloads are separate.
 
 ### Recovery and verification
@@ -409,7 +411,7 @@
 - [x] Keep pending one-day answers out of incidental recent-note suggestions
 - [x] Distinguish the committed save from a forced refresh before commit, including recovery on a phone
 - [x] Measure 50,000 notes and 20,000 cards after removing duplicate sorts
-- [ ] Retest all three Chromium findings in the integrated build
+- [x] Retest all three Chromium findings in the integrated build
 
 ### Atlas and guided practice
 - [x] Exercise all 15 desktop selections, keeping each label in place and checking each selected path for unrelated obstructions

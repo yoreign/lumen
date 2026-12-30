@@ -1,5 +1,11 @@
 # Lumen • build plan
 
+## Lumen 2.0 • Ready to try
+
+The four workspaces share one library. Start with the [ten-minute exercise](docs/try-lumen.md) or [open a book](docs/reading.md). The [verification record](docs/review.md) covers the full release. The study design and its limits are in [Method](docs/method.md), [Learning science](docs/science.md) and [Models](docs/models.md).
+
+The standalone trial is temporary. Keep a downloaded backup before closing or reloading. For regular study, extract the local edition and use the same browser profile at the same address. The trial, portable edition and source downloads include no personal study history. The existing hosted preview remains on 1.1. The verified 2.0 release is distributed locally.
+
 ## Release pass • 30 December 2026
 
 Resumed at `027308d` on the user's request. The goal is one dependable study library. The first screen should offer a short path into the full reading and writing process, with ordinary keyboard-driven review one action away. A returning reader should be able to resume a capture, a train of thought or a piece of writing without setting up a session again.
@@ -60,7 +66,7 @@ The illustrated tour follows one reader from a passage through a margin note, ca
 
 Independent review caught a short title that could repeat the first complete sentence of an answer. Check it against the generated question, keep a shorter topic usable, and leave a hand-written question alone. All 633 unit checks passed. The revised phone help and Flow checks passed separately on Chromium, Firefox and WebKit. The same production app, extracted from the portable archive, now serves the full browser suite from its matching source download.
 
-Firefox and WebKit each completed the offline guided exercise and transferred a mixed library again. In both, a search for the restored ice card reached the scanned PDF at page three. The 1.2 and 1.3 offline upgrades passed again. A clean build from the source archive with cached dependencies reproduced both archive contents, every compiled file and the HTML trial. Finish the full run, investigate failures, and refresh the distributed records without changing the verified app.
+Firefox and WebKit each completed the offline guided exercise and transferred a mixed library again. In both, a search for the restored ice card reached the scanned PDF at page three. The 1.2 and 1.3 offline upgrades passed again. A clean build from the source archive with cached dependencies reproduced both archive contents, every compiled file and the HTML trial. The complete run used the same 456 cases in each engine. Chromium passed all 456. Firefox and WebKit each passed 455 with one Chromium-specific worker interception excluded. No applicable tests failed. Subsequent changes to the illustrated guide and release records leave the tested application and test sources unchanged.
 
 ## Historical checkpoints
 
