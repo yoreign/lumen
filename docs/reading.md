@@ -1,85 +1,87 @@
 # Read, write and return to a source
 
-Open **Library** and choose a book, or try **The Art of Memory** from the starter library. On a wide screen, **Notebook** opens beside the text. On a small screen, the same tools open in a drawer.
-
-For a pass across all your reading, use [Highlights](highlights.md) in Library. Select a shelf and press **H** to see marked passages that still have no note or card.
+Press **G** then **L** for Library. Open a book, or try _Living Systems_ from the starter library. Choose **Contents → Delays in a system**. As you read about watering a plant, ask yourself what might happen if you water it twice before the first dose spreads.
 
 ## Capture one idea
 
-On a phone, choose **Select** below the page. Tap the words you want, or use **Previous** and **Next** to move one passage at a time. To join passages, turn on **Extend** and tap the last passage or keep moving with the buttons. Choose **Note**, **Card** or another action below the text. The **×** dismisses the selection. You can also use your phone’s usual text selection for a few words.
+Drag across the plant example, or press **S** and wait for the passage controls. Use **↑/↓** to move and **Shift+↑/↓** to extend. On a phone choose **Select text**, tap the passage or use **Previous** and **Next**. Turn on **Extend** to tap an end point. Long paragraphs can span several selections. Check the words before acting, especially in a PDF. Scrolling the selection out of view can dismiss it.
 
-1. Select a passage with your pointer, or press **S** and move with **↑/↓**. Long EPUB paragraphs break into smaller selections near the visible line. Use **Shift+↑/↓** to extend the selection. Check the selected words, especially in multi-column PDFs. Once you scroll the passage out of view, shortcuts stop using it.
-2. Press **M**. The margin editor keeps a copy of the selected passage and its location. Without a selection, it starts a page or section note. Try explaining the idea in one sentence and adding an example of your own.
-3. Press **Esc** to return to reading. The draft keeps its original location even if you turn the page. Choose the underlined page or section in the draft to return to it. Press **M** again to keep writing.
-4. Use **Ctrl/⌘ + Enter** or **Save** to add the note to your library. Leave the title blank to use the first line. Type an existing title inside double brackets, such as **[[Feedback loops]]**, to link ideas. Choose **Full editor** for topics, link suggestions and a Markdown preview.
-5. Find saved notes under **Notebook → Linked notes**. Open one and follow its citation to revisit the passage. Use **Make card** to turn the idea into a [review question](cards.md) or **Show in Atlas** to explore nearby ideas.
+| If you want to…                          | With the passage selected                                                                                      |
+| ---------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| Come back later                          | **H** saves a [highlight](highlights.md).                                                                      |
+| Write beside the book                    | **M** opens the margin in **Notebook**. On a phone it opens in a drawer.                                       |
+| Write a separate reference note          | **N** opens the full editor with the quotation attached.                                                       |
+| Attach the passage to an existing note   | **L** opens the citation picker. On touch choose **Note → Cite in existing note** before typing.               |
+| Test a fact                              | **C** starts a [card](cards.md) with the quotation on the back. Edit the answer and supply a precise question. |
+| Explain it from memory                   | **Shift+F** starts [Flow](flow.md) with this passage.                                                          |
+| Weigh the passage against another source | **P** lets you pin it to a [Studio board](studio.md).                                                          |
 
-Notes and cards made without selecting text remember your scroll position within the page or section. A margin note uses the position of your first edit. Reflowing text on a different screen can shift that location slightly. Select a passage for an exact citation.
+To jot an unrelated thought, leave any text field and press **G J**. **Ctrl/⌘+Enter** saves a fleeting note in your [inbox](linked-ideas.md) and leaves the book open. A fleeting note has no automatic book citation.
 
-**Draft · this tab** means the note is still temporary. Each book has room for one margin draft at a time. To add a quote to a page note, select text on that page and press **M**. If you have already cited a passage or started writing on a different page, save the draft first or use **N** for a separate note. Closing Notebook and switching views keep your work. **New → Resume note** also opens your draft. Press **Esc** in the full editor to keep changes or **Cancel** to discard the draft.
+## Write in the margin
 
-Drafts normally survive a reload in the same tab. If browser storage is restricted, **Draft · until reload** means the draft lives in memory. Save before closing the tab. Temporary drafts are outside your library backup.
+Press **M** on the plant example. Try “The surface can look dry while the first dose is still spreading.” This is your observation. The original words stay separate above it. Leave the title blank to use your first line, or choose **Full editor** to add topics, links, a recall question or a Markdown preview.
+
+- **Save** or **Ctrl/⌘+Enter** saves a reference note. Find it in **Notebook → Linked notes**. Press **Esc** to leave the text field before using **G I** for Notes → Inbox.
+- **Make card** (**Ctrl/⌘+Shift+Enter**) saves the reference first, then opens a card linked to it. Your observation supplies the answer. Write a question and save the card separately.
+- **Develop** saves the reference and opens a blank main note linked to it. Try explaining how the same mistake can happen at a slow tap. [Develop the claim and file the reference](linked-ideas.md), then press **T** on the saved claim in Notes to [start a map](maps.md).
+
+Without selected text, **M**, **N** and **C** cite a page or section with an approximate scroll position. The margin uses your position at the first edit. To add a quotation to a page note, select it on the same page and press **M**. For a second passage, save the existing draft first or use **N**.
+
+**Esc** leaves the margin. Turn a page, then press **M** to resume. The draft stays at its original location. Choose its page or section number to jump back. Each book has one margin draft. **New → Resume note** opens it in the full editor. There, **Esc** keeps edits and **Cancel** discards the draft.
+
+**Draft · this tab** usually survives a reload in the same tab. **Draft · until reload** lives only in memory. Neither is included in a backup. Wait for **Note saved** before closing the tab. If a save fails, use **Retry**. To pick up an interrupted card or main note after retrying, open the saved reference and choose **Make card** or **Develop**.
 
 ## Cite a note you wrote earlier
 
-Select a passage and press **L**. On a touch screen, tap **Note → Cite in existing note** before typing. Choose a note without a source and review it before attaching the citation. You can do this from [Highlights](highlights.md) or a book search result’s actions too.
-
-If text appears before the illustrations finish painting, you can still select the words with a pointer. For keyboard selection, press **S** once and wait for the passage controls before pressing the next key.
+Press **L** on a selection. Search by title among notes without a source. Inspect the note and choose **Attach citation**. The note keeps its type, links and recall question. Existing cards keep their own sources. See [Highlights](highlights.md#add-a-source-to-an-idea-you-already-have) to replace a citation.
 
 ## Reopen a note while reading
 
-A dotted underline marks a passage you cited in a saved note. Tap or click the words and choose a title. If you also highlighted those words, the highlight tools appear below the titles. **A → Underline linked notes** turns the marks on or off for this browser. Hiding highlights for recall temporarily hides the underlines too.
+Tap a dotted underline and choose the note title. If you also highlighted those words, the highlight tools appear below the titles. **A → Underline linked notes** toggles the marks for this browser. Hiding highlights for recall temporarily hides the underlines too.
 
-Press **Shift+N** to list all notes on this page or section, even with underlines turned off. Use **↑/↓** or **J/K** to move, **Enter** to open and **Esc** to return to reading. **Notebook → Linked notes** lists notes for the whole book. Both lists include page notes, scan transcriptions and passages that Lumen cannot match reliably. They also work in browsers without text marking support.
+Press **Shift+N** for this page’s or section’s notes. Use **J/K** or **↑/↓** to move, **Enter** to open and **Esc** to dismiss. **Notebook → Linked notes** covers the whole book. Both lists work without underlines and include page notes, transcriptions and unmatched quotations.
 
-When you follow a citation, Lumen checks the saved words at their original position. Older EPUB quotations and saved highlights without positions can still match if the entire quotation appears exactly once. If the location is uncertain, Lumen opens the page or section without marking a guess. A scan transcription keeps its page or crop position even when the same words appear elsewhere in the PDF.
+Lumen checks the quoted words at their saved position. Older EPUB quotes and highlights without positions can match a unique occurrence. If the location is uncertain, you’ll see the page or section without a guessed underline. Transcriptions keep the scan’s page or crop position.
 
 ## Check a citation without losing your place
 
-Open a source from a note, flashcard, review, Flow, Studio or the study guide. **Citation preview** shows the place kept for **Continue reading**. Scroll within that PDF page or EPUB section, zoom in, highlight a line or add a bookmark. Use the top-left arrow or **Esc** to return. During review you can check a source and come back to the same revealed answer before grading.
+Open a citation from a note, card, [map](maps.md), Flow or Studio. In **Citation preview**, scrolling within the PDF page or EPUB section, zooming, highlighting and bookmarking preserve your place for **Continue reading**. Use the top-left arrow or **Esc** to return. During review you can return to the same revealed answer before grading.
 
-To continue reading at the spot on screen, choose **Read from here** or press **Shift+R**. Turning a page or section, following a book link or jumping to a bookmark, heading or search result inside the reader also resumes saving your position. Opening a book through Library or its book notebook uses normal reading mode.
+Choose **Read from here** or press **Shift+R** to keep the new position. A page or section turn, book link or deliberate jump also resumes saving, even within the same section. **J/K** and **Space** can turn pages at the edges. **Check source** in Highlights or book recall uses preview. Library books and [full notebook](book-notebook.md) locations open in normal reading mode.
 
 ## Test yourself as you read
 
-- Select a phrase, press **H** to highlight it, then **R** to hide the highlights on that page. Recall the words before using **Space** to reveal them. You can also tap one gap at a time.
-- Select a short passage and press **Shift+F** for guided study in Flow. Read once, reconstruct the idea from memory, compare it with the source and explain one connection. For an earlier highlight, choose **Flow** under the quote in Notebook.
-- Press **C** on a selection for a flashcard. Ask one question you can score consistently. Check your answer before choosing a grade. The [learning science guide](science.md) discusses retrieval practice and spacing.
+Highlight a phrase with **H**. In browsers with text marking support, press **R** to hide the highlights on that page. Recall the words before pressing **Space** to reveal them, or tap one gap at a time. For a longer explanation, choose **Flow** under a saved quotation in Notebook. See [Learning science](science.md) for retrieval practice and spacing.
 
 ## Study a diagram
 
-1. On a PDF page or in an EPUB section with a local image, choose **Capture diagram** or press **I**. Scans work even when you cannot select the words. In EPUBs, use the arrow buttons to browse embedded illustrations.
-2. Drag the frame to move it, pull a corner to resize, or drag outside the frame to draw a new one. On the keyboard, **arrows** move the frame and **Shift + arrows** resize it from the bottom right. Hold **Alt** for one-pixel changes. Use **F** for the whole page or illustration.
-3. Press **Enter** or choose **Use image** to start a card. Press **Esc** to return to the reader without a card. In the editor, try **Add mask** to hide a label, ask a specific question on the front and put the label on the back. Add an image description and save. The citation returns you to the original page or section.
+1. Press **I** or choose **Capture diagram** on a PDF page or in an illustrated EPUB section. In EPUBs use the arrow buttons to browse embedded images.
+2. Drag the frame to move it, pull a corner to resize, or drag outside it to draw a new frame. **Arrows** move the frame. **Shift+arrows** resize from the bottom right. Hold **Alt** for one-pixel adjustments. **F** selects the whole page or image.
+3. Press **Enter** or choose **Use image**. In the card editor, try **Add mask** to hide a label. Ask a question on the front and put the label on the back. Add an image description and save. The citation returns to the original page or section.
 
-The card uses the underlying PDF page or embedded raster image, with a maximum of 2,048 pixels on the longer side. Page filters and highlights stay in the reader. For small print in a PDF, zoom in before capturing. In EPUBs, the image picker skips inline vector drawings and equations.
+The card uses the rendered PDF or embedded raster image, up to 2,048 pixels on the longer side. Highlights and page filters stay in the reader. Zoom in first for small PDF labels. The EPUB picker skips inline vector drawings and equations.
 
 ## Cite text from a scanned PDF
 
-1. On a page with no selectable text, choose **Read text** or press **S**. The whole page starts selected. On any PDF page, **I** opens the same crop controls for a diagram or a passage.
-2. Drag over one block of printed English, or press **F** for the whole page. Choose **Read text** or press **T** to begin recognition on this device. **Esc** stops it and returns to the crop.
-3. Check the result against the image. Enlarge the scan if needed. Fix names, numbers and line breaks, then trim the passage to what you want to quote. You can type it yourself if recognition fails.
-4. **New note** (**Ctrl/⌘+Enter**) cites the checked text and leaves room for your own idea. **Make card** (**Ctrl/⌘+Shift+Enter**) also fills the answer. Add your question and save. The citation returns to the PDF page, near the chosen area for a crop.
+1. On a scan with no selectable text, choose **Read text** or press **S** to select the whole page. On a mixed page, **I** opens the crop controls.
+2. Drag over one block of printed English or press **F** for the full page. Choose **Read text** or press **T** to start on-device recognition. **Esc** stops it and returns to the crop.
+3. Check names, numbers and line breaks against the scan. Edit or type the words you want to quote. Handwriting, rotated pages, tables, formulas and other languages often work better as image cards.
+4. **New note** (**Ctrl/⌘+Enter**) cites the checked text. **Make card** (**Ctrl/⌘+Shift+Enter**) also fills the answer. Finish and save the note or card. A crop citation returns near the selected area.
 
-The transcription is temporary until you transfer it. Recognition leaves the PDF unchanged and creates no searchable text layer. Handwriting, rotated scans, tables, formulas and other languages often give poor results. Try a smaller crop or use an image card.
-
-For travel, enable **Settings → Enable offline access** before disconnecting. Recognition uses the bundled English model. It never uploads the page or transcription. See [how recognition works](ocr.md).
+Recognition leaves the PDF unchanged. The transcript is temporary and adds no searchable text layer. The [bundled English model](ocr.md) processes the scan locally. For travel, choose **Settings → Enable offline access** before disconnecting.
 
 ## Navigate the book
 
-Choose **Contents** to jump to a heading. Several headings can share one EPUB section. Search lists up to 24 matches at a time. With the search field focused, **Page Up** and **Page Down** browse the list without moving the book. On a phone, a result opens the passage and closes the drawer. Reopen search to continue from the last match.
+**Contents** jumps to a heading. **Find** lists 24 matches at a time. In the search field, **Page Up/Down** browses results without moving the book. On a phone, a result closes the drawer. Reopen search to continue.
 
-**Follow a reference and come back.** After a jump, the two curved arrows beside the title take you back and forward inside the book. Press **comma** to return or **period** to go forward. Leave the search field with **Esc** first. Contents, search results, bookmarks, saved highlights, book links and typed page numbers count as jumps. Scrolling and ordinary page turns stay out of the list. You can read on before returning.
+**Follow a reference and come back.** Leave search with **Esc**. Press **comma** to return or **period** to go forward. The curved arrows beside the title do the same. Lumen remembers up to 32 places from headings, results, bookmarks, highlights, book links and typed page numbers. Ordinary scrolling and page turns stay out of this list.
 
-Lumen keeps the last 32 places while this book stays open. A new jump replaces the forward path. Closing the reader, opening a new citation or reloading starts fresh. Use a bookmark for a place you want to keep. After a deliberate jump out of citation preview, retracing a jump still saves your reading position. Browser Back returns to the previous workspace.
+A new jump replaces the forward path. Closing the book, opening another citation or reloading clears this history. Retracing a jump still saves your position after leaving citation preview. Browser Back returns to the previous workspace.
 
-**Find a bookmark when you’ve forgotten the book.** Press **B** to bookmark a position, then **Shift+B** to rename it. Give it a name you’ll remember, such as “Test the south buoy”. Later, press **Ctrl/⌘ + K** and type `south buoy` in [workspace Search](search.md). Press **Enter** to preview the position. “25% down” means a quarter of the way through the scrollable part of that PDF page or EPUB section. The exact line may shift with the layout.
+**Keep a place.** Press **B**, then **Shift+B** to name a bookmark. Later, use **Ctrl/⌘+K** to [search by name](search.md). **Enter** previews that position. “25% down” means a quarter of the way through the scrollable part of that page or section. The line can shift with the layout.
 
-To apply the idea, select the relevant sentence and press **Shift+F**. Choose **Apply it** in Flow. The reflection cites the words you select. A bookmark name is only a reminder.
-
-In EPUBs, follow a link to a footnote, illustration or equation while the rest of the section loads. The target stays in view as photographs settle until you scroll away. If the book points to a missing target, Lumen opens the start of that section. Press **comma** to return.
-
-In PDFs, a solid teal line marks a supported link within the file. Click it or press **Tab** to reach the link and **Enter** to follow it. Drag across words to select text as usual. If the same words have a note or highlight, tap them and choose **Follow link**. PDF links keep your zoom. Web addresses, remote files, scripts and broken targets stay inactive. Very dense pages can omit links.
+In EPUBs, links can lead to footnotes, illustrations or equations. A missing target opens the start of its section. In PDFs, a teal line marks a supported internal link. Click it or use **Tab** then **Enter**. On a marked passage, choose **Follow link**. Zoom stays unchanged. External actions and scripts stay inactive. Dense pages can omit links.
 
 | Keys                    | Action                                                                                     |
 | ----------------------- | ------------------------------------------------------------------------------------------ |
@@ -96,16 +98,12 @@ In PDFs, a solid teal line marks a supported link within the file. Click it or p
 
 ## File support
 
-**Library → Import book** accepts an unlocked PDF or DRM-free EPUB up to 256 MiB. PDF citations count from the first page in the file, so the page number printed on the sheet can differ. Image-only scans support page notes, bookmarks, diagram capture and recognition of printed English. Direct text selection and search require embedded text.
+[Import](importing.md) unlocked PDFs and DRM-free EPUBs up to 256 MiB each. Books, marks and notes live in the current browser profile. [Export a backup](backup.md) before clearing browser data or changing devices.
 
-On a multi-column PDF, **Select** and search separate text across clear gaps between columns. Both follow the file’s text order, which can alternate between columns on each row. A phrase split across rows may be hard to find. Try fewer words, and check any extended selection. For a difficult layout, press **I** and crop a single column for recognition.
+**PDF.** Citations count from the first page in the file. Selection and search need embedded text. **Select text** and **Find** separate clear column gaps but follow the file’s text order, which can alternate columns by row. Try shorter searches, check extended selections or crop one column for recognition.
 
-EPUBs use a reflowable reading layout. Section numbers follow the order of documents in the book. Lumen leaves out scripts, remote resources, publisher styling and embedded media players. Some complex layouts, diagrams and equations can look different. Archive size and complexity limits also apply.
+**EPUB.** Sections follow the book’s document order. Several headings can share a section. Lumen reflows the text and omits scripts, remote resources, publisher styling and embedded media players. Complex layouts, equations and figures may look different. Archive size and complexity limits apply.
 
-Embedded still images can be PNG, JPEG, WebP, GIF or AVIF. To limit memory use, Lumen checks dimensions before decoding. Each image can be up to 40 megapixels and 16,384 pixels on its longest side. Each EPUB section has room for 64 megapixels of distinct images. Reusing the same file counts once. If an image is too large, animated or unreadable, the text remains available and a placeholder includes the book’s image description when provided.
+Still images can be PNG, JPEG, WebP, GIF or AVIF. Limits are 40 megapixels and 16,384 pixels per side per image, with 64 megapixels of distinct images per section. Large, animated or unreadable images can show a placeholder with the book’s description.
 
-Your books, highlights, bookmarks and saved notes live in the current browser profile. Use **Settings → Export backup** to keep a separate copy, especially before clearing browser data or moving to another device.
-
-### Search and printed characters
-
-**Find** and the workspace book scan match composed and decomposed accents in current browsers. Searching for “office” also finds “oﬃce”. A discretionary soft hyphen inside a word can be skipped. Your quotation keeps the source characters, including the original accent or ligature. The finder distinguishes **x²** from **x2**. It retains literal hyphens, so a word split with a printed hyphen may be easier to find by searching for part of it.
+**Printed characters.** Find and the workspace book scan match composed and decomposed accents in current browsers. Searching for “office” also finds “oﬃce”. Quoted text keeps the original characters. The finder skips discretionary soft hyphens but retains printed hyphens and distinguishes **x²** from **x2**.

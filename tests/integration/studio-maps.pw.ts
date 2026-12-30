@@ -66,7 +66,7 @@ test('the same step follows a writer between Atlas, Studio and the source, indep
   await p.keyboard.press('v')
   await expect(selected(p)).toContainText('Retrieval cues')
   await expect(button(p, 'Edit evidence · Open questions')).toBeVisible()
-  await button(p, 'Edit in Atlas').click()
+  await button(p, 'Edit in Maps').click()
   await expect(p.getByRole('complementary', { name: 'Selected step' })).toContainText('Retrieval cues')
   await p.keyboard.press('w')
   await expect(p).toHaveURL(studioUrl)

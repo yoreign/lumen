@@ -233,7 +233,7 @@ export default function Outline({
               <Preview boardId={id} note={note} pin={pin} />
             ) : (
               <div className="studio-step-detail">
-                <p className="muted">Restore this note from history or remove the step in Atlas.</p>
+                <p className="muted">Restore this note from history or remove the step in Maps.</p>
                 <button className="inline-action" onClick={() => show({ kind: 'history', id: noteId })}>
                   <History size={15} /> Note history
                 </button>
@@ -265,7 +265,7 @@ export default function Outline({
           Outline
         </h3>
         <button className="inline-action" onClick={() => enterMap(w, id, current)}>
-          Edit in Atlas <ArrowUpRight size={15} />
+          Edit in Maps <ArrowUpRight size={15} />
         </button>
       </div>
       {premise && <p className="studio-premise">{premise}</p>}

@@ -514,7 +514,7 @@ function StudioBoard({ board }: { board: Board }) {
               className="btn studio-add"
               onClick={addMaterial}
               aria-label={outline ? 'Add notes' : 'Add material'}
-              title={outline ? 'Add map notes in Atlas (/)' : 'Add evidence (/)'}
+              title={outline ? 'Add notes to this map (/)' : 'Add evidence (/)'}
             >
               <Plus size={16} />
               <span>{outline ? 'Add notes' : 'Add material'}</span>
@@ -690,7 +690,7 @@ function StudioBoard({ board }: { board: Board }) {
             <button
               className="inline-action"
               onClick={() => show({ kind: 'mapDetails', boardId })}
-              title="Keep this draft and outline your ideas in Atlas"
+              title="Keep this draft and outline your ideas in Maps"
             >
               <MapIcon size={15} /> Map this board
             </button>
