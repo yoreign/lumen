@@ -16,15 +16,17 @@ Drag across the plant example, or press **S** and wait for the passage controls.
 | Explain it from memory                   | **Shift+F** starts [Flow](flow.md) with this passage.                                                          |
 | Weigh the passage against another source | **P** lets you pin it to a [Studio board](studio.md).                                                          |
 
+After **H**, the passage actions stay with the highlight. Press **C** for a card, **M** for the margin or **N** for a longer note. The citation keeps the exact marked words. On a phone **Next** moves to the next passage, ready to highlight again. Scroll, press **Esc** or choose **Dismiss** to leave the selection. Tap the highlight later to bring those actions back.
+
 To jot an unrelated thought, leave any text field and press **G J**. **Ctrl/⌘+Enter** saves a fleeting note in your [inbox](linked-ideas.md) and leaves the book open. A fleeting note has no automatic book citation.
 
 ## Write in the margin
 
 Press **M** on the plant example. Try “The surface can look dry while the first dose is still spreading.” This is your observation. The original words stay separate above it. Use **Show full quote** to check a long selection. Focus the quotation and press **End** to check the final words. Leave the title blank to use a short version of your first line, or choose **Full editor** to add topics, links, a recall question or a Markdown preview.
 
-- **Save** or **Ctrl/⌘+Enter** saves a reference note. Find it in **Notebook → Linked notes**. Press **Esc** to leave the text field before using **G I** for Notes → Inbox.
-- **Make card** (**Ctrl/⌘+Shift+Enter**) saves the reference first, then opens a card linked to it. Your observation supplies the answer. Write a question and save the card separately.
-- **Develop** saves the reference and opens a blank main note linked to it. Try explaining how the same mistake can happen at a slow tap. [Develop the claim and file the reference](linked-ideas.md), then press **T** on the saved claim in Notes to [start a map](maps.md).
+- **Save** or **Ctrl/⌘+Enter** saves a reference note. When **Note saved** appears, press **G O** to open it or **M** to write again. Focus returns to the book on desktop and to the saved row in a phone’s **Notebook** drawer. If you’ve already started another draft, **Esc** leaves the field.
+- **Make card** (**Ctrl/⌘+Shift+Enter**) saves the reference first, then opens a card linked to it. Your observation supplies the answer. Write a question, save the card, then press **G O** to practice it without changing its review schedule.
+- **Develop** saves the reference and opens a blank main note linked to it. Try explaining how the same mistake can happen at a slow tap. After saving, **G O** opens your new claim. [File the reference](linked-ideas.md) or press **T** on the claim in Notes to [start a map](maps.md).
 
 Without selected text, **M**, **N** and **C** cite a page or section with an approximate scroll position. The margin uses your position at the first edit. To add a quotation to a page note, select it on the same page and press **M**. For a second passage, save the existing draft first or use **N**.
 

@@ -4,6 +4,7 @@ import { noteCard, useWorkspace } from '../context'
 import { captureTitle, develop } from '../zettel/roles'
 import { afterSave, discard, drafts, finishDraft, hold, isDraftHeld, transientOnly } from '../drafts'
 import { normalize } from '../links'
+import { samePassage } from '../passages'
 import { saveNote } from '../versions'
 import type { Book, Note, Source } from '../types'
 import { modifierKey, uid } from '../utils'
@@ -16,6 +17,7 @@ type Props = {
   visit: (page: number, source?: Source) => void
   request?: { source?: Source }
   onHandled: () => void
+  onSaved: (id: string) => void
 }
 
 function MarginQuote({ quote }: { quote: string }) {
@@ -71,8 +73,8 @@ function MarginQuote({ quote }: { quote: string }) {
   )
 }
 
-export function MarginNote({ book, page, pageSource, visit, request, onHandled }: Props) {
-  const { data, show, store, write, toast, card } = useWorkspace()
+export function MarginNote({ book, page, pageSource, visit, request, onHandled, onSaved }: Props) {
+  const { active, data, show, store, write, toast, card } = useWorkspace()
   const key = 'margin-' + book.id
   // The full editor and New → Resume update this same draft. Read the latest
   // copy when returning to the reader, including tags and explicit links.
@@ -82,6 +84,7 @@ export function MarginNote({ book, page, pageSource, visit, request, onHandled }
   const { title = '', body = '', source = { bookId: book.id, page, quote: '' } } = draft
   const label = (book.format === 'pdf' ? 'Page ' : 'Section ') + source.page
   const input = useRef<HTMLTextAreaElement>(null)
+  const pending = useRef<Note | null>(null)
   const writing = !!draft.id && store.snapshot().status === 'saving'
   const question = draft.question?.trim() || undefined
   const empty = !title.trim() && !body.trim() && !question
@@ -96,7 +99,14 @@ export function MarginNote({ book, page, pageSource, visit, request, onHandled }
       ? 'Choose a unique title for this idea.'
       : ''
 
+  // A later edit, page, dialog or new M request supersedes the pending
+  // focus change, even if two submissions commit together.
+  useLayoutEffect(() => {
+    pending.current = null
+  }, [active, page, request])
+
   function change(fields: Partial<Note>) {
+    pending.current = null
     // Read the viewport on the first edit, before the debounced library position
     // necessarily catches up. Later edits stay attached to the original place.
     const next = {
@@ -126,7 +136,7 @@ export function MarginNote({ book, page, pageSource, visit, request, onHandled }
       const blank = empty && !draft.links?.length && !draft.tags?.some(Boolean)
       if (blank || (!source.quote && request.source.page === source.page))
         change({ source: request.source })
-      else if (request.source.page !== source.page || request.source.start !== source.start)
+      else if (!samePassage(request.source, source))
         toast('Resuming your draft at ' + label + '. Save it before adding a new passage.')
     }
     input.current?.focus()
@@ -135,6 +145,7 @@ export function MarginNote({ book, page, pageSource, visit, request, onHandled }
 
   function save(next?: 'card' | 'main') {
     if (empty || writing || error) return
+    const focus = document.activeElement
     const old = data.notes.find((note) => note.id === draft.id)
     const name = title.trim() || captureTitle(body.trim() || question || '', names, label)
     const now = Date.now()
@@ -151,6 +162,7 @@ export function MarginNote({ book, page, pageSource, visit, request, onHandled }
       created: old?.created ?? now,
       updated: now,
     }
+    pending.current = note
     // If the write fails, a retry updates the in-memory note without duplicating it.
     hold({ key, kind: 'note', draft: { ...draft, id: note.id, source } })
     write((d) => saveNote(d, old, note))
@@ -158,19 +170,26 @@ export function MarginNote({ book, page, pageSource, visit, request, onHandled }
       refresh()
       toast('Note saved · ' + label, { kind: 'note', id: note.id })
     })
-    if (next) {
-      // The next draft needs a committed parent ID. A failed save is still
-      // recoverable, but retrying it later must not open a surprise editor.
-      const focus = document.activeElement
-      afterSave(store, () => {
-        if (!input.current || isDraftHeld(key) || document.querySelector('dialog[open]')) return
-        if (document.activeElement !== focus && document.activeElement !== document.body) return
-        const saved = store.snapshot().data.notes.find((n) => n.id === note.id)
-        if (!saved) return
-        if (next === 'card') card({ ...noteCard(saved), deck: saved.tags[0] || book.title })
-        else show(develop(saved))
-      })
-    }
+    // Only the first attempt may move focus or open a follow-up. A retry
+    // still confirms the saved note without interrupting another draft.
+    afterSave(store, () => {
+      if (pending.current !== note) return
+      pending.current = null
+      if (!input.current || isDraftHeld(key) || document.querySelector('dialog[open]')) return
+      // A disabled or removed submit button can drop focus to the document.
+      const lostButton =
+        focus instanceof HTMLButtonElement &&
+        (!focus.isConnected || focus.disabled) &&
+        document.activeElement === document.body
+      if (document.activeElement !== focus && !lostButton) return
+      const saved = store.snapshot().data.notes.find((n) => n.id === note.id)
+      if (!saved) return
+      // Native dialogs restore this target on close. G O must also work
+      // immediately after saving a card or a developed main note.
+      onSaved(saved.id)
+      if (next === 'card') card({ ...noteCard(saved), deck: saved.tags[0] || book.title })
+      else if (next === 'main') show(develop(saved))
+    })
   }
 
   const location = (

@@ -200,6 +200,11 @@
   line-height: 1;
   font-variant-numeric: tabular-nums;
 }
+/* The complete draft count is announced separately through #new-drafts.
+   The decorative badge must not become the button label on a small screen. */
+.draft-count::after {
+  content: attr(data-count);
+}
 .new-button svg:last-child {
   margin-left: 3px;
 }

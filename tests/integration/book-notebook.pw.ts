@@ -17,7 +17,7 @@ const search = (page: Page) => panel(page).getByRole('searchbox', { name: 'Searc
 const target = (page: Page) =>
   page.evaluate(() => Array.from(CSS.highlights.get('reader-target') || [], (range) => range.toString()))
 async function open(page: Page, title: string) {
-  await button(page, 'Book notebook for ' + title).click()
+  await button(page, 'Full notebook for ' + title).click()
   await expect(panel(page).getByRole('heading', { name: title })).toBeVisible()
 }
 
@@ -283,7 +283,7 @@ test('long notebooks include indirect card citations once and skip suspended and
   await button(page, 'Restore backup').click()
   await expect(page.getByText('Backup loaded', { exact: true })).toBeVisible()
   await button(page, 'View library').click()
-  await expect(button(page, 'Book notebook for Field Notes')).toBeVisible()
+  await expect(button(page, 'Full notebook for Field Notes')).toBeVisible()
   await page.keyboard.press('b')
   await button(page, 'Cards 60').click()
   await expect(button(page, 'Practice 58')).toBeVisible()

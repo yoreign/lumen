@@ -1,12 +1,13 @@
 import type { Page } from '@playwright/test'
 import { expect, test } from './harness'
 import { downloadBackup } from './download'
-import { rejectWrite } from './blocked'
+import { rejectWrite, withBlockedWrite } from './blocked'
 
 const button = (p: Page, name: string) => p.getByRole('button', { name, exact: true })
 const field = (p: Page, name: string) => p.getByRole('textbox', { name, exact: true })
 const dialog = (p: Page) => p.getByRole('dialog')
 const notePage = (p: Page) => p.getByRole('article')
+const readingArea = (p: Page) => p.getByRole('region', { name: 'Reading area' })
 async function jump(p: Page, key: string) {
   await p.keyboard.press('g')
   await p.keyboard.press(key)
@@ -80,6 +81,65 @@ test('jot while reading, develop two ideas and file the original without losing 
   expect(data.cards).toHaveLength(12)
 })
 
+for (const from of ['Margin note', 'Title for margin note']) {
+  test('G O opens a reference immediately after Ctrl+Enter from ' + from, async ({ page: p }) => {
+    await shelf(p)
+    const quote = await selection(p, 'm')
+    await field(p, 'Title for margin note').fill(claim)
+    await field(p, 'Margin note').fill(gloss)
+    await field(p, from).press('Control+Enter')
+    await expect(button(p, 'Open saved note')).toBeVisible()
+    await expect(readingArea(p)).toBeFocused()
+    await jump(p, 'o')
+    await expect(notePage(p)).toContainText(claim)
+    await expect(notePage(p)).toContainText(quote)
+    await expect(notePage(p)).toContainText(gloss)
+    await expect(button(p, 'New')).not.toHaveAccessibleDescription(/unfinished/)
+  })
+}
+
+test('a narrow notebook keeps the saved row focused for keyboard navigation', async ({ page: p }) => {
+  await p.setViewportSize({ width: 320, height: 568 })
+  await shelf(p)
+  await selection(p, 'm')
+  await field(p, 'Title for margin note').fill(claim)
+  await field(p, 'Margin note').fill(gloss)
+  await field(p, 'Margin note').press('Control+Enter')
+  await expect(button(p, 'Open saved note')).toBeVisible()
+  await expect(p.locator('.reader-linked').filter({ hasText: claim })).toBeFocused()
+  await jump(p, 'o')
+  await expect(notePage(p)).toContainText(claim)
+})
+
+test('a delayed margin save respects a moved focus and a later submission', async ({ page: p }) => {
+  await shelf(p)
+  await selection(p, 'm')
+  const title = field(p, 'Title for margin note')
+  const body = field(p, 'Margin note')
+  await body.fill(gloss)
+  await withBlockedWrite(p, async () => {
+    await body.press('Control+Enter')
+    await expect(body).toHaveValue('')
+    await title.focus()
+  })
+  await expect(button(p, 'Open saved note')).toBeVisible()
+  await expect(title).toBeFocused()
+  await button(p, 'Dismiss confirmation').click()
+  await body.fill(claim)
+  // Both writes settle together. Only the last one should move focus.
+  await withBlockedWrite(p, async () => {
+    await body.press('Control+Shift+Enter')
+    await expect(body).toHaveValue('')
+    await body.fill(fleeting)
+    await body.press('Control+Enter')
+  })
+  await expect(button(p, 'Open saved note')).toBeVisible()
+  await expect(dialog(p)).toHaveCount(0)
+  await expect(readingArea(p)).toBeFocused()
+  await jump(p, 'o')
+  await expect(notePage(p)).toContainText(fleeting)
+})
+
 test('a single margin shortcut hands off the exact saved reference to a factual card', async ({
   page: p,
 }) => {
@@ -91,14 +151,19 @@ test('a single margin shortcut hands off the exact saved reference to a factual 
   await body.press('Control+Shift+Enter')
   await expect(field(p, 'Back')).toHaveValue(gloss)
   await expect(p.getByLabel('Linked note', { exact: true })).toHaveValue(/.+/)
-  await field(p, 'Front').fill('What can a slow tap teach us about feedback?')
+  const question = 'What can a slow tap teach us about feedback?'
+  await field(p, 'Front').fill(question)
   await p.keyboard.press('Control+Enter')
   await expect(button(p, 'Practice saved card')).toBeVisible()
   await expect(body).toHaveValue('')
-  // Dialogs restore keyboard focus to the margin. Esc exits typing mode.
-  await expect(body).toBeFocused()
-  await p.keyboard.press('Escape')
-  await expect(p.getByLabel('Reading area', { exact: true })).toBeFocused()
+  await expect(readingArea(p)).toBeFocused()
+  await jump(p, 'o')
+  const practice = p.getByRole('region', { name: 'Practice', exact: true })
+  await expect(practice).toContainText(question)
+  await p.keyboard.press('Space')
+  await expect(practice).toContainText(gloss)
+  await p.keyboard.press('4')
+  await button(p, 'Done').click()
   await jump(p, 'i')
   await expect(notePage(p)).toContainText(quote)
   await expect(notePage(p)).toContainText(gloss)
@@ -132,6 +197,7 @@ test('margin Develop preserves source and observations independently of a new cl
   await field(p, 'Note').fill('Before acting, consider whether the prior change has arrived yet.')
   await p.keyboard.press('Control+Enter')
   await expect(p.getByText('Note saved', { exact: true })).toBeVisible()
+  await expect(readingArea(p)).toBeFocused()
   await jump(p, 'o')
   await expect(notePage(p)).toContainText(claim)
   await expect(notePage(p)).toContainText(quote)
@@ -237,10 +303,16 @@ test('a rejected reference save cannot start an orphaned card or steal focus on 
   await rejectWrite(p, 'notes')
   await body.press('Control+Shift+Enter')
   await expect(button(p, 'Retry')).toBeVisible()
+  await expect(body).toBeFocused()
   await expect(dialog(p)).toHaveCount(0)
-  await button(p, 'Retry').click()
+  await withBlockedWrite(p, async () => {
+    await button(p, 'Retry').click()
+    await body.fill(fleeting)
+  })
   await expect(button(p, 'Open saved note')).toBeVisible()
   await expect(dialog(p)).toHaveCount(0)
+  await expect(body).toBeFocused()
+  await expect(body).toHaveValue(fleeting)
   await button(p, 'Open saved note').click()
   await button(p, 'Make card').click()
   await expect(field(p, 'Back')).toHaveValue(gloss)

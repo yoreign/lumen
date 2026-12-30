@@ -83,12 +83,17 @@ test('a 360px phone can move, extend by tap, highlight and cancel with no keyboa
   await button(page, 'Next passage').tap()
   await expect.poll(() => selected(page)).toBe(next)
   await button(page, 'Highlight').tap()
-  await expect(button(page, 'Hide highlights')).toBeVisible()
+  await expect(actions(page)).toContainText('Marked')
   await expect
     .poll(() =>
       page.evaluate(() => [...(CSS.highlights.get('reader-yellow') || [])].map((r) => r.toString())),
     )
     .toContain(next)
+  await button(page, 'Previous passage').tap()
+  await expect.poll(() => selected(page)).toBe(musician)
+  await expect(button(page, 'Highlight')).toBeInViewport({ ratio: 1 })
+  await button(page, 'Dismiss').tap()
+  await expect(button(page, 'Hide highlights')).toBeVisible()
   await button(page, 'Select text').tap()
   await expect(button(page, 'Extend selection')).toHaveAttribute('aria-pressed', 'false')
   await button(page, 'Dismiss').tap()

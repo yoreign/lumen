@@ -317,7 +317,7 @@ export function PassageActions({
         <div className="reader-action-buttons" role="group" aria-label="Passage actions">
           {clip.source.highlightId ? (
             <span className="reader-already">
-              <Check size={16} /> Saved
+              <Check size={16} /> Marked
             </span>
           ) : (
             <>

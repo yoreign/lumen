@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
+import { useEffect, useRef, useState, type KeyboardEvent, type RefObject } from 'react'
 import { assetUrl } from '../edition'
 import { FileText, Highlighter, Moon, Trash2, X } from 'lucide-react'
 import { useWorkspace } from '../context'
@@ -18,6 +18,7 @@ type PanelProps = Pick<
   'book' | 'onStudy' | 'openNote' | 'onDeleteHighlight' | 'onBookmarks'
 > & {
   panel: Panel
+  readingArea: RefObject<HTMLElement | null>
   marginRequest?: { source?: Source }
   onMarginHandled: () => void
   current?: Bookmark
@@ -117,6 +118,7 @@ function Notebook({
   marks,
   onVisit,
   onStudy,
+  readingArea,
   marginRequest,
   onMarginHandled,
   openNote,
@@ -125,13 +127,14 @@ function Notebook({
   pageSource,
 }: PanelProps) {
   const label = book.format === 'pdf' ? 'Page' : 'Section'
+  const notebook = useRef<HTMLDivElement>(null)
   const [pending, setPending] = useState('')
   const notes = [...related].sort(
     (a, b) =>
       (a.source?.page !== page ? 1 : 0) - (b.source?.page !== page ? 1 : 0) || b.updated - a.updated,
   )
   return (
-    <div className="reader-notebook" onKeyDown={moveRow}>
+    <div className="reader-notebook" ref={notebook} onKeyDown={moveRow}>
       <MarginNote
         book={book}
         page={page}
@@ -139,6 +142,15 @@ function Notebook({
         visit={onVisit}
         request={marginRequest}
         onHandled={onMarginHandled}
+        onSaved={(id) => {
+          const area = readingArea.current
+          if (area && !area.closest('[inert]')) return area.focus({ preventScroll: true })
+          // The open drawer makes the page inert. Keep keyboard navigation
+          // inside it, on the exact note even if it cites an earlier page.
+          notebook.current
+            ?.querySelector<HTMLButtonElement>(`.reader-linked[data-note-id="${CSS.escape(id)}"]`)
+            ?.focus()
+        }}
       />
       <h3>
         <Highlighter size={15} /> Highlights <span>{marks.length}</span>
@@ -208,7 +220,7 @@ function Notebook({
       )}
       {notes.map((note) => (
         <div className="reader-note-row" key={note.id} onKeyDown={rowShortcut}>
-          <button className="reader-linked" onClick={() => openNote(note.id)}>
+          <button className="reader-linked" data-note-id={note.id} onClick={() => openNote(note.id)}>
             <small>
               {label} {note.source?.page}
               <NoteRoleBadge note={note} />
@@ -247,7 +259,7 @@ export default function ReaderPanel(props: PanelProps) {
           <button
             className="inline-action"
             style={{ marginLeft: 'auto', marginRight: 10, fontSize: 12 }}
-            aria-label={'Book notebook for ' + props.book.title}
+            aria-label={'Full notebook for ' + props.book.title}
             onClick={() => show({ kind: 'bookNotebook', id: props.book.id })}
           >
             Full notebook

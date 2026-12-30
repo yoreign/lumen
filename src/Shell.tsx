@@ -277,9 +277,11 @@ export default function Shell({ children }: { children: ReactNode }) {
               <Plus size={18} />
               <span>New</span>
               {!!unfinished && (
-                <strong className="draft-count" aria-hidden="true">
-                  {unfinished > 99 ? '99+' : unfinished}
-                </strong>
+                <strong
+                  className="draft-count"
+                  aria-hidden="true"
+                  data-count={unfinished > 99 ? '99+' : unfinished}
+                />
               )}
               <ChevronDown size={14} />
             </button>

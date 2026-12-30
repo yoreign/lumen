@@ -10,7 +10,7 @@ const notebook = (p: Page) => p.getByRole('region', { name: 'Book notebook' })
 const find = (p: Page) => notebook(p).getByRole('searchbox')
 
 async function open(page: Page, book: string) {
-  await button(page, 'Book notebook for ' + book).click()
+  await button(page, 'Full notebook for ' + book).click()
   await expect(notebook(page)).toBeVisible()
 }
 

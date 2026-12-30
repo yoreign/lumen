@@ -155,9 +155,9 @@ function OpenBook(props: ReaderProps) {
     return { rect, source: { ...passage, bookId: book.id, page } }
   }
 
-  function clearClip() {
+  function clearClip(keepPicker = false) {
     pendingSelection.current = undefined
-    cursor.current = undefined
+    if (!keepPicker) cursor.current = undefined
     setClip(undefined)
     setChoices(undefined)
     const selection = window.getSelection()
@@ -281,7 +281,14 @@ function OpenBook(props: ReaderProps) {
       if (!controls.current?.contains(e.target)) setPreferences(false)
     }
     function focusOutside(e: FocusEvent) {
-      if (e.target instanceof Element && !e.target.closest('.reader-actions')) setChoices(undefined)
+      if (!(e.target instanceof Element) || e.target.closest('.reader-actions')) return
+      setChoices(undefined)
+      // Moving to the notebook by keyboard hands C and P to the focused
+      // row. A previous highlight must not win over that deliberate move.
+      if (e.target.closest('.reader-notebook')) {
+        if (window.getSelection()?.isCollapsed) cursor.current = undefined
+        setClip((current) => (current?.source.highlightId ? undefined : current))
+      }
     }
     document.addEventListener('selectionchange', select)
     document.addEventListener('pointerdown', outside)
@@ -341,7 +348,9 @@ function OpenBook(props: ReaderProps) {
       setNotice('No selectable text. Press N to write a page note.')
       return
     }
-    setClip(liveSelection())
+    const selected = liveSelection()
+    if (!selected) cursor.current = undefined
+    setClip(selected)
     if (fresh) setNotice(compactTools ? '' : '↑ ↓ to move · Shift + ↑ ↓ to extend')
   }
 
@@ -371,15 +380,24 @@ function OpenBook(props: ReaderProps) {
   }
 
   function highlight(color: MarkColor) {
-    const source = (clip || liveSelection())?.source
-    if (!source) return
+    const selected = clip || liveSelection()
+    if (!selected) return
+    const { source, rect } = selected
+    if (source.highlightId) return setNotice('Already highlighted')
     const duplicate = pageMarks.find(
       (mark) => mark.start === source.start && mark.end === source.end && mark.quote === source.quote,
     )
-    if (!duplicate && !source.highlightId) {
-      onHighlight({ ...source, id: uid(), color }, () => setNotice('Highlight saved to notebook'))
-    } else setNotice('Already highlighted')
-    clearClip()
+    // Keep the passage available immediately, including while IndexedDB
+    // is busy. Only a completed write should announce that it was saved.
+    const mark = duplicate ?? { ...source, id: uid(), color }
+    // Keep the touch picker docked. Replacing it with the footer would
+    // reflow a long chapter and dismiss the mark as if the user scrolled.
+    clearClip(compactTools)
+    setExtending(false)
+    setClip({ source: fromHighlight(mark), rect })
+    if (duplicate) return setNotice('Already highlighted')
+    setNotice('')
+    onHighlight(mark, () => setNotice('Highlight saved to notebook'))
   }
 
   function create(kind: 'note' | 'card' | 'margin' | 'study' | 'pin' | 'cite') {
@@ -471,6 +489,7 @@ function OpenBook(props: ReaderProps) {
   }
 
   function toggle(name: Panel) {
+    if (clip?.source.highlightId) clearClip()
     setChoices(undefined)
     setPreferences(false)
     if (hidden.size) setHidden(new Set())
@@ -548,6 +567,7 @@ function OpenBook(props: ReaderProps) {
     else if (key === 'f' || key === '/') press(() => toggle('search'))
     else if (key === 'a')
       press(() => {
+        if (clip?.source.highlightId) clearClip()
         setChoices(undefined)
         setPreferences((prev) => !prev)
       })
@@ -940,6 +960,7 @@ function OpenBook(props: ReaderProps) {
             <ReaderPanel
               {...props}
               panel={panel}
+              readingArea={viewport}
               marginRequest={marginRequest}
               onMarginHandled={() => setMarginRequest(undefined)}
               doc={doc}

@@ -29,7 +29,7 @@ async function scroll(page: Page, fraction: number) {
 
 async function notebook(page: Page) {
   await button(page, 'Notebook').click()
-  await button(page, 'Book notebook for ' + dailyTitle).click()
+  await button(page, 'Full notebook for ' + dailyTitle).click()
   await expect(page.getByRole('region', { name: 'Book notebook' })).toBeVisible()
 }
 
