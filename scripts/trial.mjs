@@ -12,6 +12,15 @@ const result = await build({
   configFile: false,
   plugins: [react()],
   logLevel: 'warn',
+  // A downloaded file can have an opaque origin that rejects module workers
+  // even for its own blobs. Bundle the prebuilt PDF module as a classic worker
+  // alongside Lumen's other self-contained workers for this edition only.
+  resolve: {
+    alias: {
+      'pdfjs-dist/build/pdf.worker.min.mjs?url': 'pdfjs-dist/build/pdf.worker.min.mjs?worker&url',
+    },
+  },
+  worker: { format: 'iife' },
   define: {
     'import.meta.env.LUMEN_TRIAL': JSON.stringify('1'),
     'import.meta.env.LUMEN_VERSION': JSON.stringify(version),
@@ -94,10 +103,17 @@ for (const dir of ['cmaps', 'standard_fonts', 'iccs', 'wasm']) {
 }
 for (const file of ['tesseract-core-lstm.js', 'tesseract-core-lstm.wasm'])
   add('ocr/' + file, readFileSync('node_modules/tesseract.js-core/' + file))
-add('potion-en-v1.bin',readFileSync('public/potion-en-v1.bin'))
+add('potion-en-v1.bin', readFileSync('public/potion-en-v1.bin'))
 add('ocr/eng.bin', readFileSync('node_modules/@tesseract.js-data/eng/4.0.0_best_int/eng.traineddata.gz'))
+// Vite removes the original PDF worker's notice when bundling its script.
+// Keep that notice alongside the other embedded dependency licenses.
+const workerNotice = readFileSync('node_modules/pdfjs-dist/build/pdf.worker.min.mjs', 'utf8').match(
+  /^\/\*\*[\s\S]*?@licend[\s\S]*?\*\//,
+)?.[0]
+assert(workerNotice, 'Missing PDF worker notice')
 const notes = [
   readFileSync('THIRD-PARTY.txt', 'utf8'),
+  workerNotice,
   'fake-indexeddb · Temporary trial only',
   readFileSync('node_modules/fake-indexeddb/LICENSE', 'utf8'),
 ]

@@ -103,8 +103,8 @@ async function checkPortable(browser, directory, backup, prompt) {
     await page.keyboard.press('Escape')
     await page.keyboard.press('g')
     await page.keyboard.press('c')
-    await button('Cards').click()
-    await page.getByRole('textbox', { name: 'Search cards' }).fill(prompt)
+    await button('Browse flashcards').click()
+    await page.getByRole('textbox', { name: 'Search flashcards' }).fill(prompt)
     await page.getByRole('button').filter({ hasText: prompt }).click()
     await page.getByRole('button', { name: /Recall reader.*p\. 3/ }).click()
     await expect(page.getByText('Citation preview', { exact: true })).toBeVisible()
@@ -116,7 +116,7 @@ async function checkPortable(browser, directory, backup, prompt) {
       name,
       'portable import, reload and export matched all',
       saved.length,
-      'trial backup bytes. The card opened the scan on page 3.',
+      'trial backup bytes. The flashcard opened the scan on page 3.',
     )
   } finally {
     await server.stop()
@@ -140,8 +140,24 @@ try {
   })
   context.setDefaultTimeout(30000)
   context.on('weberror', (e) => errors.push(e.error().message.slice(0, 250)))
+  // Chromium can report the fixture's blocked SVG onclick during each of
+  // two inert template parses. Scope that allowance to this one EPUB.
+  let blockedHandlers = 0,
+    importingEpub = false
   context.on('console', (msg) => {
-    if (msg.type() === 'error') errors.push(msg.text().slice(0, 500))
+    if (msg.type() !== 'error') return
+    if (
+      engine === chromium &&
+      importingEpub &&
+      blockedHandlers < 2 &&
+      /^Executing inline event handler violates the following Content Security Policy directive .*The action has been blocked\.$/.test(
+        msg.text(),
+      )
+    ) {
+      blockedHandlers++
+      return
+    }
+    errors.push(msg.text().slice(0, 500))
   })
   context.on('request', (request) => {
     if (request.isNavigationRequest() && request.url().split('#')[0] === url) return
@@ -182,7 +198,7 @@ try {
   await guide()
   await expect(page.locator('.trial-bar')).toContainText('Temporary trial')
   await expect(page.locator('html')).toHaveAttribute('data-appearance', 'moonlight')
-  await expect(page.getByLabel('Starting note')).toHaveValue('idea-0')
+  await expect(page.getByLabel('Starting main note')).toHaveValue('idea-0')
   const warned = () =>
     page.evaluate(() => !window.dispatchEvent(new Event('beforeunload', { cancelable: true })))
   assert.equal(await warned(), false, 'An untouched trial should close quietly')
@@ -194,7 +210,7 @@ try {
   await expect(page.getByText(/Draft kept until reload/)).toBeVisible()
   assert.equal(await warned(), true, 'A paused trial draft needs an unload warning')
   await button('New').click()
-  await page.getByRole('button', { name: /^Resume note/ }).click()
+  await page.getByRole('button', { name: /^Resume main note/ }).click()
   await expect(unfinished).toHaveValue('My only writing is an unfinished note')
   await button('Cancel').click()
   assert.equal(await warned(), false, 'Canceling the only draft should clear its warning')
@@ -261,7 +277,7 @@ try {
   await button('Guide').click()
   await expect(page.getByText('4 of 4', { exact: true })).toBeVisible()
   await button('Exit guide').click()
-  await expect(heading('12 cards to review')).toBeVisible()
+  await expect(heading('12 flashcards to review')).toBeVisible()
   await key('r')
   await expect(button('Show answer')).toBeVisible()
   await key('Space')
@@ -269,7 +285,7 @@ try {
   await key('3')
   await expect(button('Undo')).toBeEnabled()
   await key('Escape')
-  await expect(heading('Today')).toBeVisible()
+  await expect(heading('Desk')).toBeVisible()
 
   await key('g')
   await key('l')
@@ -281,30 +297,34 @@ try {
   await expect(button('Select text')).toBeEnabled()
   await key('s')
   await expect(page.getByRole('group', { name: 'Passage actions' })).toBeVisible()
+  await key('h')
+  await expect(page.getByText(/Saved to this book’s reference note/)).toBeVisible()
   await key('n')
   await page.getByRole('textbox', { name: 'Note title' }).fill(title)
-  const editor = page.getByRole('textbox', { name: 'Note', exact: true })
+  const editor = page.getByRole('textbox', { name: 'Comment', exact: true })
   const topic = 'PrivateTrialSubject'
-  await page.getByRole('textbox', { name: 'Topics', exact: true }).fill(topic)
+  await page.getByRole('textbox', { name: 'Tags', exact: true }).fill(topic)
   await editor.fill(body)
   await editor.press('Control+Enter')
-  await button('Open saved note').click()
+  await expect(page.getByText('Reference entry saved', { exact: true })).toBeVisible()
+  await button('Margin').click()
+  await page.getByRole('button').filter({ hasText: title }).click()
   await expect(heading(title)).toBeVisible()
   await page.getByRole('article').getByRole('button', { name: topic }).click()
-  await expect(button('Clear topic')).toBeVisible()
+  await expect(button('Clear tag')).toBeVisible()
   assert.equal(await page.evaluate(() => location.hash), '#trial')
   assert(!(await page.evaluate(() => JSON.stringify(history.state))).includes(topic))
   await page.goBack()
   await expect(heading(title)).toBeVisible()
   await page.goForward()
-  await expect(button('Clear topic')).toBeVisible()
+  await expect(button('Clear tag')).toBeVisible()
   await key('g')
   await key('t')
   await guide()
   await button('Backup options').click()
   const buffer = await backup()
   const { version, data, sizes, books } = inspectBackup(buffer)
-  assert.equal(version, 8)
+  assert.equal(version, 9)
   assert.equal(sizes.length, data.books.length)
   assert.equal(data.logs.length, 1)
   assert.equal(data.logs[0].grade, 3)
@@ -314,6 +334,12 @@ try {
   const note = data.notes.find((item) => item.title === title)
   assert.equal(note?.body, body)
   assert.equal(note.role, 'reference')
+  assert.equal(note.source.entryId, note.id)
+  const marks = data.highlights.filter((h) => h.bookId === data.books[pdf].id)
+  assert.equal(marks.length, 1)
+  assert.equal(marks[0].entryId, note.id)
+  assert.equal(marks[0].id, note.source.highlightId)
+  assert.equal(marks[0].quote, note.source.quote)
   assert.deepEqual(note.tags, [topic])
   assert.equal(note.source?.bookId, data.books[pdf].id)
   assert(note.source.quote?.trim(), 'Missing selected passage in backup')
@@ -338,7 +364,7 @@ try {
     .setInputFiles({ name: 'trial.lumen', mimeType: 'application/octet-stream', buffer })
   await expect(heading('Restore backup?')).toBeVisible()
   await button('Restore backup').click()
-  await expect(heading('Today')).toBeVisible()
+  await expect(heading('Desk')).toBeVisible()
   await button('Backup options').click()
   const saved = await backup()
   const restored = inspectBackup(saved)
@@ -352,15 +378,17 @@ try {
   await key('Escape')
   await key('g')
   await key('c')
-  await button('Import or export cards').click()
-  const panel = page.getByRole('region', { name: 'Card transfer' })
-  await panel.getByLabel('Card file').setInputFiles('tests/fixtures/anki/mixed-modern.apkg')
-  await expect(panel.getByRole('status')).toHaveText('12 cards ready. 0 duplicates skipped.', {
+  await button('Import or export flashcards').click()
+  const panel = page.getByRole('region', { name: 'Flashcard transfer' })
+  await panel.getByLabel('Flashcard file').setInputFiles('tests/fixtures/anki/mixed-modern.apkg')
+  await expect(panel.getByRole('status')).toHaveText('12 flashcards ready. 0 duplicates skipped.', {
     timeout: 45_000,
   })
-  await expect(panel.getByRole('list', { name: 'Skipped cards' })).toContainText('2 cards skipped')
-  await button('Import 12 cards').click()
-  await expect(page.getByText('12 cards imported', { exact: true })).toBeVisible()
+  await expect(panel.getByRole('list', { name: 'Skipped flashcards' })).toContainText(
+    '2 flashcards skipped',
+  )
+  await button('Import 12 flashcards').click()
+  await expect(page.getByText('12 flashcards imported', { exact: true })).toBeVisible()
 
   async function openBook(file) {
     await key('g')
@@ -369,9 +397,19 @@ try {
     await page.getByLabel('Import book file').setInputFiles(file)
   }
   const illustrated = epubFixture()
+  importingEpub = true
   await openBook(illustrated)
   await expect(heading('The clearing')).toBeVisible()
   await expect(page.getByRole('img', { name: 'Embedded image' })).toHaveJSProperty('complete', true)
+  await expect(reading.locator('svg circle')).toHaveAttribute('fill', '#888')
+  await expect(
+    reading.locator(
+      'script, iframe, style, a[href], [onerror], [onclick], foreignObject, annotation-xml',
+    ),
+  ).toHaveCount(0)
+  importingEpub = false
+  assert.equal(page.url().split('#')[0], url)
+  assert(!(await page.title()).includes('external code executed'))
   const scan = await scannedPdf(page)
   await openBook(scan)
   await expect(button('Capture diagram')).toBeEnabled({ timeout: 45_000 })
@@ -395,14 +433,14 @@ try {
   await expect(page.getByLabel('Back', { exact: true })).toHaveValue(fact)
   await page.getByLabel('Front', { exact: true }).fill(prompt)
   await key('Control+Enter')
-  await expect(page.getByText('Card saved', { exact: true })).toBeVisible()
+  await expect(page.getByText('Flashcard saved', { exact: true })).toBeVisible()
 
   // Carry the full session across, including both imported books, the Anki
   // deck and the citation made from a corrected line on the scanned page.
   await button('Backup options').click()
   const complete = await backup()
   const mixed = inspectBackup(complete)
-  assert.deepEqual(mixed.data.notes, data.notes)
+  assert.equal(mixed.data.notes.length, data.notes.length + 1)
   assert.deepEqual(mixed.data.logs, data.logs)
   assert.equal(mixed.data.books.length, data.books.length + 2)
   assert.equal(mixed.data.cards.length, data.cards.length + 13)
@@ -415,6 +453,13 @@ try {
   assert.equal(captured.source?.bookId, mixed.data.books[scanIndex].id)
   assert.equal(captured.source.page, 3)
   assert.equal(captured.source.quote, fact)
+  const entry = mixed.data.notes.find((n) => n.id === captured.source.entryId)
+  assert.equal(entry?.role, 'reference')
+  assert.deepEqual(entry.source, captured.source)
+  assert.deepEqual(
+    mixed.data.notes.filter((n) => n !== entry),
+    data.notes,
+  )
   await resources()
   console.log(name, 'offline Anki import, illustrated EPUB and English OCR passed.')
 
@@ -424,7 +469,10 @@ try {
   assert.deepEqual(await page.evaluate(nativeState, false), before)
   assert.deepEqual(errors, [])
   if (process.argv[3]) await checkPortable(browser, process.argv[3], complete, prompt)
-  console.log(name, 'offline trial passed: 4 modes, EPUB, PDF, note, review, reset, backup and restore.')
+  console.log(
+    name,
+    'offline trial passed: 4 modes, EPUB, PDF, reference entries, review, reset, backup and restore.',
+  )
   console.log(
     'Native storage guards:',
     Object.entries(before)

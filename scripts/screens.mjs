@@ -113,24 +113,28 @@ try {
       throw Error('The phone selection did not isolate the intended sentence.')
   })
   await key('h')
-  await p.getByText('Highlight saved to notebook').waitFor()
+  await p.getByText(/Saved to this book’s reference note/).waitFor()
+  await p
+    .getByRole('group', { name: 'Passage actions' })
+    .getByRole('button', { name: 'Flag for Inbox' })
+    .click()
   await key('m')
   const note = 'When the score disappears'
   const responseText =
     'Put the score away, play from memory, then check the notes. Following along can hide a missing cue.'
   const question = 'How could a musician check whether a passage is memorized?'
-  await type('Title for margin note').fill(note)
-  const margin = type('Margin note')
+  await type('Reference entry title').fill(note)
+  const margin = type('Margin comment')
   await margin.fill(responseText)
   await p.locator('.reader-notice').waitFor({ state: 'hidden' })
   await both('Margin')
   await margin.press('Control+Shift+Enter')
   await type('Front').fill(question)
   if ((await type('Back').inputValue()) !== responseText)
-    throw Error('The margin note was missing from the new card.')
+    throw Error('The margin comment was missing from the new flashcard.')
   await snap('Card-from-reading')
   await type('Front').press('Control+Enter')
-  await btn('Practice saved card').waitFor()
+  await btn('Practice saved flashcard').waitFor()
   const jump = async (letter) => {
     await key('g')
     await key(letter)
@@ -140,7 +144,6 @@ try {
   await practice.getByText(question, { exact: true }).waitFor()
   await key('Space')
   await practice.getByText(responseText, { exact: true }).waitFor()
-  await practice.getByRole('button', { name: note, exact: true }).waitFor()
   await practice.getByRole('button', { name: /The Art of Memory.*§ 4/ }).waitFor()
   await both('Practice')
   await key('3')
@@ -159,12 +162,12 @@ try {
   )
   await both('Develop')
   await body.press('Control+Shift+Enter')
-  await btn('Open saved note').waitFor()
+  await btn('Open saved main note').waitFor()
   await jump('o')
   await article.getByRole('heading', { name: idea, exact: true }).waitFor()
   await p.waitForTimeout(3200)
   await both('Main-note')
-  await btn('Show in Atlas').click()
+  await btn('Show in Connections').click()
   await p.locator('.atlas-node').first().waitFor()
   await p.waitForTimeout(1300)
   await both('Claim-network')
@@ -172,11 +175,11 @@ try {
   await key('0')
   await both('Claim-mind', async () => key('0'))
   await jump('a')
-  await btn('Try sample train').click()
-  await btn('Add notes').click()
-  await p.getByLabel('Find notes to add').fill(idea)
+  await btn('Add sample structure note').click()
+  await btn('Add main notes').click()
+  await p.getByLabel('Find main notes to add').fill(idea)
   await p.getByRole('dialog').getByRole('button').filter({ hasText: idea }).click()
-  await btn('Add 1 note').click()
+  await btn('Add 1 main note').click()
   const step = p.getByRole('complementary', { name: 'Selected step' })
   await step.getByRole('heading', { name: idea, exact: true }).waitFor()
   await key('y')
@@ -188,7 +191,12 @@ try {
   await p.evaluate(() => document.activeElement.blur())
   await both('Train')
   await key('l')
-  await p.getByLabel('Linked note to explore').selectOption('idea-0')
+  // The reference stays under Sources. Only the intentional main-note link
+  // belongs in this diagram, so the single destination has no picker.
+  await p
+    .getByRole('region', { name: 'Note relationships' })
+    .getByText('Retrieval practice', { exact: true })
+    .waitFor()
   await btn('Fit diagram').click()
   await both('Train-links', () => btn('Fit diagram').click())
   await btn('Think together').click()
@@ -210,7 +218,7 @@ try {
   const transition = 'A pause reveals where to practice'
   await p.getByLabel(/Claim title/).fill(transition)
   await p.getByLabel('Also make a flashcard').check()
-  const cue = type('Card question')
+  const cue = type('Flashcard question')
   await cue.fill('How can a pianist identify the bar to rehearse next?')
   const center = async (locator) => locator.evaluate((el) => el.scrollIntoView({ block: 'center' }))
   await center(cue)
@@ -257,7 +265,7 @@ try {
   )
   await center(back)
   await both('Synthesis-card', () => center(back))
-  await btn('Save note and card').click()
+  await btn('Save main note and flashcard').click()
   await btn('Open source map').waitFor()
   await p.waitForTimeout(3100)
   await both('Published')
@@ -271,7 +279,7 @@ try {
   p = await openPage()
   const modes = [
     ['Desk', 'desk', '.read-card'],
-    ['Atlas', 'atlas/idea-0', '.atlas-node'],
+    ['Connections', 'atlas/idea-0', '.atlas-node'],
     ['Flow', 'flow/idea-0', '.flow-next'],
     ['Studio', 'studio', '.studio-item'],
   ]
@@ -360,7 +368,7 @@ try {
   await p.evaluate(() => document.activeElement.blur())
   await snap('Desk-night')
   await visit('atlas/idea-0', '.atlas-node')
-  await snap('Atlas-night')
+  await snap('Connections-night')
   await key('q')
   const response = type('Recalled ideas')
   await response.fill('The spacing effect\nFeedback loops\nWhy familiar material feels easier')

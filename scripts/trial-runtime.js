@@ -53,6 +53,14 @@ async function startTrial() {
     const setup = data ? `;(${install.toString()})(${JSON.stringify(data)});\n` : ''
     files[name] = create([setup, data === ocr ? engine : '', '\n;', content], 'text/javascript')
   }
+  // Only the workers bundled as standalone scripts by the trial build
+  // need classic loading. Leave other URLs and browser defaults alone.
+  const embeddedWorkers = new Set(scripts.map(([name]) => files[name]))
+  globalThis.Worker = class extends Worker {
+    constructor(url, options) {
+      super(url, embeddedWorkers.has(String(url)) ? { ...options, type: 'classic' } : options)
+    }
+  }
   document.querySelector('link[rel=icon]').href = file('moonlight.svg')
   const css = document.createElement('style')
   css.textContent = styles.replace(

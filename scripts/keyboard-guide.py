@@ -1,7 +1,11 @@
 #!/usr/bin/env python3
-"""Rebuild the two-sided Lumen keyboard guide with the field guide dependencies."""
+"""Rebuild the two-sided Lumen keyboard guide with the field guide dependencies.
+
+An optional path writes a preview instead of updating the packaged PDF.
+"""
 
 import os
+import sys
 from io import BytesIO
 from math import cos, pi, sin
 from pathlib import Path
@@ -16,7 +20,7 @@ from reportlab.pdfgen.canvas import Canvas
 from print_fonts import install_font
 
 ROOT = Path(__file__).resolve().parents[1]
-OUTPUT = ROOT / "output/pdf/lumen-keyboard-guide.pdf"
+OUTPUT = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "output/pdf/lumen-keyboard-guide.pdf"
 W, H, L, R = 612, 792, 36, 576
 INK, BODY, MUTED = "#152524", "#303E3E", "#556160"
 RULE, WHITE, CLOUD = "#D9DEDB", "#FFFFFF", "#F7F7F3"
@@ -145,15 +149,15 @@ class Sheet:
     def paths(self):
         self.header("Ten-minute study guide", "When should I close the book?", 1)
         self.instruction(L, 126,
-                         "Press *G* then *T* for the *Study guide*. In the example library, choose *Read the passage*.",
+                         "Press *G* then *T* for the *Study guide*. With examples loaded, choose *Read the passage*.",
                          size=11.65)
         self.step(1, 2, "cover-0", (.5, .81), RUST, "Read the passage",
                   "What changes when the musician puts the score away?",
-                  "Read the example in *The Art of Memory*. Choose *See linked note*.",
+                  "Read the example in *The Art of Memory*. Choose *See linked main note*.",
                   "Compare the score with the diagram example in *Fluency and familiarity*.")
-        self.step(2, 1, "atlas", (.5, .5), PLUM, "Follow the sample train",
+        self.step(2, 1, "atlas", (.5, .5), PLUM, "Follow a structure note",
                   "Why might a familiar diagram be hard to draw from memory?",
-                  "Choose *Add sample map*. At the first step, press *L* to inspect the backlink",
+                  "Choose *Add sample structure note*. Press *L* to inspect the backlink",
                   "from *Retrieval practice*. Press *F* to take these two ideas into Flow.")
         self.step(3, 3, "moon", (.5, .09), BLUE, "Explain the pair in Flow",
                   "How can a recall attempt reveal a gap in your understanding?",
@@ -162,9 +166,9 @@ class Sheet:
         self.step(4, 3, "crane", (.55, .48), GREEN, "Write in Studio",
                   "When will you close the book, and what will you check afterward?",
                   "Press *W* for Studio, then *W* to write. Press *Ctrl + Enter* for *Save synthesis*.",
-                  "Check the review question and answer, then choose *Save note and card*.")
-        self.step(5, 1, "valley", (.82, .5), RUST, "Practice one card",
-                  "What can you recall before you turn the card over?",
+                  "Check the answer and choose *Save main note and flashcard*.")
+        self.step(5, 1, "valley", (.82, .5), RUST, "Practice one flashcard",
+                  "What can you recall before you reveal the answer?",
                   "Choose *Open source map*. Press *Shift + R* for practice. Answer, then press",
                   "*Space* to check. Rate with *1 to 4*. Press *Esc* to end practice.")
 
@@ -197,8 +201,8 @@ class Sheet:
                   "On Mac, use Cmd instead of Ctrl.", SANS, 10.5, BODY, limit=R-L)
         self.rect(L, 139, R-L, 78, CLOUD, 8)
         places = [
-            ("D", "Desk"), ("L", "Library"), ("N", "Notes"), ("I", "Inbox"), ("J", "Fleeting note"),
-            ("M", "Atlas"), ("A", "Maps"), ("F", "Flow"), ("S", "Studio"), ("C", "Flashcards"),
+            ("D", "Desk"), ("L", "Library"), ("N", "All notes"), ("I", "Inbox"), ("J", "Fleeting note"),
+            ("M", "Connections"), ("A", "Maps"), ("F", "Flow"), ("S", "Studio"), ("C", "Flashcards"),
             ("T", "Study guide"), ("U", "Discover"), ("P", "Compare"), ("B", "Focus timer"), ("O", "Last capture"),
         ]
         for i, (letter, name) in enumerate(places):
@@ -209,25 +213,25 @@ class Sheet:
         self.group(L, 243, "Reading", [
             ("J / K", "Scroll forward or back"),
             ("Left / Right", "Turn page or section"),
-            ("S", "Select a passage"),
-            ("Up / Down", "Move selection, Shift extends"),
-            ("H / B", "Highlight or bookmark"),
-            ("N / C / M", "Make a note, card or margin note"),
+            ("S, Up / Down", "Select a passage, Shift extends"),
+            ("H / B", "Highlight (entry) or bookmark"),
+            ("M / N", "Comment or edit reference entry"),
+            ("X / C", "Create main note or flashcard"),
         ], RUST)
-        self.group(321, 243, "Notes and cards", [
+        self.group(321, 243, "Notes and flashcards", [
             ("[[", "Link a title while writing"),
             ("X", "Develop or extract an idea"),
-            ("T", "Place the note on a map"),
-            ("Ctrl + .", "Next card suggestion"),
-            ("Ctrl + Shift + .", "Use the card suggestion"),
-            ("Ctrl + Enter", "Save a note or card"),
+            ("T", "Add a main note to a map"),
+            ("Ctrl + .", "Next flashcard suggestion"),
+            ("Ctrl + Shift + .", "Use the flashcard suggestion"),
+            ("Ctrl + Enter", "Save a note or flashcard"),
         ], RUST)
-        self.group(L, 378, "Atlas graph", [
+        self.group(L, 378, "Connections", [
             ("Arrows", "Move between ideas"),
             ("Shift + Arrows", "Follow connected ideas"),
-            ("B / L", "Branch or connect notes"),
+            ("B / L", "Branch or connect main notes"),
             ("Y / X", "Label or explain a link"),
-            ("Q / I", "Recall neighbors or make a card"),
+            ("Q / I", "Recall links or create flashcard"),
             ("0", "Fit the graph to the screen"),
         ], PLUM)
         self.group(321, 378, "Map steps", [
@@ -236,7 +240,7 @@ class Sheet:
             ("U / B", "Find links or continue a thought"),
             ("V", "Switch diagram and outline"),
             ("F / W", "Think in Flow or open Studio"),
-            ("R / Shift + R", "Review due cards or practice"),
+            ("R / Shift + R", "Review flashcards or practice"),
         ], PLUM)
         self.group(L, 513, "Flow and Studio", [
             ("Space", "Start solo Flow or hide the note"),

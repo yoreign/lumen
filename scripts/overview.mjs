@@ -17,7 +17,7 @@ const font = (family) =>
 
 const steps = [
   ['Desk', '#ad421b', 'Write beside the passage', 'Margin', ['H', 'M']],
-  ['Atlas', '#7c416e', 'Follow the idea across notes', 'Claim-mind', ['G', 'M']],
+  ['Connections', '#7c416e', 'Follow a main note link', 'Claim-mind', ['G', 'M']],
   ['Flow', '#235b75', 'Explain a connection from the map', 'Pair-check', ['F']],
   ['Studio', '#126146', 'Write an answer from the outline', 'Draft', ['W']],
 ]

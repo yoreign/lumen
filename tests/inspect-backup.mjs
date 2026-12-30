@@ -16,6 +16,7 @@ const fields = [
   'noteHistory',
   'boards',
   'flow',
+  'deletedEntries',
 ]
 const utf8 = new TextDecoder('utf-8', { fatal: true })
 
@@ -52,7 +53,7 @@ function framed(count, take) {
 }
 
 export function inspectBackup(buffer) {
-  assert.match(buffer.subarray(0, 8).toString(), /^LUMEN-[2-8]\n$/)
+  assert.match(buffer.subarray(0, 8).toString(), /^LUMEN-[2-9]\n$/)
   const version = Number(buffer.toString('ascii', 6, 7))
   const end = buffer.length - 4
   assert.equal(crc32(buffer.subarray(0, end)), buffer.readUInt32BE(end))

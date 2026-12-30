@@ -103,9 +103,9 @@ try {
     await expect(page.getByRole('region', { name: 'Reading area' })).toContainText(
       'The ease of recognizing',
     )
-    await button('See linked note').click()
+    await button('See linked main note').click()
     await expect(page.getByRole('article')).toContainText('Cover the diagram')
-    await button('Add sample map').click()
+    await button('Add sample structure note').click()
     await button('Think').waitFor()
     await key('l')
     await expect(page.getByRole('region', { name: 'Note relationships' })).toContainText('Backlink')
@@ -134,7 +134,7 @@ try {
     await expect(field('Review question')).toHaveValue(/recognizing an idea/)
     const short = 'Try drawing the diagram before looking at the book.'
     await field('Review answer').fill(short)
-    await button('Save note and card').click()
+    await button('Save main note and flashcard').click()
     await expect(page.getByRole('article')).toContainText(draft)
     await button('Open source map').click()
     await button('Think').waitFor()
@@ -171,7 +171,7 @@ try {
   await key('g')
   await key('a')
   await expect(page.getByRole('heading', { name: 'Maps', exact: true })).toBeVisible()
-  await button('Try sample train').click()
+  await button('Add sample structure note').click()
   const step = page.getByRole('complementary', { name: 'Selected step' }).getByRole('heading')
   await expect(step).toHaveText('Fluency and familiarity')
   await key('j')
@@ -228,7 +228,10 @@ try {
   const related = data.notes.find((n) => n.title === target)
   const previous = data.notes.find((n) => n.title === 'Retrieval practice')
   assert.equal(note.body, claim)
-  assert.deepEqual(note.links.slice().sort(), [previous.id, related.id].sort())
+  // The previous thought sets its original placement. Only the separately
+  // approved suggestion is an explicit link.
+  assert.equal(note.predecessor, previous.id)
+  assert.deepEqual(note.links, [related.id])
   assert.deepEqual(note.descriptions, [{ to: related.id, label: 'depends on', reason: why }])
   const board = data.boards.find((b) => b.id === 'sample-train')
   assert.equal(board.structure.kind, 'train')

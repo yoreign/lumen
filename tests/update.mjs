@@ -44,7 +44,7 @@ try {
   const initialEntry = await entry(old)
   const response = await old.reload()
   assert(response.fromServiceWorker(), 'Expected control by the old worker')
-  await expect(old.getByRole('heading', { name: 'Today' })).toBeVisible()
+  await expect(old.getByRole('heading', { name: /^(Today|Desk)$/ })).toBeVisible()
   await server.stop()
   server = await serve(current, new URL(origin).port)
   assert.equal(server.origin, origin)
@@ -73,7 +73,7 @@ try {
     .getByRole('textbox', { name: 'Note', exact: true })
     .fill('The lake absorbed light. [[Feedback loops]]')
   await old.keyboard.press('Control+Enter')
-  await expect(old.getByText('Note saved', { exact: true })).toBeVisible()
+  await expect(old.getByText(/^(Note|Main note) saved$/)).toBeVisible()
   await button(old, 'Settings').click()
   const before = await exportFromSettings(old)
   assert(before.data.notes.some((n) => n.title === text && n.body.includes('[[Feedback loops]]')))
@@ -97,7 +97,7 @@ try {
   const next = await context.newPage()
   const loaded = await next.goto(origin + '#desk')
   assert(loaded.fromServiceWorker(), 'Expected a cold offline launch')
-  await expect(next.getByRole('heading', { name: 'Today' })).toBeVisible({ timeout: 45000 })
+  await expect(next.getByRole('heading', { name: 'Desk', exact: true })).toBeVisible({ timeout: 45000 })
   const nextEntry = await entry(next)
   assert.notEqual(nextEntry, initialEntry, 'Still running the previous edition')
   assert((await readFile(resolve(current, 'index.html'), 'utf8')).includes(nextEntry))
@@ -131,7 +131,7 @@ try {
       .getByText(/musician/i)
       .first(),
   ).toBeVisible({ timeout: 30000 })
-  for (const version of [2, 3, 4]) {
+  for (const version of [2, 3, 4, 5]) {
     const result = await next.evaluate(
       (version) =>
         new Promise((resolve) => {

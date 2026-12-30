@@ -230,6 +230,11 @@
         letter-spacing: -0.055em;
         margin: 12px 0 17px;
       }
+      @media (width >= 900px) {
+        h1.long-title {
+          font-size: min(4.35vw, 72px);
+        }
+      }
       .lead {
         font-size: clamp(16px, 1.33vw, 21px);
         font-weight: 510;
@@ -780,7 +785,9 @@
         }
       }
       @media (prefers-reduced-motion: no-preference) {
-        :root:not(.switching) button,
+        /* Navigation inverts text and background together. Interpolating
+           between those colors temporarily makes the mode unreadable. */
+        :root:not(.switching) button:not(nav button),
         :root:not(.switching) .stage {
           transition:
             color 0.16s,
@@ -800,7 +807,7 @@
         </div>
         <nav aria-label="Choose a study mode">
           <button><span aria-hidden="true">1</span>Desk</button>
-          <button><span aria-hidden="true">2</span>Atlas</button>
+          <button><span aria-hidden="true">2</span>Connections</button>
           <button><span aria-hidden="true">3</span>Flow</button>
           <button><span aria-hidden="true">4</span>Studio</button>
         </nav>
@@ -981,52 +988,53 @@
               'Desk',
               'Open a book',
               'Choose The Art of Memory under Continue reading. Go to section 4, Fluency and familiarity.',
-              'A landscape above the daily review queue, a sample train of thought and the reader’s books.',
+              'A landscape above the flashcard review queue and the reader’s books.',
               'Tap The Art of Memory under Continue reading. Go to section 4, Fluency and familiarity.',
             ],
             [
               'Margin',
               'Write in the margin',
-              'Press [S], then [↓] twice for the musician. [H] highlights the sentence. Press [M], name the note and explain how a score can hide a gap in recall.',
-              'The margin holds the musician’s example, its location in the book and a separate observation.',
-              'Tap the text icon at bottom left, then the sentence about the musician. Tap Highlight, then Margin. Give your note a title and explain how a score can hide a gap in recall.',
+              'Press [S], then [↓] twice for the musician. [H] saves a reference entry. Choose Flag for Inbox, then press [M] to add your comment.',
+              'A flagged reference entry includes the musician’s example, its location and a comment about playing from memory.',
+              'Tap Select text, then the sentence about the musician. Choose Highlight, Flag for Inbox and Add comment. How could a score hide a gap in recall?',
             ],
             [
               'Practice',
               'Ask one question',
-              'Use [Ctrl / ⌘] + [Shift] + [Enter] for a card. Write a question and save. [G] [O] starts practice. Answer, then press [Space].',
-              'The revealed answer links to When the score disappears and to the exact passage in The Art of Memory.',
-              'Tap Make card. Add a question, choose Save card, then Practice. Try answering before you tap Show answer. Rate the card to finish.',
+              'Use [Ctrl / ⌘] + [Shift] + [Enter] for a flashcard. Write a question and save. [G] [O] starts practice. Answer, then press [Space] and rate your recall.',
+              'The revealed flashcard answer links to the passage in section 4 of The Art of Memory.',
+              'Tap Create flashcard. Add a question, choose Save flashcard, then Practice. Try answering before you tap Show answer. Rate your recall.',
             ],
           ],
         },
         {
-          name: 'Atlas',
+          name: 'Connections',
+          route: 'atlas',
           label: 'Connect and arrange',
           day: ['#6e4795', '#ebe5f2'],
           moonlight: ['#d2bafa', '#292e4b'],
-          lead: 'Keep the observation as a reference. Develop a claim you can link to other ideas and put into an argument.',
+          lead: 'Turn your observation into a claim. Link it to another main note and give it a place in an argument.',
           steps: [
             [
               'Develop',
               'Develop one idea',
-              'Press [Esc], then [G] [I] for Inbox. Press [X] to develop the reference. Title the claim, then in Note type two opening brackets and choose Retrieval practice.',
-              'A new main note beside its original reference, quotation and citation. The claim links to Retrieval practice.',
-              'Open Notes, then Inbox and your reference. Choose Develop. Give your claim a title. In Note, write your idea, type two opening brackets and choose Retrieval practice.',
+              'Press [Esc], then [G] [I] for Inbox. On your flagged entry press [X]. Title your main note, write your claim, type two opening brackets and choose Retrieval practice.',
+              'A main note in progress cites the original reference entry and links to Retrieval practice.',
+              'In Inbox, open your flagged entry and choose Create main note. Give it a title, write your claim, type two opening brackets and choose Retrieval practice.',
             ],
             [
               'Claim-mind',
               'Trace the connections',
-              'Choose Save & file. [G] [O] opens the new claim. Choose Show in Atlas, then Mind map. Trace both lines from your idea.',
-              'The new claim connects back to the musician’s passage and across to Retrieval practice.',
-              'Tap Save & file, Open saved note and Show in Atlas. Choose Mind map. Trace the links from the claim to the two earlier notes.',
+              'Choose Save & remove flag. [G] [O] opens the main note. Choose Show in Connections, then Mind map. Follow the link to Retrieval practice.',
+              '“A score supplies cues” links to “Retrieval practice”. The book citation stays on the main note.',
+              'Tap Save & remove flag, Open saved main note and Show in Connections. Choose Mind map. Follow the link to Retrieval practice.',
             ],
             [
               'Train-links',
               'Give the claim a place',
-              'Press [G] [A] for Maps. Try sample train or reopen “When should I close the book?” Add your claim with [/]. [Y] explains its place. [L] shows its links.',
-              'A score supplies cues at the end of a train of thought, connected by a separate link to Retrieval practice.',
-              'In Maps, choose Try sample train or reopen “When should I close the book?” Choose Add notes and add your claim. Tap Why here? for a reason. Open Links and select Retrieval practice.',
+              'Press [G] [A] for Maps. Choose Add sample structure note or reopen “When should I close the book?” Use [/] to add your claim, [Y] to explain its place and [L] to show links.',
+              'The structure note ends with “A score supplies cues”. Its link to “Retrieval practice” appears separately.',
+              'In Maps, choose Add sample structure note or reopen “When should I close the book?” Use Add main notes to add your claim. Tap Why here? to explain its place. Open Links.',
             ],
           ],
         },
@@ -1035,14 +1043,14 @@
           label: 'Explain the connection',
           day: ['#27485f', '#dfe9ef'],
           moonlight: ['#acd7fc', '#1d3653'],
-          lead: 'Take two notes out of the map for a moment. How could the pianist use a hesitation to decide what to rehearse?',
+          lead: 'Compare the two main notes. How could the pianist use a hesitation to decide what to rehearse?',
           steps: [
             [
               'Pair',
               'Explain from memory',
-              'With Retrieval practice selected in Links, press [F] to take the pair into Flow. Press [Space] and write one sentence.',
+              'With Retrieval practice showing in Links, press [F] to take the pair into Flow. Press [Space] and write one sentence.',
               'The two selected titles and an explanation written with the original notes hidden.',
-              'In Links, select Retrieval practice. Tap Think together. Write one sentence about a place where the pianist might hesitate.',
+              'In Links, find Retrieval practice. Tap Think together. Write one sentence about a place where the pianist might hesitate.',
             ],
             [
               'Pair-check',
@@ -1055,7 +1063,7 @@
               'Pair-save',
               'Keep the insight',
               'Choose Main note. Name the new idea and keep Add to map checked. Try Also make a flashcard. Check the question and save.',
-              'The explanation can become a linked main note, a relationship or a card. Here it becomes a note and a card.',
+              'The explanation becomes a linked main note and a flashcard.',
               'Select Main note. Add a title and leave Add to map checked. Try Also make a flashcard. Review the question, then tap Save main note.',
             ],
           ],
@@ -1084,9 +1092,9 @@
             [
               'Synthesis-card',
               'Return to practice',
-              'Choose Save synthesis. Shorten the review answer. Save note and card keeps the whole draft in the note. Open source map, then [Shift] + [R] to practice.',
-              'The synthesis stays intact while the writer edits a shorter answer for the new review card.',
-              'Tap Save synthesis. Shorten the answer, then tap Save note and card. Choose Open source map and Practice to try the cards without changing due dates.',
+              'Choose Save synthesis. Shorten the answer, then choose Save main note and flashcard. Choose Open source map, then [Shift] + [R] to practice.',
+              'The main note keeps the whole synthesis while the flashcard gets a shorter answer.',
+              'Tap Save synthesis. Shorten the answer, then tap Save main note and flashcard. Choose Open source map and Practice to try the flashcards without changing due dates.',
             ],
           ],
         },
@@ -1119,6 +1127,7 @@
         one('#zoom-theme').title = change + ' (M)'
         document.title = mode.name + ' · Lumen field guide'
         one('#mode').textContent = mode.name
+        one('#mode').classList.toggle('long-title', mode.name.length > 8)
         one('#label').textContent = number + ' / 04  ·  ' + mode.label
         one('#lead').textContent = mode.lead
         one('#preview').classList.toggle('phone', phone)
@@ -1153,7 +1162,7 @@
         one('#link').textContent = 'Open ' + mode.name + ' ↗'
         const local = 'http://127.0.0.1:4173/' + (theme === 'moonlight' ? '?theme=moonlight' : '')
         one('#guide').href = local + '#tour'
-        one('#link').href = local + '#' + mode.name.toLowerCase()
+        one('#link').href = local + '#' + (mode.route ?? mode.name.toLowerCase())
         one('#live').textContent =
           mode.name +
           ', ' +
@@ -1203,7 +1212,7 @@
         const [chapter, step, size] = location.hash.slice(1).toLowerCase().split('/')
         const i = Math.max(
           0,
-          modes.findIndex((m) => m.name.toLowerCase() === chapter),
+          modes.findIndex((m) => m.name.toLowerCase() === chapter || m.route === chapter),
         )
         draw(i * 3 + (['1', '2', '3'].includes(step) ? Number(step) - 1 : 0), size === 'phone')
       }

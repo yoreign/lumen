@@ -28,6 +28,9 @@ try {
   let scans = 0
   const check = async () => {
     scans++
+    await page.evaluate(async () => {
+      await Promise.allSettled(document.getAnimations().map((animation) => animation.finished))
+    })
     const result = await new AxeBuilder({ page })
       .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
       .analyze()
@@ -49,9 +52,14 @@ try {
     const base = 'http://127.0.0.1:4173/' + (appearance === 'moonlight' ? '?theme=moonlight' : '')
     const mode = await page.locator('#mode').innerText()
     assert.equal(await page.locator('#guide').getAttribute('href'), base + '#tour')
-    assert.equal(await page.locator('#link').getAttribute('href'), base + '#' + mode.toLowerCase())
+    const route = mode === 'Connections' ? 'atlas' : mode.toLowerCase()
+    assert.equal(await page.locator('#link').getAttribute('href'), base + '#' + route)
   }
   const initial = dual ? 'moonlight' : 'day'
+  await theme(initial)
+  await check()
+  await page.evaluate(() => (location.hash = '#atlas/1'))
+  await page.waitForFunction(() => document.querySelector('#mode').textContent === 'Connections')
   await theme(initial)
   await check()
   await page.keyboard.press('4')
@@ -118,13 +126,22 @@ try {
           assert.ok(content <= width + 1, `Overflow at ${width}px on image ${i + 1}`)
           assert.deepEqual([w, h], phone ? [390, 844] : [1440, 960])
           assert.ok(description)
+          if (i === 3) {
+            await theme(appearance)
+            const title = page.locator('#mode')
+            assert.equal(await title.innerText(), 'Connections')
+            assert.ok(
+              await title.evaluate((el) => el.scrollWidth <= el.clientWidth + 1),
+              `Connections title overflow at ${width}px`,
+            )
+          }
           const detail = page.locator('#tasks [aria-pressed="true"] small')
           if (phone) {
             assert.equal(await detail.locator('kbd').count(), 0)
-            if (i === 1) assert.match(await detail.innerText(), /text icon at bottom left/)
+            if (i === 1) assert.match(await detail.innerText(), /Flag for Inbox/)
             if (i === 2) assert.match(await detail.innerText(), /Practice/)
             if (i === 4) assert.match(await detail.innerText(), /Mind map/)
-            if (i === 5) assert.match(await detail.innerText(), /Try sample train/)
+            if (i === 5) assert.match(await detail.innerText(), /Add sample structure note/)
             if (i === 6) assert.match(await detail.innerText(), /Think together/)
             if (i === 8) assert.match(await detail.innerText(), /Save main note/)
             if (i === 10) assert.match(await detail.innerText(), /Check against sources/)
