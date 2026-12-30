@@ -1,3 +1,4 @@
+import { originalFlowNote } from '../flowSession'
 import { canUseWikiLink, indexNotes, literal, normalize, removeNote, wiki } from '../links'
 import { removeStep } from '../maps/model'
 import type { DeletedEntry, Library, Note, Source } from '../types'
@@ -71,6 +72,8 @@ export function hiddenEntries(data: Library) {
   if (data.flow?.step === 1) {
     const exercise: Use = { kind: 'flow', id: 'flow', title: 'Flow', parts, hidden: true }
     addNote(data.flow.noteId, exercise)
+    const original = originalFlowNote(data.flow, data.noteHistory)
+    if (original) for (const source of sourcesOf(original)) addSource(source, exercise)
     addSource(data.flow.passage, exercise)
   }
   const active = data.forecast?.active

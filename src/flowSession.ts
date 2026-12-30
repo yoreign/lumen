@@ -80,16 +80,22 @@ export function startTime(note: Note | undefined, history: Library['noteHistory'
 // History is newest first. The oldest edit since starting holds the
 // reference the learner read. If it has expired, never substitute the
 // current question for a prompt we can no longer recover.
+export function originalFlowNote(session: Session, history: Library['noteHistory']) {
+  if (!session.noteId) return
+  const before = history?.findLast(
+    (v) => v.kind === 'edit' && v.note.id === session.noteId && v.at > session.started,
+  )?.note
+  if (before && before.updated <= session.started) return before
+}
+
 export function changedSource(
   session: Session | undefined,
   note: Note | undefined,
   history: Library['noteHistory'],
 ): { earlier?: Note } | undefined {
   if (!session || session.step >= 4 || !note || session.noteId !== note.id) return
-  const before = history?.findLast(
-    (v) => v.kind === 'edit' && v.note.id === note.id && v.at > session.started,
-  )?.note
-  if (!before || before.updated > session.started) {
+  const before = originalFlowNote(session, history)
+  if (!before) {
     if (note.updated > session.started) return {}
     return
   }

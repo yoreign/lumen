@@ -1,5 +1,6 @@
 import { useMemo } from 'react'
 import { useWorkspace } from '../context'
+import { originalFlowNote } from '../flowSession'
 import { indexNotes } from '../links'
 import { pendingAnswer } from '../recentNotes'
 import type { Library, Note, Source } from '../types'
@@ -26,13 +27,16 @@ export function visibility(data?: Library) {
     }
     hide(source?.quote)
   }
+  function hideContent(n?: Note) {
+    if (!n) return
+    hide(n.title)
+    hide(n.body)
+    sourcesOf(n).forEach(hideSource)
+  }
   function hideNote(id?: string) {
     if (!id) return
     hidden.add(id)
-    const n = byId?.get(id)
-    hide(n?.title)
-    hide(n?.body)
-    if (n) sourcesOf(n).forEach(hideSource)
+    hideContent(byId?.get(id))
   }
   const pending = data && pendingAnswer(data)
   if (pending) {
@@ -41,6 +45,8 @@ export function visibility(data?: Library) {
   }
   if (data?.flow?.step === 1) {
     hideNote(data.flow.noteId)
+    // Flow keeps the version the learner read, even after subsequent edits.
+    hideContent(originalFlowNote(data.flow, data.noteHistory))
     hideSource(data.flow.passage)
   }
   for (const board of data?.boards ?? []) {
@@ -86,5 +92,8 @@ export function visibility(data?: Library) {
 }
 export function useVisibility() {
   const data = useWorkspace()?.data
-  return useMemo(() => visibility(data), [data?.boards, data?.forecast, data?.flow, data?.notes])
+  return useMemo(
+    () => visibility(data),
+    [data?.boards, data?.forecast, data?.flow, data?.notes, data?.noteHistory],
+  )
 }

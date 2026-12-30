@@ -9,6 +9,7 @@ import {
   wording,
 } from '../src/assistant/guidance'
 import { visibility } from '../src/assistant/visibility'
+import { deleteEntry, entryUses, hiddenEntries } from '../src/zettel/deletion'
 import type { Library, Note, Source } from '../src/types'
 import { emptyForecast } from '../src/forecast/model'
 
@@ -213,6 +214,53 @@ describe('concealed answers stay out of AI previews', () => {
     expect(pending.text(' another  answer. ')).toBe(false)
     expect(pending.text('Summary. The answer is unusual.')).toBe(false)
     expect(pending.text('Unrelated')).toBe(true)
+  })
+  it('keeps the original Flow answer and removed citations concealed across edits until Check', () => {
+    const original = { ...hidden, source, sources: [source] }
+    const current = { ...hidden, title: 'New heading', body: 'An updated answer.', updated: 3 }
+    const duplicate = make('Separate idea', original.body)
+    const session: Library = {
+      ...data,
+      notes: [current, entry, duplicate],
+      flow: { step: 1, started: 1, draft: '', noteId: current.id },
+      noteHistory: [
+        { id: 'b', kind: 'edit', at: 3, note: { ...current, body: 'Interim text', updated: 2 } },
+        { id: 'a', kind: 'edit', at: 2, note: original },
+      ],
+    }
+    const recall = visibility(session)
+    expect(recall.note(current)).toBe(false)
+    expect(recall.text(current.body)).toBe(false)
+    expect(recall.text(original.title)).toBe(false)
+    expect(recall.note(duplicate)).toBe(false)
+    expect(recall.note(entry)).toBe(false)
+    expect(recall.text(source.quote)).toBe(false)
+    expect(recall.text('Interim text')).toBe(true)
+    const check = visibility({ ...session, flow: { ...session.flow!, step: 2 } })
+    expect(check.note(duplicate)).toBe(true)
+    expect(check.note(entry)).toBe(true)
+  })
+  it('protects a removed secondary citation in suggestions and deletion until the answer is revealed', () => {
+    const first = { ...source, page: 1, quote: 'Earlier page', entryId: 'first' }
+    const kept: Note = { ...make('first', ''), role: 'reference', source: first }
+    const original = { ...hidden, source: first, sources: [first, source] }
+    const current = { ...original, sources: [first], updated: 2 }
+    const recall: Library = {
+      ...data,
+      notes: [current, kept, entry],
+      flow: { step: 1, started: 1, draft: '', noteId: current.id },
+      noteHistory: [{ id: 'edit', kind: 'edit', at: 2, note: original }],
+    }
+    expect(visibility(recall).note(entry)).toBe(false)
+    expect(hiddenEntries(recall).get(entry.id)).toMatchObject({ kind: 'flow', hidden: true })
+    expect(entryUses(recall, entry)).toMatchObject([{ kind: 'flow', hidden: true }])
+    expect(deleteEntry(recall, entry)).toBe(recall)
+    const check: Library = { ...recall, flow: { ...recall.flow!, step: 2 } }
+    expect(visibility(check).note(entry)).toBe(true)
+    expect(hiddenEntries(check).has(entry.id)).toBe(false)
+    expect(entryUses(check, entry)).toEqual([])
+    expect(deleteEntry(check, entry).deletedEntries?.[0].note.id).toBe(entry.id)
+    expect(deleteEntry(check, kept)).toBe(check)
   })
   it('hides concealed Flow and Studio material and rejects removed entry IDs', () => {
     expect(visibility(data).source({ ...source, entryId: hidden.id })).toBe(false)
