@@ -28,26 +28,44 @@ async function selection(page: Page) {
   return { x, y, width, height, pageW, pageH }
 }
 
-// The saved pixels should match the PDF canvas itself, even with an inverted
-// page palette or a highlight painted over the area in the reader.
-async function checkPixels(page: Page, area: Awaited<ReturnType<typeof selection>>) {
-  const image = editor(page).locator('img')
-  await expect(image).toBeVisible()
-  const result = await image.evaluate(async (image: HTMLImageElement, { x, y, width, height }) => {
-    await image.decode()
-    const source = document.querySelector<HTMLCanvasElement>('.reader-body canvas')!
-    const canvas = document.createElement('canvas')
-    canvas.width = image.naturalWidth
-    canvas.height = image.naturalHeight
-    const ctx = canvas.getContext('2d')!
-    ctx.drawImage(image, 0, 0)
-    const original = source.getContext('2d')!.getImageData(x, y, width, height).data
-    const copy = ctx.getImageData(0, 0, width, height).data
-    let different = 0
-    for (let i = 0; i < copy.length; i += 31) if (Math.abs(copy[i] - original[i]) > 3) different++
-    return { width: canvas.width, height: canvas.height, different }
-  }, area)
-  expect(result).toEqual({ width: area.width, height: area.height, different: 0 })
+// Freeze the original PDF pixels before the flashcard editor takes focus.
+// This checks the unfiltered page and the decoded crop independently of
+// palette inversion, highlight overlays and repaints behind the modal.
+async function submitAndCheckPixels(
+  page: Page,
+  area: Awaited<ReturnType<typeof selection>>,
+  submit: () => Promise<void>,
+) {
+  const original = await page
+    .locator('.reader-body canvas')
+    .evaluateHandle(
+      (canvas: HTMLCanvasElement, { x, y, width, height }) =>
+        canvas.getContext('2d')!.getImageData(x, y, width, height),
+      area,
+    )
+  try {
+    await submit()
+    const image = editor(page).locator('img')
+    await expect(image).toBeVisible()
+    const result = await image.evaluate(async (image: HTMLImageElement, source) => {
+      await image.decode()
+      const bitmap = await createImageBitmap(image)
+      const canvas = document.createElement('canvas')
+      canvas.width = bitmap.width
+      canvas.height = bitmap.height
+      const ctx = canvas.getContext('2d', { willReadFrequently: true })!
+      ctx.drawImage(bitmap, 0, 0)
+      bitmap.close()
+      const copy = ctx.getImageData(0, 0, source.width, source.height).data
+      const pixels = source.data
+      let different = 0
+      for (let i = 0; i < copy.length; i++) if (Math.abs(copy[i] - pixels[i]) > 3) different++
+      return { width: canvas.width, height: canvas.height, different }
+    }, original)
+    expect(result).toEqual({ width: area.width, height: area.height, different: 0 })
+  } finally {
+    await original.dispose()
+  }
 }
 
 test('keyboard capture preserves reading position and produces a cited image card from a scan', async ({
@@ -82,8 +100,7 @@ test('keyboard capture preserves reading position and produces a cited image car
   await page.keyboard.press('f')
   const area = await selection(page)
   expect(area).toMatchObject({ x: 0, y: 0, width: area.pageW, height: area.pageH })
-  await page.keyboard.press('Enter')
-  await checkPixels(page, area)
+  await submitAndCheckPixels(page, area, () => page.keyboard.press('Enter'))
   await expect(page.locator('.lc-form-source')).toContainText('Recall reader · Page 3')
   const front = 'Which color has the highest bar?'
   await page.getByLabel('Front', { exact: true }).fill(front)
@@ -151,8 +168,7 @@ test('pointer crop supports moving, corner resizing and retry without duplicatin
   })
   await expect(page.getByRole('alert')).toContainText('Unable to copy')
   expect(await selection(page)).toEqual(moved)
-  await button(page, 'Use image').click()
-  await checkPixels(page, moved)
+  await submitAndCheckPixels(page, moved, () => button(page, 'Use image').click())
   await button(page, 'Cancel').click()
   await expect(editor(page)).toHaveCount(0)
   await expect.poll(highlights).toEqual(['First page with selectable text.'])
