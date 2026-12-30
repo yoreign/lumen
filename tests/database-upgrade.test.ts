@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs'
 import { openDB } from 'idb'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { newComparison } from '../src/lab/model'
-import { gradeCard } from '../src/recall/scheduler'
+import { gradeCard } from '../src/recall/fsrs'
 import { seed } from '../src/seed'
 import { openLibrary } from '../src/store'
 

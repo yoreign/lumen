@@ -1,7 +1,8 @@
 import { fixtureArchive } from './backup-fixture'
 import { expect, it } from 'vitest'
 import { seed } from '../src/seed'
-import { gradeCard, tomorrow } from '../src/recall/scheduler'
+import { gradeCard } from '../src/recall/fsrs'
+import { tomorrow } from '../src/recall/scheduler'
 import { laterToday, minutes } from '../src/planning'
 import { exportBackup, parseBackup } from '../src/backup'
 

@@ -22,7 +22,7 @@ import {
 } from '../src/studio/model'
 import { exportBackup, parseBackup } from '../src/backup'
 import { deleteNote, restoreVersion, saveNote, setNoteLink } from '../src/versions'
-import { gradeCard } from '../src/recall/scheduler'
+import { gradeCard } from '../src/recall/fsrs'
 
 it('moves evidence across lanes and orders it without mutating the original', () => {
   const { data } = seed()

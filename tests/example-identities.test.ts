@@ -2,7 +2,7 @@ import { expect, it, vi } from 'vitest'
 import { exportBackup, parseBackup } from '../src/backup'
 import { start } from '../src/forecast/model'
 import { canIllustrate } from '../src/maps/example'
-import { gradeCard } from '../src/recall/scheduler'
+import { gradeCard } from '../src/recall/fsrs'
 import {
   blank,
   exampleWarning,

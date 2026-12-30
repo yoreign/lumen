@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { createCard, dueCards, gradeCard, planBatch, reviewQueue } from '../src/recall/scheduler'
+import { gradeCard } from '../src/recall/fsrs'
+import { createCard, dueCards, planBatch, reviewQueue } from '../src/recall/scheduler'
 import type { ReviewBatch } from '../src/recall/types'
 
 const now = Date.parse('2026-08-01T12:00:00Z')

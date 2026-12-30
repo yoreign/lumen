@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test'
 import { exportBackup } from '../../src/backup'
 import { indexNotes } from '../../src/links'
-import { gradeCard } from '../../src/recall/scheduler'
+import { gradeCard } from '../../src/recall/fsrs'
 import { blank, seed } from '../../src/seed'
 import { addPin, newBoard, publish } from '../../src/studio/model'
 import { deleteNote, restoreVersion, saveNote } from '../../src/versions'

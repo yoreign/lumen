@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { advanceQueue, dailyPlan, introducedToday } from '../src/recall/daily'
-import { createCard, gradeCard, tomorrow } from '../src/recall/scheduler'
+import { gradeCard } from '../src/recall/fsrs'
+import { createCard, tomorrow } from '../src/recall/scheduler'
 
 const at = new Date(2026, 11, 31, 19).getTime()
 const day = 86_400_000

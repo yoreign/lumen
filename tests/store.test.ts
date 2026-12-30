@@ -4,7 +4,7 @@ import { it, expect, vi } from 'vitest'
 import { openLibrary } from '../src/store'
 import { exportBackup, parseBackup } from '../src/backup'
 import { seed } from '../src/seed'
-import { gradeCard } from '../src/recall/scheduler'
+import { gradeCard } from '../src/recall/fsrs'
 
 it('retains books and rejects stale writes from a second tab', async () => {
   const x = await openLibrary(),

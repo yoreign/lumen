@@ -1,13 +1,12 @@
 import { DefaultScheduler } from 'ts-fsrs'
 import { describe, expect, it } from 'vitest'
+import { gradeCard, previewIntervals } from '../src/recall/fsrs'
 import {
   createCard,
   dueCards,
-  gradeCard,
   intervalLabel,
   isDue,
   nextDue,
-  previewIntervals,
   reviewQueue,
   tomorrow,
 } from '../src/recall/scheduler'

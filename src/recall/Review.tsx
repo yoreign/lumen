@@ -12,14 +12,13 @@ import {
   SkipForward,
   Undo2,
 } from 'lucide-react'
+import { gradeCard, previewIntervals } from './fsrs'
 import {
   canPractice,
   dueCards,
-  gradeCard,
   intervalLabel,
   nextDue,
   planBatch,
-  previewIntervals,
   reviewQueue,
   reviewScope,
   tomorrow,

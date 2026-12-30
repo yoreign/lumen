@@ -2,7 +2,7 @@ import { expect, it } from 'vitest'
 import { exportBackup, parseBackup } from '../src/backup'
 import { indexNotes } from '../src/links'
 import { appendSteps, moveStep, newMap } from '../src/maps/model'
-import { gradeCard } from '../src/recall/scheduler'
+import { gradeCard } from '../src/recall/fsrs'
 import { blank } from '../src/seed'
 import {
   addPin,
