@@ -402,7 +402,7 @@ export function restoreEntry(data: Library, item: DeletedEntry, append = false):
   const now = Date.now()
   const deletedEntries = data.deletedEntries.filter((x) => x !== item)
   if (conflict) {
-    if (!append || !item.note.body.trim()) return data
+    if (!append || !item.note.body.trim() || hiddenEntries(data).has(conflict.id)) return data
     const body = [conflict.body, item.note.body.replace(wiki, (_m, t: string) => literal(t))]
       .filter(Boolean)
       .join('\n\n')

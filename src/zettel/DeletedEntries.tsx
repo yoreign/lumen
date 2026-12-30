@@ -3,42 +3,64 @@ import { ArrowLeft, Copy, RotateCcw, Search, Trash2 } from 'lucide-react'
 import { useWorkspace } from '../context'
 import { normalize } from '../links'
 import type { DeletedEntry } from '../types'
-import { forgetEntries, recoveryConflict, restoreEntry } from './deletion'
+import { forgetEntries, hiddenEntries, recoveryConflict, restoreEntry, type Use } from './deletion'
 import { useSafeChange } from './DeletionReview'
 import { hasOpenEdit } from '../drafts'
 
 const format = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' })
 
 export function DeletedEntries({ back }: { back: () => void }) {
-  const { data, toast, openNote, show } = useWorkspace()
+  const { data, store, toast, openNote, show, go } = useWorkspace()
   const { save, busy, error } = useSafeChange()
   const [query, search] = useState('')
   const [focus, inspect] = useState('')
   const [clear, confirm] = useState<DeletedEntry[]>([])
   const [checked, check] = useState<string[]>([])
   const text = useRef<HTMLElement>(null)
+  // A new highlight at the same exact passage may now be a hidden exercise.
+  // The old title, search results and preview can all give away that passage.
+  const locked = useMemo(() => {
+    const hidden = hiddenEntries(data)
+    const result = new Map<DeletedEntry, Use>()
+    if (hidden.size)
+      for (const item of data.deletedEntries ?? []) {
+        const current = recoveryConflict(data, item)
+        const exercise = current && hidden.get(current.id)
+        if (exercise) result.set(item, exercise)
+      }
+    return result
+  }, [data])
   const entries = useMemo(() => {
     const q = normalize(query)
-    return (data.deletedEntries ?? []).filter(
-      ({ note, bookTitle }) =>
-        !q ||
-        [note.title, note.source?.quote, note.body, bookTitle, ...note.tags].some(
-          (t) => t && normalize(t).includes(q),
-        ),
-    )
-  }, [query, data.deletedEntries])
+    return (data.deletedEntries ?? []).filter((item) => {
+      if (!q) return true
+      if (locked.has(item)) return false
+      const { note, bookTitle } = item
+      return [note.title, note.source?.quote, note.body, bookTitle, ...note.tags].some(
+        (t) => t && normalize(t).includes(q),
+      )
+    })
+  }, [query, data.deletedEntries, locked])
   const item = entries.find((e) => e.id === focus) ?? entries[0]
-  const selected = entries.filter((e) => checked.includes(e.id))
+  const exercise = locked.get(item)
+  const selected = entries.filter((e) => checked.includes(e.id) && !locked.has(e))
   const note = item?.note
   const book = data.books.find((b) => b.id === note?.source?.bookId)
-  const existing = item && recoveryConflict(data, item)
+  const existing = item && !exercise ? recoveryConflict(data, item) : undefined
   const editing = !!existing && hasOpenEdit(existing.id)
   const title = book?.title ?? item?.bookTitle ?? 'Removed book'
   const location =
     title +
     (book?.format === 'epub' ? ' · Section ' : book ? ' · p. ' : ' · Location ') +
     note?.source?.page
+  function resume() {
+    if (!exercise || store.snapshot().data !== data) return
+    if (exercise.kind === 'forecast') show({ kind: 'forecast' })
+    else if (exercise.kind === 'board') go('studio', exercise.id)
+    else go('flow')
+  }
   async function copy() {
+    if (exercise || store.snapshot().data !== data) return
     try {
       await navigator.clipboard.writeText(
         [location, note.source?.quote, note.body].filter(Boolean).join('\n\n'),
@@ -55,7 +77,7 @@ export function DeletedEntries({ back }: { back: () => void }) {
     }
   }
   function recover() {
-    if (!item || !book || editing) return
+    if (!item || !book || editing || exercise) return
     const next = restoreEntry(data, item, !!existing)
     if (next === data) return
     const id = existing?.id ?? next.notes[next.notes.length - 1].id
@@ -65,6 +87,23 @@ export function DeletedEntries({ back }: { back: () => void }) {
       toast(existing ? 'Comment added to the current entry' : 'Reference entry restored')
     })
   }
+  if (clear.some((e) => !data.deletedEntries?.includes(e) || locked.has(e)))
+    return (
+      <div className="stack versions-confirm">
+        <h2>Review these entries again</h2>
+        <p>The library or an exercise changed. Nothing was cleared.</p>
+        <button
+          autoFocus
+          className="btn"
+          onClick={() => {
+            confirm([])
+            check([])
+          }}
+        >
+          Back to entries
+        </button>
+      </div>
+    )
   if (clear.length)
     return (
       <div className="stack versions-confirm">
@@ -92,7 +131,7 @@ export function DeletedEntries({ back }: { back: () => void }) {
           </button>
           <button
             className="btn danger"
-            disabled={busy || clear.some((e) => !data.deletedEntries?.includes(e))}
+            disabled={busy}
             onClick={() =>
               void save(forgetEntries(data, clear), () => {
                 confirm([])
@@ -142,8 +181,9 @@ export function DeletedEntries({ back }: { back: () => void }) {
               <div key={e.id} className="recovery-row">
                 <input
                   type="checkbox"
-                  aria-label={'Select ' + e.note.title}
-                  checked={checked.includes(e.id)}
+                  aria-label={locked.has(e) ? 'Hidden during practice' : 'Select ' + e.note.title}
+                  disabled={locked.has(e)}
+                  checked={!locked.has(e) && checked.includes(e.id)}
                   onChange={(event) =>
                     check(
                       event.target.checked ? [...checked, e.id] : checked.filter((id) => id !== e.id),
@@ -151,49 +191,70 @@ export function DeletedEntries({ back }: { back: () => void }) {
                   }
                 />
                 <button aria-pressed={item === e} onClick={() => inspect(e.id)}>
-                  <strong className="truncate">{e.note.title}</strong>
-                  <span className="truncate">{e.bookTitle ?? 'Removed book'}</span>
+                  <strong className="truncate">
+                    {locked.has(e) ? 'Hidden during practice' : e.note.title}
+                  </strong>
+                  <span className="truncate">
+                    {locked.get(e)?.title ?? e.bookTitle ?? 'Removed book'}
+                  </span>
                   <span>{format.format(e.at)}</span>
                 </button>
               </div>
             ))}
           </div>
-          <div className="versions-preview">
-            <section ref={text} key={item.id} tabIndex={0} aria-label="Deleted entry preview">
-              <strong>{location}</strong>
-              {note.source?.quote && <blockquote>{note.source.quote}</blockquote>}
-              {note.body && <p className="versions-body">{note.body}</p>}
-              {existing && (
-                <div className="versions-links">
-                  <strong>Current entry at this passage</strong>
-                  <p className="versions-body">{existing.body || 'No comment'}</p>
-                  <p className="muted">
-                    {editing
-                      ? 'Finish the current edit first.'
-                      : note.body?.trim()
-                        ? 'You can add the old comment below the current one. The current highlight and all its links stay in place.'
-                        : 'Keep the current entry. You can clear this older copy separately.'}
-                  </p>
-                </div>
-              )}
-              {!book && (
-                <p className="versions-links">
-                  This book is no longer in the library. You can still copy the saved text.
+          {exercise ? (
+            <div className="versions-preview">
+              <section tabIndex={0} aria-label="Deleted entry preview">
+                <h3>Finish the exercise first</h3>
+                <p>
+                  This passage is hidden during practice. Finish the exercise or reveal its sources
+                  before reviewing the comments.
                 </p>
-              )}
-            </section>
-            <div className="versions-actions">
-              <button className="btn" onClick={copy}>
-                <Copy size={15} /> Copy text
-              </button>
-              {book && (!existing || note.body?.trim()) && (
-                <button className="btn primary" disabled={busy || editing} onClick={recover}>
-                  <RotateCcw size={15} />
-                  {existing ? 'Append old comment' : 'Restore entry'}
+              </section>
+              <div className="versions-actions">
+                <button className="btn primary" onClick={resume}>
+                  Resume exercise
                 </button>
-              )}
+              </div>
             </div>
-          </div>
+          ) : (
+            <div className="versions-preview">
+              <section ref={text} key={item.id} tabIndex={0} aria-label="Deleted entry preview">
+                <strong>{location}</strong>
+                {note.source?.quote && <blockquote>{note.source.quote}</blockquote>}
+                {note.body && <p className="versions-body">{note.body}</p>}
+                {existing && (
+                  <div className="versions-links">
+                    <strong>Current entry at this passage</strong>
+                    <p className="versions-body">{existing.body || 'No comment'}</p>
+                    <p className="muted">
+                      {editing
+                        ? 'Finish the current edit first.'
+                        : note.body?.trim()
+                          ? 'You can add the old comment below the current one. The current highlight and all its links stay in place.'
+                          : 'Keep the current entry. You can clear this older copy separately.'}
+                    </p>
+                  </div>
+                )}
+                {!book && (
+                  <p className="versions-links">
+                    This book is no longer in the library. You can still copy the saved text.
+                  </p>
+                )}
+              </section>
+              <div className="versions-actions">
+                <button className="btn" onClick={copy}>
+                  <Copy size={15} /> Copy text
+                </button>
+                {book && (!existing || note.body?.trim()) && (
+                  <button className="btn primary" disabled={busy || editing} onClick={recover}>
+                    <RotateCcw size={15} />
+                    {existing ? 'Append old comment' : 'Restore entry'}
+                  </button>
+                )}
+              </div>
+            </div>
+          )}
         </div>
       ) : (
         <p className="versions-empty muted" role="status">
@@ -205,7 +266,7 @@ export function DeletedEntries({ back }: { back: () => void }) {
         <span aria-live="polite">
           {entries.length} {entries.length === 1 ? 'entry' : 'entries'}
         </span>
-        {item && (
+        {item && (!exercise || selected.length > 0) && (
           <button
             className="inline-action"
             disabled={busy}

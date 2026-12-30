@@ -237,6 +237,26 @@ it('keeps independent deletion records beyond the rolling limit, backup and clea
   ).toBeNull()
 })
 
+it('blocks appending only at the exact passage currently concealed by an exercise', () => {
+  const repeated = { ...mark, id: 'second', start: 24, end: 28 }
+  let data: Library = { ...blank(), books: [books[0]] }
+  for (const passage of [mark, repeated]) {
+    data = saveHighlight(data, passage)
+    const entry = data.notes[0]
+    data = saveNote(data, entry, { ...entry, body: 'Old comment' })
+    data = deleteEntry(data, data.notes[0])
+  }
+  const [second, first] = data.deletedEntries!
+  data = saveHighlight(data, { ...mark, id: 'new-first' })
+  data = saveHighlight(data, { ...repeated, id: 'new-second' })
+  data.flow = { passage: data.notes[0].source, draft: 'Recall', started: 2, step: 1 }
+  expect(restoreEntry(data, first, true)).toBe(data)
+  expect(restoreEntry(data, second, true).notes[1].body).toBe('Old comment')
+  data.flow = { ...data.flow, passage: data.notes[1].source }
+  expect(restoreEntry(data, second, true)).toBe(data)
+  expect(restoreEntry(data, first, true).notes[0].body).toBe('Old comment')
+})
+
 it('requires finishing active recall and rechecks hidden evidence', () => {
   const data = example()
   const n = data.notes[0]

@@ -200,7 +200,8 @@ function App({ store, recovered }: { store: Store; recovered: Recovered[] }) {
   const recent = useRef<SavedItem | undefined>(undefined)
   const hideNotice = useCallback(() => setNotice(undefined), [])
   const [now, setTime] = useState(Date.now)
-  const active = !recovery.length && !jump && !overlay && !operation && status !== 'restoring'
+  const available = !recovery.length && !jump && !operation && status !== 'restoring'
+  const active = available && !overlay
   const plan = useMemo(
     () => dailyPlan(data.cards, data.logs, data.dailyNew, Math.max(now, Date.now())),
     [data.cards, data.logs, data.dailyNew, now],
@@ -224,8 +225,11 @@ function App({ store, recovered }: { store: Store; recovered: Recovered[] }) {
       else toast('The saved flashcard is no longer available for practice.')
     }
   }
+  // A history preview must conceal a source when practice starts in another
+  // tab. Keep editors, confirmations and in-progress study sessions paused.
   const followTabs =
-    active &&
+    available &&
+    (!overlay || overlay.kind === 'history') &&
     page !== 'reader' &&
     page !== 'review' &&
     !(page === 'compare' && id && id !== 'sample') &&

@@ -14,7 +14,7 @@ Open each use and choose **Unlink** or select a different reference entry and ch
 
 Open **Settings → Note history → Deleted reference entries** to find the saved text. These copies stay out of ordinary search, suggestions and Markdown exports. They have no rolling expiration.
 
-- **Restore entry** puts the passage back in its book without its former links or flag. At a passage with a newer comment you can **Append old comment**. If the book is missing, use **Copy text**.
+- **Restore entry** puts the passage back in its book without its former links or flag. At a passage with a newer comment you can **Append old comment**. If a practice exercise is hiding that passage, choose **Resume exercise**. Finish the exercise or reveal the sources before comparing the comments. If the book is missing, use **Copy text**.
 - Check one or more entries and choose **Clear selected**, or choose **Clear this entry**. Review the names before choosing **Delete permanently**. This clears only the selected recovery copies from the current library.
 - Full backups contain these copies. Previously exported files remain unchanged, so keep them private. Browser storage can still be lost. [Keep verified backups](backup.md).
 
