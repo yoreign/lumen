@@ -5,16 +5,66 @@ import { AxeBuilder } from '@axe-core/playwright'
 
 const dialog = (p: Page) => p.getByRole('dialog')
 const button = (p: Page, name: string) => p.getByRole('button', { name, exact: true })
+const drafts = (p: Page) => dialog(p).getByRole('note', { name: 'Unfinished drafts' })
 const select = (p: Page) => dialog(p).getByLabel('File to verify')
 const check = (p: Page) => button(p, 'Compare with library').click()
 async function open(p: Page) {
   await goToDesk(p)
   await button(p, 'Settings').click()
+  await expect(drafts(p)).toHaveCount(0)
   const copy = await downloadBackup(p)
   await button(p, 'Verify backup and check storage').click()
   await expect(button(p, 'Choose backup')).toBeFocused()
+  await expect(drafts(p)).toHaveCount(0)
   return copy.file
 }
+
+test('backup and exact verification count private tab drafts separately from saved Studio writing', async ({
+  page,
+}) => {
+  const pair = 'Comparison I have yet to check'
+  const prompt = 'A question I have yet to finish'
+  const writing = 'A saved paragraph about the cost of recognition.'
+  const answer = page.getByRole('textbox', { name: 'Your explanation' })
+  await page.goto('/#maps')
+  await button(page, 'Try sample train').click()
+  await button(page, 'Think').click()
+  await answer.fill(pair)
+  await answer.press('Escape')
+  await page.keyboard.press('w')
+  const editor = page.getByRole('textbox', { name: 'Your synthesis' })
+  await editor.fill(writing)
+  await expect(page.getByText('Saved locally', { exact: true })).toBeVisible()
+  await editor.press('Escape')
+  await button(page, 'Settings').click()
+  await expect(drafts(page)).toContainText('1 unfinished draft in this tab')
+  await expect(drafts(page)).toContainText('Open New')
+  await expect(drafts(page)).toContainText('individual Flow and Studio')
+  await expect(dialog(page)).not.toContainText(pair)
+  await page.keyboard.press('Escape')
+  await page.keyboard.press('a')
+  await page.getByLabel('Front', { exact: true }).fill(prompt)
+  await page.keyboard.press('Escape')
+  await button(page, 'Settings').click()
+  const count = 'Backups exclude 2 unfinished drafts in this tab.'
+  await expect(drafts(page)).toContainText(count)
+  await expect(dialog(page)).not.toContainText(prompt)
+  const { file, data } = await downloadBackup(page)
+  expect(data.boards?.find((b) => b.id === 'sample-train')?.draft).toBe(writing)
+  for (const text of [pair, prompt]) expect(JSON.stringify(data)).not.toContain(text)
+
+  await button(page, 'Verify backup and check storage').click()
+  await expect(drafts(page)).toContainText(count)
+  await select(page).setInputFiles(file)
+  await check(page)
+  await expect(dialog(page)).toContainText('Exact match.')
+  await expect(drafts(page)).toContainText(count)
+  for (const text of [pair, prompt]) await expect(dialog(page)).not.toContainText(text)
+  await page.keyboard.press('Escape')
+  await button(page, 'New').click()
+  await page.getByRole('button', { name: /Resume connection/ }).click()
+  await expect(answer).toHaveValue(pair)
+})
 
 test('a downloaded file can be verified against the same library, with no writes and a mismatch after an edit', async ({
   page,

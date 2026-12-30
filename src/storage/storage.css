@@ -5,6 +5,16 @@
 .storage-panel .storage-title {
   gap: 7px;
 }
+.backup-drafts {
+  display: grid;
+  gap: 5px;
+  padding: 11px 14px;
+  border-inline-start: 3px solid var(--accent);
+  border-radius: 3px 10px 10px 3px;
+  background: var(--peach);
+  font-size: 13px;
+  line-height: 1.5;
+}
 .storage-title h2 {
   font: 540 30px/1.18 var(--serif);
 }

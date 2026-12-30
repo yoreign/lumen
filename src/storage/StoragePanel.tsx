@@ -8,6 +8,7 @@ import { compareBackup, inspectBackup, type Match } from './verify'
 import { fileSize } from './files'
 import { inventory } from './inventory'
 import { BackupTable } from './BackupTable'
+import { BackupDrafts } from './BackupDrafts'
 
 const results: Record<Match, string> = {
   identical: 'Exact match. This file is byte for byte the same as a new backup of this library.',
@@ -189,6 +190,7 @@ export default function StoragePanel() {
         <h2>Verify a backup</h2>
         <p>Check a trusted .lumen file on this device. Nothing is imported or replaced.</p>
       </div>
+      {!verified && <BackupDrafts />}
       <div className="row wrap">
         <input
           type="file"
@@ -282,6 +284,7 @@ export default function StoragePanel() {
           ) : (
             <small>Equal counts can hide edits. Compare all bytes, including books and diagrams.</small>
           )}
+          <BackupDrafts />
         </section>
       )}
       {!trial && <LocalStorage />}

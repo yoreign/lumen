@@ -1,4 +1,5 @@
 import { RestorePreview, type Replacement } from './storage/RestorePreview'
+import { BackupDrafts } from './storage/BackupDrafts'
 import { trial, assetUrl } from './edition'
 import { Opening } from './navigation/Opening'
 import ForecastDialog from './forecast/ForecastDialog'
@@ -268,14 +269,15 @@ function Settings() {
             <strong>
               <bdi>{location.origin}</bdi>
             </strong>
-            . Changing addresses or clearing site data can leave your library behind. Export a backup
-            before moving between a preview and your computer.
+            . Use this address and profile each time. Export a backup before switching devices or
+            clearing site data.
           </p>
         )}
         <p className="muted">
           Backups are unencrypted. They include your books, saved responses and recent note history, even
-          deleted text. Finish note and card drafts first. Those drafts stay in this tab.
+          deleted text. Unfinished drafts stay in this tab.
         </p>
+        <BackupDrafts />
         <div className="row wrap">
           <button
             disabled={busy || saveState === 'saving'}
