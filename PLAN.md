@@ -56,6 +56,12 @@ Offline upgrades from the 1.2 and 1.3 builds succeeded in Chromium. A note saved
 
 The illustrated tour follows one reader from a passage through a margin note, card, claim, map, paired explanation, written synthesis and shortened review answer. It uses 24 of 71 captures from the production app. The standalone gallery passed at seven widths from 320 to 1600 pixels, including keyboard navigation and three automated accessibility scans. The four-workspace overview and printed study exercise accompany the offline tour.
 
+### Final application and test snapshot • `9d2b521`
+
+Independent review caught a short title that could repeat the first complete sentence of an answer. Check it against the generated question, keep a shorter topic usable, and leave a hand-written question alone. All 633 unit checks passed. The revised phone help and Flow checks passed separately on Chromium, Firefox and WebKit. The same production app, extracted from the portable archive, now serves the full browser suite from its matching source download.
+
+Firefox and WebKit each completed the offline guided exercise and transferred a mixed library again. In both, a search for the restored ice card reached the scanned PDF at page three. The 1.2 and 1.3 offline upgrades passed again. A clean build from the source archive with cached dependencies reproduced both archive contents, every compiled file and the HTML trial. Finish the full run, investigate failures, and refresh the distributed records without changing the verified app.
+
 ## Historical checkpoints
 
 ### Requested pause • 29 December 2026, 21:52 UTC

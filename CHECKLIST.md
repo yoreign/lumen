@@ -37,6 +37,10 @@
 - [x] Rehearse the release from the actual downloaded files with no external services
 - [x] Include the illustrated book, Anki import, scanned page, its new card and the field guide in the transfer
 - [x] Upgrade both earlier offline installations and compare every attachment after restart
+- [x] Keep a repeated opening sentence out of a suggested title cue while allowing a partial topic
+- [x] Verify all 633 unit checks, the revised phone help and the new opening sentence guard
+- [x] Rebuild both editions from the portable source and check the restored scan card opens page three
+- [ ] Record the complete browser runs on the frozen build, regenerate documentation and compare all files
 
 ## Integrated study workflow
 

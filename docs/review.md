@@ -1,5 +1,21 @@
 # Independent review and verification
 
+## Lumen 2.0 • 30 December 2026
+
+The application and checks are frozen at `9d2b521`. The reference run uses a Linux workspace with Node.js 24.22.3 and Playwright 1.66.1. Each engine opens a separate loopback address with disposable profiles. The app comes from the extracted portable edition and the tests come from the corresponding source archive. The release runs use one worker per engine with a 135-second case limit and a 20-second assertion limit unless a test sets its own. Traces are off. The normal development defaults are in [Playwright configuration](../playwright.config.ts).
+
+| Check | Result |
+| --- | --- |
+| Unit and algorithm tests | 633 passed in 80 files with one worker |
+| Portable launchers and archives | Four passed, including clean start, occupied port and restart with Node.js and Python |
+| Standalone trial | The printed exercise and a personal library passed offline in Firefox and WebKit |
+| Transfer to persistent storage | In each browser, every backup byte matched after restore and reload. A card made from the scan opened its original PDF on page three. |
+| Offline update | Both 1.2 and 1.3 upgraded directly in Chromium. All 16 notes and 19,457 attachment bytes survived in each profile. |
+| Visual guide | 24 desktop and phone images, seven display widths, keyboard navigation and three automated accessibility checks passed |
+| Rebuild | A cache-only clean install from the downloaded source reproduced the trial, compiled app and contents of both archives |
+
+The [method notes](method.md) distinguish the reading and writing design from the evidence for learning techniques. The [model checks](models.md) use the shipped local weights. The optional generative browser API was simulated. This environment could open the trial as a local file in Firefox and WebKit. It restricts local files in managed Chromium.
+
 ## Release priorities
 
 The critical path starts with reading and ends with retrieving an idea. Check each step with real controls and persisted state, including a reload. Use a fresh browser context per test so failures and personal data stay isolated.
@@ -14,7 +30,7 @@ The critical path starts with reading and ends with retrieving an idea. Check ea
 | Reader failures | Open real PDF and EPUB fixtures. Check page changes, selection, annotation and source return. Inspect handling of malformed or unsupported input. |
 | Blocked input | Type shortcut letters, spaces, numbers and punctuation into text fields. Check Escape, focus return, and keyboard activation in dialogs. |
 | Inaccessible layout | Inspect desktop and phone widths, light and dark variants if available, zoom, reduced motion, and automated accessibility findings. |
-| Unusable first run | Try every prototype from a new session, then check navigation with a sparse library. Capture unexpected runtime errors. |
+| Unusable first run | Try all four workspaces from a new session, then check navigation with a sparse library. Capture unexpected runtime errors. |
 
 ## Running the checks
 
