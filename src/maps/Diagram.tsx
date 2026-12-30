@@ -1,11 +1,12 @@
-import { useLayoutEffect, useMemo, useRef, useState, type PointerEvent, type CSSProperties } from 'react'
+import { useLayoutEffect, useRef, useState, type PointerEvent, type CSSProperties } from 'react'
 import { LocateFixed, Minus, Plus, Scan, Waypoints } from 'lucide-react'
 import { color, useWorkspace } from '../context'
 import { indexNotes } from '../links'
 import { useStudyKeys } from '../navigation/useStudyKeys'
 import { editable } from '../utils'
-import { cardWidth, cardHeight, curve, type Diagram as Plan, type Position } from './layout'
+import { cardWidth, cardHeight, curve, linkCurve, type Diagram as Plan, type Position } from './layout'
 import type { MapBoard } from './workspace'
+import type { StepLinksState } from './StepLinks'
 
 interface Camera {
   scale: number
@@ -20,11 +21,13 @@ export default function Diagram({
   plan,
   selected,
   select,
+  links,
 }: {
   board: MapBoard
   plan: Plan
   selected: number
   select: (index: number) => void
+  links: StepLinksState
 }) {
   const { data, active, openNote } = useWorkspace()
   const notes = indexNotes(data.notes)
@@ -35,7 +38,6 @@ export default function Diagram({
   const pan = useRef<{ id: number; dx: number; dy: number } | undefined>(undefined)
   const [box, setBox] = useState<Box>({ w: 0, h: 0 })
   const [camera, setCamera] = useState<Camera>()
-  const [links, setLinks] = useState(false)
   useLayoutEffect(() => {
     const target = view.current!
     const resize = () => setBox({ w: target.clientWidth, h: target.clientHeight })
@@ -113,10 +115,6 @@ export default function Diagram({
     if (!p || p.id !== event.pointerId) return
     setCamera({ ...frame, x: event.clientX - p.dx, y: event.clientY - p.dy })
   }
-  const related = useMemo(() => {
-    const adjacent = notes.adjacent.get(members[selected]?.noteId)
-    return adjacent ? vertices.filter((v) => adjacent.has(members[v.index].noteId)) : []
-  }, [notes, members, vertices, selected])
   const nodeStyle = (position: Position, tone?: string) =>
     ({
       left: position.x - cardWidth / 2,
@@ -156,36 +154,16 @@ export default function Diagram({
                   d={curve(point(from), point(to))}
                 />
               ))}
-              {links &&
+              {links.open &&
                 selection &&
-                related.map((v) => {
-                  const bend = Math.min(
-                    110,
-                    Math.max(45, Math.hypot(v.x - selection.x, v.y - selection.y) * 0.15),
-                  )
-                  const x = (selection.x + v.x) / 2 + (Math.abs(selection.x - v.x) > 140 ? 0 : bend)
-                  const y = (selection.y + v.y) / 2 - (Math.abs(selection.x - v.x) > 140 ? bend : 0)
-                  return (
-                    <path
-                      key={'link-' + v.index}
-                      className="live-tie"
-                      d={
-                        'M' +
-                        selection.x +
-                        ',' +
-                        selection.y +
-                        ' Q' +
-                        x +
-                        ',' +
-                        y +
-                        ' ' +
-                        v.x +
-                        ',' +
-                        v.y
-                      }
-                    />
-                  )
-                })}
+                links.matches.map((index) => (
+                  <path
+                    key={'link-' + index}
+                    className="live-tie"
+                    data-partner={index === links.target?.index}
+                    d={linkCurve(selection, vertices[index], plan)}
+                  />
+                ))}
             </svg>
             {center && (
               <div className="map-vertex map-center" style={nodeStyle(center)}>
@@ -197,7 +175,7 @@ export default function Diagram({
             )}
             {vertices.map((v) => {
               const note = notes.byId.get(members[v.index].noteId)
-              const linked = links && related.includes(v)
+              const linked = links.open && links.indices.has(members[v.index].noteId)
               return (
                 <button
                   key={members[v.index].noteId}
@@ -207,6 +185,7 @@ export default function Diagram({
                   aria-current={selected === v.index ? 'step' : undefined}
                   data-missing={!note}
                   data-linked={linked}
+                  data-partner={v.index === links.target?.index}
                   style={nodeStyle(v, color(note?.tags[0]))}
                   onClick={() => select(v.index)}
                   onDoubleClick={() => {
@@ -228,12 +207,14 @@ export default function Diagram({
       <div className="map-hud">
         <button
           className="tie-toggle"
-          aria-pressed={links}
-          title="Show existing links from the selected note within this map"
-          onClick={() => setLinks(!links)}
+          aria-pressed={links.open}
+          aria-keyshortcuts="L"
+          title="Read links and backlinks (L)"
+          disabled={!notes.byId.has(members[selected]?.noteId)}
+          onClick={links.toggle}
         >
           <i />
-          Links · {related.length}
+          Links · {links.items.length}
         </button>
         <div className="map-zoom">
           <button aria-label="Center selected note" title="Center selected note" onClick={focus}>

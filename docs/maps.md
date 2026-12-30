@@ -2,11 +2,11 @@
 
 Use a **Topic hub** to group ideas around a subject or a **Train of thought** to build an argument in order. A note can appear once on each of several maps. Editing its text updates every map.
 
-| Decision                                     | Where it lives                                                                                         |
-| -------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| Why does this idea belong here?              | A map step and its **Why here?** explanation belong to this outline.                                   |
-| How do these ideas relate?                   | A [note link](linked-ideas.md#link-two-existing-notes) and its backlink appear in **Atlas** (**G M**). |
-| What does this source support or complicate? | Pin the note or passage in **Studio** and choose an evidence column.                                   |
+| Decision                                     | Where it lives                                                                                                                              |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| Why does this idea belong here?              | A map step and its **Why here?** explanation belong to this outline.                                                                        |
+| How do these ideas relate?                   | A [note link](linked-ideas.md#link-two-existing-notes) and its backlink appear under **Links** on the map and in **Connections** (**G M**). |
+| What does this source support or complicate? | Pin the note or passage in **Studio** and choose an evidence column.                                                                        |
 
 Adding or moving an existing step leaves its links and evidence roles alone.
 
@@ -15,7 +15,7 @@ Adding or moving an existing step leaves its links and evidence roles alone.
 For a worked example, press **G A** for Maps before creating your first map. With the original starter material, **Try sample train** adds “When should I close the book?” to your library. To build your own, start in Notes.
 
 1. Open the [main note you developed](linked-ideas.md#develop-a-main-note) in Notes. Press **T** for **Add to map**. Choose **New map → Train of thought**. Try “When should I wait before making a second correction?” Choose **Create map**.
-2. Press **/** for **Add notes**. Choose **Write a new main note** or search for “Feedback loops” in the starter library. **Enter** toggles the first match. Choose more notes in order, then **Ctrl/⌘+Enter** adds them. **Include captures** shows reference and fleeting notes too.
+2. Press **/** for **Add notes**. Choose **Write a new main note** or search for “Feedback loops” in the starter library. **Enter** toggles the first match. Choose more notes in order, then **Ctrl/⌘+Enter** adds them. You’ll see linked references and fleeting notes alongside main notes. Choose **Include all reference and fleeting notes** for the rest. If your only matches are hidden, **Enter** reveals them first.
 3. Use **J/K** to select a step and **Y** for **Why here?** Try “The result of my first action can change what I do next.” Save with **Ctrl/⌘+Enter**. **V** switches between **Diagram** and **Outline**. **Enter** opens the selected note. Its map name takes you back to this step.
 
 ## Continue or rearrange a thought
@@ -25,6 +25,14 @@ Select a step and press **B** for **Continue thought**. Write a new main note an
 - **Shift+↑/↓** moves the whole branch between siblings. **Shift+→** nests it under the previous sibling. **Shift+←** moves it out past the rest of its parent’s branch. A map holds up to 500 steps with five levels of indentation.
 - **Remove from map** removes this placement and reason. Children move up one level. A deleted note leaves a missing step that can reconnect if you restore the original from [Note history](history.md).
 - **U** opens **Find links** for unlinked notes. Try **On this map → Think together** or **Elsewhere → Add to map**. [By meaning](models.md) can surface different English wording. Compare the ideas before using **Describe and link** to choose a direction and explain the relationship.
+
+## Follow a note across maps
+
+Press **L** or choose **Links** in either view. The solid lines still show your outline. The dashed lines on the diagram show which steps link to or from the current note. Use **←/→** to choose a linked note. The purple highlight shows the current choice. **On map** and **Outside** jump to the first note in each group.
+
+- Read the **Outgoing link** and **Backlink** separately. Select either description to explain the relationship or make a card in that direction.
+- **Enter** follows the link. A note outside the map opens in Notes. **Add to map** puts it at the end without changing any links. A main note with a linked reference outside the map also offers a shortcut to that reference in its details.
+- For a link on the map, **F** starts an explanation of that particular pair. **L** or **Esc** returns to the selected step’s details.
 
 ## Think through a pair in Flow
 
@@ -49,5 +57,5 @@ Press **W** in Studio to write. **Ctrl/⌘+Enter** from a new draft opens **Save
 ## Pick up after a break
 
 - **Esc** leaves a field, then returns from paired Flow to the map or from a map to the index. Search there with **/**, or use **Ctrl/⌘+K** and `map: puzzle` to find the first step in the sample train by its reason.
-- **New → Resume connection** reopens an unfinished pair. Compare again before saving. **New → Resume note** keeps a continuation’s placement and reason. If the map fills up or the starting step disappears, **Continue without map** moves the reason into the new note’s text.
+- **New → Resume connection** reopens an unfinished pair. If an interrupted save left two attempts for the same pair, choose the numbered excerpt you want. Compare again before saving. **New → Resume note** keeps a continuation’s placement and reason. If the map fills up or the starting step disappears, **Continue without map** moves the reason into the new note’s text.
 - These drafts stay in this tab and are outside [backups](backup.md). Save them before closing. During a hidden-source attempt, **Resume in Studio** and show sources to work with the map again.

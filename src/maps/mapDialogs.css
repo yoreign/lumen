@@ -156,3 +156,23 @@
   width: 100%;
   max-width: none;
 }
+.map-filtered {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 12px;
+  flex-wrap: wrap;
+  font-size: 13px;
+  color: var(--muted);
+  border-radius: 10px;
+  padding: 5px 12px;
+  background: var(--soft);
+}
+.map-filtered .inline-action {
+  min-height: 32px;
+  color: var(--ink);
+  font-weight: 630;
+}
+.map-filtered .inline-action:hover {
+  color: var(--accent);
+}

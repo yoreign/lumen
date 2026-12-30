@@ -13,6 +13,7 @@ import {
   GitBranch,
   ScanSearch,
   Layers,
+  Link2,
   ListTree,
   Map as MapIcon,
   MessageSquareText,
@@ -33,12 +34,13 @@ import { editable } from '../utils'
 import { roleNames, roleOf } from '../zettel/roles'
 import type { Structure } from '../types'
 import { arrange } from './layout'
-import { mapLimit, moveStep, removeStep } from './model'
+import { appendSteps, mapLimit, moveStep, removeStep } from './model'
 import { mapped, lastStep, mapLabel, rememberStep, type MapBoard } from './workspace'
 import { useStudy } from './useStudy'
 import MapIndex from './MapIndex'
 import { HiddenBoard } from './HiddenBoard'
 import Diagram from './Diagram'
+import { StepLinks, useStepLinks } from './StepLinks'
 import './maps.css'
 
 type Move = Parameters<typeof moveStep>[2]
@@ -62,9 +64,11 @@ function MapView({ board }: { board: MapBoard }) {
   const [, refresh] = useReducer((s: number) => s + 1, 0)
   const [outline, setOutline] = useState(() => matchMedia('(max-width: 650px)').matches)
   const list = useRef<HTMLDivElement>(null)
+  const details = useRef<HTMLDivElement>(null)
   const selected = ids.indexOf(lastStep(store, board) ?? '')
   const step = steps[selected]
   const note = step && notes.byId.get(step.noteId)
+  const links = useStepLinks(steps, note)
   const title = step && pinLabel(data, { noteId: step.noteId })
   const ready = ids.length - removed >= 2
   useSelectedNote(note?.id)
@@ -76,6 +80,9 @@ function MapView({ board }: { board: MapBoard }) {
   useLayoutEffect(() => {
     list.current?.querySelector('[aria-current]')?.scrollIntoView({ block: 'nearest' })
   }, [outline, selected])
+  useLayoutEffect(() => {
+    if (details.current) details.current.scrollTop = 0
+  }, [links.open])
   function save(next: Structure) {
     if (next !== structure) write((d) => putBoard(d, { ...board, structure: next }))
   }
@@ -126,15 +133,35 @@ function MapView({ board }: { board: MapBoard }) {
   function reason() {
     if (step) show({ kind: 'mapReason', boardId: board.id, noteId: step.noteId })
   }
+  function followLink() {
+    if (!links.target) return
+    if (links.target.index !== undefined) select(links.target.index)
+    else openNote(links.target.note.id)
+  }
+  function addLink() {
+    if (!links.outside || !links.target || steps.length >= mapLimit) return
+    const target = links.target.note.id
+    rememberStep(store, board.id, target)
+    write((d) => putBoard(d, appendSteps(board, [target])))
+    links.toggle()
+  }
   function think() {
-    if (ready) go('bridge', board.id)
-    else toast('Choose at least two notes to think through a connection.')
+    if (links.outside) return toast('Add the linked note to this map before thinking through the pair.')
+    if (!ready) return toast('Choose at least two notes to think through a connection.')
+    if (note && links.target) rememberStep(store, board.id, note.id, links.target.note.id)
+    go('bridge', board.id)
   }
   useStudyKeys(active, (e) => {
     if (editable(e.target) || e.ctrlKey || e.altKey || e.metaKey) return
     if (e.shiftKey && movements.some(([key]) => key === e.key)) {
       e.preventDefault()
       move(e.key as Move)
+      return
+    }
+    if (links.target && ['ArrowLeft', 'ArrowRight'].includes(e.key)) {
+      e.preventDefault()
+      if (e.target instanceof HTMLButtonElement) e.target.blur()
+      links.turn(e.key === 'ArrowLeft' ? -1 : 1)
       return
     }
     if (['j', 'k', 'ArrowDown', 'ArrowUp'].includes(e.key) && step) {
@@ -147,13 +174,15 @@ function MapView({ board }: { board: MapBoard }) {
     switch (e.key) {
       case 'Enter':
         if (e.target instanceof HTMLButtonElement || !note) return
-        openNote(note.id)
+        if (links.target) followLink()
+        else openNote(note.id)
         break
       case '/':
         add()
         break
       case 'Escape':
-        go('maps')
+        if (links.open) links.toggle()
+        else go('maps')
         break
       case 'r':
       case 'R':
@@ -161,6 +190,9 @@ function MapView({ board }: { board: MapBoard }) {
         break
       case 'v':
         setOutline(!outline)
+        break
+      case 'l':
+        if (note) links.toggle()
         break
       case 'c':
         if (note) card(noteCard(note))
@@ -201,7 +233,7 @@ function MapView({ board }: { board: MapBoard }) {
             <button
               className="btn"
               onClick={think}
-              disabled={!ready}
+              disabled={!ready || links.outside}
               aria-keyshortcuts="F"
               title="Think through a pair in Flow (F)"
             >
@@ -306,6 +338,8 @@ function MapView({ board }: { board: MapBoard }) {
                   <button
                     key={s.noteId}
                     aria-current={selected === i ? 'step' : undefined}
+                    data-related={links.open && links.indices.has(s.noteId)}
+                    data-partner={links.target?.index === i}
                     tabIndex={selected === i ? 0 : -1}
                     onClick={() => select(i)}
                     onDoubleClick={() => n && openNote(n.id)}
@@ -328,7 +362,7 @@ function MapView({ board }: { board: MapBoard }) {
               })}
             </div>
           ) : (
-            <Diagram board={board} plan={plan} selected={selected} select={select} />
+            <Diagram board={board} plan={plan} selected={selected} select={select} links={links} />
           )}
           <aside className="map-inspector" aria-label="Selected step">
             <div className="step-control between">
@@ -369,92 +403,141 @@ function MapView({ board }: { board: MapBoard }) {
                 ))}
               </div>
             </div>
-            <div className="step-content" key={step.noteId}>
-              <span className="eyebrow">
-                {note ? roleNames[roleOf(note)] : 'Missing note'} · {plan.vertices[selected].address}
-              </span>
-              <h2 aria-live="polite">{title}</h2>
-              <button
-                className="map-reason"
-                onClick={reason}
-                aria-keyshortcuts="Y"
-                title="Edit reason (Y)"
-              >
-                <span>
-                  <MessageSquareText size={15} />
-                  {step.reason ? 'Why here' : 'Why here?'}
-                  <PenLine size={13} />
+            <div className="step-content" key={step.noteId} ref={details}>
+              <div className="between step-label">
+                <span className="eyebrow">
+                  {note ? roleNames[roleOf(note)] : 'Missing note'} · {plan.vertices[selected].address}
                 </span>
-                {step.reason && <span>{step.reason}</span>}
-              </button>
-              {note ? (
-                <>
-                  <div className="step-note-actions">
-                    <button className="btn small-btn" onClick={() => openNote(note.id)}>
-                      Open note
-                      <ArrowUpRight size={15} />
-                    </button>
-                    <button
-                      className="btn small-btn"
-                      title="Make a card (C)"
-                      onClick={() => card(noteCard(note))}
-                    >
-                      <Layers size={15} />
-                      Make card
-                    </button>
-                    <button
-                      className="btn small-btn"
-                      title="Follow this idea or start a branch (B)"
-                      aria-keyshortcuts="B"
-                      disabled={steps.length >= mapLimit}
-                      onClick={continueStep}
-                    >
-                      <GitBranch size={15} /> Continue thought
-                    </button>
-                    <button
-                      className="btn small-btn"
-                      aria-keyshortcuts="U"
-                      title="Find related notes (U)"
-                      onClick={ideas}
-                    >
-                      <ScanSearch size={15} /> Find links
-                    </button>
-                  </div>
-                  {note.body && note.body !== note.title && <Body text={note.body} />}
-                  {note.source && <Citation source={note.source} />}
-                  <div className="row wrap step-tail">
-                    <button className="inline-action" onClick={() => go('atlas', note.id)}>
-                      <Waypoints size={16} />
-                      All connections
-                    </button>
-                    <button
-                      className="inline-action"
-                      onClick={() => show({ kind: 'linkNote', id: note.id })}
-                    >
-                      <CornerDownRight size={15} />
-                      Link note
-                    </button>
-                  </div>
-                </>
+                {note && (outline || links.open) && (
+                  <button
+                    className="step-link-toggle"
+                    aria-pressed={links.open}
+                    aria-keyshortcuts="L"
+                    title={links.open ? 'Show note details (L)' : 'Read links and backlinks (L)'}
+                    onClick={links.toggle}
+                  >
+                    {links.open ? (
+                      <>
+                        <ArrowLeft size={14} /> Note details
+                      </>
+                    ) : (
+                      <>
+                        <Link2 size={14} /> Links · {links.items.length}
+                      </>
+                    )}
+                  </button>
+                )}
+              </div>
+              <h2 aria-live="polite">{title}</h2>
+              {links.open && note ? (
+                <StepLinks
+                  note={note}
+                  plan={plan}
+                  follow={followLink}
+                  add={addLink}
+                  full={steps.length >= mapLimit}
+                  think={think}
+                  ideas={ideas}
+                  links={links}
+                />
               ) : (
                 <>
-                  <p className="muted">
-                    This place is reserved for the original note. Restore it from history or remove this
-                    step.
-                  </p>
                   <button
-                    className="inline-action"
-                    onClick={() => show({ kind: 'history', id: step.noteId })}
+                    className="map-reason"
+                    onClick={reason}
+                    aria-keyshortcuts="Y"
+                    title="Edit reason (Y)"
                   >
-                    <History size={15} />
-                    Note history
+                    <span>
+                      <MessageSquareText size={15} />
+                      {step.reason ? 'Why here' : 'Why here?'}
+                      <PenLine size={13} />
+                    </span>
+                    {step.reason && <span>{step.reason}</span>}
+                  </button>
+                  {note ? (
+                    <>
+                      <div className="step-note-actions">
+                        <button className="btn small-btn" onClick={() => openNote(note.id)}>
+                          Open note
+                          <ArrowUpRight size={15} />
+                        </button>
+                        <button
+                          className="btn small-btn"
+                          title="Make a card (C)"
+                          onClick={() => card(noteCard(note))}
+                        >
+                          <Layers size={15} />
+                          Make card
+                        </button>
+                        <button
+                          className="btn small-btn"
+                          title="Follow this idea or start a branch (B)"
+                          aria-keyshortcuts="B"
+                          disabled={steps.length >= mapLimit}
+                          onClick={continueStep}
+                        >
+                          <GitBranch size={15} /> Continue thought
+                        </button>
+                        <button
+                          className="btn small-btn"
+                          aria-keyshortcuts="U"
+                          title="Find related notes (U)"
+                          onClick={ideas}
+                        >
+                          <ScanSearch size={15} /> Find links
+                        </button>
+                      </div>
+                      {links.reference && (
+                        <button
+                          className="step-outside"
+                          onClick={() => links.select(links.reference!.id)}
+                        >
+                          <Link2 size={15} />
+                          <span>
+                            <small>Linked reference · Outside map</small>
+                            <b className="truncate">{links.reference.title}</b>
+                          </span>
+                          <ChevronRight size={15} />
+                        </button>
+                      )}
+                      {note.body && note.body !== note.title && <Body text={note.body} />}
+                      {note.source && <Citation source={note.source} />}
+                      <div className="row wrap step-tail">
+                        <button className="inline-action" onClick={() => go('atlas', note.id)}>
+                          <Waypoints size={16} />
+                          All connections
+                        </button>
+                        <button
+                          className="inline-action"
+                          onClick={() => show({ kind: 'linkNote', id: note.id })}
+                        >
+                          <CornerDownRight size={15} />
+                          Link note
+                        </button>
+                      </div>
+                    </>
+                  ) : (
+                    <>
+                      <p className="muted">
+                        This place is reserved for the original note. Restore it from history or remove
+                        this step.
+                      </p>
+                      <button
+                        className="inline-action"
+                        onClick={() => show({ kind: 'history', id: step.noteId })}
+                      >
+                        <History size={15} />
+                        Note history
+                      </button>
+                    </>
+                  )}
+                  <button className="inline-action remove-step" onClick={remove}>
+                    <Unlink size={15} />
+                    Remove from map
                   </button>
                 </>
               )}
-              <button className="inline-action remove-step" onClick={remove}>
-                <Unlink size={15} />
-                Remove from map
-              </button>
             </div>
           </aside>
         </div>

@@ -21,7 +21,7 @@ import { modifierKey } from '../utils'
 import { roleNames, roleOf, isCapture } from '../zettel/roles'
 import type { Board, Note, Structure } from '../types'
 import { appendSteps, mapLimit, newMap } from './model'
-import { enterMap, mapped, mapLabel, type MapAction, type MapBoard } from './workspace'
+import { enterMap, lastStep, mapped, mapLabel, type MapAction, type MapBoard } from './workspace'
 import { arrange } from './layout'
 import './mapDialogs.css'
 
@@ -331,23 +331,37 @@ function Members({ board }: { board: MapBoard }) {
     [board.structure.steps],
   )
   const remaining = mapLimit - members.size
+  const from = lastStep(w.store, board)
+  const links = from ? indexNotes(w.data.notes).adjacent.get(from) : undefined
   const ordered = useMemo(
-    () => w.data.notes.filter((n) => !members.has(n.id)).sort(byDate),
-    [w.data.notes, members],
+    () =>
+      w.data.notes
+        .filter((n) => !members.has(n.id))
+        .sort((a, b) => Number(!!links?.has(b.id)) - Number(!!links?.has(a.id)) || byDate(a, b)),
+    [w.data.notes, members, links],
   )
-  const matches = useMemo(() => {
+  const { matches, hidden, kind } = useMemo(() => {
     const results = rankedMatches<Note>(query, limit + 1)
+    // Show linked reference and fleeting notes beside connected claims.
+    // Search also accounts for matches currently hidden by the role filter.
+    let hidden = 0
+    let kind = ''
+    const term = normalize(query)
     for (const n of ordered) {
-      if (!all && isCapture(n)) continue
-      results.add(
-        n.title,
-        () => [n.tags.join(' '), n.body, n.question, n.source?.quote].join(' '),
-        () => n,
-      )
-      if (results.full()) break
+      const body = () => [n.tags.join(' '), n.body, n.question, n.source?.quote].join(' ')
+      if (!all && isCapture(n) && !links?.has(n.id)) {
+        if (term && (normalize(n.title).includes(term) || normalize(body()).includes(term))) {
+          hidden++
+          const name = roleNames[roleOf(n)].toLowerCase()
+          kind = !kind || name === kind ? name : 'other note'
+        }
+        continue
+      }
+      results.add(n.title, body, () => n)
+      if (results.full() && (!term || all)) break
     }
-    return results.results()
-  }, [ordered, query, all, limit])
+    return { matches: results.results(), hidden, kind }
+  }, [ordered, query, all, limit, links])
   const selected = new Set(chosen)
   function toggle(id: string) {
     if (selected.has(id)) setChosen(chosen.filter((i) => i !== id))
@@ -390,7 +404,9 @@ function Members({ board }: { board: MapBoard }) {
             }
             if (e.key === 'Enter') {
               e.preventDefault()
-              if (!e.repeat && matches[0]) toggle(matches[0].id)
+              if (e.repeat) return
+              if (matches[0]) toggle(matches[0].id)
+              else if (hidden) setAll(true)
             }
           }}
         />
@@ -398,12 +414,26 @@ function Members({ board }: { board: MapBoard }) {
       <div className="between wrap">
         <label className="row">
           <input type="checkbox" checked={all} onChange={(e) => setAll(e.currentTarget.checked)} />
-          Include captures
+          Include all reference and fleeting notes
         </label>
         <small className="muted">
           {chosen.length}/{remaining} · {modifierKey} ↵ to add
         </small>
       </div>
+      {hidden > 0 && (
+        <div role="status" className="map-filtered">
+          <span>
+            {hidden === 1
+              ? 'One ' + kind + ' matches'
+              : hidden.toLocaleString() + ' ' + kind + 's match'}{' '}
+            the search.
+          </span>
+          <button type="button" className="inline-action" onClick={() => setAll(true)}>
+            Show {hidden === 1 ? 'it' : 'all'}
+            <ArrowRight size={14} />
+          </button>
+        </div>
+      )}
       <div className="map-results">
         {matches.slice(0, limit).map((n) => (
           <button
@@ -416,7 +446,13 @@ function Members({ board }: { board: MapBoard }) {
             {selected.has(n.id) ? <i>{chosen.indexOf(n.id) + 1}</i> : <NotebookPen size={16} />}
             <span>
               <b>{n.title}</b>
-              <small>{[roleNames[roleOf(n)], ...n.tags].join(' · ')}</small>
+              <small>
+                {[
+                  roleNames[roleOf(n)],
+                  ...(links?.has(n.id) ? ['Linked to selected step'] : []),
+                  ...n.tags,
+                ].join(' · ')}
+              </small>
             </span>
             {selected.has(n.id) ? <Check size={17} /> : <Plus size={16} />}
           </button>
@@ -426,12 +462,12 @@ function Members({ board }: { board: MapBoard }) {
             Show more notes
           </button>
         )}
-        {!matches.length && (
+        {!matches.length && !hidden && (
           <p className="muted">
             {ordered.length
               ? query
                 ? 'No matching notes.'
-                : 'Include captures or develop a main note first.'
+                : 'Include reference and fleeting notes or develop a main note first.'
               : 'No more notes to add.'}
           </p>
         )}

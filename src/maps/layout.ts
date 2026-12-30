@@ -129,3 +129,23 @@ export function curve(from: Position, to: Position) {
     to.y
   )
 }
+
+// Show a direct note link alongside the authored path. Bend along the
+// gutter so a third card between two ideas doesn't conceal their link.
+export function linkCurve(from: Position, to: Position, plan: Diagram) {
+  if (Math.abs(from.x - to.x) < cardWidth) {
+    const direction = from.x < plan.width / 2 ? 1 : -1
+    const a = from.x + direction * (cardWidth / 2)
+    const b = to.x + direction * (cardWidth / 2)
+    const detour = direction * (Math.abs(from.y - to.y) > dy ? 59 : 34)
+    return `M${a},${from.y} C${a + detour},${from.y} ${b + detour},${to.y} ${b},${to.y}`
+  }
+  if (from.y === to.y && Math.abs(from.x - to.x) > dx) {
+    const direction = from.y < plan.height / 2 ? 1 : -1
+    const y = from.y + direction * (cardHeight / 2)
+    const lane = y + direction * 16
+    return `M${from.x},${y} C${from.x},${lane} ${to.x},${lane} ${to.x},${y}`
+  }
+  const edge = Math.sign(to.x - from.x) * (cardWidth / 2)
+  return curve({ x: from.x + edge, y: from.y - 17 }, { x: to.x - edge, y: to.y - 17 })
+}
