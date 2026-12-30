@@ -1,4 +1,4 @@
-// npm run build, then node scripts/screens.mjs [compiled directory] [output directory].
+// npm run build, then node scripts/screens.mjs [compiled directory] [output directory] [moonlight].
 // Use a new browser context with no profile, credentials, imports or student history.
 import { chromium } from '@playwright/test'
 import { existsSync, mkdirSync } from 'node:fs'
@@ -7,7 +7,8 @@ import { createInterface } from 'node:readline'
 import { once } from 'node:events'
 import { join } from 'node:path'
 
-const [, , compiled = 'dist', out = 'release/screens'] = process.argv
+const [, , compiled = 'dist', out = 'release/screens', theme = 'day'] = process.argv
+if (!['day', 'moonlight'].includes(theme)) throw Error('Choose day or moonlight')
 mkdirSync(out, { recursive: true })
 const server = spawn(process.execPath, ['serve.mjs', '--dir', compiled, '--port', '0'], {
   stdio: ['ignore', 'pipe', 'inherit'],
@@ -41,6 +42,11 @@ try {
       if (msg.type() === 'error') errors.push(msg.text().slice(0, 160))
     })
     page.setDefaultTimeout(35000)
+    if (theme === 'moonlight') {
+      await page.goto(base + '?theme=moonlight#desk', { waitUntil: 'networkidle' })
+      if ((await page.locator('html').getAttribute('data-appearance')) !== theme)
+        throw Error('Moonlight not applied')
+    }
     return page
   }
   let p = await openPage(true)

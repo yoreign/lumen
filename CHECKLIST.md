@@ -4,10 +4,10 @@
 
 - [x] Confirm the GitHub destination and check the complete publication history for private data
 - [x] Retain the original history locally and verify public attribution, tree contents and dates
-- [ ] Bring Flow’s visual language into the entire workspace with an independent Moonlight appearance
-- [ ] Respect manual reading surfaces, keyboard selection, multiple tabs and first launch
+- [x] Bring Flow’s visual language into the entire workspace with an independent Moonlight appearance
+- [x] Respect manual reading surfaces, keyboard selection, multiple tabs and first launch
 - [ ] Check contrast, focus, zoom controls, narrow screens and keyboard study
-- [ ] Supply an offline Codex kit, source setup guide and non-destructive local checks
+- [x] Supply an offline Codex kit, source setup guide and non-destructive local checks
 - [ ] Verify clean builds, browser journeys, backups, upgrades and the standalone trial
 - [ ] Push main to the requested repository and verify the remote commit and fresh setup
 

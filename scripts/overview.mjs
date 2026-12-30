@@ -4,7 +4,10 @@ import { chromium } from '@playwright/test'
 import { existsSync, mkdirSync, readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 
-const [, , folder = 'release/screens', output = 'release/Lumen-overview.jpg'] = process.argv
+const [, , folder = 'release/screens', output = 'release/Lumen-overview.jpg', theme = 'day'] =
+  process.argv
+const version = JSON.parse(readFileSync('package.json', 'utf8')).version.split('.').slice(0, 2).join('.')
+const dark = theme === 'moonlight'
 const asset = (file, type) => 'data:' + type + ';base64,' + readFileSync(file).toString('base64')
 const font = (family) =>
   asset(
@@ -22,7 +25,7 @@ const panels = steps
   .map(
     ([mode, color, action, shot, keys], i) => `
   <figure>
-    <figcaption style="color:${color}">
+    <figcaption style="color:${dark ? ['#ffdb96', '#dfb3e5', '#aacdff', '#97dec2'][i] : color}">
       <b>0${i + 1} &nbsp; ${mode}</b>
       <span>${action}</span>
       ${keys.map((key) => '<kbd>' + key + '</kbd>').join('')}
@@ -53,8 +56,15 @@ kbd{display:grid;place-items:center;width:25px;height:24px;box-shadow:0 1px #c9c
   border:1px solid #d5d3ca;background:#fffefa;color:#53564e;border-radius:6px;font:650 13px Manrope}
 figure img{width:600px;height:400px;display:block;border-radius:11px;
   box-shadow:0 0 0 1px #30271819,0 5px 9px #36270c08}
+body.moonlight{background:#0c1728;color:#fcf4dc}
+.moonlight header{border-color:#354969}
+.moonlight small{color:#b5c0d0}
+.moonlight figcaption span{color:#e5eaf3;border-color:#465d79}
+.moonlight kbd{color:#fcf4dc;background:#1d2d43;border-color:#465d79;box-shadow:none}
+.moonlight figure img{box-shadow:0 0 0 1px #394f6e,0 4px 12px #060c1a66}
 </style>
-<header><img alt="" src="${asset('public/sun.svg', 'image/svg+xml')}"><strong>Lumen</strong><small>2.0</small>
+<body class="${theme}">
+<header><img alt="" src="${asset(dark ? 'public/moonlight.svg' : 'public/sun.svg', 'image/svg+xml')}"><strong>Lumen</strong><small>${version}${dark ? ' · Moonlight' : ''}</small>
 <h1>When should I close the book?</h1></header>
 <main>${panels}</main></html>`
 

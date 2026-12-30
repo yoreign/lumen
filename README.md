@@ -1,6 +1,12 @@
 # Lumen
 
-Follow an idea from a page to something you can explain. Lumen 2.0 brings a PDF and EPUB reader, a linked notebook, maps, writing and spaced review into one local library.
+Follow an idea from a page to something you can explain. Lumen 2.1 brings a PDF and EPUB reader, a linked notebook, maps, writing and spaced review into one local library.
+
+[Set up with local Codex](LOCAL-SETUP.md) · [Build from source](#build-from-source) · [Try a study session](docs/try-lumen.md)
+
+![The Moonlight workspace in Lumen, with a daily review, three books in progress and a map of connected notes](docs/moonlight.webp)
+
+Choose **Settings → Appearance → Moonlight** or press **Ctrl+K** or **⌘K**, type **Moonlight** and press **Enter**. In the reader, **Auto** follows your theme. You can also keep a fixed page color for reading.
 
 [Read the method](docs/method.md) · [Build a map and write from it](docs/maps.md) · [Understand the optional models](docs/models.md)
 
@@ -11,6 +17,12 @@ Mark a passage and make a card for a fact. Write a reference note in the margin 
 [One-day check](docs/forecast.md) · [Personal comparison](docs/comparison.md) · [Discover connections](docs/discovery.md) · [Flow](docs/flow.md) · [Studio](docs/studio.md) · [Book notebooks](docs/book-notebook.md) · [Try the PDF workbook](docs/workbook.md) · [Math](docs/math.md) · [Note history](docs/history.md) · [Anki packages](docs/anki.md) · [Markdown transfer](docs/markdown.md) · [Evidence review](docs/evidence-review.md)
 
 [Keyboard navigation](docs/navigation.md) · [Search](docs/search.md) · [Import books](docs/importing.md) · [Build a shelf](docs/shelves.md) · [Work through highlights](docs/highlights.md) · [Extract a linked idea](docs/linked-ideas.md) · [Read your review results](docs/insights.md)
+
+## Set up with local Codex
+
+Open the extracted **Lumen-Codex** folder, a single edition or a Git checkout in local Codex. Paste this [setup request](docs/local-codex.md).
+
+> Set up Lumen from Lumen-local if included, otherwise this folder. Follow its docs/local-codex.md. Verify the running app without opening my browser profile. Give me the local link, Moonlight option and restart instructions.
 
 ## Open the temporary trial
 
@@ -38,17 +50,18 @@ Use the same hostname, port and browser profile on each visit. The HTML trial an
 
 ## Build from source
 
-Node.js 22.18+ and npm are required. The project was developed with Node 24. The install step copies PDF.js assets into public/pdfjs and the recognition engine and English model into public/ocr. Both generated directories are ignored by Git.
+Use **Node.js 24 LTS** with npm for source builds and tests. Node.js 26 or newer also meets the dependencies’ engine requirements. The build copies PDF.js assets into `public/pdfjs` and the text recognition engine and English model into `public/ocr`, even if npm install scripts are disabled. Git ignores both generated directories.
 
 ```sh
 npm ci
-npm run dev
-npm test
 npm run build
+node scripts/check-local.mjs
 npm start
 ```
 
-The development server and production server are separate foreground processes. Stop each with Ctrl+C. The production server reads dist at startup. After rebuilding, restart it and close earlier tabs if an offline worker is active.
+In a second terminal, run `node scripts/check-local.mjs --running` to compare the live page and offline worker with this build. Stop the server with Ctrl+C. It reads `dist` at startup, so restart after rebuilding. Save your work and close earlier tabs before an update.
+
+For development, use `npm run dev` on its own origin. If you skipped install scripts and haven’t built yet, run `node scripts/assets.mjs` first. Run `npm test` for the unit suite and `node --test tests/check-local.mjs` for the setup checks.
 
 For browser tests, run `npx playwright install chromium` when your system lacks Chromium, then `npm run e2e`. To exercise extra engines with Playwright dependencies installed, run `LUMEN_BROWSER=firefox npm run test:browser` or `LUMEN_BROWSER=webkit npm run test:browser`. See [review notes](docs/review.md) for environment details.
 
@@ -67,7 +80,7 @@ node tests/gallery.mjs
 node scripts/overview.mjs
 ```
 
-The [printable keyboard guide](output/pdf/lumen-keyboard-guide.pdf) and [lake workbook](output/pdf/lake-feedback.pdf) are included in both archives. To regenerate them from the source after `npm ci`, use Python with ReportLab, Pillow with WebP support, fontTools and Brotli. Run `python3 scripts/keyboard-guide.py` and `python3 scripts/field-guide.py`. The app uses the included workbook, so rebuild the app after changing it.
+The [printable keyboard guide](output/pdf/lumen-keyboard-guide.pdf) and [lake workbook](output/pdf/lake-feedback.pdf) are included in each edition. To regenerate them from the source after `npm ci`, use Python with ReportLab, Pillow with WebP support, fontTools and Brotli. Run `python3 scripts/keyboard-guide.py` and `python3 scripts/field-guide.py`. The app uses the included workbook, so rebuild the app after changing it.
 
 ## What is local
 

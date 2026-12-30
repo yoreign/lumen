@@ -6,6 +6,8 @@ Give Flow’s indigo sky, illustrated mountains, cream type and amber controls a
 
 Ship a single handoff to Codex containing the ready-to-run local app, exact matching editable source, a short prompt and a read-only setup check. Keep the local address stable across upgrades. Verify a fresh install, an existing library, and offline use. Check the public repository for personal metadata before pushing main, then test the setup instructions from a clean checkout.
 
+The first review found two ways setup could appear to work while features were missing. The source build now stages reader assets explicitly, even when npm skips install scripts. The local check requires representative PDF, OCR, theme and search files before comparing every static file with the offline manifest. A second pass compares the running server with the chosen copy. The [Codex guide](docs/local-codex.md) also covers an older build cached by the browser.
+
 ## Lumen 2.0 • Ready to try
 
 The four workspaces share one library. Start with the [ten-minute exercise](docs/try-lumen.md) or [open a book](docs/reading.md). The [verification record](docs/review.md) covers the full release. The study design and its limits are in [Method](docs/method.md), [Learning science](docs/science.md) and [Models](docs/models.md).
