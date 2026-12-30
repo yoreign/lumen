@@ -2,7 +2,7 @@ import { useMemo, useRef, useState } from 'react'
 import { ArrowUpRight, Link2, MapPin, Moon, Plus, Search } from 'lucide-react'
 import { limits } from '../assistant/local'
 import { useMeaning } from '../assistant/useMeaning'
-import { LinkAdvisor } from '../assistant/ModelAid'
+import { LinkAdvisor, useCodexRanking } from '../assistant/ModelAid'
 import { useWorkspace } from '../context'
 import { useFiltered, useSuggestions } from '../discovery/useSuggestions'
 import { clue, excerpt } from '../discovery/rank'
@@ -46,7 +46,14 @@ export function MapIdeas({
     })
   }, [scope, found, members])
   const { matches, unavailable } = useMeaning(note, choices, semantic)
-  const { list, busy } = useFiltered(matches, 'all', text)
+  const { list: local, busy } = useFiltered(matches, 'all', text)
+  const { list, ranking } = useCodexRanking(
+    note,
+    local,
+    semantic && !busy,
+    () => setIndex(0),
+    text ? undefined : choices,
+  )
   const cursor = Math.min(list.length - 1, index)
   const hit = list[cursor]
   const inside = hit && members.has(hit.n.id)
@@ -144,6 +151,7 @@ export function MapIdeas({
           jump={(p) => choose(p * size)}
         />
       </div>
+      {ranking}
       {hit ? (
         <>
           <div role="group" aria-label="Possible links" ref={rows} className="map-possibilities">

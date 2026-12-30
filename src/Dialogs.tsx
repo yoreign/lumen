@@ -18,6 +18,8 @@ import { appearances, chooseAppearance, getAppearance, watchAppearance } from '.
 import { Connection } from './Connection'
 import Modal from './Modal'
 import { Offline } from './Offline'
+import { CodexSetting } from './assistant/CodexSetting'
+import { canConnect } from './assistant/codex'
 import { lazy, useSyncExternalStore, useState, useEffect, useRef, type ReactNode } from 'react'
 import {
   ArrowRight,
@@ -241,6 +243,7 @@ function Settings() {
       <AppearanceSetting />
       {!trial && <Opening />}
       <PlanSetting />
+      {canConnect() && <CodexSetting />}
       <div className="stack">
         <h3 className="row">
           <HardDrive size={18} />

@@ -5,9 +5,13 @@ Lumen can read a page or crop of printed English in a PDF. See [Cite text from a
 ## What stays on this device
 
 - PDF.js draws the selected area again from the PDF. This keeps page tints, highlights and controls out of the image. The image beside the editor is the input to recognition.
-- A dedicated browser worker reads the image with Tesseract. It loads three static assets from the same origin as Lumen. There is no recognition service, remote fallback, language download from a third party or separate model database.
+- A dedicated browser worker reads the image locally with Tesseract. It loads three static assets from the same origin as Lumen. If this fails, you can type the text manually.
 - The worker ends on completion, cancellation, failure or a two-minute timeout. Leaving the editor releases the temporary image and transcription. Closing or reloading the tab before transferring your work loses edits.
 - Choosing **New note** or **Make card** transfers the checked text and page citation to the usual editor. Normal draft, saving, backup and export rules apply there. The citation keeps the current position for a full page or the approximate vertical position of a crop. It has no character offsets. No scan image is attached to a text card.
+
+## Optional Codex transcription
+
+When [Codex is enabled](models.md#codex-with-chatgpt), choose **Transcribe with Codex** after the local attempt. **Send to Codex** shares the preview image with OpenAI, including the entire page if you selected it. Crop first to limit what you share. The PDF file and your typed corrections stay in the browser. **Use transcription** replaces the editor text with the proposed wording. Check it before making a note or card.
 
 ## Reading quality
 

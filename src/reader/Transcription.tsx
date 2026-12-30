@@ -3,6 +3,8 @@ import { ArrowLeft, FileText, GalleryVerticalEnd, ScanText, ZoomIn, ZoomOut } fr
 import type { ReaderProps, Source } from '../types'
 import { modifierKey } from '../utils'
 import { recognize, type ScanPage } from './ocr'
+import { Reveal } from '../assistant/ModelAid'
+import { transcribe } from '../assistant/codex'
 import type { Crop } from './crop'
 import './transcription.css'
 
@@ -34,6 +36,7 @@ export default function Transcription({ book, source, scan, area, back, close, o
   const [stage, setStage] = useState<Stage>('preparing')
   const [progress, setProgress] = useState(0)
   const [image, setImage] = useState('')
+  const [crop, setCrop] = useState<Blob>()
   const [zoom, setZoom] = useState(false)
   const [initial, setInitial] = useState('')
   const [text, setText] = useState('')
@@ -61,7 +64,9 @@ export default function Transcription({ book, source, scan, area, back, close, o
       try {
         const pixels = await scan(source.page, area, signal)
         if (signal.aborted) return
-        preview = URL.createObjectURL(new Blob([pixels.png], { type: 'image/png' }))
+        const png = new Blob([pixels.png], { type: 'image/png' })
+        setCrop(png)
+        preview = URL.createObjectURL(png)
         setImage(preview)
         setStage('loading')
         const value = await recognize(pixels, area.width === 1 && area.height === 1, signal, (n) => {
@@ -213,6 +218,33 @@ export default function Transcription({ book, source, scan, area, back, close, o
               </div>
             ) : (
               <>
+                {crop && (
+                  <Reveal
+                    codexLabel="Transcribe with Codex"
+                    share="the selected image"
+                    snapshot={JSON.stringify([image, text])}
+                    run={(signal) => transcribe(crop, signal)}
+                    review={(value) => (
+                      <>
+                        <p dir="auto" className="model-transcript">
+                          {value}
+                        </p>
+                        <button
+                          type="button"
+                          className="btn small-btn"
+                          disabled={value === text}
+                          onClick={() => {
+                            setText(value)
+                            setStage('ready')
+                            input.current?.focus()
+                          }}
+                        >
+                          Use transcription
+                        </button>
+                      </>
+                    )}
+                  />
+                )}
                 <p>Use the checked text as a page citation. A card also uses it as the answer.</p>
                 <div className="scan-buttons">
                   <button

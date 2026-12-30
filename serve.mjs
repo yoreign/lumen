@@ -1,5 +1,4 @@
-// Zero-dependency server for the compiled local edition. Only regular files in
-// dist are routable. Books and notes stay on the client.
+// Static by default. Explicit --codex adds four bounded, loopback-only study tasks.
 import { createServer } from 'node:http'
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { dirname, join, relative, extname } from 'node:path'
@@ -11,6 +10,9 @@ const option = (name, initial) => {
   return i < 0 ? initial : process.argv[i + 1]
 }
 const host = option('--host', '127.0.0.1')
+const enabled = process.argv.includes('--codex')
+if (enabled && host !== '127.0.0.1') throw Error('Codex requires the 127.0.0.1 loopback address.')
+const codex = enabled ? (await import('./scripts/codex.mjs')).handleCodex : undefined
 const port = Number(option('--port', '4173'))
 const folder = join(dirname(fileURLToPath(import.meta.url)), option('--dir', 'dist'))
 if (!existsSync(join(folder, 'index.html'))) {
@@ -51,10 +53,21 @@ if (!files.has('/index.html')) throw Error('Build Lumen before starting the serv
 const server = createServer((request, response) => {
   response.setHeader('X-Content-Type-Options', 'nosniff')
   response.setHeader('Referrer-Policy', 'no-referrer')
+  if (codex) response.setHeader('X-Frame-Options', 'DENY')
   response.setHeader(
     'Content-Security-Policy',
     "default-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; font-src 'self' blob: data:; worker-src 'self' blob:; connect-src 'self' blob:",
   )
+  if (request.url.startsWith('/api/codex')) {
+    if (codex) return void codex(request, response)
+    if (request.method === 'GET' && request.url === '/api/codex') {
+      response.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' })
+      response.end(JSON.stringify({ status: 'disabled' }))
+      return
+    }
+    response.writeHead(404, { 'Cache-Control': 'no-store' }).end()
+    return
+  }
   if (!['GET', 'HEAD'].includes(request.method)) {
     response.writeHead(405, { Allow: 'GET, HEAD' }).end()
     return
@@ -95,6 +108,7 @@ server.on('error', (e) => {
 server.listen(port, host, () => {
   const url = 'http://' + host + ':' + server.address().port + '/'
   console.log('Lumen is ready at ' + url)
+  if (codex) console.log('Codex is enabled. Check the ChatGPT connection in Settings.')
   if (host === '127.0.0.1') {
     console.log('Try Moonlight at ' + url + '?theme=moonlight')
     console.log('Open the study guide at ' + url + '#tour')

@@ -19,6 +19,7 @@ const shared = new Set([
   'output/pdf/lake-feedback.pdf',
   'output/pdf/lumen-keyboard-guide.pdf',
   'serve.mjs',
+  'scripts/codex.mjs',
   'scripts/check-local.mjs',
   'launch/serve.py',
 ])
@@ -74,6 +75,7 @@ for (const path of [
   'package-lock.json',
   'src/main.tsx',
   'serve.mjs',
+  'scripts/codex.mjs',
   'launch/serve.py',
   'scripts/check-local.mjs',
   'LOCAL-SETUP.md',

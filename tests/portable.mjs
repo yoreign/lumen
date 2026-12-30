@@ -36,6 +36,7 @@ function write(path, data) {
 before(() => {
   for (const path of [
     'scripts/package.mjs',
+    'scripts/codex.mjs',
     'scripts/check-local.mjs',
     'LOCAL-SETUP.md',
     'launch/Start Lumen.cmd',
@@ -91,6 +92,7 @@ test('portable archive keeps the launchers executable and omits working files', 
     'Start Lumen.command',
     'Start Lumen.cmd',
     'START HERE.txt',
+    'scripts/codex.mjs',
     'scripts/check-local.mjs',
     'LOCAL-SETUP.md',
     'docs/local-codex.md',

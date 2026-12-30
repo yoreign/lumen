@@ -1,5 +1,5 @@
 import { useMeaning } from '../assistant/useMeaning'
-import { LinkAdvisor } from '../assistant/ModelAid'
+import { LinkAdvisor, useCodexRanking } from '../assistant/ModelAid'
 import { useStudyKeys } from '../navigation/useStudyKeys'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { ArrowLeft, Check, Lightbulb, Search, Waypoints, Tags, Undo2, X } from 'lucide-react'
@@ -48,7 +48,14 @@ function Explore({ start }: { start: Note }) {
   }, [added])
   const label = added ? network.labels.get(added.from + '/' + added.to) : undefined
   const { matches, unavailable } = useMeaning(start, found, filter === 'meaning')
-  const { list, busy } = useFiltered(matches, filter === 'meaning' ? 'all' : filter, query)
+  const { list: local, busy } = useFiltered(matches, filter === 'meaning' ? 'all' : filter, query)
+  const { list, ranking } = useCodexRanking(
+    start,
+    local,
+    filter === 'meaning' && !busy,
+    () => changeFilter('meaning'),
+    query ? undefined : found,
+  )
   const index = useMemo(() => {
     const selected = chosen ? list.findIndex((x) => x.n.id === chosen) : -1
     return selected >= 0 ? selected : Math.max(0, Math.min(list.length - 1, position))
@@ -249,6 +256,7 @@ function Explore({ start }: { start: Note }) {
               jump={(p) => select(pageSize * p)}
             />
           </div>
+          {ranking}
           <LinkAdvisor
             from={start}
             candidates={list.slice(page * pageSize, (page + 1) * pageSize).map((hit) => hit.n)}

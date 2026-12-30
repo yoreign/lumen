@@ -85,3 +85,34 @@
     min-height: 44px;
   }
 }
+.model-aid > .inline-action + .inline-action {
+  margin-inline-start: 12px;
+}
+.model-aid > .inline-action:has(.lucide-cloud) {
+  color: var(--accent);
+}
+.modal-related .model-aid > .inline-action {
+  color: #ffdb96;
+}
+.model-order {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px 10px;
+  align-items: center;
+  font-size: 12px;
+}
+.model-input[open],
+.model-transcript {
+  max-height: min(32dvh, 260px);
+  overflow-y: auto;
+}
+.model-transcript {
+  white-space: pre-wrap;
+}
+.model-result {
+  max-width: 100%;
+}
+.model-result ol {
+  margin: 0;
+  padding-inline-start: 22px;
+}

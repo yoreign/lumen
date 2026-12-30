@@ -48,6 +48,8 @@ Run one command in the chosen folder. Keep its terminal open and wait for **Lume
 
 Reserve **http://127.0.0.1:4173/** for Lumen. If occupied, verify a known Lumen instance before reusing it. If another app owns the port or the copy differs, report the conflict. Leave the other process running and keep the address unchanged.
 
+If the user wants [Codex study features](models.md#codex-with-chatgpt), use `node serve.mjs --codex` for the Node command above and on subsequent restarts. Check the CLI’s ChatGPT sign-in with `codex login status`. Keep ordinary setup and verification local.
+
 ### 4. Verify and hand back
 
 In a second terminal, compare the served page and offline worker with this build.

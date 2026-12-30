@@ -1,5 +1,6 @@
 import { ChevronLeft, ChevronRight, Link2, ScanSearch } from 'lucide-react'
 import { useMeaning } from '../assistant/useMeaning'
+import { useCodexRanking } from '../assistant/ModelAid'
 import { useMemo, useState } from 'react'
 import type { Material } from '../FlowMaterial'
 import Modal from '../Modal'
@@ -65,15 +66,29 @@ export function FlowRelated({
   )
   const { matches, unavailable } = useMeaning(query, options, semantic)
   const found = semantic ? matches : literal
-  const list = found ?? []
   const [cursor, setCursor] = useState(0)
+  const { list, ranking } = useCodexRanking(
+    query,
+    found ?? [],
+    semantic && !!found,
+    () => setCursor(0),
+    options,
+  )
   const index = Math.min(cursor, Math.max(0, list.length - 1))
   const item = list[index]
   function move(delta: number) {
     if (list.length > 1) setCursor((index + list.length + delta) % list.length)
   }
   useStudyKeys(true, (e) => {
-    if (e.ctrlKey || e.metaKey || e.altKey || e.shiftKey || e.repeat) return
+    if (
+      e.ctrlKey ||
+      e.metaKey ||
+      e.altKey ||
+      e.shiftKey ||
+      e.repeat ||
+      (e.target instanceof Element && e.target.closest('.model-aid'))
+    )
+      return
     if (e.key === 'j' || e.key === 'ArrowRight') move(1)
     else if (e.key === 'k' || e.key === 'ArrowLeft') move(-1)
     else if (e.key === 'Enter' && item && !(e.target instanceof HTMLButtonElement)) choose(item.n.id)
@@ -115,8 +130,9 @@ export function FlowRelated({
             ? 'An offline English model compares your opening lines with other notes. Check each suggestion.'
             : 'These matches use words from your reflection and what you read. Does a connection hold up?'}
         </p>
+        {ranking}
         <div role="status" aria-atomic="true">
-          {unavailable ? (
+          {unavailable && !item ? (
             <p>The local model could not open. Try Shared words instead.</p>
           ) : !found ? (
             <p>Looking through your notes…</p>
