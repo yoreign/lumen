@@ -169,26 +169,29 @@ test.describe('phone capture', () => {
     await button(page, 'Full page').tap()
     const bounds = (await frame(page).boundingBox())!
     if (browserName === 'chromium') {
+      // Use a touch drag that stops on the crop. Ending a fast raw swipe
+      // can make Chromium consume the next tap to stop a fling.
       const cdp = await page.context().newCDPSession(page)
-      const move = (type: 'touchStart' | 'touchMove' | 'touchEnd', x?: number, y?: number) =>
-        cdp.send('Input.dispatchTouchEvent', {
-          type,
-          touchPoints:
-            x === undefined
-              ? []
-              : [{ x: bounds.x + x * bounds.width, y: bounds.y + y! * bounds.height }],
+      try {
+        await cdp.send('Input.synthesizeScrollGesture', {
+          gestureSourceType: 'touch',
+          x: bounds.x + 0.1 * bounds.width,
+          y: bounds.y + 0.1 * bounds.height,
+          xDistance: 0.8 * bounds.width,
+          yDistance: 0.75 * bounds.height,
+          preventFling: true,
         })
-      await move('touchStart', 0.1, 0.1)
-      await move('touchMove', 0.55, 0.58)
-      await move('touchMove', 0.9, 0.85)
-      await move('touchEnd')
-      await cdp.detach()
+      } finally {
+        await cdp.detach()
+      }
     } else {
       await page.mouse.move(bounds.x + 0.1 * bounds.width, bounds.y + 0.1 * bounds.height)
       await page.mouse.down()
       await page.mouse.move(bounds.x + 0.9 * bounds.width, bounds.y + 0.85 * bounds.height)
       await page.mouse.up()
     }
+    await expect(button(page, 'Use image')).toBeEnabled()
+    expect(await frame(page).boundingBox()).toEqual(bounds)
     const moved = await selection(page)
     expect(moved.width / moved.pageW).toBeCloseTo(0.8, 1)
     expect(moved.height / moved.pageH).toBeCloseTo(0.75, 1)

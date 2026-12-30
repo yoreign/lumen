@@ -303,6 +303,9 @@
     padding: 0;
     font-size: 12px;
     line-height: 1.4;
+    /* Keep the image still when the one-line full-page hint changes to
+       the two-line resize instructions during a drag. */
+    min-height: 2lh;
   }
 }
 @media (width < 400px) {
