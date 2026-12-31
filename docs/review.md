@@ -1,5 +1,45 @@
 # Independent review and verification
 
+## Lumen 2.2.0 • From reading to recall
+
+The [2.2.0 app](https://github.com/yoreign/lumen/commit/b9b4a6295a151bf2900f166bda9485e657996d80) was built from source on Linux using Node.js 26.15.1. Playwright 1.66.1 ran the browser tests from the extracted source against the packaged app. All profiles and study materials were disposable.
+
+| Check | Result |
+| --- | --- |
+| Unit tests | 702 passed in 88 files |
+| Packaging, setup and Codex connector | 9 passed |
+| Chromium | 528 passed |
+| Firefox | 527 passed, one Chromium-specific test skipped |
+| WebKit | 527 passed, one Chromium-specific test skipped |
+
+The browser suite covers 528 cases in 129 files. Each engine ran the suite in three groups. The results were compared with the complete case list by test ID, file and title. Only Chromium runs the check that intercepts a dedicated worker request to simulate a missing OCR model. All three browsers exercised offline text recognition and citations from scans.
+
+We reran interrupted groups in smaller batches. Two checks needed corrections. The [flashcard test](https://github.com/yoreign/lumen/commit/647b1be9faa5c6c0540d353789c6b1d9d9dde550) now looks for **Use front**. A Firefox trace showed the [bookmark test](https://github.com/yoreign/lumen/commit/82ca6da251d11ec1a8eb650af2c789849904ae46) scrolling before the wider PDF had finished rendering after closing the margin. The test now waits for the original page width and an enabled bookmark button, scrolls to 55% and immediately presses **B**. It checks the exported location and returns to it within one CSS pixel. This passed four consecutive runs in each browser. The compiled app was identical across these revisions.
+
+### Reading, writing and practice
+
+- Ten highlights, three comments, one flag and two unfiled fleeting notes produced one book reference note with ten entries and three Inbox items. Creating a main note or a flashcard left the original available. Filing one fleeting note removed just that item from the Inbox.
+- The deletion review showed both inline citations to a passage in one main note. The main note, a flashcard and a Studio pin each needed attention before deletion. Recovery copies survived 55 subsequent edits, a reload and a format 9 backup. When a second tab hid Studio sources, the matching recovery preview concealed both versions. **Resume exercise** returned to the unfinished draft. After revealing sources, the reader could append the original comment without replacing the newer one.
+- The graph distinguished actual links from shared sources, tags and map membership. Renaming a main note, moving a branch or toggling labels in another tab preserved the Folgezettel IDs. The same main notes could appear in different orders in two structure notes.
+- A phone session exposed a misleading flashcard hint after both sides were filled. **Use front** now keeps a written answer. The tests cover a question initially copied to the back, a handwritten answer, keyboard application and Undo.
+- After **Start fresh**, a new highlight, comment, main note and graded flashcard survived a second tab, a server restart and backup restore. A full store or a conflicting save from another tab stopped the replacement. Appearance and study preferences survived a successful replacement.
+
+### Appearance and accessibility
+
+During development, the visual checks covered Day, Night, Moonlight and System following both light and dark preferences. The reader checks paired each of these with Auto, Paper, Sepia and Night for PDF and EPUB. Additional checks covered narrow and wide layouts from 320 to 1,440 CSS pixels, touch, keyboard focus and 200% Chromium zoom. Switching themes in another tab preserved an active selection, unfinished writing and a Codex result. On short screens the history dialog scrolls. Tabbing to **Resume exercise** brought it into view across five sizes and five appearance settings.
+
+A WebKit check caught text changing color after its background under reduced motion. The fix disables the transition when reduced motion is requested. The browser suite also ran axe on ten study screens in Day, Night and Moonlight and found no serious or critical violations under the tested rules. This does not establish full accessibility conformance.
+
+### Offline operation and Codex
+
+All 661 tracked files matched a clean GitHub checkout. An independent build from the extracted source with npm installation scripts disabled reproduced the app, the single-file trial and the contents of all three ZIPs. Both portable servers returned the correct bytes for all 407 files, including the offline worker. The [setup check](local-codex.md) verified the 406 files in the worker’s manifest. Chromium upgraded offline from 2.1.2 with 16 notes and 19,457 attachment bytes unchanged.
+
+In each browser, the trial worked offline, including the illustrated EPUB, Anki import, local model and scanned-page exercise. Importing its backup into the local edition, reloading and exporting again preserved every byte. A flashcard opened the original scan on page three.
+
+For older libraries, Studio may flag a published synthesis with a previously untracked margin comment as changed once. Existing publications remain available.
+
+The [Codex](models.md#codex-with-chatgpt) checks verified the installed CLI’s ChatGPT sign-in and inspected previews without submitting a prompt. With the isolated server stopped, an offline reload reported the disconnection and allowed a new fleeting note. After restart, the note survived and the draft preview reconnected. Controlled replies exercised request boundaries, cancellation, stale drafts, malformed responses, signed-out handling and user approval. Live model output quality and the native Windows and macOS launchers were outside these checks.
+
 ## Lumen 2.1.2 • Moonlight, note entry and flashcards
 
 The packaged app and browser tests use [`1b3de7f`](https://github.com/yoreign/lumen/commit/1b3de7f6e8225a341e1d9f67408165e923a33a57). All 611 tracked files matched a clean GitHub checkout. The browser runs use the compiled app and tests from the two extracted ZIPs with disposable profiles on Linux. Playwright 1.66.1 runs 467 cases from 118 files in each browser with one worker per browser. Each case has a 135-second limit and each assertion has 20 seconds unless a test sets its own.
