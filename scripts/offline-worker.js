@@ -19,6 +19,27 @@ async function matchesBuild(path, response) {
 const cacheName = 'lumen-static-' + __VERSION__
 const paths = new Set(assets)
 
+// Browsers also look for worker updates without going through Settings.
+// A launcher that fell back to an older build must not silently displace a
+// newer offline library reader when the last window closes.
+async function guardVersion() {
+  if (!self.registration.active) return
+  const incoming = __RELEASE__.split('.').map(Number)
+  const index = new URL('index.html', self.registration.scope).href
+  for (const key of await caches.keys()) {
+    if (!key.startsWith('lumen-static-') || key === cacheName) continue
+    const page = await caches.match(index, { cacheName: key })
+    if (!page) continue
+    const version = (await page.text()).match(
+      /<meta name="lumen-version" content="(\d{1,8}\.\d{1,8}\.\d{1,8})"/,
+    )?.[1]
+    if (!version) continue // Older builds did not include a release number.
+    const previous = version.split('.').map(Number)
+    const part = previous.findIndex((n, i) => n !== incoming[i])
+    if (part >= 0 && previous[part] > incoming[part]) throw Error('Keep the newer offline copy')
+  }
+}
+
 async function populate(cache, files) {
   // Retain only a few simultaneous fetches even with the full PDF.js CMap set.
   for (let i = 0; i < files.length; i += 10) {
@@ -52,6 +73,7 @@ async function missingFiles(cache, deep = false) {
 self.addEventListener('install', (event) => {
   event.waitUntil(
     (async () => {
+      await guardVersion()
       const cache = await caches.open(cacheName)
       try {
         await populate(cache, assets)

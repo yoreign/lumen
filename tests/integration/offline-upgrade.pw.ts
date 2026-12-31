@@ -12,9 +12,12 @@ const script = scope + 'app.js'
 const stylesheet = scope + 'paper.css'
 const files = [index, script, stylesheet]
 
-function release(template: string, name: string, damaged = false) {
+function release(template: string, name: string, damaged = false, version = '2.10.0') {
   const content: Record<string, string> = {
-    [index]: '<!doctype html><link rel="stylesheet" href="paper.css"><script src="app.js"></script>',
+    [index]:
+      '<!doctype html><meta name="lumen-version" content="' +
+      version +
+      '"><link rel="stylesheet" href="paper.css"><script src="app.js"></script>',
     [script]: 'document.title = "Reader ' + name + '"',
     [stylesheet]: 'body { color: #224; }',
   }
@@ -24,6 +27,7 @@ function release(template: string, name: string, damaged = false) {
   content['/sw.js'] = template
     .replace('__STATIC_PATHS__', JSON.stringify(files))
     .replace('__ASSET_DIGESTS__', JSON.stringify(digests))
+    .replace('__RELEASE__', JSON.stringify(version))
     .replace('__VERSION__', JSON.stringify(name))
   // A partial deployment can return a successful response containing outdated bytes.
   if (damaged) content[script] = 'document.title = "Incompatible script"'
@@ -101,7 +105,12 @@ test('a damaged offline update rolls back and a complete update waits for the la
     await expect(reader).toHaveTitle('Reader first')
 
     unavailable = false
-    data = release(template, 'second')
+    // An older launcher can return a valid but stale app after a restart.
+    // It must not replace the newer offline copy when the last tab closes.
+    data = release(template, 'older', false, '2.9.9')
+    expect(await update()).toBe('redundant')
+    await expect.poll(status).toEqual(first)
+    data = release(template, 'second', false, '2.10.1')
     expect(await update()).toBe('installed')
     await expect.poll(status).toEqual({
       ...first,

@@ -33,6 +33,7 @@ function offlineAssets(): Plugin {
         template
           .replace('__STATIC_PATHS__', JSON.stringify(paths))
           .replace('__ASSET_DIGESTS__', JSON.stringify(digests))
+          .replace('__RELEASE__', JSON.stringify(release))
           .replace('__VERSION__', JSON.stringify(version.digest('hex').slice(0, 18))),
       )
     },
