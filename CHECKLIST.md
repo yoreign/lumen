@@ -1,5 +1,19 @@
 # Implementation checklist
 
+## Lumen 2.3 • Everyday use and updates
+
+- [x] Keep a single workspace selection in full, compact and phone navigation
+- [x] Restore the enclosing list when returning to a note through browser history
+- [x] Make Settings sections, backup export and the example library accessible at phone width
+- [x] Warn before closing a tab with unfinished drafts and keep them available after interrupted saves
+- [x] Offer recovery when a required script, view, dialog or database connection fails
+- [x] Validate stable GitHub releases and download only after an explicit installation request
+- [x] Verify the complete app bundle and preserve the previous installation on failure
+- [x] Rehearse in-app installation, backups, offline access, restart and repair on Node and Python
+- [x] Protect the newer offline copy if a launcher falls back to an earlier version
+
+See [navigation](docs/navigation.md), [in-app updates](docs/app-updates.md) and the [verification record](docs/review.md).
+
 ## Lumen 2.2 • Reading, writing and recall
 
 - [x] Link a book’s highlights and margin comments to one reference note in reading order

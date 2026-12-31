@@ -1,5 +1,13 @@
 # Lumen • build plan
 
+## Lumen 2.3 • Everyday use and updates
+
+Keep one [workspace menu](docs/navigation.md) with one current destination. Use the header for actions that make sense in every workspace. A reader who opens a note from a tag or the Inbox should be able to go back, reload, or resize the window without losing that context.
+
+Distinguish saved work, unsaved changes and drafts held in a tab. Make it easy to resume a draft and reach [backup and recovery](docs/backup.md). Keep creating and studying possible when a secondary panel fails to load. Separate removing examples from clearing the whole library.
+
+Give the local edition an [in-app update path](docs/app-updates.md) on both launchers. Keep checks voluntary. Verify each update before switching, keep the earlier installation available and leave the final reload to the reader. Protect a newer offline copy from an older launcher.
+
 ## Lumen 2.2 • From a passage to a train of thought
 
 The [study method](docs/method.md) starts with two choices. Mark a passage in a book, or capture a thought from anywhere. A highlight, its margin comment and its row in the book’s reference note share one identity. The Inbox holds flagged entries and unfiled fleeting notes. Either can lead to a main note, a flashcard or both.
