@@ -37,6 +37,8 @@ On a main note or on **Desk**, **Q** opens a [one-day check](forecast.md). In Co
 
 ## Pick a starting point
 
+**Settings** has section shortcuts that stay visible while you scroll. **Library saved** in the desktop header opens **Backups**. On a phone, open the sidebar and choose **Settings → Backups**. Use **Manage examples** on the example Desk to review what would be removed. **Start fresh** in Backups clears the whole library after confirmation.
+
 Use **Settings → Open Lumen to** to choose a preferred workspace. It applies to the plain app address, including an installed app that starts there. A bookmark with a specific destination such as `/#studio` always opens that destination.
 
 For Flow's blue and gold palette across the library, choose **Settings → Appearance → Moonlight**. From the keyboard, press **Ctrl+K** or **⌘K**, type **Moonlight**, then press **Enter**. Choose **System** to alternate between Day and Night with the device. In a book, **A → Auto** follows the workspace. Paper, Sepia and Night keep their own page colors. The temporary trial starts in Moonlight. The local app remembers your choice in this browser.

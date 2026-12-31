@@ -29,7 +29,7 @@
   position: absolute;
   inset: 0;
   background:
-    linear-gradient(90deg, #fff7e9b0, #fff7e954 41%, transparent 68%),
+    linear-gradient(90deg, #fff7e9be, #fff7e996 44%, transparent 67%),
     url(/valley.webp) center 52% / cover no-repeat;
   z-index: -1;
 }
@@ -40,6 +40,8 @@
 .hero h2 {
   font: 510 clamp(33px, 3.5vw, 51px)/1.12 var(--serif);
   letter-spacing: -0.047em;
+  text-wrap: balance;
+  max-width: 66%;
   margin-top: 14px;
 }
 .hero p {
@@ -473,7 +475,7 @@
     mask-image: linear-gradient(transparent 4%, #000 18%);
   }
   .hero h2 {
-    font-size: clamp(25px, 7.6vw, 29px);
+    font-size: clamp(27px, 8.5vw, 33px);
     margin-top: 12px;
   }
   .hero p {
@@ -481,7 +483,7 @@
     margin: 6px 0 18px;
   }
   .hero .btn {
-    height: 39px;
+    height: 42px;
     font-size: 13px;
     padding: 0 13px;
   }
@@ -878,9 +880,8 @@
   font-size: 11px;
 }
 @container (max-width: 535px) {
-  .hero.first-reading h2 {
-    max-width: 79%;
-    text-wrap: balance;
+  .hero h2 {
+    max-width: 73%;
   }
   .hero.first-reading p {
     max-width: min(77%, 32ch);

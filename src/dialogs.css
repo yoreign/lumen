@@ -111,16 +111,6 @@
 .drop-target.over {
   background: var(--peach);
 }
-.settings .stack {
-  align-items: flex-start;
-  border-bottom: 1px solid var(--line);
-  padding: 5px 0 18px;
-  gap: 10px;
-  font-size: 13px;
-}
-.settings > .inline-action {
-  align-self: flex-start;
-}
 .key-help h3 {
   margin: 6px 0;
 }

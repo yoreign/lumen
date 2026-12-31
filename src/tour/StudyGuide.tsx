@@ -117,7 +117,7 @@ export default function StudyGuide() {
         <section className="tour-empty between wrap">
           <p>Start with one main note. You can add the example library in Settings.</p>
           <div className="row wrap">
-            <button className="btn" onClick={() => show({ kind: 'settings' })}>
+            <button className="btn" onClick={() => show({ kind: 'settings', section: 'examples' })}>
               Library settings
             </button>
             <button className="btn primary" onClick={() => edit()}>
@@ -199,7 +199,10 @@ export default function StudyGuide() {
       {hasExamples(data) && (
         <div className="tour-examples">
           Initial reading progress and note dates are examples.{' '}
-          <button className="inline-action" onClick={() => show({ kind: 'settings' })}>
+          <button
+            className="inline-action"
+            onClick={() => show({ kind: 'settings', section: 'examples' })}
+          >
             Manage examples <ArrowRight size={14} />
           </button>
         </div>

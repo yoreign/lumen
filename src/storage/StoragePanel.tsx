@@ -182,7 +182,7 @@ export default function StoragePanel() {
   const local = useMemo(() => inventory(data), [data])
   return (
     <div className="storage-panel stack">
-      <button className="inline-action" onClick={() => show({ kind: 'settings' })}>
+      <button className="inline-action" onClick={() => show({ kind: 'settings', section: 'backups' })}>
         <ArrowLeft size={15} />
         Settings
       </button>

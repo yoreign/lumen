@@ -68,7 +68,8 @@ export type Overlay =
       onCancel?: () => void
     }
   | { kind: 'card'; resume?: string; draft: CardDraft; compareLinked?: boolean }
-  | { kind: 'search' | 'settings' | 'help' | 'create' | 'import' | 'science' | 'guide' | 'markdown' }
+  | { kind: 'settings'; section?: import('./settings/SettingsLayout').SettingsSection }
+  | { kind: 'search' | 'help' | 'create' | 'import' | 'science' | 'guide' | 'markdown' }
   | {
       kind: 'confirm'
       title: string

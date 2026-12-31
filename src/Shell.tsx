@@ -93,9 +93,9 @@ export default function Shell({ children, list }: { children: ReactNode; list: s
             {!trial && !disconnected && status === 'saved' && (
               <button
                 className="local-state"
-                onClick={() => show({ kind: 'storage' })}
-                title="Saved in this browser. Check storage and verify a backup."
-                aria-label="Library saved. Check local storage and backups"
+                onClick={() => show({ kind: 'settings', section: 'backups' })}
+                title="Saved in this browser. Open backup options."
+                aria-label="Library saved. Open backup options"
               >
                 <Check size={15} /> Library saved
               </button>
@@ -132,7 +132,9 @@ export default function Shell({ children, list }: { children: ReactNode; list: s
             <span>
               <strong>Temporary trial</strong> · Reloading clears this library.
             </span>
-            <button onClick={() => show({ kind: 'settings' })}>Backup options</button>
+            <button onClick={() => show({ kind: 'settings', section: 'backups' })}>
+              Backup options
+            </button>
           </div>
         )}
         <TourRibbon />
@@ -145,7 +147,10 @@ export default function Shell({ children, list }: { children: ReactNode; list: s
               : status === 'conflict'
                 ? 'Another tab saved changes. Export your unsaved work before reloading.'
                 : 'Couldn’t save. Check browser storage or export a backup.'}
-            <button className="btn small-btn" onClick={() => show({ kind: 'settings' })}>
+            <button
+              className="btn small-btn"
+              onClick={() => show({ kind: 'settings', section: 'backups' })}
+            >
               Backup
             </button>
             {status === 'failed' && !disconnected && (

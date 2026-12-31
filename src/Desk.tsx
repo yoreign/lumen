@@ -1,6 +1,6 @@
 import { latest } from './recentNotes'
 import { useVisibility } from './assistant/visibility'
-import { assetUrl } from './edition'
+import { assetUrl, trial } from './edition'
 import {
   ArrowRight,
   CalendarDays,
@@ -383,7 +383,7 @@ export default function Desk({ start }: { start: () => void }) {
                   <>
                     {examples
                       ? examples + (examples === 1 ? ' new example' : ' new examples')
-                      : decks + (decks === 1 ? ' deck' : ' decks')}
+                      : decks + (sample ? ' example' : '') + (decks === 1 ? ' deck' : ' decks')}
                     <i /> About {minutes(count)}
                     {!!reserve && (
                       <button className="desk-reserve" onClick={() => show({ kind: 'plan' })}>
@@ -413,6 +413,14 @@ export default function Desk({ start }: { start: () => void }) {
                   {count ? 'Start review' : 'Flashcards'} <ArrowRight size={17} />
                   {!!count && <kbd>Space</kbd>}
                 </button>
+                {sample && !trial && (
+                  <button
+                    className="btn desk-review-mine"
+                    onClick={() => show({ kind: 'settings', section: 'examples' })}
+                  >
+                    Manage examples
+                  </button>
+                )}
                 {!!examples && !!mine && (
                   <button
                     className="btn desk-review-mine"
