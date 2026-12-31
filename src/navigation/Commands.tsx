@@ -272,7 +272,7 @@ function Palette({ create }: { create: boolean }) {
               <input
                 autoFocus
                 ref={input}
-                placeholder="Find a note, flashcard, book or action…"
+                placeholder="Search workspace…"
                 aria-label="Search workspace"
                 aria-describedby="search-help"
                 value={q}

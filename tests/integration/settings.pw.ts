@@ -97,3 +97,38 @@ test('the desktop save status stays in place during a slow write', async ({ page
   await expect(saved).toBeVisible()
   expect(await saved.boundingBox()).toEqual(position)
 })
+
+test.describe('touch controls', () => {
+  test.use({ hasTouch: true, viewport: { width: 320, height: 600 } })
+  test('Desk actions, search and the connector picker fit a narrow phone', async ({ page }) => {
+    await goToDesk(page)
+    await page.evaluate(() => document.fonts.ready)
+    const links = page.locator('.section-title .inline-action')
+    expect(await links.count()).toBeGreaterThan(1)
+    expect(await links.evaluateAll((items) => items.every((el) => el.clientHeight >= 40))).toBe(true)
+    await page.getByRole('button', { name: 'Search workspace' }).tap()
+    const search = page.getByRole('textbox', { name: 'Search workspace' })
+    await expect(search).toBeFocused()
+    expect(
+      await search.evaluate((el: HTMLInputElement) => {
+        const style = getComputedStyle(el, '::placeholder')
+        const context = document.createElement('canvas').getContext('2d')!
+        context.font = style.fontSize + ' ' + style.fontFamily
+        return context.measureText(el.placeholder).width <= el.clientWidth
+      }),
+    ).toBe(true)
+    await page.keyboard.press('Escape')
+    await page.getByRole('button', { name: 'Manage examples' }).tap()
+    await page.getByRole('button', { name: 'General' }).tap()
+    const selector = page.getByRole('combobox', { name: 'AI connector' })
+    for (const width of [320, 390, 480]) {
+      await page.setViewportSize({ width, height: 680 })
+      await expect(selector).toBeVisible()
+      expect(
+        await selector.evaluate(
+          (el: HTMLSelectElement) => el.parentElement!.clientWidth - el.offsetWidth,
+        ),
+      ).toBeLessThanOrEqual(1)
+    }
+  })
+})

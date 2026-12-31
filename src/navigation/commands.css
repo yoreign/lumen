@@ -55,6 +55,11 @@
 .palette-row.selected svg {
   color: var(--accent);
 }
+@media (hover: none) and (pointer: coarse) {
+  .palette-row kbd {
+    display: none;
+  }
+}
 .modal-search {
   margin-top: min(10dvh, 84px);
   max-height: 86dvh;

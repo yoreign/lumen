@@ -101,6 +101,14 @@
 .section-title {
   margin-bottom: 15px;
 }
+.view-desk .section-title .inline-action {
+  min-height: 32px;
+}
+@media (pointer: coarse) {
+  .view-desk .section-title .inline-action {
+    min-height: 40px;
+  }
+}
 .section-title h2 {
   font-size: 20px;
   letter-spacing: -0.04em;
@@ -751,8 +759,7 @@
     gap: 9px;
   }
   .reading-actions button:first-child:not(:last-child) {
-    min-width: 32px;
-    min-height: 34px;
+    min-width: 40px;
   }
   .reading-actions span {
     display: none;
