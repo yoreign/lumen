@@ -138,6 +138,9 @@ test('the PDF notebook exports cited text and returns to both a bookmark and a h
   const phrase = area.getByText(definition, { exact: true })
   await expect(phrase).toBeVisible({ timeout: 15_000 })
   await expect(button(page, 'Capture diagram')).toBeEnabled()
+  const canvas = area.locator('.reader-body canvas')
+  const fullWidth = await canvas.evaluate((el) => el.clientWidth)
+  expect(fullWidth).toBeGreaterThan(0)
   await phrase.scrollIntoViewIfNeeded()
   await phrase.evaluate((node) => {
     const range = document.createRange()
@@ -163,12 +166,16 @@ test('the PDF notebook exports cited text and returns to both a bookmark and a h
   await page.keyboard.press('Control+Enter')
   await expect(page.getByText('Flashcard saved', { exact: true })).toBeVisible()
   await button(page, 'Close panel').click()
+  // Closing the margin re-renders the wider PDF and restores the previous reading position.
+  await expect.poll(() => canvas.evaluate((el) => el.clientWidth)).toBe(fullWidth)
+  await expect(button(page, 'Add bookmark')).toBeEnabled()
   const savedFraction = await area.evaluate((el) => {
     const travel = el.scrollHeight - el.clientHeight
     el.scrollTop = travel * 0.55
     return el.scrollTop / travel
   })
   await page.keyboard.press('b')
+  expect(savedFraction).toBeCloseTo(0.55, 2)
   await expect(button(page, 'Remove bookmark')).toBeVisible()
   await button(page, 'Next page').click()
   await expect(area.getByText('Where do the watts go?')).toBeVisible()
