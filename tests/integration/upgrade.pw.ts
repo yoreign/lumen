@@ -4,7 +4,7 @@ import { seed } from '../../src/seed'
 import { downloadBackup } from './download'
 import { createNote, expect, test } from './harness'
 
-for (const version of [2, 3, 4]) {
+for (const version of [2, 3, 4, 5]) {
   test(`waits for a held v${version} writer and opens its complete library at the same address`, async ({
     page,
     browserName,
@@ -17,7 +17,7 @@ async function checkHeldWriter(page: Page, version: number, webkit: boolean) {
   const { data, files } = seed()
   for (const board of data.boards) delete board.structure
   data.notes[0].title = 'Existing field notes'
-  data.notes[0].tags = ['Reading', 'Behavior']
+  data.notes[0].tags = ['Reading', 'Behavior', 'READING']
   data.books[0].fraction = 0.35
   data.books[0].bookmarks = [{ page: 1, fraction: 0.7, label: 'Revisit the claim' }]
   data.dailyNew = 9
@@ -93,7 +93,11 @@ async function checkHeldWriter(page: Page, version: number, webkit: boolean) {
   await expect(page.getByRole('heading', { name: 'Existing field notes' })).toBeVisible()
   await page.getByRole('button', { name: 'Settings', exact: true }).click()
   const exported = await downloadBackup(page)
-  expect(exported.data).toEqual(data)
+  // Topic normalization has been part of opening older libraries since
+  // 2.2.1. Compare every other field and all attachments without alteration.
+  const expected = structuredClone(data)
+  expected.notes[0].tags = ['reading', 'behavior']
+  expect(exported.data).toEqual(expected)
   for (const [id, file] of Object.entries(files))
     expect(await exported.files[id].arrayBuffer()).toEqual(await file.arrayBuffer())
   await page.keyboard.press('Escape')
