@@ -138,3 +138,52 @@ test('a save in progress or an active review keeps the current workspace intact 
   await expect(panel(page)).toContainText('Finish or leave this review')
   expect(events).not.toContain('install')
 })
+
+test('reconnecting to a launcher never reloads a newer tab into an older version', async ({ page }) => {
+  const { events, state } = await fixture(page)
+  state.status = { state: 'ready', ...{ version: '0.1.0' } }
+  await goToDesk(page)
+  await open(page)
+  await expect(panel(page)).toContainText('newer than the local launcher')
+  await expect(button(page, 'Reload Lumen')).toHaveCount(0)
+  state.status = { state: 'ready' }
+  await button(page, 'Retry connection').click()
+  await expect(button(page, 'Check for updates')).toBeEnabled()
+  expect(events).toEqual(['status', 'status'])
+})
+
+test('closing Settings during a pending update check cancels the requested reload', async ({ page }) => {
+  const { events, state } = await fixture(page)
+  state.status = { state: 'ready', ...{ version: next } }
+  await goToDesk(page)
+  await open(page)
+  await expect(button(page, 'Back up first')).toBeEnabled()
+  let release!: () => void
+  const hold = new Promise<void>((done) => {
+    release = done
+  })
+  await page.route(
+    '**/api/updates',
+    async (route) => {
+      await hold
+      await route.fallback()
+    },
+    { times: 1 },
+  )
+  const started = page.waitForRequest('**/api/updates')
+  await button(page, 'Reload Lumen').click()
+  await started
+  await expect(panel(page)).toContainText('Close Settings to cancel')
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await page.keyboard.press('Control+k')
+  const search = page.getByRole('textbox', { name: 'Search workspace' })
+  await search.fill('Continue studying')
+  const response = page.waitForResponse('**/api/updates')
+  release()
+  await (await response).finished()
+  await search.press('End')
+  await expect(search).toHaveValue('Continue studying')
+  await expect(search).toBeFocused()
+  expect(events).toEqual(['status', 'status'])
+})

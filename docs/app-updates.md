@@ -5,7 +5,7 @@ Use **Settings → Updates** or press **Ctrl+K** or **⌘K**, search for **App u
 1. Finish editing, including drafts under **New**. Finish or leave any active review. Close other Lumen windows after saving their work.
 2. Choose **Check for updates**. If a newer compatible release is available, Lumen shows its version and download size. **Back up first** exports an unencrypted copy of the saved library. Keep it private and [verify the download](backup.md).
 3. Choose **Install update**. Leave the launcher running while the app downloads and verifies the files. Your current page stays open. You can return to **Settings → Updates** later.
-4. Choose **Reload Lumen** when ready. If offline access is enabled, Lumen refreshes and checks the offline files before reloading. If another window is using that copy, close it and try again. Check the new version in Settings and open a familiar note or book.
+4. You can still choose **Back up first** after installation. Choose **Reload Lumen** when ready. Keep Settings open through the checks. Closing it cancels the pending reload. If offline access is enabled, Lumen refreshes and checks the offline files before reloading. If another window is using that copy, close it and try again. Check the new version in Settings and open a familiar note or book.
 
 The update stays with this Lumen folder. Continue using the same browser profile, hostname and port. Your library lives in that browser, separately from the app files. An update never asks you to upload your library, install packages or rebuild the app.
 

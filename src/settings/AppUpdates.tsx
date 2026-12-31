@@ -12,7 +12,7 @@ const progress = {
   status: 'Connecting to the local launcher…',
   check: 'Checking GitHub for updates…',
   install: 'Downloading and verifying the update…',
-  reload: 'Checking the new version and refreshing offline files…',
+  reload: 'Checking the new version and refreshing offline files… Close Settings to cancel the reload.',
 }
 
 export function AppUpdates({ busy, status, backup }: Props) {
@@ -47,7 +47,9 @@ export function AppUpdates({ busy, status, backup }: Props) {
     setResult(next)
     setActivity(undefined)
   }, [])
-  useEffect(() => {
+  // Invalidate pending work synchronously when Settings closes. A
+  // response in the next microtask must never reload a resumed workspace.
+  useLayoutEffect(() => {
     void run('status')
     return () => {
       request.current++
@@ -102,7 +104,7 @@ export function AppUpdates({ busy, status, backup }: Props) {
   const offer = result?.state === 'available' ? result : null
   const installed = result?.state === 'installed'
   const actionRequired = offer || installed
-  const retry = result?.state === 'disconnected'
+  const retry = result?.state === 'disconnected' || result?.state === 'older'
   const message = activity
     ? progress[activity]
     : !result
@@ -132,10 +134,9 @@ export function AppUpdates({ busy, status, backup }: Props) {
         ) : null}
         {message}
       </p>
-      {offer && (
+      {actionRequired && (
         <p className="muted">
-          Only the app files change. Your library stays in this browser. You can export an unencrypted
-          backup before installing.
+          Your library stays in this browser. Backups are unencrypted and exclude unfinished drafts.
         </p>
       )}
       {actionRequired && block && (
@@ -146,29 +147,16 @@ export function AppUpdates({ busy, status, backup }: Props) {
       {notice && <p role="alert">{notice}</p>}
       <div className="row wrap">
         {offer ? (
-          <>
-            <button
-              className="btn primary"
-              disabled={!!activity || !!block}
-              onClick={() => {
-                if (safe()) void run(offer)
-              }}
-            >
-              <ArrowDownToLine size={16} />
-              Install update
-            </button>
-            <button
-              className="btn"
-              disabled={!!activity || busy || revision.status !== 'saved'}
-              onClick={() => {
-                requestBackup(true)
-                backup()
-              }}
-            >
-              <Download size={16} />
-              Back up first
-            </button>
-          </>
+          <button
+            className="btn primary"
+            disabled={!!activity || !!block}
+            onClick={() => {
+              if (safe()) void run(offer)
+            }}
+          >
+            <ArrowDownToLine size={16} />
+            Install update
+          </button>
         ) : installed ? (
           <button className="btn primary" disabled={!!activity || !!block} onClick={reload}>
             <RotateCw size={16} />
@@ -176,7 +164,7 @@ export function AppUpdates({ busy, status, backup }: Props) {
           </button>
         ) : (
           result &&
-          !['disabled', 'older', 'busy'].includes(result.state) && (
+          !['disabled', 'busy'].includes(result.state) && (
             <button
               className="btn"
               disabled={!!activity}
@@ -187,8 +175,21 @@ export function AppUpdates({ busy, status, backup }: Props) {
             </button>
           )
         )}
+        {actionRequired && (
+          <button
+            className="btn"
+            disabled={!!activity || busy || revision.status !== 'saved'}
+            onClick={() => {
+              requestBackup(true)
+              backup()
+            }}
+          >
+            <Download size={16} />
+            Back up first
+          </button>
+        )}
       </div>
-      {requestedBackup && offer && status && <p role="status">{status}</p>}
+      {requestedBackup && actionRequired && status && <p role="status">{status}</p>}
       {result && !['disabled', 'ready', 'older', 'disconnected'].includes(result.state) && (
         <small className="muted">
           Updates come from yoreign/lumen on GitHub. Lumen checks only when you ask.
