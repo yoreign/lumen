@@ -9,7 +9,7 @@ import {
   LibraryBig,
   PenLine,
   Play,
-  Plus,
+  FolderPlus,
   Search,
   Upload,
   X,
@@ -239,7 +239,7 @@ function Books() {
               title="New shelf (S)"
               aria-label="New shelf"
             >
-              <Plus size={16} />
+              <FolderPlus size={16} />
               <span>New shelf</span>
             </button>
           )}

@@ -1,3 +1,4 @@
+import { withBlockedWrite } from './blocked'
 import { AxeBuilder } from '@axe-core/playwright'
 import { expect, goToDesk, test } from './harness'
 
@@ -72,4 +73,27 @@ test('the phone Desk distinguishes examples and leaves samples untouched on canc
   await page.reload()
   await expect(manage).toBeVisible()
   await expect(page.getByRole('heading', { name: '12 flashcards to review' })).toBeVisible()
+})
+
+test('the desktop save status stays in place during a slow write', async ({ page }) => {
+  await page.setViewportSize({ width: 901, height: 720 })
+  await goToDesk(page)
+  const saved = page.getByRole('button', { name: /Library saved/ })
+  const search = page.getByRole('button', { name: 'Search workspace' })
+  await page.evaluate(() => document.fonts.ready)
+  const position = await saved.boundingBox()
+  const searchBox = await search.boundingBox()
+  await page.keyboard.press('n')
+  const title = page.getByLabel('Note title', { exact: true })
+  await title.fill('A longer save')
+  await withBlockedWrite(page, async () => {
+    await title.press('Control+Enter')
+    const saving = page.getByRole('button', { name: /Saving library/ })
+    await expect(saving).toBeVisible()
+    await expect(page.getByText('Saving… Keep this tab open.')).toBeVisible()
+    expect(await saving.boundingBox()).toEqual(position)
+    expect(await search.boundingBox()).toEqual(searchBox)
+  })
+  await expect(saved).toBeVisible()
+  expect(await saved.boundingBox()).toEqual(position)
 })

@@ -6,7 +6,7 @@ import {
   useSyncExternalStore,
   type ReactNode,
 } from 'react'
-import { Check, ChevronDown, Menu, Plus, Search, TriangleAlert } from 'lucide-react'
+import { Check, ChevronDown, Clock3, Menu, Plus, Search, TriangleAlert } from 'lucide-react'
 import { TimerButton } from './FocusClock'
 import { trial, assetUrl } from './edition'
 import { getPalette, watchAppearance } from './appearance'
@@ -14,7 +14,7 @@ import { TourRibbon } from './tour/run'
 import { draftCount, watchDraftCount } from './drafts'
 import { modifierKey } from './utils'
 import { useWorkspace } from './context'
-import { Sidebar } from './navigation/Sidebar'
+import { focusDestination, Sidebar, workspaceTitle } from './navigation/Sidebar'
 import './shell.css'
 
 const compactKey = 'lumen-compact-sidebar'
@@ -32,6 +32,7 @@ export default function Shell({ children, list }: { children: ReactNode; list: s
   const [drawer, setDrawer] = useState(false)
   const close = useCallback(() => setDrawer(false), [])
   const { status, disconnected } = store.snapshot()
+  const saving = status === 'saving'
   const unfinished = useSyncExternalStore(watchDraftCount, draftCount)
   const palette = useSyncExternalStore(watchAppearance, getPalette)
   const draftLabel =
@@ -68,7 +69,14 @@ export default function Shell({ children, list }: { children: ReactNode; list: s
           >
             <Menu size={21} />
           </button>
-          <button className="mobile-brand" title="Go to Desk" onClick={() => go('desk')}>
+          <button
+            className="mobile-brand"
+            title="Go to Desk"
+            onClick={(event) => {
+              go('desk')
+              focusDestination(event, 'desk')
+            }}
+          >
             <img
               src={assetUrl(palette === 'moonlight' ? '/moonlight.svg' : '/sun.svg')}
               width={24}
@@ -90,14 +98,24 @@ export default function Shell({ children, list }: { children: ReactNode; list: s
             <kbd aria-hidden="true" data-shortcut={modifierKey + ' K'} />
           </button>
           <div className="row top-end">
-            {!trial && !disconnected && status === 'saved' && (
+            {!trial && !disconnected && (saving || status === 'saved') && (
               <button
                 className="local-state"
                 onClick={() => show({ kind: 'settings', section: 'backups' })}
-                title="Saved in this browser. Open backup options."
-                aria-label="Library saved. Open backup options"
+                title={
+                  saving
+                    ? 'Saving in this browser. Keep this tab open.'
+                    : 'Saved in this browser. Open backup options.'
+                }
+                aria-label={(saving ? 'Saving library' : 'Library saved') + '. Open backup options'}
+                aria-busy={saving}
               >
-                <Check size={15} /> Library saved
+                <span aria-hidden>
+                  <Check size={15} /> Library saved
+                </span>
+                <span aria-hidden>
+                  <Clock3 size={15} /> Saving…
+                </span>
               </button>
             )}
             <TimerButton />
@@ -138,7 +156,7 @@ export default function Shell({ children, list }: { children: ReactNode; list: s
           </div>
         )}
         <TourRibbon />
-        {status === 'saving' && <PendingSave />}
+        {saving && <PendingSave />}
         {status === 'conflict' || status === 'failed' ? (
           <div role="alert" className="storage-error row">
             <TriangleAlert size={17} />
@@ -162,6 +180,7 @@ export default function Shell({ children, list }: { children: ReactNode; list: s
         ) : null}
         <main
           id="main"
+          aria-label={workspaceTitle(page, list)}
           tabIndex={-1}
           className={'view-' + page}
           key={page === 'notes' ? page : page + '-' + id}

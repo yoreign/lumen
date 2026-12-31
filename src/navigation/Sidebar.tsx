@@ -1,4 +1,4 @@
-import { useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
+import { useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type MouseEvent } from 'react'
 import {
   BookOpenText,
   ChevronDown,
@@ -76,6 +76,24 @@ const titles: Partial<Record<Page, string>> = {
   compare: 'Compare study modes',
 }
 
+const destinations = groups.flatMap((group) => group.items)
+export function workspaceTitle(page: Page, list: string) {
+  if (page === 'notes' && list.startsWith('tag:')) return list.slice(4) || 'All notes'
+  const item = destinations.find(([p, , , target]) => p === page && (p !== 'notes' || target === list))
+  return titles[page] ?? item?.[1] ?? 'Notes'
+}
+
+// Keyboard and assistive technology activation should land at the destination.
+// Respect a view that has already focused its own input or opened a dialog.
+export function focusDestination(event: MouseEvent, page: Page) {
+  if (event.detail !== 0) return
+  requestAnimationFrame(() => {
+    const main = document.getElementById('main')
+    if (document.activeElement === document.body && main?.classList.contains('view-' + page))
+      main.focus({ preventScroll: true })
+  })
+}
+
 type Props = { list: string; compact: boolean; toggle: () => void; drawer: boolean; close: () => void }
 
 export function Sidebar({ list, compact, toggle, drawer, close }: Props) {
@@ -119,9 +137,7 @@ export function Sidebar({ list, compact, toggle, drawer, close }: Props) {
     }
   }, [drawer, close])
   useLayoutEffect(() => {
-    const item = groups.flatMap((group) => group.items).find(current)
-    const title = section === 'notes' && tag ? tag : (titles[page] ?? item?.[1] ?? 'Notes')
-    document.title = title + ' · Lumen'
+    document.title = workspaceTitle(page, list) + ' · Lumen'
     rail.current
       ?.querySelector<HTMLElement>('[aria-current="page"]')
       ?.scrollIntoView({ block: 'nearest' })
@@ -132,14 +148,15 @@ export function Sidebar({ list, compact, toggle, drawer, close }: Props) {
     panel.current?.close()
     close()
   }
-  function visit(page: Page, id?: string) {
+  function visit(event: MouseEvent, page: Page, id?: string) {
     dismiss()
     go(page, id)
+    focusDestination(event, page)
   }
   const contents = (
     <aside id="sidebar" className="rail" aria-label="Sidebar" ref={rail}>
       <div className="brand-row between">
-        <button className="brand" title="Go to Desk" onClick={() => visit('desk')}>
+        <button className="brand" title="Go to Desk" onClick={(event) => visit(event, 'desk')}>
           <img
             src={assetUrl(palette === 'moonlight' ? '/moonlight.svg' : '/sun.svg')}
             width={31}
@@ -176,7 +193,7 @@ export function Sidebar({ list, compact, toggle, drawer, close }: Props) {
                 return (
                   <button
                     key={target ?? p}
-                    onClick={() => visit(p, target)}
+                    onClick={(event) => visit(event, p, target)}
                     title={label}
                     aria-current={current(item) ? 'page' : undefined}
                   >
@@ -209,7 +226,7 @@ export function Sidebar({ list, compact, toggle, drawer, close }: Props) {
             <button
               key={name}
               aria-current={section === 'notes' && activeList === 'tag:' + name ? 'page' : undefined}
-              onClick={() => visit('notes', 'tag:' + name)}
+              onClick={(event) => visit(event, 'notes', 'tag:' + name)}
             >
               <i className="dot" style={{ background: color(name) }} />
               <span className="truncate">{name}</span>
@@ -226,7 +243,7 @@ export function Sidebar({ list, compact, toggle, drawer, close }: Props) {
       </div>
       <div className="rail-foot rail-nav">
         <button
-          onClick={() => visit('tour')}
+          onClick={(event) => visit(event, 'tour')}
           aria-current={section === 'tour' ? 'page' : undefined}
           title="Study guide (G T)"
         >

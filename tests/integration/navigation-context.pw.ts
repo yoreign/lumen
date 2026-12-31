@@ -98,3 +98,52 @@ test('mobile navigation can be dismissed, does not leak keys and leaves the same
   await expect(toggle).toBeFocused()
   await expect(page).toHaveTitle('Maps · Lumen')
 })
+
+test('a keyboard visit from compact navigation or the phone drawer puts Tab inside the destination', async ({
+  page,
+}) => {
+  await goToDesk(page)
+  const button = (name: string) => page.getByRole('button', { name, exact: true })
+  await button('Collapse sidebar').press('Enter')
+  await page.keyboard.press('Tab')
+  await page.keyboard.press('Tab')
+  const library = button('Library')
+  await expect(library).toBeFocused()
+  const label = library.locator('.rail-label')
+  await expect(label).toBeInViewport({ ratio: 1 })
+  expect((await label.boundingBox())!.width).toBeGreaterThan(35)
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('main', { name: 'Library' })).toBeFocused()
+  await expect(button('New shelf')).toBeVisible()
+  await page.keyboard.press('Tab')
+  await expect(button('New shelf')).toBeFocused()
+  await page.setViewportSize({ width: 375, height: 660 })
+  await button('Toggle sidebar').press('Enter')
+  await button('Main notes').press('Space')
+  await expect(page.getByRole('main', { name: 'Main notes' })).toBeFocused()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await expect(page.getByRole('heading', { name: 'Main notes', exact: true })).toBeVisible()
+  await page.keyboard.press('Tab')
+  await expect(page.locator('main :focus')).toHaveCount(1)
+})
+
+test('phone creation controls stay labeled and flashcard actions fit the smallest screen', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 568 })
+  await page.goto('/#library')
+  await expect(page.getByRole('banner').getByText('New', { exact: true })).toBeInViewport({ ratio: 1 })
+  await expect(page.getByText('New shelf', { exact: true })).toBeInViewport({ ratio: 1 })
+  const check = async () => {
+    await page.evaluate(() => document.fonts.ready)
+    for (const area of ['.app-top', 'main', '.page-head', '.page-head > .row']) {
+      const overflow = await page.locator(area).evaluate((el) => el.scrollWidth - el.clientWidth)
+      expect(overflow, area).toBeLessThanOrEqual(1)
+    }
+  }
+  await check()
+  await page.getByRole('button', { name: 'Toggle sidebar' }).click()
+  await page.getByRole('button', { name: /^Flashcards/ }).click()
+  await expect(page.getByRole('button', { name: /Review now/ })).toBeInViewport({ ratio: 1 })
+  await check()
+})

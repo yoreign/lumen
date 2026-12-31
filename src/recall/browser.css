@@ -406,6 +406,7 @@
   }
   .lc-browser .page-head .row {
     width: 100%;
+    flex-wrap: wrap;
     gap: 8px;
   }
   .lc-browser .page-head .btn {
@@ -659,8 +660,12 @@
   .lc-search input::placeholder {
     font-size: 13px;
   }
-  .page-head .btn {
-    padding-inline: 6px;
+  .lc-browser .page-head .btn {
+    flex-basis: auto;
+    font-size: 12px;
+    min-height: 40px;
+    padding-inline: 5px;
+    gap: 4px;
   }
   .lc-short-toggle svg {
     display: none;

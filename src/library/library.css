@@ -249,8 +249,8 @@
     font-size: 12px;
     padding: 0 11px;
   }
-  .page-head .add-shelf span {
-    display: none;
+  .personal-library .page-head .row {
+    gap: 6px;
   }
   .shelf-study {
     gap: 18px;
@@ -395,5 +395,20 @@
   }
   .shelf-study button {
     min-height: 32px;
+  }
+}
+
+@container (width < 355px) {
+  .personal-library .page-head .btn {
+    padding-inline: 8px;
+    min-height: 40px;
+  }
+  .personal-library .page-head .add-shelf svg {
+    display: none;
+  }
+}
+@container (width < 295px) {
+  .personal-library .page-head .btn svg {
+    display: none;
   }
 }

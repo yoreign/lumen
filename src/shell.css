@@ -189,13 +189,29 @@
   color: var(--ink);
 }
 .local-state {
+  display: grid;
+  white-space: nowrap;
   color: var(--muted);
   font-size: 12.5px;
-  gap: 6px;
   min-height: 36px;
   border-radius: 6px;
 }
-.local-state svg {
+/* Reserve both labels so a save cannot move the search box or timer.
+   Brief writes are announced immediately without flashing the visual label. */
+.local-state span {
+  grid-area: 1 / 1;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.local-state[aria-busy='true'] span {
+  transition: visibility 0s 0.18s;
+}
+.local-state[aria-busy='true'] span:first-child,
+.local-state[aria-busy='false'] span:last-child {
+  visibility: hidden;
+}
+.local-state span:first-child svg {
   color: light-dark(#217866, #76c9b4);
   stroke-width: 2;
 }
@@ -234,6 +250,7 @@
   font-weight: 600;
 }
 .top-end {
+  flex: none;
   margin-left: auto;
   gap: 16px;
 }
@@ -277,6 +294,9 @@
   overflow: auto;
   position: relative;
   overscroll-behavior: contain;
+}
+.work > main:focus-visible {
+  outline-offset: -3px;
 }
 .storage-error {
   padding: 10px;
@@ -448,8 +468,12 @@
     padding: 0 12px;
     gap: 7px;
   }
+  .new-button {
+    min-height: 40px;
+    padding-inline: 10px;
+    gap: 5px;
+  }
   .show-rail,
-  .new-button,
   .search-launch {
     width: 40px;
     min-height: 40px;
@@ -469,7 +493,6 @@
     color: var(--ink);
   }
   .search-launch :is(kbd, span),
-  .new-button span,
   .new-button svg:last-child,
   .top-divider {
     display: none;
@@ -544,5 +567,31 @@
   .nav-drawer .rail-nav h2 {
     margin-top: 7px;
     min-height: 24px;
+  }
+}
+
+@media (max-width: 300px) {
+  .new-button span {
+    display: none;
+  }
+}
+
+/* A collapsed destination still has a visible name when tabbing by keyboard.
+   Fixed positioning lets it escape the scrollable sidebar. */
+@media (min-width: 901px) {
+  .compact .rail-nav button:focus-visible .rail-label {
+    position: fixed;
+    z-index: 50;
+    left: calc(var(--rail-width) + 8px);
+    width: auto;
+    height: auto;
+    clip-path: none;
+    padding: 6px 11px;
+    border-radius: 7px;
+    background: var(--ink);
+    color: var(--paper);
+    box-shadow: var(--shadow);
+    pointer-events: none;
+    font-size: 13px;
   }
 }
