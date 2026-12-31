@@ -1,0 +1,37 @@
+# Update Lumen in place
+
+Use **Settings → Updates** or press **Ctrl+K** or **⌘K**, search for **App updates** and press **Enter**. This works in the built local edition on `http://127.0.0.1:4173/` with the Node or Python launcher from 2.3.0 or later.
+
+1. Finish editing, including drafts under **New**. Finish or leave any active review. Close other Lumen windows after saving their work.
+2. Choose **Check for updates**. If a newer compatible release is available, Lumen shows its version and download size. **Back up first** exports an unencrypted copy of the saved library. Keep it private and [verify the download](backup.md).
+3. Choose **Install update**. Leave the launcher running while the app downloads and verifies the files. Your current page stays open. You can return to **Settings → Updates** later.
+4. Choose **Reload Lumen** when ready. If offline access is enabled, Lumen refreshes and checks the offline files before reloading. If another window is using that copy, close it and try again. Check the new version in Settings and open a familiar note or book.
+
+The update stays with this Lumen folder. Continue using the same browser profile, hostname and port. Your library lives in that browser, separately from the app files. An update never asks you to upload your library, install packages or rebuild the app.
+
+## What if the update cannot finish?
+
+- **No stable release yet** means GitHub has no published stable release for this project. New commits on the main branch do not trigger an update.
+- **Launcher unavailable** means you may be running offline. Start the original launcher from the same folder. A hosted preview, development server, custom static folder or temporary trial cannot install a local app update.
+- **Couldn’t reach GitHub** means a network, proxy or certificate check failed. Check the connection and try again later. GitHub may also temporarily limit anonymous requests. Keep TLS verification enabled.
+- **Couldn’t verify or save the release** means Lumen kept its running files. Check that the folder is writable and has free space, then check again. Lumen rejects incomplete downloads and unexpected releases. A later release may need a new launcher.
+- **Offline copy didn’t refresh** means the new build may already be on disk. Keep the launcher running. Use **Settings → Offline** to check or repair files, then retry **Reload Lumen**. If necessary, [refresh an older copy](portable.md#refresh-an-older-copy). **Do not clear browser site data.**
+- **Older installations** need a launcher with the update feature once. Follow [the library upgrade guide](database-upgrade.md) and keep your original browser profile and address.
+
+## How verification works
+
+Opening Settings reads the local launcher's version. Only a check or installation contacts GitHub. Requests use the public latest stable release for [yoreign/lumen](https://github.com/yoreign/lumen). GitHub and its download host receive normal connection details such as your IP address. Lumen sends no account token, library data, file paths, or study history.
+
+The launcher accepts a numeric stable version newer than the running app. When you choose Install, it checks the selected version and SHA-256 digest against the latest release again. It requires the expected asset name, HTTPS address, byte length and GitHub-provided digest. This trusts the repository's publishers and GitHub over TLS. The digest detects changed or damaged files. It is not an independent author signature.
+
+The download is a bounded set of static browser assets. The launcher verifies the app version, offline manifest, individual file hashes and required reader and OCR assets before switching. It writes one temporary file beside the app, verifies it on disk, then atomically replaces the inactive copy. Nothing is extracted to arbitrary paths. The two managed files are `.lumen-update-v1-a` and `.lumen-update-v1-b`. At startup the launcher uses the newest valid version among these files and the original build. A damaged update is skipped. Keep the installation folder private and writable only by trusted users.
+
+Updates can change the browser app, including the code that handles your library. They leave the launcher, optional Codex connector, source tree and original `dist` files alone. Database migrations apply when you open a newer app. Returning to older app files cannot reverse a database migration. Keep a verified backup.
+
+## Preparing a compatible build
+
+Use a clean checkout and the [source build instructions](portable.md#for-developers). Set a new numeric version in `package.json` and its lockfile. Run `npm run release` to produce the three local archives and `release/Lumen-update-v1.gz`. This command only creates files locally.
+
+Run `node --test tests/update-bundle.mjs tests/updates.mjs tests/update-journey.mjs` with Node 24, Python 3 and Chromium available. The rehearsal builds a second version in a temporary directory. It checks a normal upgrade and an offline upgrade, compares exported data and attachment bytes, and restarts the server. It never uses an existing browser profile or a real release.
+
+For a compatible stable GitHub release, attach that exact gzip file under its original name to the matching tag, such as `v2.3.1` for version `2.3.1`. Check that the release asset's SHA-256 digest matches the packaging output. Only offer this format for app builds compatible with the existing launchers. A release requiring launcher changes should omit this asset and explain the migration in its release notes.

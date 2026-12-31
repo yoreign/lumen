@@ -2,6 +2,10 @@
 
 Opening Lumen upgrades your browser library in place. **Keep using the same browser profile and the same address.** The portable default is `http://127.0.0.1:4173/`. The hosted preview and your local copy have separate libraries. To move from the temporary trial, [export and restore a backup](backup.md) before closing the trial.
 
+## Updating from the app
+
+When **Settings → Updates** is available, follow [the in-app update steps](app-updates.md). The local launcher can install compatible browser builds without a rebuild. The steps below also apply when switching from an older launcher.
+
 ## Before opening the new release
 
 1. Finish editing and wait for saves. Save any unfinished note, card, margin or paired Flow response you want to keep. These drafts stay in the tab. Use **Settings → Export backup** and [verify the download](backup.md). Keep the dated `.lumen` file and the original books somewhere private.

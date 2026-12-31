@@ -54,6 +54,10 @@ Start with the [interactive study guide](http://127.0.0.1:4173/#tour) or open [D
 
 Use the same hostname, port and browser profile on each visit. The HTML trial and local edition have separate storage. Import an exported trial backup under **Settings → Restore backup**. **This replaces the destination library.** Export anything you want to keep there first. Open [Personal comparison](http://127.0.0.1:4173/#compare) for an optional two-week study plan.
 
+## Update from Lumen
+
+Starting with the local 2.3.0 launcher, open **Settings → Updates → Check for updates**. You can back up first, install a compatible stable build, and reload when ready. Lumen checks GitHub only on request. Keep the same browser profile and address. See [in-app updates and recovery](docs/app-updates.md).
+
 ## Build from source
 
 Clone [yoreign/lumen](https://github.com/yoreign/lumen) with Git, or use **Lumen-source.zip**. Start in the folder that contains `package.json`.
@@ -67,11 +71,11 @@ node scripts/check-local.mjs
 npm start
 ```
 
-To generate the three [downloadable editions](docs/portable.md#for-developers), run `npm run release` after `npm ci`. The full handoff is `release/Lumen-Codex.zip`.
+To generate the three [downloadable editions](docs/portable.md#for-developers) and the verified app update package, run `npm run release` after `npm ci`. The full handoff is `release/Lumen-Codex.zip`.
 
-In a second terminal, run `node scripts/check-local.mjs --running` to compare the live page and offline worker with this build. Stop the server with Ctrl+C. It reads `dist` at startup, so restart after rebuilding. Save your work and close earlier tabs before an update.
+In a second terminal, run `node scripts/check-local.mjs --running` to compare the live page and offline worker with this build. Stop the server with Ctrl+C. On startup it selects the newest validated version from the original build and the two update files. Use `node serve.mjs --dir dist` to test the original build without loading or installing updates. Save your work and close earlier tabs before an update.
 
-For development, use `npm run dev` on its own origin. If you skipped install scripts and haven’t built yet, run `node scripts/assets.mjs` first. Run `npm test` for the unit suite and `node --test tests/codex.mjs tests/portable.mjs tests/check-local.mjs` for the connector, launchers and setup checks.
+For development, use `npm run dev` on its own origin. If you skipped install scripts and haven’t built yet, run `node scripts/assets.mjs` first. Run `npm test` for the unit suite and `node --test tests/codex.mjs tests/portable.mjs tests/check-local.mjs tests/update-bundle.mjs tests/updates.mjs` for the connector, launchers and setup checks. After a build, `node --test tests/update-journey.mjs` rehearses an in-app upgrade with Chromium and compares library backups.
 
 For browser tests, run `npx playwright install chromium` when your system lacks Chromium, then `npm run e2e`. To exercise extra engines with Playwright dependencies installed, run `LUMEN_BROWSER=firefox npm run test:browser` or `LUMEN_BROWSER=webkit npm run test:browser`. See [review notes](docs/review.md) for environment details.
 

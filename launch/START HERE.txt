@@ -8,7 +8,7 @@ LUMEN    /    PORTABLE EDITION
    macOS        Double-click Start Lumen.command
    Linux        Run sh "Start Lumen.command" in this folder
 
-   The launcher installs nothing. For a manual start, open a terminal
+   No packages are installed at startup. For a manual start, open a terminal
    in the extracted folder and run node serve.mjs or
    python3 -IS launch/serve.py (on Windows, py -3 -IS launch/serve.py).
    See docs/portable.md for help.
@@ -42,6 +42,10 @@ separate storage.
 Keep several private .lumen backups outside the extracted app folder.
 Use Settings > Export backup, then check each download with Settings >
 Verify backup and check storage.
+
+Choose Settings > Updates > Check for updates when you want to check
+GitHub. Back up first, then install and reload when ready. Keep using
+this folder, browser profile and address. See docs/app-updates.md.
 
 Moving from Lumen-trial.html? Finish drafts in New. Choose Backup
 options > Export backup, then Verify backup > Choose backup. Use
