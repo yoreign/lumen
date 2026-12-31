@@ -1,5 +1,7 @@
-// Static by default. Explicit --codex enables bounded, loopback-only study tasks.
-import { createServer } from 'node:http'
+// Static files with explicit, loopback-only update actions. Study tasks require --codex.
+import { buildInfo } from './scripts/update-bundle.mjs'
+import { createUpdater } from './scripts/updates.mjs'
+import http from 'node:http'
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { dirname, join, relative, extname } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -14,7 +16,8 @@ const enabled = process.argv.includes('--codex')
 if (enabled && host !== '127.0.0.1') throw Error('Codex requires the 127.0.0.1 loopback address.')
 const codex = enabled ? (await import('./scripts/codex.mjs')).handleCodex : undefined
 const port = Number(option('--port', '4173'))
-const folder = join(dirname(fileURLToPath(import.meta.url)), option('--dir', 'dist'))
+const root = dirname(fileURLToPath(import.meta.url))
+const folder = join(root, option('--dir', 'dist'))
 if (!existsSync(join(folder, 'index.html'))) {
   console.error('Extract all of Lumen-local.zip. In source, run npm run build first.')
   process.exit(1)
@@ -36,28 +39,61 @@ const contentTypes = {
   '.png': 'image/png',
   '.txt': 'text/plain; charset=utf-8',
 }
-const files = new Map()
+function asset(name, data) {
+  const mime = contentTypes[extname(name)] ?? 'application/octet-stream'
+  return { mime, data, gzip: data.length > 1024 && mime.startsWith('text/') ? gzipSync(data) : null }
+}
+
+let files = new Map()
+const worker = join(folder, 'sw.js')
+const manifest = existsSync(worker) && readFileSync(worker, 'utf8').match(/^const expected = (\{.*\})$/m)
+const allowed = manifest && new Set([...Object.keys(JSON.parse(manifest[1])), '/sw.js'])
 for (const entry of readdirSync(folder, { recursive: true, withFileTypes: true })) {
   if (!entry.isFile()) continue
   const path = join(entry.parentPath, entry.name)
   const name = '/' + relative(folder, path).replaceAll('\\', '/')
-  const data = readFileSync(path)
-  const mime = contentTypes[extname(name)] ?? 'application/octet-stream'
-  files.set(name, {
-    mime,
-    data,
-    gzip: data.length > 1024 && mime.startsWith('text/') ? gzipSync(data) : null,
-  })
+  if (allowed && !allowed.has(name)) continue
+  files.set(name, asset(name, readFileSync(path)))
 }
 if (!files.has('/index.html')) throw Error('Build Lumen before starting the server.')
-const server = createServer((request, response) => {
+// Older open tabs can still request a lazy, content-hashed JS chunk. Never
+// fall back to the previous HTML, offline worker or other unversioned assets.
+let previous = new Map()
+function prepare(entries) {
+  const next = new Map()
+  for (const [name, data] of entries) next.set(name, asset(name, data))
+  return () => {
+    previous = files
+    files = next
+  }
+}
+const base = buildInfo(files.get('/index.html').data, files.get('/sw.js')?.data)
+const updates =
+  host === '127.0.0.1' && !process.argv.includes('--dir') && base
+    ? createUpdater(root, base, prepare)
+    : null
+// Recent Node versions can honor a user-configured HTTPS proxy for the
+// updater. A broken proxy must never prevent access to the local library.
+if (updates && (process.env.HTTPS_PROXY || process.env.https_proxy)) {
+  try {
+    http.setGlobalProxyFromEnv?.()
+  } catch {
+    console.warn('Could not configure the HTTPS proxy for update checks.')
+  }
+}
+const server = http.createServer((request, response) => {
   response.setHeader('X-Content-Type-Options', 'nosniff')
   response.setHeader('Referrer-Policy', 'no-referrer')
-  if (codex) response.setHeader('X-Frame-Options', 'DENY')
+  if (codex || updates) response.setHeader('X-Frame-Options', 'DENY')
   response.setHeader(
     'Content-Security-Policy',
     "default-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; font-src 'self' blob: data:; worker-src 'self' blob:; connect-src 'self' blob:",
   )
+  if (request.url.startsWith('/api/updates')) {
+    if (updates) return void updates(request, response)
+    response.writeHead(404, { 'Cache-Control': 'no-store' }).end()
+    return
+  }
   if (request.url.startsWith('/api/codex')) {
     if (codex) return void codex(request, response)
     if (request.method === 'GET' && request.url === '/api/codex') {
@@ -79,7 +115,9 @@ const server = createServer((request, response) => {
     response.writeHead(400).end()
     return
   }
-  const asset = files.get(requested === '/' ? '/index.html' : requested)
+  const asset =
+    files.get(requested === '/' ? '/index.html' : requested) ??
+    (requested.startsWith('/assets/') && previous.get(requested))
   if (!asset) {
     response.writeHead(404).end()
     return

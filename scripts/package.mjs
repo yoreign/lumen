@@ -22,6 +22,8 @@ const shared = new Set([
   'scripts/codex.mjs',
   'scripts/check-local.mjs',
   'scripts/update-bundle.mjs',
+  'scripts/update-store.mjs',
+  'scripts/updates.mjs',
   'launch/serve.py',
 ])
 const roots = new Set([
@@ -80,6 +82,8 @@ for (const path of [
   'launch/serve.py',
   'scripts/check-local.mjs',
   'scripts/update-bundle.mjs',
+  'scripts/update-store.mjs',
+  'scripts/updates.mjs',
   'LOCAL-SETUP.md',
   'docs/local-codex.md',
   'docs/portable.md',

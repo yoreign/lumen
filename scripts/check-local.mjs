@@ -1,6 +1,7 @@
 // Read-only preflight for the production and portable editions. This never
 // opens a browser, touches a profile, starts a server or follows redirects.
-import { required } from './update-bundle.mjs'
+import { installed } from './update-store.mjs'
+import { buildInfo, required } from './update-bundle.mjs'
 import { createHash } from 'node:crypto'
 import { lstatSync, readdirSync, readFileSync } from 'node:fs'
 import { join, relative } from 'node:path'
@@ -44,10 +45,11 @@ function checkFiles() {
   console.log('Verified ' + total + ' app files against the offline file list.')
 }
 
-async function checkServer(port) {
+async function checkServer(port, active) {
   const origin = 'http://127.0.0.1:' + port
   for (const path of ['/', '/sw.js']) {
-    const expected = read(path === '/' ? 'index.html' : 'sw.js')
+    const name = path === '/' ? '/index.html' : path
+    const expected = active?.files?.get(name) ?? read(name)
     const response = await fetch(origin + path, {
       redirect: 'error',
       signal: AbortSignal.timeout(5000),
@@ -79,7 +81,11 @@ try {
   )
     throw Error('Usage: node scripts/check-local.mjs [--running [port]]')
   checkFiles()
-  if (args.length) await checkServer(port)
+  const base = buildInfo(read('index.html'), read('sw.js'))
+  const active = base && installed(join(root, '..'), base)
+  if (active?.recovered) console.warn('An unreadable update was ignored. Check for updates in Settings.')
+  if (active?.files) console.log('Verified installed Lumen update ' + active.version + '.')
+  if (args.length) await checkServer(port, active)
 } catch (error) {
   console.error(error.message)
   process.exitCode = 1

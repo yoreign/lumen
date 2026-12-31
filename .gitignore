@@ -13,3 +13,6 @@ release/
 .env.*
 __pycache__/
 tmp/pdfs/
+
+# Verified app updates stored by the local launcher
+/.lumen-update-v1-*
