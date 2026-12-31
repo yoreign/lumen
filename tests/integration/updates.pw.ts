@@ -3,6 +3,7 @@ import type { Page } from '@playwright/test'
 import { AxeBuilder } from '@axe-core/playwright'
 import { expect, goToDesk, test } from './harness'
 import { withBlockedWrite } from './blocked'
+import { downloadBackup } from './download'
 
 const { version } = JSON.parse(readFileSync('package.json', 'utf8')) as { version: string }
 const next = String(Number(version.split('.')[0]) + 1) + '.0.0'
@@ -186,4 +187,32 @@ test('closing Settings during a pending update check cancels the requested reloa
   await expect(search).toHaveValue('Continue studying')
   await expect(search).toBeFocused()
   expect(events).toEqual(['status', 'status'])
+})
+
+test('a failed pre-update backup offers recovery beside the error and keeps readable files', async ({
+  page,
+}) => {
+  const { events } = await fixture(page)
+  // Simulate one unreadable book without changing the stored library.
+  await page.addInitScript(() => {
+    const get = IDBObjectStore.prototype.get
+    IDBObjectStore.prototype.get = function (key) {
+      return get.call(this, this.name === 'books' && key === 'guide-0' ? 'missing' : key)
+    }
+  })
+  await goToDesk(page)
+  await open(page)
+  await check(page)
+  await page.setViewportSize({ width: 390, height: 844 })
+  await button(page, 'Back up first').click()
+  await expect(panel(page)).toContainText('Book file unavailable')
+  await expect(panel(page).getByRole('button', { name: 'Download recovery copy' })).toBeVisible()
+  await expect(page.getByText(/Book file unavailable/)).toHaveCount(1)
+  const copy = await downloadBackup(page, 'Download recovery copy')
+  expect(copy.file.name).toBe('Lumen-recovery.lumen')
+  expect(copy.data.books.map((book) => book.id).sort()).toEqual(['guide-1', 'guide-2'])
+  expect(copy.data.notes.length).toBeGreaterThan(0)
+  await expect(panel(page)).toContainText('Unavailable files were left out')
+  await expect(button(page, 'Install update')).toBeEnabled()
+  expect(events).toEqual(['status', 'check'])
 })

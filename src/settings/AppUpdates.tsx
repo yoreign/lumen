@@ -1,4 +1,12 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type ReactNode,
+} from 'react'
 import { ArrowDownToLine, CircleCheck, Download, RefreshCw, RotateCw } from 'lucide-react'
 import { useWorkspace } from '../context'
 import { draftCount, watchDraftCount } from '../drafts'
@@ -6,7 +14,7 @@ import { fileSize } from '../storage/files'
 import { refreshOffline } from './refreshOffline'
 import { appVersion, messages, updateRequest, type Offer, type Update } from './updateClient'
 
-type Props = { busy: boolean; status: string; backup: () => void }
+type Props = { busy: boolean; backup: () => void; children: ReactNode }
 type Activity = 'status' | 'check' | 'install' | 'reload'
 const progress = {
   status: 'Connecting to the local launcher…',
@@ -27,13 +35,12 @@ function updateMessage(result: Update) {
   return messages[result.state]
 }
 
-export function AppUpdates({ busy, status, backup }: Props) {
+export function AppUpdates({ busy, backup, children }: Props) {
   const { store, page } = useWorkspace()
   const drafts = useSyncExternalStore(watchDraftCount, draftCount)
   const [result, setResult] = useState<Update>()
   const [activity, setActivity] = useState<Activity | undefined>('status')
   const [notice, setNotice] = useState('')
-  const [requestedBackup, requestBackup] = useState(false)
   const request = useRef(0)
   const revision = store.snapshot()
   const block =
@@ -184,17 +191,14 @@ export function AppUpdates({ busy, status, backup }: Props) {
           <button
             className="btn"
             disabled={!!activity || busy || revision.status !== 'saved'}
-            onClick={() => {
-              requestBackup(true)
-              backup()
-            }}
+            onClick={backup}
           >
             <Download size={16} />
             Back up first
           </button>
         )}
       </div>
-      {requestedBackup && actionRequired && status && <p role="status">{status}</p>}
+      {children}
       {result && !retry && !['disabled', 'ready'].includes(result.state) && (
         <small className="muted">
           Updates come from yoreign/lumen on GitHub. Lumen checks only when you ask.

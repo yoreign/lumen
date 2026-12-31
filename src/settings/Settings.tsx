@@ -92,6 +92,8 @@ function count(value: number, name: string, plural = name + 's') {
   return value + ' ' + (value === 1 ? name : plural)
 }
 
+type BackupSection = 'backups' | 'updates'
+
 export function Settings({ initial }: { initial?: SettingsSection }) {
   const { data, updateExamples, show, store, restoreBackup, startFresh } = useWorkspace()
   const counts = useMemo(() => noteCounts(data), [data.notes, data.highlights])
@@ -117,9 +119,11 @@ export function Settings({ initial }: { initial?: SettingsSection }) {
   }, [data, store])
   const [proposal, setProposal] = useState<Replacement>()
   const [recover, setRecover] = useState(false)
+  const [backupSection, setBackupSection] = useState<BackupSection>('backups')
   const saveState = store.snapshot().status
   const unsaved = saveState === 'conflict' || saveState === 'failed'
-  async function backup(recovery = false) {
+  async function backup(recovery = false, section: BackupSection = 'backups') {
+    setBackupSection(section)
     setBusy(true)
     setStatus('Gathering your books…')
     setRecover(false)
@@ -134,6 +138,8 @@ export function Settings({ initial }: { initial?: SettingsSection }) {
   }
   async function restore(file?: File) {
     if (!file) return
+    setBackupSection('backups')
+    setRecover(false)
     setBusy(true)
     setStatus('')
     try {
@@ -145,7 +151,6 @@ export function Settings({ initial }: { initial?: SettingsSection }) {
       // Pin the exact revision shown here. A second window can change
       // storage between selecting a file and confirming the replacement.
       setStatus('')
-      setRecover(false)
       const adapted = separateMapSources(next.data)
       setProposal({
         name: file.name,
@@ -175,6 +180,24 @@ export function Settings({ initial }: { initial?: SettingsSection }) {
   }
   const checked = review?.source === data ? review : undefined
   const samples = checked?.removing
+  // Keep progress and recovery actions beside the initiating button. Both
+  // sections stay mounted, so a second live region would announce every step twice.
+  const feedback = (
+    <>
+      {status && <p role="status">{status}</p>}
+      {recover && (
+        <div className="stack">
+          <p>
+            Recover notes, highlights, flashcards, schedules and any readable files. Missing books and
+            diagrams will be left out.
+          </p>
+          <button className="btn" disabled={busy} onClick={() => backup(true, backupSection)}>
+            Download recovery copy
+          </button>
+        </div>
+      )}
+    </>
+  )
   function sampleChange() {
     if (!checked) return
     show({
@@ -249,18 +272,7 @@ export function Settings({ initial }: { initial?: SettingsSection }) {
                 onChange={(e) => restore(e.target.files?.[0])}
               />
             </div>
-            {status && <p role="status">{status}</p>}
-            {recover && (
-              <div className="stack">
-                <p>
-                  Recover notes, highlights, flashcards, schedules and any readable files. Missing books
-                  and diagrams will be left out.
-                </p>
-                <button className="btn" onClick={() => backup(true)}>
-                  Download recovery copy
-                </button>
-              </div>
-            )}
+            {backupSection === 'backups' && feedback}
             {!!counts.Notes && (
               <small className="muted">
                 {count(counts['Main notes'], 'main note')} ·{' '}
@@ -319,7 +331,11 @@ export function Settings({ initial }: { initial?: SettingsSection }) {
             )}
           </div>
         ),
-        updates: !trial && <AppUpdates busy={busy} status={status} backup={() => backup()} />,
+        updates: !trial && (
+          <AppUpdates busy={busy} backup={() => backup(false, 'updates')}>
+            {backupSection === 'updates' && feedback}
+          </AppUpdates>
+        ),
         offline: !trial &&
           import.meta.env.PROD &&
           'serviceWorker' in navigator &&
