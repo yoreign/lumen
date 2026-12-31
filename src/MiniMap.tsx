@@ -1,6 +1,7 @@
 import { latest } from './recentNotes'
 import { useMemo } from 'react'
 import { indexIdeas } from './links'
+import { deskMap } from './deskMap'
 import { color } from './context'
 import type { Note } from './types'
 export function MiniMap({ notes }: { notes: Note[] }) {
@@ -9,71 +10,41 @@ export function MiniMap({ notes }: { notes: Note[] }) {
     const ideas = [...byId.values()]
     return ideas.length > 28 ? latest(ideas, 28) : ideas
   }, [byId])
-  const nodes = useMemo(() => {
-    const groups = [...new Set(list.map((n) => n.tags[0]))]
-    return Object.fromEntries(
-      list.map((n, i) => {
-        const group = groups.indexOf(n.tags[0])
-        const [x, y] =
-          groups.length === 1
-            ? [210, 126]
-            : ([
-                [126, 137],
-                [268, 83],
-                [279, 176],
-              ][group % 3] ?? [150, 123])
-        const j = list.slice(0, i).filter((m) => m.tags[0] === n.tags[0]).length
-        const a = j * 2.4 + group * 2 + 1.5
-        const rad = 38 + 13 * (j % 5)
-        return [
-          n.id,
-          {
-            x: j || group > 2 ? x + Math.cos(a) * rad : x,
-            y: j || group > 2 ? y + Math.sin(a) * rad * 0.78 : y,
-            main: group < 3 && j === 0,
-            c: color(n.tags[0]),
-          },
-        ]
-      }),
-    )
-  }, [notes])
+  const nodes = useMemo(() => deskMap(list), [list])
   if (!list.length) return <span className="muted">Connect your first main notes</span>
   return (
     <svg viewBox="0 0 420 246" aria-hidden="true">
-      {edges.map(
-        ([a, b]) =>
-          nodes[a] &&
-          nodes[b] && (
+      {edges.map(([a, b]) => {
+        const start = nodes.get(a)
+        const end = nodes.get(b)
+        return (
+          start &&
+          end && (
             <line
               key={a + '/' + b}
               stroke="light-dark(#c9c9bf,#5b696e)"
               strokeWidth="1.1"
-              x1={nodes[a].x}
-              y1={nodes[a].y}
-              x2={nodes[b].x}
-              y2={nodes[b].y}
+              x1={start.x}
+              y1={start.y}
+              x2={end.x}
+              y2={end.y}
             />
-          ),
-      )}
+          )
+        )
+      })}
       {list.map((n) => {
-        const { x, y, c, main } = nodes[n.id]
+        const { x, y, main } = nodes.get(n.id)!
+        const c = color(n.tags[0])
         return (
           <g transform={`translate(${x} ${y})`} key={n.id}>
             {main && <circle r="17" fill={c} opacity=".17" />}
             <circle r={main ? 10 : 5} fill={c} stroke="var(--paper)" strokeWidth="1.5" />
             {main && (
-              <text
-                fontSize="12"
-                fontWeight="600"
-                textAnchor="middle"
-                y="-21"
-                fill="light-dark(#41453e,#d6dadb)"
-                stroke="var(--paper)"
-                strokeWidth="4"
-                paintOrder="stroke"
-              >
-                {n.title.slice(0, 16)}
-              </text>
+              <foreignObject x="-92" y="-38" width="184" height="20">
+                <div className="truncate" dir="auto">
+                  {n.title}
+                </div>
+              </foreignObject>
             )}
           </g>
         )

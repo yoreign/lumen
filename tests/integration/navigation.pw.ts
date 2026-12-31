@@ -71,6 +71,28 @@ for (const [width, height] of [
     await page.emulateMedia({ reducedMotion: 'reduce' })
     await goToDesk(page)
     await checkWidth(page)
+    const map = page.locator('.map-preview')
+    await expect(map.getByText('Retrieval practice', { exact: true })).toBeVisible()
+    const obscured = await map.evaluate(async (preview) => {
+      await document.fonts.ready
+      const dots = Array.from(preview.querySelectorAll('circle'), (dot) => dot.getBoundingClientRect())
+      return Array.from(preview.querySelectorAll('.truncate'))
+        .filter((label) => {
+          const box = label.getBoundingClientRect()
+          return (
+            label.scrollWidth > label.clientWidth + 1 ||
+            dots.some(
+              (dot) =>
+                dot.left < box.right &&
+                dot.right > box.left &&
+                dot.top < box.bottom &&
+                dot.bottom > box.top,
+            )
+          )
+        })
+        .map((label) => label.textContent)
+    })
+    expect(obscured).toEqual([])
     async function open(name: RegExp) {
       await openWorkspace(page, name)
       await expect(page.getByRole('heading', { name }).first()).toBeVisible()
