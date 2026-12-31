@@ -58,11 +58,11 @@ Editing the main note leaves the board draft alone. Editing the draft, research 
 
 If you removed a link on purpose, you can leave it that way. Restore the link in the saved main note or choose **Save new version** to reconnect available material from the board draft. Review the proposed title and any missing items. Edits made directly to an earlier main note remain in that version.
 
-An older backup can contain a synthesis without recording which draft produced it. Open the earlier note or explicitly save a new version. If the saved note was deleted, the board keeps its draft. Restore the original from **Settings → Note history** or save a new version.
+An older backup can contain a synthesis without recording which draft produced it. Open the earlier note or explicitly save a new version. If the saved note was deleted, the board keeps its draft. Restore the original from **Settings → Backups → Note history** or save a new version.
 
 ## Manage boards
 
-**My boards** reopens an earlier question. Use the pencil beside the title to edit the board. Deleting it removes its map, draft and board comments. Separate notes, reference entries and flashcards stay in your library. **Settings → Export backup** includes unpublished material in an unencrypted [backup](backup.md).
+**My boards** reopens an earlier question. Use the pencil beside the title to edit the board. Deleting it removes its map, draft and board comments. Separate notes, reference entries and flashcards stay in your library. **Settings → Backups → Export backup** includes unpublished material in an unencrypted [backup](backup.md).
 
 **Remove examples** removes an unchanged sample board and sample structure note. Edited outlines, evidence and writing stay. Removed starter notes can appear as missing until **Add examples** reconnects fresh copies.
 

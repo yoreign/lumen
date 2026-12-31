@@ -20,7 +20,7 @@ From the save message, **Practice** rehearses this flashcard without changing th
 
 ## Get help with wording
 
-In **Settings → AI assistance**, choose an **AI connector** once. [Codex with ChatGPT](models.md#codex-with-chatgpt) uses the local server launched with `node serve.mjs --codex`. The browser model works on supported devices. Choose **Off** to hide AI actions.
+In **Settings → General → AI assistance**, choose an **AI connector** once. [Codex with ChatGPT](models.md#codex-with-chatgpt) uses the local server launched with `node serve.mjs --codex`. The browser model works on supported devices. Choose **Off** to hide AI actions.
 
 1. Open **Draft with AI** or **Improve with AI** on a saved flashcard. A blank side is selected automatically. When both sides have text, choose which side to replace. Set a **Recall goal** if you like.
 2. Check the source. When there’s a passage and a comment, **Draft from** chooses one. To use part of the text, choose **Use a shorter excerpt**, highlight the words you want and choose **Use highlighted text**. You can skip this and the extra instructions.
@@ -110,7 +110,7 @@ On Flashcards choose **Short review** or press **S**. Set a maximum of **5**, **
 
 ## Move flashcards between Lumen and Anki
 
-For a complete copy, use [Settings → Export backup](backup.md). Flashcard transfer carries prompts, answers and deck names. It leaves out note links, source passages, scheduling data, grades, flags, tags and media.
+For a complete copy, use [Settings → Backups → Export backup](backup.md). Flashcard transfer carries prompts, answers and deck names. It leaves out note links, source passages, scheduling data, grades, flags, tags and media.
 
 ### Import an Anki deck
 

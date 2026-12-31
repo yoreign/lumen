@@ -27,6 +27,6 @@ Return to **Flashcards**, choose **Browse flashcards**, open the flashcard and c
 
 ## Take the work with you
 
-**Settings → Export backup** saves the PDF, reading position, bookmarks, flashcard image, masks and review history together in a `.lumen` file. Keep this unencrypted copy somewhere secure. **Restore backup** replaces the library in the destination browser profile. Use a fresh profile to test a copy, or export the destination library first.
+**Settings → Backups → Export backup** saves the PDF, reading position, bookmarks, flashcard image, masks and review history together in a `.lumen` file. Keep this unencrypted copy somewhere secure. **Restore backup** replaces the library in the destination browser profile. Use a fresh profile to test a copy, or export the destination library first.
 
 The [flashcard guide](cards.md) and [reading guide](reading.md) cover additional controls.

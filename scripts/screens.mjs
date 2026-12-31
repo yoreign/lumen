@@ -98,6 +98,11 @@ try {
   await waitForSelection('A musician following a score')
   await both('Passage', async () => {
     await key('Escape')
+    // Resizing keeps the selected passage in view and may scroll the
+    // heading away. Select text starts at the first visible passage.
+    await p
+      .getByRole('region', { name: 'Reading area' })
+      .evaluate((area) => area.scrollTo({ top: 0, behavior: 'instant' }))
     await btn('Select text').tap()
     await waitForSelection('Fluency and familiarity')
     const example = p
@@ -119,11 +124,9 @@ try {
     .getByRole('button', { name: 'Flag for Inbox' })
     .click()
   await key('m')
-  const note = 'When the score disappears'
   const responseText =
     'Put the score away, play from memory, then check the notes. Following along can hide a missing cue.'
   const question = 'How could a musician check whether a passage is memorized?'
-  await type('Reference entry title').fill(note)
   const margin = type('Margin comment')
   await margin.fill(responseText)
   await p.locator('.reader-notice').waitFor({ state: 'hidden' })
@@ -152,7 +155,8 @@ try {
   await p.getByRole('region', { name: 'Reading area' }).waitFor()
   await jump('i')
   const article = p.getByRole('article')
-  await article.getByRole('heading', { name: note, exact: true }).waitFor()
+  await article.getByRole('button', { name: 'Remove flag', exact: true }).waitFor()
+  await article.getByText(responseText, { exact: true }).first().waitFor()
   await key('x')
   const idea = 'A score supplies cues'
   await type('Note title').fill(idea)

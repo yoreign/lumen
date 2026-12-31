@@ -26,7 +26,7 @@ Press **T** during a review to try the answer in TeX. **Enter** reveals both the
 
 ## Local rendering
 
-KaTeX and its fonts ship with Lumen. The renderer loads on demand. Enable **Settings → Enable offline access** while connected and wait for the ready message before taking the browser offline. Rendering needs no remote service. Screen readers with MathML support can read the mathematical structure.
+KaTeX and its fonts ship with Lumen. The renderer loads on demand. Enable **Settings → Offline → Enable offline access** while connected and wait for the ready message before taking the browser offline. Rendering needs no remote service. Screen readers with MathML support can read the mathematical structure.
 
 Unsupported or malformed TeX can appear as underlined source. Inspect the delimiters, braces and [KaTeX function list](https://katex.org/docs/supported.html). Use one backslash before each command when typing in Lumen. External images, hyperlink commands, HTML directives and user-defined macros are blocked. Lumen limits layout sizes, expansion, nesting and table complexity to keep imported text manageable.
 

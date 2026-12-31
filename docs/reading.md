@@ -1,6 +1,6 @@
 # Read, write and return to a source
 
-Press **G** then **L** for Library. [Import a book](importing.md) or try _Living Systems_ from **Settings → Add examples**. In _Living Systems_, choose **Contents → Delays in a system**. As you read about watering a plant, ask yourself what might happen if you water it twice before the first dose spreads.
+Press **G** then **L** for Library. [Import a book](importing.md) or try _Living Systems_ from **Settings → Examples → Add examples**. In _Living Systems_, choose **Contents → Delays in a system**. As you read about watering a plant, ask yourself what might happen if you water it twice before the first dose spreads.
 
 Press **A** for reading preferences. **Auto** follows the workspace as you switch between Day, Night and Moonlight. **Paper**, **Sepia** and **Night** keep the page color fixed across books and sessions. Choose **Paper** to check original PDF colors. EPUB illustrations keep their colors in every mode. Press **Z** to focus on the page.
 
@@ -82,7 +82,7 @@ The flashcard uses the rendered PDF or embedded raster image, up to 2,048 pixels
 3. Check names, numbers and line breaks against the scan. Edit or type the words you want to quote. Handwriting, rotated pages, tables, formulas and other languages often work better as image flashcards.
 4. **New reference entry** (**Ctrl/⌘+Enter**) cites the checked text. **Create flashcard** (**Ctrl/⌘+Shift+Enter**) also fills the answer. Finish and save the entry or flashcard. A crop citation returns near the selected area.
 
-Recognition leaves the PDF unchanged. The transcript is temporary and adds no searchable text layer. The [bundled English model](ocr.md) processes the scan locally. An optional **Transcribe with AI** action lets you share the selected image after reviewing it. For travel, choose **Settings → Enable offline access** before disconnecting.
+Recognition leaves the PDF unchanged. The transcript is temporary and adds no searchable text layer. The [bundled English model](ocr.md) processes the scan locally. An optional **Transcribe with AI** action lets you share the selected image after reviewing it. For travel, choose **Settings → Offline → Enable offline access** before disconnecting.
 
 ## Navigate the book
 

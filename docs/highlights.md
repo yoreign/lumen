@@ -40,4 +40,4 @@ In **Margin** or the book’s **Reference note**, choose the trash icon labeled 
 - To delete the entry, inspect each item that uses it. Choose **Unlink** or, where available, select another reference entry and choose **Replace link**. Resolve unfinished drafts first. Each link change saves immediately, even if you later keep the entry. If an exercise is hiding the answer, finish or end it before reviewing the links.
 - Once no items use the entry, choose **Delete reference entry and highlight**. For an entry without a highlight, choose **Delete reference entry**.
 
-The final version stays in **Settings → Note history → Deleted reference entries** until you clear it. Full backups include those recovery copies. Restoring the entry leaves its former links and flags off.
+The final version stays in **Settings → Backups → Note history → Deleted reference entries** until you clear it. Full backups include those recovery copies. Restoring the entry leaves its former links and flags off.

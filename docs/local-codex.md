@@ -61,7 +61,7 @@ Report the folder, command, checks performed and whether the server is still run
 
 ## Connect Codex inside Lumen
 
-Start the local server with `node serve.mjs --codex`. Open **Settings → AI assistance**. Select **Codex (ChatGPT)** under **AI connector** and choose **Check connection**. Look for **Connected to Codex using your ChatGPT sign-in.** If sign-in is missing, run `codex login`, choose ChatGPT and check again. The connection check sends no study content.
+Start the local server with `node serve.mjs --codex`. Open **Settings → General → AI assistance**. Select **Codex (ChatGPT)** under **AI connector** and choose **Check connection**. Look for **Connected to Codex using your ChatGPT sign-in.** If sign-in is missing, run `codex login`, choose ChatGPT and check again. The connection check sends no study content.
 
 Use **Review main note** for a guiding question. Check the input and choose **Send to AI**. In a flashcard, choose **Draft with AI**, check the source and choose **Generate draft**. Each request is separate and uses your ChatGPT allowance. Apply a draft to edit it and choose **Save flashcard** to keep it.
 
@@ -69,5 +69,5 @@ Use **Review main note** for a guiding question. Check the input and choose **Se
 
 1. Use your regular browser profile at [Lumen](http://127.0.0.1:4173/). Bookmark that exact address. Switching to `localhost`, a different port or another profile opens separate storage.
 2. **Settings** should show **Lumen 2.3.0** or a newer installed version. Use [Settings → Updates](app-updates.md) for future compatible releases. If an older offline copy appears, leave the new server running, wait for the offline update, close all Lumen tabs and installed app windows, then reopen the same address. [Refresh an older copy](portable.md#refresh-an-older-copy) if needed. Keep site data intact.
-3. To try the dark theme, select **Settings → Appearance → Moonlight** or open [Lumen in Moonlight](http://127.0.0.1:4173/?theme=moonlight).
+3. To try the dark theme, select **Settings → General → Appearance → Moonlight** or open [Lumen in Moonlight](http://127.0.0.1:4173/?theme=moonlight).
 4. On first use, open the [study guide](http://127.0.0.1:4173/#tour). On a return visit, check a familiar title. If it’s missing, verify the address and profile before making changes. The server checks above cannot see your library or cached browser version.

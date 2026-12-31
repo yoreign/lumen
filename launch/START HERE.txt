@@ -21,7 +21,8 @@ LUMEN    /    PORTABLE EDITION
 
    http://127.0.0.1:4173/?theme=moonlight#tour
 
-   Choose Read the passage, See linked note and Add sample map.
+   Choose Read the passage, See linked main note and then
+   Add sample structure note.
    Open output/pdf/lumen-keyboard-guide.pdf for the study path and
    a printable keyboard reference. The other PDF in that folder is
    a six-page workbook you can also open from Library > Import book.
@@ -30,9 +31,9 @@ LUMEN    /    PORTABLE EDITION
 
    http://127.0.0.1:4173/
 
-   Choose Settings > Open Lumen to > Last workspace to pick up where
-   you left off. Keep the terminal open while studying. Press Ctrl+C
-   there to stop.
+   Choose Settings > General > Open Lumen to > Last workspace to pick
+   up where you left off. Keep the terminal open while studying.
+   Press Ctrl+C there to stop.
 
 Use a regular browser window. Closing a private window can erase the
 library. Your books, notes and grades live in this browser profile at
@@ -40,8 +41,8 @@ this address. Changing the port, hostname, profile or computer opens
 separate storage.
 
 Keep several private .lumen backups outside the extracted app folder.
-Use Settings > Export backup, then check each download with Settings >
-Verify backup and check storage.
+Use Settings > Backups > Export backup. In the same section choose
+Verify backup and check storage to check each download.
 
 Choose Settings > Updates > Check for updates when you want to check
 GitHub. Back up first, then install and reload when ready. Keep using
@@ -52,5 +53,5 @@ options > Export backup, then Verify backup > Choose backup. Use
 Compare with library before closing or reloading the trial.
 
 Back up anything you want to keep in the local library first.
-Settings > Restore backup replaces that library. Wait for Backup
-loaded before closing the tab.
+Settings > Backups > Restore backup replaces that library. Wait for
+Backup loaded before closing the tab.

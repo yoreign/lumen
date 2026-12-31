@@ -26,6 +26,6 @@ Your ideas and attempts stay in Personal comparison until you choose **Save to l
 
 To practice the problem later, check **Add a flashcard to the Applications deck** before saving. The problem goes on the front and the checked answer on the back. The new flashcard links to the main note with your solution. Saving the main notes alone leaves your review queue unchanged. Deleting the comparison leaves these saved copies intact.
 
-**Export results** downloads a readable Markdown journal of completed checks. A full **Settings → Export backup** also preserves unfinished work. To run the comparison again, export first and then choose **Delete comparison**. Keep downloads private.
+**Export results** downloads a readable Markdown journal of completed checks. A full **Settings → Backups → Export backup** also preserves unfinished work. To run the comparison again, export first and then choose **Delete comparison**. Keep downloads private.
 
 Compare one column at a time, especially performance on the unfamiliar problem. Look for differences you can explain. Try a promising habit in your own work and check it again after a delay. Different passage difficulty, interruptions, prior knowledge, self-scoring and order can all affect the outcome. Two attempts per method cannot establish causality or identify a universal best method. This exercise samples activities in a shared layout. For a full comparison in each working environment, see the [manual plan and evidence review](evidence-review.md).

@@ -26,7 +26,7 @@ To try your own passage, select a sentence in the reader and press **H**. The hi
 
 - Use **New** to finish notes, flashcards, margin comments, book recall and paired Flow drafts. Check the draft count before exporting. Choose **Backup options → Export backup**. Wait for the download to finish. This unencrypted file can contain your books, saved work, recent note history and deleted reference entries. Keep it private.
 - Choose **Verify backup → Choose backup**, select the downloaded file and use **Compare with library** before closing the trial. If it differs, check whether you changed anything after downloading it. Even an exact match excludes unfinished drafts.
-- For regular study, open the portable app at a consistent address. Restore the backup in a new library under **Settings → Restore backup**. **This replaces the entire destination library.** Export any existing work before doing so. To bring over just a few notes, use [Markdown transfer](markdown.md) instead. The trial backup also includes any examples you kept.
+- For regular study, open the portable app at a consistent address. Restore the backup in a new library under **Settings → Backups → Restore backup**. **This replaces the entire destination library.** Export any existing work before doing so. To bring over just a few notes, use [Markdown transfer](markdown.md) instead. The trial backup also includes any examples you kept.
 - Keep large libraries in the portable edition. The temporary trial uses memory for its app files, books and data. Available memory varies by browser. A crash or unexpected reload can lose everything since your last export.
 
 ## Reproduce the checks

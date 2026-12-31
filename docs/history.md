@@ -12,7 +12,7 @@ Use **Delete reference entry** to review every linked item. You can open a main 
 
 Open each use and choose **Unlink** or select a different reference entry and choose **Replace link**. Review the highlighted inline citation first. Lumen renumbers the remaining sources and leaves your own prose in place. Once every use is resolved, confirm deletion. A failed save leaves the original in place. If another tab changes the library, refresh and check the latest links before continuing.
 
-Open **Settings → Note history → Deleted reference entries** to find the saved text. These copies stay out of ordinary search, suggestions and Markdown exports. They have no rolling expiration.
+Open **Settings → Backups → Note history → Deleted reference entries** to find the saved text. These copies stay out of ordinary search, suggestions and Markdown exports. They have no rolling expiration.
 
 - **Restore entry** puts the passage back in its book without its former links or flag. At a passage with a newer comment you can **Append old comment**. If a practice exercise is hiding that passage, choose **Resume exercise**. Finish the exercise or reveal the sources before comparing the comments. If the book is missing, use **Copy text**.
 - Check one or more entries and choose **Clear selected**, or choose **Clear this entry**. Review the names before choosing **Delete permanently**. This clears only the selected recovery copies from the current library.
@@ -26,7 +26,7 @@ If a main note has branches, decide whether to keep them as separate trains. The
 
 ## Saved versions
 
-Open **Note history** from the note toolbar to see its earlier versions. For the whole library, choose **Settings → Note history**, or press **Ctrl K** (**⌘ K** on Mac) and search for **Note history**.
+Open **Note history** from the note toolbar to see its earlier versions. For the whole library, choose **Settings → Backups → Note history**, or press **Ctrl K** (**⌘ K** on Mac) and search for **Note history**.
 
 - **This note** follows an idea through renames.
 - **All changes** shows recent edits and deletions across the library, newest first.

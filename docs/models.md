@@ -1,10 +1,10 @@
 # Study tools and optional models
 
-Choose **Settings → AI assistance → AI connector**. Lumen detects a local Codex server or a supported browser model. Choose **Keep this choice** to keep the detected connector. A manual choice persists across tabs and restarts in this browser. Choose **Off** to hide AI actions. Flashcard **Quick templates** always work offline.
+Choose **Settings → General → AI assistance → AI connector**. Lumen detects a local Codex server or a supported browser model. Choose **Keep this choice** to keep the detected connector. A manual choice persists across tabs and restarts in this browser. Choose **Off** to hide AI actions. Flashcard **Quick templates** always work offline.
 
 ## Codex with ChatGPT
 
-Run `codex login status` on this computer. If needed, run `codex login` and choose ChatGPT. Start one server in the Lumen folder with `node serve.mjs --codex`. Open [Lumen](http://127.0.0.1:4173/) and select **Codex (ChatGPT)** in **Settings → AI assistance**. **Check connection** checks the local sign-in without sending study material or starting a model request.
+Run `codex login status` on this computer. If needed, run `codex login` and choose ChatGPT. Start one server in the Lumen folder with `node serve.mjs --codex`. Open [Lumen](http://127.0.0.1:4173/) and select **Codex (ChatGPT)** in **Settings → General → AI assistance**. **Check connection** checks the local sign-in without sending study material or starting a model request.
 
 Each action starts a separate task in Lumen. Check the preview before submitting. **Generate draft** for a flashcard or **Send to AI** for other tasks sends the material to OpenAI through the local Codex CLI. **Generate again** repeats the same request. Requests use your ChatGPT account and are subject to your plan’s usage limits and credit settings. Lumen rejects API-key sign-ins and never switches a local request to Codex automatically.
 

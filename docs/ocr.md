@@ -22,7 +22,7 @@ Rendering aims for 240 dots per inch, capped at 4.2 million pixels and 3,000 pix
 
 ## Installing and troubleshooting
 
-The portable edition already includes the engine and model. For an installed browser copy, use **Settings → Enable offline access** before disconnecting. If files are missing, reconnect to the same Lumen installation and use **Check offline files** and **Repair offline files** in Settings. You can still type the passage yourself in the transcription editor.
+The portable edition already includes the engine and model. For an installed browser copy, use **Settings → Offline → Enable offline access** before disconnecting. If files are missing, reconnect to the same Lumen installation and use **Check offline files** and **Repair offline files** in Settings. You can still type the passage yourself in the transcription editor.
 
 The source build uses `npm ci` to install pinned `tesseract.js-core` 6.1.2 and `@tesseract.js-data/eng` 1.0.0. The postinstall script copies the LSTM WebAssembly engine, its JavaScript bindings and the compressed integer English model to `public/ocr/`. Together these files occupy about 5.7 MiB. They are included in the production offline cache with the rest of the application. Only a recognition command starts the engine. See [third-party notices](../THIRD-PARTY.txt) for terms.
 

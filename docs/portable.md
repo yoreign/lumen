@@ -16,7 +16,7 @@ Wait for **Lumen is ready**. On your first visit, open [the study guide](http://
 http://127.0.0.1:4173/
 ```
 
-Choose **Settings → Open Lumen to → Last workspace** to return to your last book, note or workspace. The plain address follows this preference. A direct link such as `/#tour` always opens its own destination.
+Choose **Settings → General → Open Lumen to → Last workspace** to return to your last book, note or workspace. The plain address follows this preference. A direct link such as `/#tour` always opens its own destination.
 
 Keep the terminal open during your session. Finish your edits, wait for saving to complete, then press **Ctrl+C** in that terminal to stop. Start the same way next time.
 
@@ -24,17 +24,17 @@ Keep the terminal open during your session. Finish your edits, wait for saving t
 
 Your books, notes and review progress live in your **browser profile** under `http://127.0.0.1:4173`. Use the same regular browser window and profile. A different hostname, port, browser profile or hosted preview has its own storage. Copying the Lumen folder alone leaves your library behind.
 
-1. Save your edits and choose **Settings → Export backup** regularly, especially before switching devices, updating Lumen or clearing site data. If you started in the hosted preview, export there before leaving it.
+1. Save your edits and choose **Settings → Backups → Export backup** regularly, especially before switching devices, updating Lumen or clearing site data. If you started in the hosted preview, export there before leaving it.
 2. Check your downloaded `.lumen` file with [Verify backup](backup.md). Keep several copies somewhere private, outside Lumen's folder. A partial recovery file can omit books or diagrams.
-3. To move a library, open Lumen at the destination and export anything you want to keep there first. **Restore backup replaces the destination library.** Choose **Settings → Restore backup**, check the counts, confirm and wait for **Backup loaded** before refreshing or closing.
+3. To move a library, open Lumen at the destination and export anything you want to keep there first. **Restore backup replaces the destination library.** Choose **Settings → Backups → Restore backup**, check the counts, confirm and wait for **Backup loaded** before refreshing or closing.
 
 For the local edition, choose **Settings → Updates → Check for updates**. See [update Lumen in place](app-updates.md) for backup, installation and recovery. If your launcher predates 2.3.0, [read the manual upgrade steps](database-upgrade.md) first. Keep the same address and browser profile.
 
 ## Refresh an older copy
 
-Look for **Lumen 2.3.0** or the newer installed version in **Settings**. If the old release still appears, keep the new server running and let **Settings → Offline access** finish updating. Close every Lumen tab and installed app window, then reopen the same address and check the version.
+Look for **Lumen 2.3.0** or the newer installed version in **Settings**. If the old release still appears, keep the new server running and let **Settings → Offline** finish updating. Close every Lumen tab and installed app window, then reopen the same address and check the version.
 
-If the old version persists, verify the new server first with the [local checks](local-codex.md#4-verify-and-hand-back). With a verified backup and that server still running, choose **Settings → Disable offline access → Remove offline files**. This removes only the cached app. Reopen Lumen and enable offline access again if desired. **Do not clear browser site data.** It contains your library.
+If the old version persists, verify the new server first with the [local checks](local-codex.md#4-verify-and-hand-back). With a verified backup and that server still running, choose **Settings → Offline → Disable offline access → Remove offline files**. This removes only the cached app. Reopen Lumen and enable offline access again if desired. **Do not clear browser site data.** It contains your library.
 
 ## If startup stalls
 

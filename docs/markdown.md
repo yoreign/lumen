@@ -1,6 +1,6 @@
 # Move notes with Markdown
 
-Open **Settings → Import or export Markdown** and choose **Export Markdown**. The ZIP contains one UTF-8 file per main or fleeting note. Each book with highlights or page comments gets one reference note with the entries in reading order. The ZIP omits deleted entries and edit history.
+Open **Settings → Backups → Import or export Markdown** and choose **Export Markdown**. The ZIP contains one UTF-8 file per main or fleeting note. Each book with highlights or page comments gets one reference note with the entries in reading order. The ZIP omits deleted entries and edit history.
 
 To bring notes into Lumen, unzip the archive and use **Choose notes** to select the files. Review each title and note type, then select **Import notes**. Files without Lumen metadata become main notes. A reference note in Markdown has no link to a book. It imports as a **filed fleeting note** so you can read or edit it without adding it to your Inbox. Use a [full backup](backup.md) to keep the original book and live passage links.
 
@@ -17,7 +17,7 @@ Select related files together when possible. A batch accepts up to 2,000 `.md` o
 
 A main note with several sources or inline citations keeps its numbered **Sources** list. Quotations and book references become readable block quotes. Brackets in quotations and descriptions are escaped so they cannot add unintended wiki links. The main text keeps its Markdown. Lumen reads topic tags from its own header and leaves unfamiliar front matter in the body.
 
-Use **Settings → Export backup** to preserve the whole library, including books, exact citation jumps, note history, map positions, boards, flashcards and schedules. Keep both exports private because they can include your writing and quoted material.
+Use **Settings → Backups → Export backup** to preserve the whole library, including books, exact citation jumps, note history, map positions, boards, flashcards and schedules. Keep both exports private because they can include your writing and quoted material.
 
 ## Recall questions
 

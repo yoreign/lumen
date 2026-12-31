@@ -2,13 +2,13 @@
 
 ## Before leaving a device
 
-**Settings → Local library** shows this library’s address. A book with any highlights or margin comments counts as one reference note. The breakdown shows the total number of entries across reference notes. The backup preview uses the same counts.
+**Settings → Backups → Local library** shows this library’s address. A book with any highlights or margin comments counts as one reference note. The breakdown shows the total number of entries across reference notes. The backup preview uses the same counts.
 
 Each browser profile has its own storage for that address. The HTML trial and the portable edition have separate libraries. Keep a backup outside the browser when moving between them.
 
 1. Use **New** to finish any open notes, margin comments, flashcards, book recall attempts or paired Flow explanations. These drafts are private to the tab. Export and verification show how many are excluded. An exact match covers the saved library, including unfinished individual Flow and Studio writing. Wait for saves and check for warnings about other tabs.
-2. Use **Settings → Export backup**. Keep the dated `.lumen` file in a private location outside the app folder. Keep the originals of your books and more than one recent backup.
-3. Choose **Settings → Verify backup and check storage → Choose backup**. Select your download. Lumen checks the file and compares its record counts with this tab. Named maps are part of the board total. Reference and fleeting notes are part of the note total. Checking a file makes no changes to your library.
+2. Use **Settings → Backups → Export backup**. Keep the dated `.lumen` file in a private location outside the app folder. Keep the originals of your books and more than one recent backup.
+3. Choose **Settings → Backups → Verify backup and check storage → Choose backup**. Select your download. Lumen checks the file and compares its record counts with this tab. Named maps are part of the board total. Reference and fleeting notes are part of the note total. Checking a file makes no changes to your library.
 4. For stronger assurance, choose **Compare with library**. Lumen builds a fresh backup from this tab, checks the saved revision and compares all bytes, including the attachments. An exact match means your file matches the current complete export. A difference may come from a later edit, a changed reading position or export format, or even a different order of records. Check both copies before deciding what to keep.
 5. After an exact match, you can choose **Remember check date**. This stores the time and library revision on this device, outside your backup. Settings flags changes after that check, including reading progress. Restoring a library clears the date. It records when you last compared the bytes. It cannot tell whether the file is still available.
 
@@ -26,7 +26,7 @@ In the [temporary trial](trial.md), use **Backup options → Export backup**, th
 
 ## Restoring or updating
 
-**Restore backup replaces the destination library.** Save drafts first to keep their links and citations. Under **Settings → Restore backup**, choose a trusted file. The preview compares the current tab with the file and marks any counts that would decrease. Even equal counts can mean different text, schedules, files or writing in progress.
+**Restore backup replaces the destination library.** Save drafts first to keep their links and citations. Under **Settings → Backups → Restore backup**, choose a trusted file. The preview compares the current tab with the file and marks any counts that would decrease. Even equal counts can mean different text, schedules, files or writing in progress.
 
 Use **Export current library** in that preview to save a separate copy of the destination. Check that the download finished. You can cancel and verify that copy before returning to confirm replacement. If another tab changes the library before confirmation, Lumen refuses to replace it. Save any unfinished work and reload to check the latest version. To inspect an older library side by side, restore it in another browser profile or a local server with a different port.
 

@@ -8,7 +8,7 @@ When **Settings → Updates** is available, follow [the in-app update steps](app
 
 ## Before opening the new release
 
-1. Finish editing and wait for saves. Save any unfinished note, card, margin or paired Flow response you want to keep. These drafts stay in the tab. Use **Settings → Export backup** and [verify the download](backup.md). Keep the dated `.lumen` file and the original books somewhere private.
+1. Finish editing and wait for saves. Save any unfinished note, card, margin or paired Flow response you want to keep. These drafts stay in the tab. Use **Settings → Backups → Export backup** and [verify the download](backup.md). Keep the dated `.lumen` file and the original books somewhere private.
 2. Close all Lumen tabs and installed app windows. For the portable edition, stop the old server and start the new one using [the portable guide](portable.md).
 3. Reopen Lumen and check a familiar note, book and card. If an offline update is waiting, close all Lumen windows again and reopen with the new server running. Check the release number in **Settings** before restoring a backup made in 2.0.
 

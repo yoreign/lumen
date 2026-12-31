@@ -4,7 +4,7 @@ Open **Library** with **G L**. A shelf groups books without copying their files.
 
 ## Try it with the examples
 
-If your Library is empty, [import your own books](importing.md) or choose **Settings → Add examples** to follow along.
+If your Library is empty, [import your own books](importing.md) or choose **Settings → Examples → Add examples** to follow along.
 
 1. Press **S**, name the shelf “Attention seminar” and check _The Art of Memory_ and _The Focused Mind_. Choose **Create shelf**.
 2. With the original examples, you’ll see **2 books · 10 main notes · 7 flashcards**. Press **Shift+R** to practice. Press **Space** to reveal an answer and **1–4** to respond. Press **Esc** to return. Practice leaves the review history alone.
