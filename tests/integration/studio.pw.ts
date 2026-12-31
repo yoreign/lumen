@@ -344,13 +344,22 @@ test('a published board opens its note, keeps direct edits and creates another v
   await expect(article).toContainText(memo)
   await button(page, 'Settings').click()
   const { data } = await downloadBackup(page)
-  const versions = data.notes.filter((n) => n.tags.includes('Synthesis'))
+  // Tags are canonical lowercase. Deck names keep their display case.
+  const versions = data.notes.filter((n) => n.tags.includes('synthesis'))
   expect(versions.map((n) => n.title)).toEqual([title, title + ' (2)'])
   expect(versions[0].body).toBe(direct)
   expect(data.cards.filter((c) => c.deck === 'Synthesis')).toMatchObject([
     { noteId: versions[0].id, back: response },
   ])
   expect(data.boards![0].resultId).toBe(versions[1].id)
+  await page.keyboard.press('Escape')
+  const topic = page
+    .getByRole('complementary', { name: 'Sidebar' })
+    .getByRole('button', { name: /^synthesis\s*2$/i })
+  await topic.click()
+  await expect(topic).toHaveAttribute('aria-current', 'page')
+  for (const note of versions)
+    await expect(page.locator('.notes-list').getByText(note.title, { exact: true })).toBeVisible()
 })
 
 test('a failed synthesis stays available for retry without claiming success or scheduling twice', async ({
