@@ -10,7 +10,7 @@ import { Offline } from '../Offline'
 import { CodexSetting } from '../assistant/CodexSetting'
 import { useMemo, useSyncExternalStore, useState, useEffect, useRef } from 'react'
 import { useWorkspace } from '../context'
-import { download } from '../utils'
+import { downloadLibrary } from '../storage/downloadLibrary'
 import { inspectExamples } from '../seed'
 import { AppUpdates } from './AppUpdates'
 import { SettingsLayout, type SettingsSection } from './SettingsLayout'
@@ -124,51 +124,10 @@ export function Settings({ initial }: { initial?: SettingsSection }) {
     setStatus('Gathering your books…')
     setRecover(false)
     try {
-      const { exportBackup, recoveryBackup } = await import('../backup')
-      let memoryOnly = false
-      const file = await store.prepareBackup(
-        data,
-        () => {
-          if (recovery) return recoveryBackup(data, store.getBlob)
-          return exportBackup(data, store.getBlob, (fraction) =>
-            setStatus('Preparing backup · ' + Math.floor(100 * fraction) + '%'),
-          )
-        },
-        recovery
-          ? (read) => {
-              memoryOnly = true
-              return recoveryBackup(data, read)
-            }
-          : undefined,
-      )
-      if (!file) {
-        setStatus(
-          !trial && store.snapshot().status === 'saved'
-            ? 'The library changed. Reload this tab, then export again.'
-            : 'The library changed. Keep this tab open and try exporting again.',
-        )
-        return
-      }
-      if (memoryOnly) {
-        download(file, 'Lumen-tab-recovery.lumen')
-        setStatus('Recovery copy prepared. Books and diagrams stored only on disk were left out.')
-        return
-      }
-      const name = recovery ? 'recovery' : new Date().toISOString().slice(0, 10)
-      download(file, 'Lumen-' + name + (proposal && !recovery ? '-before-restore' : '') + '.lumen')
-      setStatus(
-        recovery
-          ? 'Recovery copy prepared. Unavailable files were left out.'
-          : 'Backup prepared. Check that the file finished downloading and keep it somewhere safe.',
-      )
-    } catch (e) {
-      if (recovery) {
-        download(new Blob([JSON.stringify(data)], { type: 'application/json' }), 'Lumen-raw-data.json')
-        setStatus('Raw JSON prepared for manual recovery. Only .lumen files can be restored here.')
-        return
-      }
-      setRecover(true)
-      setStatus(e instanceof Error ? e.message : 'Backup failed.')
+      const outcome = await downloadLibrary(store, data, setStatus, recovery, !!proposal)
+      setRecover(outcome === 'retry')
+    } catch {
+      setStatus('The download failed. Keep this tab open and try again.')
     } finally {
       setBusy(false)
     }
@@ -223,6 +182,7 @@ export function Settings({ initial }: { initial?: SettingsSection }) {
       title: samples ? 'Remove example library?' : 'Add example library?',
       description: checked.description,
       label: samples ? 'Remove examples' : 'Add examples',
+      tone: samples ? 'danger' : 'primary',
       action: () => updateExamples(checked.apply()),
     })
   }

@@ -15,8 +15,6 @@ import {
   useRef,
   lazy,
   Suspense,
-  Component,
-  type ReactNode,
 } from 'react'
 import { createRoot } from 'react-dom/client'
 import { flushSync } from 'react-dom'
@@ -51,6 +49,7 @@ import type { Source, Library, Write } from './types'
 import type { Flashcard } from './recall/types'
 import { dailyPlan } from './recall/daily'
 import Shell from './Shell'
+import { LoadBoundary, OpeningDialog } from './LoadBoundary'
 import { getBoard } from './studio/boards'
 import Jump from './navigation/Jump'
 import Commands from './navigation/Commands'
@@ -123,29 +122,6 @@ function getRoute(store: Store, start?: Landing) {
     checkingSource: !!checkingSource,
     options: options ?? {},
     key: history.state?.key ?? 0,
-  }
-}
-class Boundary extends Component<{ children: ReactNode }, { error: boolean }> {
-  state = { error: false }
-  static getDerivedStateFromError() {
-    return { error: true }
-  }
-  render() {
-    return this.state.error ? (
-      <div className="empty-state">
-        <h2>This view could not load</h2>
-        <p>
-          {trial
-            ? 'Reloading clears your trial. Use Backup options first if you can.'
-            : 'Try reloading Lumen. Your saved work is stored in this browser.'}
-        </p>
-        <button className="btn" onClick={() => location.reload()}>
-          Reload
-        </button>
-      </div>
-    ) : (
-      this.props.children
-    )
   }
 }
 function App({ store, recovered }: { store: Store; recovered: Recovered[] }) {
@@ -782,9 +758,13 @@ function App({ store, recovered }: { store: Store; recovered: Recovered[] }) {
     <Context.Provider value={ctx}>
       <TimerProvider>
         <Shell list={route.list}>
-          <Boundary key={page === 'notes' ? page : reopened + ':' + page + id}>
+          <LoadBoundary
+            store={store}
+            home={page === 'desk' ? undefined : () => go('desk')}
+            key={page === 'notes' ? page : reopened + ':' + page + id}
+          >
             <Suspense fallback={<div className="empty-state">Opening…</div>}>{content()}</Suspense>
-          </Boundary>
+          </LoadBoundary>
         </Shell>
         {recovery[0] && (
           <RecoverWriting
@@ -795,18 +775,21 @@ function App({ store, recovered }: { store: Store; recovered: Recovered[] }) {
           />
         )}
         {jump && <Jump recent={openRecent} />}
-        {overlay &&
-          (overlay.kind === 'create' || overlay.kind === 'search' || overlay.kind === 'help' ? (
-            <Commands key={overlay.kind} kind={overlay.kind} />
-          ) : overlay.kind === 'note' || overlay.kind === 'card' ? (
-            <DraftEditor key={overlay.kind} overlay={overlay} />
-          ) : overlay.kind === 'cite' ? (
-            <CitePassage source={overlay.source} />
-          ) : (
-            <Suspense fallback={null}>
-              <Dialogs key={overlay.kind} overlay={overlay} />
+        {overlay && (
+          <LoadBoundary key={overlay.kind} store={store} dismiss={() => show(null)}>
+            <Suspense fallback={<OpeningDialog dismiss={() => show(null)} />}>
+              {overlay.kind === 'create' || overlay.kind === 'search' || overlay.kind === 'help' ? (
+                <Commands key={overlay.kind} kind={overlay.kind} />
+              ) : overlay.kind === 'note' || overlay.kind === 'card' ? (
+                <DraftEditor key={overlay.kind} overlay={overlay} />
+              ) : overlay.kind === 'cite' ? (
+                <CitePassage source={overlay.source} />
+              ) : (
+                <Dialogs key={overlay.kind} overlay={overlay} />
+              )}
             </Suspense>
-          ))}
+          </LoadBoundary>
+        )}
         {returnReview && !overlay && !operation && (
           <aside className="return-review">
             <button className="btn" onClick={() => show(returnReview)}>
@@ -830,38 +813,50 @@ function App({ store, recovered }: { store: Store; recovered: Recovered[] }) {
 const root = createRoot(document.getElementById('root')!)
 openLibrary(() =>
   root.render(
-    <div className="empty-state">
+    <main className="empty-state load-problem library-status" role="status">
       <h1>Updating your library</h1>
-      <p>Close older Lumen tabs to finish the update. Your saved notes and books will stay here.</p>
-    </div>,
+      <p>
+        Finish your work and close older Lumen tabs to continue. Your saved notes and books will stay
+        here.
+      </p>
+    </main>,
   ),
 )
   .then((store) => {
     recoverDrafts(store.snapshot().data)
     root.render(
-      <Boundary>
+      <LoadBoundary store={store}>
         <TourProvider>
           <App store={store} recovered={takeInterrupted(store.snapshot().data)} />
         </TourProvider>
-      </Boundary>,
+      </LoadBoundary>,
     )
   })
   .catch((error) => {
     const newer = error?.name === 'VersionError'
+    const full = error?.name === 'QuotaExceededError'
     if (!newer) console.error(error)
     root.render(
-      <div className="empty-state">
+      <main className="empty-state load-problem library-status">
         <h1>{newer ? 'Your library uses a newer Lumen version' : 'Couldn’t open your library'}</h1>
-        <p>
-          {newer
-            ? 'Your saved work is intact. Close old tabs and open the latest release on this address. Keep your browser’s site data.'
-            : trial
-              ? 'Try opening the downloaded trial in a current browser on your computer.'
-              : 'Lumen needs IndexedDB storage. Allow site data in your browser and try again.'}
+        <p role="alert">
+          {trial
+            ? 'Try opening the downloaded trial in a current browser on your computer.'
+            : newer
+              ? 'Close older tabs and open the latest release at this address.'
+              : full
+                ? 'There isn’t enough storage to open Lumen. Free up space on your device and try again.'
+                : 'Lumen needs IndexedDB storage. Allow site data in your browser and try again.'}
         </p>
-        <button className="btn" onClick={() => location.reload()}>
+        {!trial && (
+          <p>
+            Keep your browser’s site data for <strong>{location.origin}</strong>. Clearing it deletes
+            your local library.
+          </p>
+        )}
+        <button className="btn primary" onClick={() => location.reload()}>
           Try again
         </button>
-      </div>,
+      </main>,
     )
   })

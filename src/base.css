@@ -487,3 +487,30 @@ kbd {
 .restore-progress p {
   color: var(--muted);
 }
+
+.load-problem {
+  margin: auto;
+  min-height: 65%;
+  color: var(--ink);
+}
+.load-problem > svg {
+  color: var(--ring);
+}
+.load-problem p {
+  line-height: 1.65;
+  color: var(--muted);
+}
+.load-problem .row {
+  justify-content: center;
+  margin-top: 8px;
+}
+.modal .load-problem {
+  padding: 18px 0 2px;
+}
+.library-status {
+  min-height: 100%;
+  overflow-wrap: anywhere;
+}
+.library-status h1 {
+  max-width: 26ch;
+}
