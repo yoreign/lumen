@@ -69,9 +69,13 @@ after(async () => {
   if (scratch) rmSync(scratch, { recursive: true, force: true })
 })
 
-async function start(root, port = 0) {
+async function start(root, launcher, port = 0) {
+  const python = launcher === 'Python'
   const script = pathToFileURL(resolve('tests/update-feed.mjs')).href
-  const p = spawn(process.execPath, ['--import', script, 'serve.mjs', '--port', String(port)], {
+  const args = python
+    ? ['-ISB', resolve('tests/update-feed.py'), String(port)]
+    : ['--import', script, 'serve.mjs', '--port', String(port)]
+  const p = spawn(python ? 'python3' : process.execPath, args, {
     cwd: root,
     stdio: ['ignore', 'pipe', 'inherit'],
   })
@@ -95,18 +99,23 @@ async function start(root, port = 0) {
   }
 }
 
-for (const offline of [false, true])
+for (const [launcher, offline] of [
+  ['Node', false],
+  ['Node', true],
+  ['Python', true],
+])
   test(
-    'a saved note survives an in-app upgrade, reload and server restart' +
+    launcher +
+      ' preserves a saved note across an in-app upgrade, reload and server restart' +
       (offline ? ' with an offline copy' : ''),
     { timeout: 240_000 },
     async (t) => {
       const root = mkdtempSync(join(scratch, 'Lumen portable '))
-      for (const file of ['dist', 'scripts', 'serve.mjs'])
+      for (const file of ['dist', 'scripts', 'launch', 'serve.mjs'])
         cpSync(file, join(root, file), { recursive: true })
       for (const file of [assetName, 'test-release.json']) cpSync(join(scratch, file), join(root, file))
       const original = readFileSync(join(root, 'dist/index.html'))
-      let server = await start(root)
+      let server = await start(root, launcher)
       const context = await browser.newContext({ reducedMotion: 'reduce' })
       t.after(async () => {
         await context.close()
@@ -162,6 +171,20 @@ for (const offline of [false, true])
       ])
       await expect(version).toHaveAttribute('content', pkg.version)
       await expect(page).toHaveURL(saved)
+      // Consent to install does not imply consent to reload. Closing the
+      // dialog and returning later must still allow a last local backup.
+      await page.keyboard.press('Escape')
+      await expect(note).toBeVisible()
+      await button('Settings').click()
+      await button('Updates').click()
+      await expect(button('Reload Lumen')).toBeEnabled()
+      const [lastCopy] = await Promise.all([
+        page.waitForEvent('download'),
+        button('Back up first').click(),
+      ])
+      const last = inspectBackup(readFileSync(await lastCopy.path()))
+      assert.deepEqual(last.data, before.data)
+      assert.deepEqual(last.attachments, before.attachments)
       if (other) {
         await button('Reload Lumen').click()
         await expect(panel).toContainText('Close the other Lumen tabs', { timeout: 90_000 })
@@ -195,7 +218,7 @@ for (const offline of [false, true])
         await expect(version).toHaveAttribute('content', next)
         await context.setOffline(false)
       }
-      server = await start(root, port)
+      server = await start(root, launcher, port)
       execFileSync(process.execPath, ['scripts/check-local.mjs', '--running', port], {
         cwd: root,
         timeout: 15000,
