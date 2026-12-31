@@ -271,8 +271,14 @@
   text-align: left;
   width: 100%;
 }
-.note-destination:has(.link-label) {
+.note-destination:has(.link-label, .linked-source) {
   padding-block: 4px;
+}
+.note-destination .linked-source {
+  display: block;
+  margin: 2px 0 4px 24px;
+  font-size: 12px;
+  overflow-wrap: anywhere;
 }
 .note-destination .link-label {
   margin: 0 0 2px 24px;

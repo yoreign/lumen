@@ -116,12 +116,16 @@ for (const outline of [true, false]) {
       await make.uncheck()
       await dialog(page).getByLabel('Main note title').press('Control+Enter')
       await expect(page.getByRole('heading', { name: question + ' (2)', exact: true })).toBeVisible()
-      const destination = original.title + (outline ? ' (restored)' : ' (2)')
-      await page
+      // A reference uses its quoted passage for the visible link, even when
+      // a separate main note has the same title or a wiki name was reused.
+      const destination = page
         .getByRole('article')
-        .getByRole('button', { name: destination, exact: true })
-        .first()
-        .click()
+        .locator('.note-related')
+        .getByRole('button', { name: source.quote, exact: true })
+      await expect(destination).toHaveAccessibleDescription(
+        /Reference entry · The Art of Memory · Section 1/,
+      )
+      await destination.click()
       await expect(page.getByRole('article').locator('.source-quote')).toContainText(source.quote)
       await page.keyboard.press('g')
       await page.keyboard.press('s')

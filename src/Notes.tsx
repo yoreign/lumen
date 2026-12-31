@@ -48,7 +48,7 @@ import { indexIdeas, indexNotes, normalize, wiki } from './links'
 import { useSuggestions } from './discovery/useSuggestions'
 import { clue } from './discovery/rank'
 import { setNoteLink, saveNote } from './versions'
-import { inInbox, isCapture, jot, noteLabel, roleNames, roleOf } from './zettel/roles'
+import { inInbox, isCapture, jot, noteLabel, referencePlace, roleNames, roleOf } from './zettel/roles'
 import { topicLine } from './zettel/topics'
 import { rankedMatches } from './search'
 import { Paged, PageButtons } from './Paged'
@@ -174,6 +174,11 @@ function Destination({
         <Icon size={15} /> {noteLabel(there, data.books)}
       </button>
       <div id={id}>
+        {there.role === 'reference' && there.source && (
+          <small className="linked-source muted">
+            Reference entry · {referencePlace(there.source, data.books)}
+          </small>
+        )}
         <LinkLabel here={here} there={there} reason direction={incoming ? 'in' : 'out'} />
       </div>
     </div>
