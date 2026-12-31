@@ -2,7 +2,7 @@
 
 The [printable keyboard guide](../output/pdf/lumen-keyboard-guide.pdf) has one guided study session on one side and a reference for reading, writing, mapping and review on the other.
 
-The sidebar shows your current workspace. On a phone or tablet, open the menu at the top left. **Esc** closes it. On a larger screen you can collapse the sidebar to icons. Lumen remembers this preference in this browser.
+The sidebar shows your current workspace. On a phone or tablet, open the menu at the top left. **Esc** closes it. On a larger screen you can collapse the sidebar to icons. Lumen remembers this preference in this browser. Use **Tab** to see each icon’s label. After you choose a destination with the keyboard, the next **Tab** moves into its controls.
 
 **All notes** includes the three types of notes. When you open a note from a list, Inbox or a tag, the sidebar keeps that selection as you browse. Use the search field at the top to search the whole library. The search inside a list filters that list.
 
@@ -36,6 +36,8 @@ On a main note, **T** places it on a [map](maps.md). On a map use **J/K** for st
 On a main note or on **Desk**, **Q** opens a [one-day check](forecast.md). In Connections, **Q** starts a different exercise, recalling the neighbors of a note.
 
 ## Pick a starting point
+
+A number on **New** means you have unfinished drafts in this tab. Open **New** or choose the draft count on a larger screen to resume. Finish drafts before closing the tab. The browser may warn you when you try to leave, but it cannot guarantee recovery.
 
 **Settings** has section shortcuts that stay visible while you scroll. **Library saved** in the desktop header opens **Backups**. On a phone, open the sidebar and choose **Settings → Backups**. Use **Manage examples** on the example Desk to review what would be removed. **Start fresh** in Backups clears the whole library after confirmation.
 

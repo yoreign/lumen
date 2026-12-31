@@ -215,6 +215,9 @@
   color: light-dark(#217866, #76c9b4);
   stroke-width: 2;
 }
+.local-state span:first-child .lucide-file-pen-line {
+  color: var(--ring);
+}
 .local-state:hover {
   color: var(--ink);
   text-decoration: underline;

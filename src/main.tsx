@@ -67,6 +67,7 @@ import {
   detachDrafts,
   clearStudyDrafts,
   draftCount,
+  watchDraftCount,
   protectDraftFigures,
   recoverDrafts,
 } from './drafts'
@@ -499,14 +500,19 @@ function App({ store, recovered }: { store: Store; recovered: Recovered[] }) {
   }, [])
   useLayoutEffect(() => {
     const pending = status !== 'saved' || !!operation || changedTrial
-    if (!pending && !trial) return
-    // Drafts may be the only writing in a fresh trial. Check at unload
-    // because edits outside the library do not rerender the workspace.
-    const block = (e: BeforeUnloadEvent) => {
-      if (pending || (trial && draftCount())) e.preventDefault()
+    // Session storage survives most reloads but ends with the tab. A
+    // draft can be the only writing at risk even after a library save.
+    const block = (e: BeforeUnloadEvent) => e.preventDefault()
+    const guard = () => {
+      if (pending || draftCount()) window.addEventListener('beforeunload', block)
+      else window.removeEventListener('beforeunload', block)
     }
-    window.addEventListener('beforeunload', block)
-    return () => window.removeEventListener('beforeunload', block)
+    guard()
+    const stop = watchDraftCount(guard)
+    return () => {
+      stop()
+      window.removeEventListener('beforeunload', block)
+    }
   }, [status, operation, changedTrial])
   useLayoutEffect(() => {
     setNotice((last) => (last?.item ? undefined : last))

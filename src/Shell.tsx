@@ -6,7 +6,7 @@ import {
   useSyncExternalStore,
   type ReactNode,
 } from 'react'
-import { Check, ChevronDown, Clock3, Menu, Plus, Search, TriangleAlert } from 'lucide-react'
+import { Check, ChevronDown, Clock3, FilePenLine, Menu, Plus, Search, TriangleAlert } from 'lucide-react'
 import { TimerButton } from './FocusClock'
 import { trial, assetUrl } from './edition'
 import { getPalette, watchAppearance } from './appearance'
@@ -35,6 +35,7 @@ export default function Shell({ children, list }: { children: ReactNode; list: s
   const saving = status === 'saving'
   const unfinished = useSyncExternalStore(watchDraftCount, draftCount)
   const palette = useSyncExternalStore(watchAppearance, getPalette)
+  const draftStatus = unfinished + (unfinished === 1 ? ' draft in tab' : ' drafts in tab')
   const draftLabel =
     unfinished + ' unfinished ' + (unfinished === 1 ? 'draft' : 'drafts') + ' in this tab'
   useLayoutEffect(() => {
@@ -101,17 +102,26 @@ export default function Shell({ children, list }: { children: ReactNode; list: s
             {!trial && !disconnected && (saving || status === 'saved') && (
               <button
                 className="local-state"
-                onClick={() => show({ kind: 'settings', section: 'backups' })}
+                onClick={() =>
+                  show(unfinished ? { kind: 'create' } : { kind: 'settings', section: 'backups' })
+                }
                 title={
                   saving
                     ? 'Saving in this browser. Keep this tab open.'
-                    : 'Saved in this browser. Open backup options.'
+                    : unfinished
+                      ? 'Resume your drafts and save before closing this tab.'
+                      : 'Saved in this browser. Open backup options.'
                 }
-                aria-label={(saving ? 'Saving library' : 'Library saved') + '. Open backup options'}
+                aria-label={
+                  (saving ? 'Saving library' : unfinished ? draftStatus : 'Library saved') +
+                  (unfinished ? '. Resume drafts before closing this tab' : '. Open backup options')
+                }
                 aria-busy={saving}
+                aria-haspopup="dialog"
               >
                 <span aria-hidden>
-                  <Check size={15} /> Library saved
+                  {unfinished ? <FilePenLine size={15} /> : <Check size={15} />}
+                  {unfinished ? draftStatus : 'Library saved'}
                 </span>
                 <span aria-hidden>
                   <Clock3 size={15} /> Saving…
