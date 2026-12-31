@@ -4,11 +4,15 @@ import { createHash } from 'node:crypto'
 import { readFileSync, writeFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 
+const release = JSON.parse(readFileSync('package.json', 'utf8')).version
 function offlineAssets(): Plugin {
   return {
     name: 'lumen-offline',
     apply: 'build',
     enforce: 'post',
+    transformIndexHtml() {
+      return [{ tag: 'meta', attrs: { name: 'lumen-version', content: release }, injectTo: 'head' }]
+    },
     writeBundle(output) {
       const root = output.dir!
       const paths = readdirSync(root, { recursive: true, withFileTypes: true })
@@ -36,9 +40,7 @@ function offlineAssets(): Plugin {
 }
 export default defineConfig({
   define: {
-    'import.meta.env.LUMEN_VERSION': JSON.stringify(
-      JSON.parse(readFileSync('package.json', 'utf8')).version,
-    ),
+    'import.meta.env.LUMEN_VERSION': JSON.stringify(release),
   },
   // Cache the rendering runtime independently when only study features change.
   // Keep the shell and first keyboard handlers in the initial app bundle.

@@ -1,5 +1,6 @@
 // Read-only preflight for the production and portable editions. This never
 // opens a browser, touches a profile, starts a server or follows redirects.
+import { required } from './update-bundle.mjs'
 import { createHash } from 'node:crypto'
 import { lstatSync, readdirSync, readFileSync } from 'node:fs'
 import { join, relative } from 'node:path'
@@ -8,23 +9,6 @@ import { fileURLToPath } from 'node:url'
 const root = fileURLToPath(new URL('../dist', import.meta.url))
 const read = (file) => readFileSync(join(root, file))
 const repair = 'Extract a fresh portable copy or run npm run build in the source folder.'
-// A build can have a self-consistent manifest and still lack an entire feature.
-// Require a sample from every PDF.js data folder and the standalone models/art.
-const required = [
-  '/index.html',
-  '/appearance.js',
-  '/pdfjs/cmaps/78-EUC-H.bcmap',
-  '/pdfjs/iccs/CGATS001Compat-v2-micro.icc',
-  '/pdfjs/standard_fonts/LiberationSans-Regular.ttf',
-  '/pdfjs/wasm/openjpeg.wasm',
-  '/ocr/tesseract-core-lstm.js',
-  '/ocr/tesseract-core-lstm.wasm',
-  '/ocr/eng.bin',
-  '/potion-en-v1.bin',
-  '/moonlight.webp',
-  '/moonlight.svg',
-]
-
 function checkFiles() {
   if (!lstatSync(root, { throwIfNoEntry: false })?.isDirectory())
     throw Error('Expected a regular dist folder. ' + repair)

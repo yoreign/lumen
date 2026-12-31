@@ -17,6 +17,7 @@ function fixture(t) {
   mkdirSync(join(dir, 'scripts'))
   mkdirSync(dist)
   copyFileSync('scripts/check-local.mjs', script)
+  copyFileSync('scripts/update-bundle.mjs', join(dir, 'scripts', 'update-bundle.mjs'))
   function build(module = 'export {}', omit) {
     const files = {
       '/index.html': '<title>Lumen</title>',

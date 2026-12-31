@@ -21,6 +21,7 @@ const shared = new Set([
   'serve.mjs',
   'scripts/codex.mjs',
   'scripts/check-local.mjs',
+  'scripts/update-bundle.mjs',
   'launch/serve.py',
 ])
 const roots = new Set([
@@ -78,6 +79,7 @@ for (const path of [
   'scripts/codex.mjs',
   'launch/serve.py',
   'scripts/check-local.mjs',
+  'scripts/update-bundle.mjs',
   'LOCAL-SETUP.md',
   'docs/local-codex.md',
   'docs/portable.md',
@@ -177,3 +179,23 @@ for (const [dir, files] of [
   for (const [path, bytes] of files) kit.set(dir + '/' + path, bytes)
 }
 pack('Lumen-Codex', kit)
+
+// Use only the reviewed static files that went into the portable archive.
+if (process.argv.includes('--update')) {
+  const { assetName, packUpdate, digest } = await import('./update-bundle.mjs')
+  const files = new Map(
+    [...portable].filter(([p]) => p.startsWith('dist/')).map(([path, bytes]) => [path.slice(4), bytes]),
+  )
+  const { version } = JSON.parse(new TextDecoder().decode(source.get('package.json')))
+  const update = packUpdate(files, version)
+  const name = 'release/' + assetName
+  writeFileSync(name, update)
+  const actual = readFileSync(name)
+  assert.deepEqual(actual, update)
+  console.log(
+    name,
+    version,
+    files.size + ' files, ' + (actual.length / 1048576).toFixed(1) + ' MiB, verified',
+    'sha256:' + digest(actual),
+  )
+}
