@@ -91,7 +91,13 @@ const server = http.createServer((request, response) => {
   )
   if (request.url.startsWith('/api/updates')) {
     if (updates) return void updates(request, response)
-    response.writeHead(404, { 'Cache-Control': 'no-store' }).end()
+    // Custom static builds have no updater. A normal capability check
+    // should not generate an error in the browser or expose the API.
+    const probe =
+      request.method === 'GET' &&
+      request.url === '/api/updates' &&
+      request.headers['x-lumen-update'] === '1'
+    response.writeHead(probe ? 204 : 404, { 'Cache-Control': 'no-store' }).end()
     return
   }
   if (request.url.startsWith('/api/codex')) {

@@ -101,6 +101,12 @@ class Handler(BaseHTTPRequestHandler):
         if self.server.updater and self.path.startswith("/api/updates"):
             self.server.updater.handle(self)
             return
+        if (self.command == "GET" and self.path == "/api/updates"
+                and self.headers.get_all("X-Lumen-Update") == ["1"]):
+            self.send_response(204)
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+            return
         self.send_error(404)
 
     def do_HEAD(self):

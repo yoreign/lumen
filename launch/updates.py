@@ -153,7 +153,12 @@ class NoRedirect(HTTPRedirectHandler):
 def read(url, limit, metadata=False):
     # Never follow a redirect from the API. On a download, allow just one
     # HTTPS hop from the exact release URL to GitHub's asset storage.
-    opener = build_opener(NoRedirect)
+    # Require certificate and hostname checks independently of system
+    # overrides of Python's default HTTPS handler. Local study still works
+    # on Python installations without TLS support.
+    from ssl import create_default_context
+    from urllib.request import HTTPSHandler
+    opener = build_opener(NoRedirect, HTTPSHandler(context=create_default_context()))
     deadline = time.monotonic() + (15 if metadata else 120)
     headers = {
         "User-Agent": "Lumen-Updater/1",

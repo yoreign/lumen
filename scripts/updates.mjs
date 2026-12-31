@@ -15,6 +15,9 @@ function fail(state) {
 }
 
 async function read(fetcher, url, limit, metadata = false) {
+  // The digest and the download both rely on an authenticated GitHub
+  // connection. Refuse a global opt-out even when inherited from a shell.
+  if (process.env.NODE_TLS_REJECT_UNAUTHORIZED === '0') fail('unreachable')
   const signal = AbortSignal.timeout(metadata ? 15000 : 120000)
   const request = (target) =>
     fetcher(target, {

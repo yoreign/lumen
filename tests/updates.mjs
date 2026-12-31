@@ -122,6 +122,19 @@ test('the local status is private and never performs a network check', async (t)
   assert.deepEqual(readdirSync(root), [])
 })
 
+test('an insecure parent environment cannot turn off update verification', async (t) => {
+  const { check, calls } = await launch(t)
+  const original = process.env.NODE_TLS_REJECT_UNAUTHORIZED
+  try {
+    process.env.NODE_TLS_REJECT_UNAUTHORIZED = '0'
+    assert.equal((await check()).state, 'unreachable')
+    assert.deepEqual(calls, [])
+  } finally {
+    if (original === undefined) delete process.env.NODE_TLS_REJECT_UNAUTHORIZED
+    else process.env.NODE_TLS_REJECT_UNAUTHORIZED = original
+  }
+})
+
 test('no release, rate limits, incompatible or unverified metadata and older versions are distinct', async (t) => {
   const { upstream, check, calls } = await launch(t)
   for (const [status, state] of [
