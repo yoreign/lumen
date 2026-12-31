@@ -16,7 +16,8 @@
   flex-wrap: wrap;
   gap: 12px;
 }
-.note-classification > label:first-child {
+.note-classification > .stack:first-child {
+  min-width: 0;
   flex: 1 0 min(100%, 196px);
 }
 .note-classification > label:last-child:not(:only-child) {

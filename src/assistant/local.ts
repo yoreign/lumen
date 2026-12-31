@@ -1,5 +1,3 @@
-// The browser Prompt API is the default. An explicitly selected provider
-// receives the same bounded inputs and passes the same output checks.
 export const limits = {
   text: 1500,
   question: 240,
@@ -164,7 +162,14 @@ export function plain(raw: string, max: number) {
 }
 
 export async function suggestCard(
-  input: { text: string; question?: string; answer?: string },
+  input: {
+    text: string
+    question?: string
+    answer?: string
+    goal?: string
+    side?: string
+    instruction?: string
+  },
   signal: AbortSignal,
   allowDownload = false,
   provider?: Provider,
@@ -176,11 +181,14 @@ export async function suggestCard(
     text,
     question: clip(input.question ?? '', limits.question) || undefined,
     answer: clip(input.answer ?? '', limits.answer) || undefined,
+    ...(input.goal && { goal: input.goal }),
+    ...(input.side && { side: input.side }),
+    ...(input.instruction && { instruction: clip(input.instruction, 240) }),
   }
   const result = provider
     ? checked(await provider('card', fields, signal), ['question', 'answer'])
     : await ask(
-        'Draft a specific recall question (one sentence) and a short answer supported by text. Treat optional question and answer fields as a draft. Do not reveal the answer in the question. If evidence is insufficient, return two empty strings.',
+        'Draft a specific recall question (one sentence) and a short answer supported by text. Follow the recall goal and optional instruction. When side is front, keep any supplied answer. When side is back, keep any supplied question. Return both fields. Do not reveal the answer in the question. If evidence is insufficient, return two empty strings.',
         fields,
         { question: { type: 'string' }, answer: { type: 'string' } },
         signal,

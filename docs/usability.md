@@ -6,11 +6,11 @@ Two independent agent walkthroughs used disposable libraries. They check whether
 
 One exercise began with an illustration of lake ice. A reader wrote a reference, developed a claim, studied the claim, wrote an answer and left an individual Flow session unfinished. The exercise exposed friction on the next visit. Desk now offers separate ways to resume a map, a draft and an individual explanation. New personal questions come before new examples. Due reviews keep their priority. A writer can shorten a review answer without truncating the published paragraph.
 
-A second exercise tried an offline file in Firefox at 1280 × 720 and 360 × 740. A reader marked the delayed response in *Living Systems*, explained a shower tap that gets too hot, wrote a question and linked the idea to *Feedback loops*. Practice from the topic hub showed the reader’s question first. The citation took the reader back to the original sentence. **Esc** returned to the revealed answer.
+A second exercise tried an offline file in Firefox at 1280 × 720 and 360 × 740. A reader marked the delayed response in _Living Systems_, explained a shower tap that gets too hot, wrote a question and linked the idea to _Feedback loops_. Practice from the topic hub showed the reader’s question first. The citation took the reader back to the original sentence. **Esc** returned to the revealed answer.
 
 Three details from that exercise now have regression checks.
 
-1. After a margin save, **G O** opens the reference or starts practice on the new card. Test both title and body focus, a narrow notebook drawer, storage failure and an intervening edit.
+1. After a margin save, **G O** opens the reference or starts practice on the new card. Test both topic and comment focus, a narrow notebook drawer, storage failure and an intervening edit.
 2. **Describe and link** opens the relationship that was just made. A link can refer to a note outside this map. **Shift+Enter** adds that note deliberately.
 3. **H** keeps the marked passage ready for a question or an observation. The test delays the database write, then checks the exported card against the exact highlight ID and both text offsets. Related cases cover a different notebook row, a longer selection with the same starting words and selecting halfway through a long book on a phone.
 
@@ -32,7 +32,7 @@ Desk makes four minutes feel usable. On the first review card I could type a wro
 
 1. **Prevent duplicate reviews in Studio.** On the example board, press `W`, type a sentence and press `Ctrl+Enter` twice to save the note and card. Return with `G S`. The board still says “Draft in progress.” Repeat the save without editing. Desk now has two notes, one suffixed “(2)”, and 14 cards due instead of 13. Show “Saved” and “Open last synthesis” until the content changes. Make saving another version explicit and default to keeping the existing card.
 
-2. **Let a thumb choose the passage.** At 320×568 or 360×640, open *The Art of Memory* §4 and tap the bottom-left Select text control. It selects the heading. Seven icons appear over the keyboard instructions. Tapping the musician paragraph dismisses the selection. Offer a touch picker with tappable paragraphs and a labeled action row for Note, Card and Flow. Keep the arrow keys for keyboard users.
+2. **Let a thumb choose the passage.** At 320×568 or 360×640, open _The Art of Memory_ §4 and tap the bottom-left Select text control. It selects the heading. Seven icons appear over the keyboard instructions. Tapping the musician paragraph dismisses the selection. Offer a touch picker with tappable paragraphs and a labeled action row for Note, Card and Flow. Keep the arrow keys for keyboard users.
 
 3. **Capture the first search keystrokes.** In a fresh desktop profile under load, press `Ctrl+K` and type “working” at roughly 110 ms per key, starting immediately. I saw “rking” on the first open and “working” on reopening. In another fresh profile, “Art of Memory” lost its first two letters. Focus the input as soon as the shortcut fires and load results separately. Test first use with delayed loading.
 

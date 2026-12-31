@@ -11,11 +11,14 @@ import {
 } from 'lucide-react'
 import { NoteCoach } from './assistant/Coach'
 import type { Split } from './assistant/guidance'
+import { Citation } from './zettel/Citation'
+import { TopicInput } from './zettel/TopicInput'
+import { normalizeTopics } from './zettel/topics'
 import { SourceEditor } from './zettel/Sources'
 import { SplitPreview, type ReviewedSplit } from './zettel/SplitPreview'
 import { Placement as NotePlacement } from './zettel/Placement'
 import { isMain, validPredecessor } from './zettel/branches'
-import { ensureEntry, entryForSource, sourcesOf, withSources } from './zettel/references'
+import { entryName, ensureEntry, entryForSource, sourcesOf, withSources } from './zettel/references'
 import { GitBranch, ChevronDown } from 'lucide-react'
 import { byDate, useWorkspace } from './context'
 import { useEditorFocus } from './navigation/useEditorFocus'
@@ -24,7 +27,7 @@ import { canUseWikiLink, normalize } from './links'
 import { titleMatches } from './search'
 import { sameSource, saveNote } from './versions'
 import type { Note, NoteRole, Library, Source } from './types'
-import { captureTitle, roleNames, inInbox, titleFromText } from './zettel/roles'
+import { noteLabel, roleNames, inInbox, titleFromText } from './zettel/roles'
 import { ExtractionSummary } from './zettel/ExtractionSummary'
 import { detachedBody, hasOpenEdit } from './drafts'
 import type { Extraction } from './zettel/passages'
@@ -96,7 +99,7 @@ export default function NoteForm({
   const [asking, setAsking] = useState(!!draft.question)
   const cue = useRef<HTMLTextAreaElement>(null)
   const linkButton = useRef<HTMLButtonElement>(null)
-  const [tags, setTags] = useState(draft.tags?.join(', ') ?? '')
+  const [tags, setTags] = useState(() => normalizeTopics(draft.tags ?? []))
   const [links, setLinks] = useState(draft.links ?? [])
   const [query, setQuery] = useState('')
   const [list, setList] = useState(false)
@@ -120,7 +123,7 @@ export default function NoteForm({
         body,
         question,
         source,
-        tags: tags.split(',').map((t) => t.trim()),
+        tags,
         links,
       },
       placement,
@@ -132,18 +135,7 @@ export default function NoteForm({
     [data.notes, draft.id],
   )
   const ideaOptions = useMemo(() => options.filter(isMain), [options])
-  const tagList = useMemo(
-    () => [
-      ...new Set(
-        tags
-          .split(',')
-          .map((t) => t.trim().replace(/^#/, ''))
-          .filter(Boolean),
-      ),
-    ],
-    [tags],
-  )
-  const match = body.slice(0, cursor).match(/\[\[([^\[\]\n]*)$/)
+  const match = role === 'reference' ? null : body.slice(0, cursor).match(/\[\[([^\[\]\n]*)$/)
   const choices = match ? titleMatches(options, match[1], 5) : []
   const linked = useMemo(() => new Set(links), [links])
   const linkedNotes = useMemo(() => options.filter((n) => linked.has(n.id)), [linked, options])
@@ -179,15 +171,9 @@ export default function NoteForm({
     if (role === 'reference' && !old && entryForSource(data, source))
       return setError('There is already an entry here. Open it to edit the comment.')
     const label =
-      parts?.first.title ||
-      title.trim() ||
-      (role === 'reference'
-        ? captureTitle(
-            body.trim() || source?.quote || '',
-            new Set(options.map((n) => normalize(n.title))),
-            'Page ' + source?.page,
-          )
-        : titleFromText(body))
+      role === 'reference' && source
+        ? (old?.title ?? entryName(data, source))
+        : parts?.first.title || title.trim() || titleFromText(body)
     if (
       parts &&
       (!parts.first.title ||
@@ -204,9 +190,9 @@ export default function NoteForm({
     if (!label) return setError('Give your idea a title or write a note first.')
     if (question.trim().length > 4000)
       return setError('Shorten the recall question to 4,000 characters or fewer.')
-    if (/[\[\]\n]/.test(label))
+    if (role !== 'reference' && /[\[\]\n]/.test(label))
       return setError('Use a title without square brackets so you can link to it.')
-    if (options.some((n) => normalize(n.title) === normalize(label)))
+    if (role !== 'reference' && options.some((n) => normalize(n.title) === normalize(label)))
       return setError('A note already uses this title. Give this idea a unique name.')
     if (extraction) {
       if (move && !title.trim()) return setError('Give the link a title before replacing the passage.')
@@ -227,7 +213,7 @@ export default function NoteForm({
       body: parts?.first.body ?? body.trim(),
       question: question.trim() || undefined,
       links,
-      tags: tagList,
+      tags,
       created: draft.created ?? Date.now(),
       updated: Date.now(),
     }
@@ -254,7 +240,7 @@ export default function NoteForm({
           id: uid(),
           created: Date.now(),
           updated: Date.now(),
-          tags: tagList,
+          tags,
           links: [],
           predecessor: parts.continueTrain ? note.id : undefined,
         },
@@ -321,7 +307,16 @@ export default function NoteForm({
     )
   return (
     <form
-      className={'note-form stack' + (placement ? ' continuing' : extraction ? ' extracting' : '')}
+      className={
+        'note-form stack' +
+        (role === 'reference'
+          ? ' reference-editor'
+          : placement
+            ? ' continuing'
+            : extraction
+              ? ' extracting'
+              : '')
+      }
       onSubmit={(e) => {
         e.preventDefault()
         save()
@@ -345,7 +340,7 @@ export default function NoteForm({
                   ? 'Edit ' + roleNames[role].toLowerCase()
                   : 'New ' + roleNames[role].toLowerCase()}
         </h2>
-        {onCite && !title && !body && !tags && !asking && !links.length && !list && (
+        {onCite && !title && !body && !tags.length && !asking && !links.length && !list && (
           <button type="button" className="inline-action" onClick={onCite}>
             <Link2 size={16} /> Cite in existing main note
           </button>
@@ -363,20 +358,16 @@ export default function NoteForm({
             : 'Map full or unavailable. Save as a separate note.'}
         </span>
       )}
-      <input
-        className="note-title-input"
-        autoFocus
-        value={title}
-        placeholder={
-          role === 'reference'
-            ? 'Entry title (optional)'
-            : role === 'main'
-              ? 'State your idea in one sentence'
-              : 'Name this thought'
-        }
-        aria-label="Note title"
-        onChange={(e) => setTitle(e.target.value)}
-      />
+      {role !== 'reference' && (
+        <input
+          className="note-title-input"
+          autoFocus
+          value={title}
+          placeholder={role === 'main' ? 'State your idea in one sentence' : 'Name this thought'}
+          aria-label="Note title"
+          onChange={(e) => setTitle(e.target.value)}
+        />
+      )}
       {placement && target && (
         <section className="map-placement" aria-label="Map placement">
           <div className="placement-from">
@@ -460,20 +451,13 @@ export default function NoteForm({
           setKeepSource={setKeepSource}
         />
       )}
-      {source && keepSource && !extraction && role !== 'main' && (
-        <div className="source-quote">
-          {source.quote ||
-            (data.books.find((b) => b.id === draft.source?.bookId)?.title ?? 'Source') +
-              ' · ' +
-              source.page}
-        </div>
-      )}
+      {source && !extraction && role !== 'main' && <Citation source={source} />}
       {!keepSource && !extraction && (
         <small className="muted">
           Saving removes this citation. Existing flashcards keep their own sources.
         </small>
       )}
-      {asking && (
+      {asking && role !== 'reference' && (
         <div className="note-question stack">
           <div className="between">
             <label htmlFor="note-question">Recall question</label>
@@ -518,6 +502,7 @@ export default function NoteForm({
         ) : (
           <textarea
             ref={area}
+            autoFocus={role === 'reference'}
             id="note-text"
             rows={placement || source ? 5 : 6}
             value={body}
@@ -552,13 +537,15 @@ export default function NoteForm({
             }}
           />
         )}
-        <button
-          type="button"
-          className="inline-action preview-toggle"
-          onClick={() => setPreview(!preview)}
-        >
-          {preview ? 'Write' : 'Preview'}
-        </button>
+        {role !== 'reference' && (
+          <button
+            type="button"
+            className="inline-action preview-toggle"
+            onClick={() => setPreview(!preview)}
+          >
+            {preview ? 'Write' : 'Preview'}
+          </button>
+        )}
         {!preview && choices.length > 0 && (
           <div className="wikichoices panel">
             {choices.map((n, i) => (
@@ -569,23 +556,29 @@ export default function NoteForm({
                 onClick={() => insert(n)}
               >
                 <FileText size={15} />
-                {n.title}
+                {noteLabel(n, data.books)}
               </button>
             ))}
           </div>
         )}
       </div>
+      {role === 'reference' && (
+        <div className="stack">
+          <span>Topics</span>
+          <TopicInput tags={tags} onChange={setTags} />
+        </div>
+      )}
       <NoteCoach
         draft={{
           ...draft,
           role,
-          title,
+          title: role === 'reference' ? undefined : title,
           body,
           links,
           source,
           sources: typeFields.sources,
           predecessor,
-          tags: tagList,
+          tags,
         }}
         candidates={ideaOptions}
         selection={selection}
@@ -604,40 +597,38 @@ export default function NoteForm({
           if (patch.links) setLinks(patch.links)
         }}
       />
-      <div className="note-classification">
-        <label className="stack">
-          Tags
-          <input
-            value={tags}
-            placeholder="Memory, Psychology"
-            onChange={(e) => setTags(e.target.value)}
-          />
-        </label>
-        {!extraction &&
-          !placement &&
-          !draft.id &&
-          !draft.source &&
-          !citations.length &&
-          !predecessor &&
-          !mapId && (
-            <label className="stack">
-              Note type
-              <select
-                aria-label="Note type"
-                value={role}
-                onChange={(event) => setRole(event.target.value as NoteRole)}
-              >
-                {Object.entries(roleNames)
-                  .filter(([value]) => value !== 'reference')
-                  .map(([value, label]) => (
-                    <option key={value} value={value}>
-                      {label}
-                    </option>
-                  ))}
-              </select>
-            </label>
-          )}
-      </div>
+      {role !== 'reference' && (
+        <div className="note-classification">
+          <div className="stack">
+            <span>Tags</span>
+            <TopicInput label="Tags" tags={tags} onChange={setTags} />
+          </div>
+          {!extraction &&
+            !placement &&
+            !draft.id &&
+            !draft.source &&
+            !citations.length &&
+            !predecessor &&
+            !mapId && (
+              <label className="stack">
+                Note type
+                <select
+                  aria-label="Note type"
+                  value={role}
+                  onChange={(event) => setRole(event.target.value as NoteRole)}
+                >
+                  {Object.entries(roleNames)
+                    .filter(([value]) => value !== 'reference')
+                    .map(([value, label]) => (
+                      <option key={value} value={value}>
+                        {label}
+                      </option>
+                    ))}
+                </select>
+              </label>
+            )}
+        </div>
+      )}
       {role === 'main' && (
         <>
           <SourceEditor
@@ -680,47 +671,49 @@ export default function NoteForm({
           </details>
         </>
       )}
-      <div className="row wrap">
-        {linkedNotes
-          .filter((n) => n.id !== extraction?.parent.id)
-          .map((n) => (
-            <button
-              type="button"
-              key={n.id}
-              className="btn small-btn"
-              aria-label={'Unlink ' + n.title}
-              onClick={() => {
-                setLinks(links.filter((k) => k !== n.id))
-                linkButton.current?.focus({ preventScroll: true })
-              }}
-            >
-              <span className="truncate">{n.title}</span>
-              <X size={14} />
-            </button>
-          ))}
-        <button
-          className="inline-action"
-          type="button"
-          ref={linkButton}
-          aria-expanded={list}
-          onClick={() => setList(!list)}
-        >
-          <Link2 size={16} />
-          Link a note
-        </button>
-        {!asking && (
+      {role !== 'reference' && (
+        <div className="row wrap">
+          {linkedNotes
+            .filter((n) => n.id !== extraction?.parent.id)
+            .map((n) => (
+              <button
+                type="button"
+                key={n.id}
+                className="btn small-btn"
+                aria-label={'Unlink ' + noteLabel(n, data.books)}
+                onClick={() => {
+                  setLinks(links.filter((k) => k !== n.id))
+                  linkButton.current?.focus({ preventScroll: true })
+                }}
+              >
+                <span className="truncate">{noteLabel(n, data.books)}</span>
+                <X size={14} />
+              </button>
+            ))}
           <button
             className="inline-action"
             type="button"
-            onClick={() => {
-              setAsking(true)
-              focusAfterEdit(() => cue.current?.focus())
-            }}
+            ref={linkButton}
+            aria-expanded={list}
+            onClick={() => setList(!list)}
           >
-            <CircleHelp size={16} /> Add question
+            <Link2 size={16} />
+            Link a note
           </button>
-        )}
-      </div>
+          {!asking && (
+            <button
+              className="inline-action"
+              type="button"
+              onClick={() => {
+                setAsking(true)
+                focusAfterEdit(() => cue.current?.focus())
+              }}
+            >
+              <CircleHelp size={16} /> Add question
+            </button>
+          )}
+        </div>
+      )}
       {list && (
         <div className="link-picker">
           <input
@@ -755,7 +748,7 @@ export default function NoteForm({
               }}
             >
               <Plus size={14} />
-              {n.title}
+              {noteLabel(n, data.books)}
             </button>
           ))}
         </div>

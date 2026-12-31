@@ -8,18 +8,20 @@ import type { Note } from '../types'
 import { modifierKey } from '../utils'
 import { deleteNote } from '../versions'
 import { useSafeChange } from './DeletionReview'
-import { roleNames, roleOf } from './roles'
+import { noteLabel, roleNames, roleOf } from './roles'
 import { linkPair, linkStatus, removalImpact } from './retirement'
 import './noteActions.css'
 
 function Preview({ note }: { note: Note }) {
   const { data } = useWorkspace()
   const book = note.source && data.books.find((b) => b.id === note.source?.bookId)
+  const reference = note.role === 'reference'
+  const text = note.body || (!reference && note.source?.quote)
   return (
     <div className="pair-preview">
-      <strong>{note.title || 'Untitled note'}</strong>
-      <p>{(note.body || note.source?.quote || '').slice(0, 350)}</p>
-      {book && (
+      <strong>{noteLabel(note, data.books) || 'Untitled note'}</strong>
+      {text && <p>{text.slice(0, 350)}</p>}
+      {book && (!reference || !!note.source?.quote.trim()) && (
         <small className="row">
           <BookOpen size={14} />
           <span className="truncate">{book.title}</span>
@@ -60,7 +62,7 @@ function Remove({ note }: { note: Note }) {
     <div className="stack manage-note">
       <h2>Delete this {label}?</h2>
       <section className="stack impact-review" aria-label="Deletion impact" tabIndex={0}>
-        <strong className="retire-title">{note.title || 'Untitled note'}</strong>
+        <strong className="retire-title">{noteLabel(note, data.books) || 'Untitled note'}</strong>
         {(impact.check || impact.flow || impact.second) && (
           <div className="impact-warning">
             {impact.flow && <p>This ends the open Flow session and removes its response.</p>}

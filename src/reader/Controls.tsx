@@ -1,3 +1,6 @@
+import { useWorkspace } from '../context'
+import { noteLabel } from '../zettel/roles'
+import { topicLine } from '../zettel/topics'
 import {
   useEffect,
   useLayoutEffect,
@@ -158,6 +161,17 @@ function LinkedNotes({
   open: (id: string) => void
   close?: () => void
 }) {
+  const { data } = useWorkspace()
+  const labels = choices.notes.map((note) => noteLabel(note, data.books))
+  const counts = new Map<string, number>()
+  for (const label of labels) counts.set(label, (counts.get(label) ?? 0) + 1)
+  function labelFor(i: number) {
+    const note = choices.notes[i]
+    const label = labels[i]
+    if (note.role !== 'reference' || counts.get(label) === 1) return label
+    const detail = [note.body.trim(), topicLine(note.tags)].filter(Boolean).join(' ')
+    return detail ? detail + ' · ' + label : label
+  }
   const first = useRef<HTMLButtonElement>(null)
   useLayoutEffect(() => {
     if (!choices.point) first.current?.focus({ preventScroll: true })
@@ -195,10 +209,10 @@ function LinkedNotes({
             data-note
             ref={i === 0 ? first : undefined}
             onClick={() => open(note.id)}
-            title={note.title}
+            title={labelFor(i)}
           >
             <FileText size={15} />
-            <span>{note.title || 'Untitled note'}</span>
+            <span>{labelFor(i) || 'Untitled note'}</span>
             <ArrowUpRight size={15} />
           </button>
         ))}

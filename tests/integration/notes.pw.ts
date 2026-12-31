@@ -221,9 +221,9 @@ test('local search and topic selection survive opening a result and J/K navigati
 }) => {
   await page
     .getByRole('complementary', { name: 'Sidebar' })
-    .getByRole('button', { name: /^Memory/ })
+    .getByRole('button', { name: /^memory/ })
     .click()
-  const topic = page.getByRole('heading', { name: 'Memory', exact: true })
+  const topic = page.getByRole('heading', { name: 'memory', exact: true })
   await expect(topic).toBeVisible()
   await page.keyboard.press('/')
   const input = page.getByRole('textbox', { name: 'Search notes' })
@@ -282,15 +282,15 @@ test('choosing and removing links or a question leaves keyboard focus in the edi
 test('all capture actions keep the open topic through browsing and an empty search', async ({
   page,
 }) => {
-  const topic = page.getByRole('heading', { name: 'Memory', exact: true })
+  const topic = page.getByRole('heading', { name: 'memory', exact: true })
   await page
     .getByRole('complementary', { name: 'Sidebar' })
-    .getByRole('button', { name: /^Memory/ })
+    .getByRole('button', { name: /^memory/ })
     .click()
   await expect(topic).toBeVisible()
   const form = page.getByRole('dialog')
   const tags = form.getByRole('textbox', { name: 'Tags', exact: true })
-  const dismiss = async (value = 'Memory') => {
+  const dismiss = async (value = '#memory') => {
     await expect(tags).toHaveValue(value)
     await tags.press('Escape')
     await expect(form).toHaveCount(0)
@@ -308,7 +308,7 @@ test('all capture actions keep the open topic through browsing and an empty sear
   await page.getByRole('textbox', { name: 'Search notes' }).fill('zzzz no matches')
   await expect(add).toHaveCount(2)
   await add.last().click()
-  await expect(tags).toHaveValue('Memory')
+  await expect(tags).toHaveValue('#memory')
   await form.getByRole('textbox', { name: 'Note title' }).fill('A new topic example')
   await form.getByRole('textbox', { name: 'Note', exact: true }).fill('A test of recall cues.')
   await tags.press('Control+Enter')

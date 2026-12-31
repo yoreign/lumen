@@ -23,6 +23,7 @@ import { afterSave } from './drafts'
 import { NoteSelect } from './NoteSelect'
 import { RecallCoach } from './assistant/Coach'
 import { sourcesOf, ensureEntry } from './zettel/references'
+import { titleFromText } from './zettel/roles'
 import { isMain } from './zettel/branches'
 import { pendingAnswer } from './recentNotes'
 import { indexIdeas, wikiOrText, normalize } from './links'
@@ -184,7 +185,14 @@ export default function Flow() {
     if (revision && !reference && (!session?.prompt || !session.title?.trim())) return
     if (prompt === 'custom') return question
     const original = reference ?? (!revision ? current : undefined)
-    return suggestedQuestion(session?.title, topic!, question, notes, [
+    // A reference's internal name can be just a location. Check the actual
+    // comment or passage against the answer before offering a recall cue.
+    const cueTopic =
+      reference?.role === 'reference'
+        ? titleFromText(reference.body.trim() || reference.source?.quote || '')
+        : topic
+    if (!cueTopic && !session?.title?.trim()) return
+    return suggestedQuestion(session?.title, cueTopic ?? '', question, notes, [
       draft,
       original?.body,
       original?.source?.quote,
@@ -206,7 +214,7 @@ export default function Flow() {
   const laterQuestion = session?.laterQuestion ?? suggestion ?? ''
   const cueHint =
     suggestion === null
-      ? 'The title may give away the answer. Try asking about it in your own words.'
+      ? 'This wording may give away the answer. Try asking about it in your own words.'
       : suggestion === ''
         ? 'Another note uses this prompt. Give this idea its own question.'
         : ''

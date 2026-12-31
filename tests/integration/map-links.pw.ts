@@ -116,7 +116,7 @@ test('the newly described pair stays selected for keyboard placement and compari
 test('a map keeps exact sources on the main note and excludes reference entries and fleeting notes from steps', async ({
   page: p,
 }) => {
-  const title = 'Slow tap'
+  const observation = 'The previous turn may still be changing the temperature.'
   const claim = 'A delay can conceal a prior adjustment'
   const map = 'What should I check before making another change?'
   const keys = async (...keys: string[]) => {
@@ -129,8 +129,7 @@ test('a map keeps exact sources on the main note and excludes reference entries 
   await keys('Control+Enter')
   await expect(button(p, 'Open saved fleeting note')).toBeVisible()
   await keys('s', 'ArrowDown', 'm')
-  await field(p, 'Reference entry title').fill(title)
-  await field(p, 'Margin comment').fill('The previous turn may still be changing the temperature.')
+  await field(p, 'Margin comment').fill(observation)
   await p
     .getByRole('form', { name: 'Margin comment' })
     .getByRole('button', { name: 'Create main note', exact: true })
@@ -150,7 +149,7 @@ test('a map keeps exact sources on the main note and excludes reference entries 
   await button(p, 'Add main notes').click()
   const dialog = p.getByRole('dialog')
   const query = field(p, 'Find main notes to add')
-  for (const term of ['glaciers', title]) {
+  for (const term of ['glaciers', 'changing the temperature']) {
     await query.fill(term)
     await expect(dialog.locator('.map-results button')).toHaveCount(0)
     await expect(dialog).toContainText('No matching main notes')
@@ -162,11 +161,11 @@ test('a map keeps exact sources on the main note and excludes reference entries 
   await expect(button(p, 'Think')).toBeDisabled()
   await keys('l')
   await expect(links(p)).toContainText('No main notes link')
-  await expect(links(p)).not.toContainText(title)
+  await expect(links(p)).not.toContainText(observation)
   await p.setViewportSize({ width: 1280, height: 780 })
   const data = await saved(p)
   const main = data.notes.find((n) => n.title === claim)!
-  const note = data.notes.find((n) => n.title === title)!
+  const note = data.notes.find((n) => n.role === 'reference' && n.body === observation)!
   expect(main.source?.entryId).toEqual(note.id)
   expect(main.source?.quote).toEqual(note.source?.quote)
   expect(note.links).toEqual([])

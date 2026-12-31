@@ -63,15 +63,16 @@ test('only an explicit command reads a full scan, even after an offline restart,
     const quote = 'Sunlight warms the lake.'
     await editor(page).fill('   ' + quote + '\n')
     await editor(page).press('Control+Enter')
-    await expect(page.locator('.source-quote')).toHaveText(quote)
-    const title = 'Incoming solar energy'
-    await page.getByLabel('Note title').fill(title)
-    await page.getByLabel('Comment', { exact: true }).fill('What changes when ice gives way to water?')
+    await expect(page.locator('.source-quote p')).toHaveText(quote)
+    const comment = 'What changes when ice gives way to water?'
+    await page.getByRole('dialog').getByLabel('Topics', { exact: true }).fill('#solar energy')
+    await page.getByLabel('Comment', { exact: true }).fill(comment)
     await page.keyboard.press('Control+Enter')
     await button(page, 'Previous page').click()
     await expect(page.getByText('Another chance to remember.')).toBeVisible()
     await button(page, 'Margin').click()
-    await page.locator('.reader-linked').filter({ hasText: title }).click()
+    await page.locator('.reader-linked').filter({ hasText: comment }).click()
+    await expect(page.getByRole('article')).toContainText('#solar energy')
     await expect(page.locator('.source-quote')).toContainText(quote)
     await page.locator('.source-quote button').click()
     await expect(button(page, 'Read text from scan')).toBeVisible()
@@ -164,7 +165,7 @@ test('cancel while the language model loads, then recover manually from a missin
     await expect(button(page, 'New reference entry')).toBeDisabled()
     await editor(page).fill('Water stores heat.')
     await button(page, 'New reference entry').click()
-    await expect(page.locator('.source-quote')).toHaveText('Water stores heat.')
+    await expect(page.locator('.source-quote p')).toHaveText('Water stores heat.')
     expect(attempts).toBe(2)
   } finally {
     release()

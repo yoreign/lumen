@@ -125,7 +125,7 @@ test('book recall keeps a filtered shelf, previews the precise quote and carries
     source: { bookId: 'guide-1', page: 2, quote },
     body: revision,
     links: ['idea-6'],
-    tags: ['Systems'],
+    tags: ['systems'],
   })
   expect(data.books).toEqual(before.books)
   expect(data.cards).toEqual(before.cards)

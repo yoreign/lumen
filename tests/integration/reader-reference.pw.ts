@@ -1,6 +1,7 @@
 import type { Locator, Page } from '@playwright/test'
 import { exportBackup } from '../../src/backup'
 import { epubFixture, pdfFixture } from '../reader/fixtures'
+import { downloadBackup } from './download'
 import { expect, goToDesk, test } from './harness'
 
 const button = (page: Page | Locator, name: string) => page.getByRole('button', { name, exact: true })
@@ -9,6 +10,7 @@ const actions = (page: Page) => page.getByRole('group', { name: 'Passage actions
 const margin = (page: Page) => page.getByRole('form', { name: 'Margin comment' })
 const comment = (page: Page) =>
   margin(page).getByRole('textbox', { name: 'Margin comment', exact: true })
+const topics = (form: Locator) => form.getByRole('textbox', { name: 'Topics', exact: true })
 const reference = (page: Page) => page.getByRole('region', { name: 'Reference note', exact: true })
 
 async function read(page: Page, file: ReturnType<typeof epubFixture>) {
@@ -28,6 +30,95 @@ async function select(text: Locator) {
   })
   await expect(actions(text.page())).toBeVisible()
 }
+
+test('margin and full editor open on the comment and preserve topics without a reference title', async ({
+  page,
+}) => {
+  const quote = 'Stars are visible after dusk.'
+  const observation = 'A darker sky makes the contrast stronger.'
+  const revision = 'Compare the contrast in Figure #Dusk.'
+  const quick = margin(page)
+  const full = page.getByRole('dialog')
+  const input = full.getByRole('textbox', { name: 'Comment', exact: true })
+  const article = page.getByRole('article')
+  await read(page, epubFixture())
+  await select(area(page).getByText(quote, { exact: true }))
+  await page.keyboard.press('m')
+  await expect(comment(page)).toBeFocused()
+  await expect(quick.getByRole('textbox', { name: /title/i })).toHaveCount(0)
+  await comment(page).fill(observation)
+  await topics(quick).pressSequentially('#Light #ENERGY #light')
+  await button(quick, 'Full editor').click()
+  await expect(input).toBeFocused()
+  await expect(input).toHaveValue(observation)
+  await expect(full.getByRole('textbox', { name: /title/i })).toHaveCount(0)
+  await expect(topics(full)).toHaveValue('#light #energy')
+  await topics(full).fill('#light #Energy, Night Sky, #LIGHT')
+  await button(full, 'Save reference entry').click()
+  const row = page.locator('.reader-quote')
+  await expect(row).toHaveCount(1)
+  await expect(row).toContainText(quote)
+  await expect(row).toContainText(observation)
+  await expect(row).toContainText('#light #energy #night sky')
+  const id = await row.getAttribute('data-entry-id')
+  expect(id).toBeTruthy()
+  await row.locator('.reader-linked').click()
+  await expect(article.locator('.source-quote p')).toHaveText(quote)
+  await expect(article.locator('.prose')).toHaveText(observation)
+  await expect(article.getByRole('heading', { level: 1 })).toHaveCount(0)
+  const savedTopics = article.getByRole('group', { name: 'Topics' }).getByRole('button')
+  await expect(savedTopics).toHaveText(['#light', '#energy', '#night sky'])
+  await page.reload()
+  await button(article, 'Edit comment').click()
+  await expect(input).toBeFocused()
+  await expect(input).toHaveValue(observation)
+  await expect(topics(full)).toHaveValue('#light #energy #night sky')
+  await input.fill(revision)
+  await topics(full).fill('Night Sky, contrast, #CONTRAST')
+  await topics(full).press('Control+Enter')
+  await expect(article.locator('.prose')).toHaveText(revision)
+  await expect(savedTopics).toHaveText(['#night sky', '#contrast'])
+  await article.locator('.source-quote button').click()
+  await button(page, 'Margin').click()
+  await expect(row).toHaveAttribute('data-entry-id', id!)
+  await button(row, 'Edit comment').click()
+  await expect(comment(page)).toBeFocused()
+  await expect(comment(page)).toHaveValue(revision)
+  await expect(topics(quick)).toHaveValue('#night sky #contrast')
+})
+
+test('a highlight can have topics without a comment or a second reference entry', async ({ page }) => {
+  const quote = 'Stars are visible after dusk.'
+  await read(page, epubFixture())
+  await select(area(page).getByText(quote, { exact: true }))
+  await page.keyboard.press('h')
+  await expect(page.getByText(/Saved to this book’s reference note/)).toBeVisible()
+  await button(actions(page), 'Add comment').click()
+  await expect(comment(page)).toHaveValue('')
+  const tags = topics(margin(page))
+  await tags.fill('LIGHT, night sky, #Light')
+  await tags.press('Control+Enter')
+  await expect(page.getByText('Comment saved · Section 1', { exact: true })).toBeVisible()
+  await page.reload()
+  await button(page, 'Margin').click()
+  const row = page.locator('.reader-quote')
+  await expect(row).toHaveCount(1)
+  await expect(row).toContainText('#light #night sky')
+  await button(row, 'Edit reference entry').click()
+  const full = page.getByRole('dialog')
+  const input = full.getByRole('textbox', { name: 'Comment', exact: true })
+  await expect(input).toBeFocused()
+  await expect(input).toHaveValue('')
+  await expect(full.locator('.source-quote p')).toHaveText(quote)
+  await expect(topics(full)).toHaveValue('#light #night sky')
+  await button(full, 'Cancel').click()
+  await button(page, 'Settings').click()
+  const { data } = await downloadBackup(page)
+  const entries = data.notes.filter((n) => n.role === 'reference')
+  expect(entries).toHaveLength(1)
+  expect(entries[0]).toMatchObject({ body: '', tags: ['light', 'night sky'] })
+  expect(data.highlights).toMatchObject([{ quote, entryId: entries[0].id }])
+})
 
 for (const format of ['epub', 'pdf'] as const) {
   test(
@@ -129,6 +220,23 @@ test('two identical passages and a page comment have independent identities in t
   const entries = page.locator('.reader-quote')
   await expect(entries).toHaveCount(3)
   await expect(entries.filter({ hasText: 'In Inbox' })).toHaveCount(1)
+  const duplicate = 'Clouds move across the horizon.'
+  const passages = entries.filter({ hasText: 'single cloud' })
+  await expect(passages).toHaveCount(2)
+  for (const tag of ['#first', '#second']) {
+    const target =
+      tag === '#second'
+        ? passages.filter({ hasText: 'In Inbox' })
+        : passages.filter({ hasNotText: 'In Inbox' })
+    await button(target, 'Add comment').click()
+    await expect(comment(page)).toHaveValue('')
+    await comment(page).fill(duplicate)
+    await topics(margin(page)).fill(tag)
+    await button(margin(page), 'Save comment').click()
+    await expect(target).toContainText(duplicate)
+    await expect(target).toContainText(tag)
+  }
+  await expect(entries).toHaveCount(3)
   await button(page, 'Open reference note').click()
   const rows = reference(page).getByRole('listitem')
   await expect(rows).toHaveCount(3)
@@ -138,9 +246,32 @@ test('two identical passages and a page comment have independent identities in t
   expect(new Set(ids).size).toBe(3)
   await reference(page).getByRole('searchbox').fill('single cloud')
   await expect(rows).toHaveCount(2)
+  await expect(rows.filter({ hasText: duplicate })).toHaveCount(2)
   await expect(rows.filter({ hasText: 'In Inbox' })).toHaveCount(1)
+  await reference(page).getByRole('searchbox').fill('second')
+  await expect(rows).toHaveCount(1)
+  await expect(rows).toContainText('In Inbox')
   await reference(page).getByRole('searchbox').fill('section-wide')
   await expect(rows).toHaveCount(1)
+  await button(page.getByRole('dialog'), 'Close').click()
+  await button(page, 'Settings').click()
+  const { data } = await downloadBackup(page)
+  const matching = data.notes
+    .filter((n) => n.role === 'reference' && n.body === duplicate)
+    .sort((a, b) => a.source!.start! - b.source!.start!)
+  expect(matching).toHaveLength(2)
+  const [first, second] = matching.map((n) => n.source!)
+  expect(first.quote).toBe('Follow the movement of a single cloud above the horizon.')
+  expect(second.quote).toBe(first.quote)
+  expect(first.start).toBeLessThan(second.start!)
+  expect(matching.map((n) => n.tags)).toEqual([['first'], ['second']])
+  expect(data.highlights).toHaveLength(2)
+  for (const entry of matching) {
+    expect(entry.source?.entryId).toBe(entry.id)
+    expect(data.highlights).toContainEqual(
+      expect.objectContaining({ id: entry.source!.highlightId, entryId: entry.id }),
+    )
+  }
 })
 
 test('older shared highlights keep other comments safe while the reader resolves direct and written links', async ({
@@ -198,7 +329,8 @@ test('older shared highlights keep other comments safe while the reader resolves
   const review = async () => {
     await button(first, 'Review removal of reference entry').click()
     await expect(dialog).toContainText('Several comments share this highlight')
-    await dialog.getByRole('button', { name: /First comment/ }).click()
+    await expect(dialog.getByRole('button', { name: /A separate idea/ })).toHaveCount(1)
+    await dialog.getByRole('button', { name: /Evening/ }).click()
     await expect(dialog).toContainText('The shared highlight and other comments stay in place')
   }
   await button(first, 'Edit comment').click()

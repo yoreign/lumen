@@ -1,0 +1,64 @@
+.topic-input {
+  position: relative;
+  width: 100%;
+  min-width: 0;
+}
+.topic-input .entry-topics {
+  width: 100%;
+}
+.note-form .stack:has(> .topic-input) {
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 550;
+}
+.topic-options {
+  position: absolute;
+  z-index: 4;
+  inset-inline: 0;
+  top: calc(100% + 5px);
+  padding: 5px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--paper);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  box-shadow: var(--shadow);
+}
+.topic-options[data-side='above'] {
+  top: auto;
+  bottom: calc(100% + 5px);
+}
+.topic-options button {
+  display: flex;
+  width: 100%;
+  min-height: 36px;
+  padding: 6px 10px;
+  border-radius: 6px;
+  justify-content: flex-start;
+  font-weight: 500;
+  font-size: 14px;
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+.topic-options button:hover,
+.topic-options [aria-selected='true'] {
+  background: var(--soft);
+}
+.topic-options [aria-selected='true'] {
+  box-shadow: inset 3px 0 var(--ring);
+}
+@media (max-width: 680px) {
+  .topic-input .entry-topics {
+    font-size: 16px;
+  }
+  .topic-options button {
+    min-height: 42px;
+  }
+}
+@media (max-height: 480px) {
+  #root:has(.reader-panel .topic-options) > .toast {
+    top: max(10px, env(safe-area-inset-top));
+    bottom: auto;
+  }
+}

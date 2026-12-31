@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type KeyboardEvent, type RefObject } from 
 import { assetUrl } from '../edition'
 import { FileText, Highlighter, Moon, NotebookPen, X } from 'lucide-react'
 import { useWorkspace } from '../context'
-import { titleFromText } from '../zettel/roles'
+import { topicLine } from '../zettel/topics'
 import { bookEntries } from './bookLog'
 import type { Highlight, Note, ReaderProps, Source } from '../types'
 import type { ReadingDocument, Section } from './document'
@@ -179,7 +179,6 @@ function Notebook({
         const { source } = row
         const note = row.kind === 'note' ? row.note : undefined
         const mark = row.kind === 'note' ? row.mark : row
-        const hasTitle = note && note.title !== titleFromText(source.quote)
         const hidden = mark && 'hidden' in mark && mark.hidden
         const color = mark && !hidden ? colors.find((c) => c === mark.color) || 'yellow' : undefined
         return (
@@ -203,17 +202,15 @@ function Notebook({
               </small>
               {source.quote && <span>{snippet(source.quote)}</span>}
             </button>
-            {note && (note.body || hasTitle) && (
+            {note && (note.body || note.tags.length > 0) && (
               <button
                 className="reader-linked"
                 data-note-id={note.id}
                 title="Open reference entry"
                 onClick={() => openNote(note.id)}
               >
-                {hasTitle && <strong>{note.title}</strong>}
-                {note.body && (note.title !== note.body || !hasTitle) && (
-                  <span>{snippet(note.body)}</span>
-                )}
+                {note.body && <span>{snippet(note.body)}</span>}
+                {note.tags.length > 0 && <small>{topicLine(note.tags)}</small>}
               </button>
             )}
             <div className="reader-quote-options">

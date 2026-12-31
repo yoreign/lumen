@@ -1,6 +1,7 @@
 import {
   lazy,
   Suspense,
+  useCallback,
   useId,
   useImperativeHandle,
   useLayoutEffect,
@@ -9,7 +10,8 @@ import {
   useState,
   type Ref,
 } from 'react'
-import { ArrowLeftRight, ChevronRight, CornerDownRight, Lightbulb } from 'lucide-react'
+import { ChevronDown, ChevronRight, CornerDownRight, Lightbulb } from 'lucide-react'
+import type { DraftSession } from '../assistant/CardAdvisor'
 import { MathText } from '../math/MathText'
 import type { Note } from '../types'
 import { modifierKey } from '../utils'
@@ -32,6 +34,7 @@ type Props = {
   differentSource: boolean
   front: string
   back: string
+  onSession: (session?: DraftSession) => void
   onUse: (front: string, back: string) => void
 }
 
@@ -56,9 +59,17 @@ export default function CardIdeas({
   differentSource,
   front,
   back,
+  onSession,
   onUse,
 }: Props) {
   const warningId = useId()
+  const templateId = useId()
+  const [templates, setTemplates] = useState(false)
+  const [drafting, setDrafting] = useState(false)
+  const toggleAI = useCallback((expanded: boolean) => {
+    setDrafting(expanded)
+    if (expanded) setTemplates(false)
+  }, [])
   const body = note?.body.trim() ?? ''
   const passage = quote?.trim() ?? ''
   const both = !!(body && passage && body !== passage)
@@ -73,9 +84,11 @@ export default function CardIdeas({
   const text = fromQuote ? passage : body
   const context = fromQuote ? undefined : note
   const choices = useMemo(() => {
-    const items = suggestCards({ text, title: context?.title, cue: context?.question }).filter(
-      (item) => item.front,
-    )
+    const items = suggestCards({
+      text,
+      title: context?.role === 'reference' ? undefined : context?.title,
+      cue: context?.question,
+    }).filter((item) => item.front)
     // A saved recall question normally occupies the editor already.
     if (context?.question && items[0]?.front === context.question.trim() && items.length > 1)
       return [...items.slice(1), items[0]]
@@ -103,121 +116,148 @@ export default function CardIdeas({
     observer.observe(box)
     observer.observe(box.firstElementChild)
     return () => observer.disconnect()
-  }, [current])
+  }, [current, templates])
 
   function next() {
+    if (drafting) return
+    setTemplates(true)
     if (choices.length > 1) setPosition((index + 1) % choices.length)
     requestAnimationFrame(() => panel.current?.scrollIntoView({ block: 'nearest' }))
   }
   function apply() {
+    if (drafting) return
+    setTemplates(true)
     if (current && !same) onUse(current.front, nextBack)
   }
   useImperativeHandle(ref, () => ({ next, apply }))
 
+  const writing = note?.role === 'reference' ? 'My comment' : 'My note'
+  const sourcePicker = both && (
+    <div className="model-segments lc-draft-picker" role="group" aria-label="Draft from">
+      <span>Draft from</span>
+      {[true, false].map((quote) => (
+        <button
+          type="button"
+          key={String(quote)}
+          aria-pressed={fromQuote === quote}
+          onClick={() => {
+            setQuote(quote)
+            setPosition(0)
+          }}
+        >
+          {quote ? 'Passage' : writing}
+        </button>
+      ))}
+    </div>
+  )
   return (
     <section ref={panel} className="lc-ideas" aria-label="Flashcard ideas">
-      <div className="lc-ideas-bar">
-        <strong>
-          <Lightbulb size={15} aria-hidden />
-          {current ? labels[current.kind] : 'Flashcard idea'}
-        </strong>
-        {selected && <span>From selection</span>}
-        {both && (
-          <button
-            type="button"
-            aria-label={
-              fromQuote
-                ? 'From quote, switch ideas to ' + (note?.role === 'reference' ? 'comment' : 'note')
-                : (note?.role === 'reference' ? 'From comment' : 'From note') + ', switch ideas to quote'
-            }
-            onClick={() => {
-              setQuote(!fromQuote)
-              setPosition(0)
-            }}
-          >
-            {fromQuote ? 'From quote' : note?.role === 'reference' ? 'From comment' : 'From note'}
-            <ArrowLeftRight size={13} aria-hidden />
-          </button>
-        )}
-        {current && (
-          <div className="lc-idea-actions">
-            {choices.length > 1 && (
-              <>
-                <span>
-                  {index + 1} / {choices.length}
-                </span>
-                <button
-                  type="button"
-                  aria-label="Next idea"
-                  aria-keyshortcuts="Control+. Meta+."
-                  onClick={next}
-                >
-                  Next <ChevronRight size={13} aria-hidden />
-                  <kbd aria-hidden>{modifierKey} .</kbd>
-                </button>
-              </>
-            )}
-            <button
-              type="button"
-              className="lc-idea-use"
-              aria-keyshortcuts="Control+Shift+. Meta+Shift+."
-              aria-describedby={differentSource ? warningId : undefined}
-              disabled={same}
-              onClick={apply}
-            >
-              {same ? 'In editor' : frontOnly ? 'Use front' : 'Use idea'}
-              {!same && <kbd aria-hidden>{modifierKey} ⇧ .</kbd>}
-            </button>
-          </div>
-        )}
-      </div>
       {differentSource && (
         <div className="lc-idea-source" role="status" id={warningId}>
-          The linked note doesn’t cite this exact source. Using an idea keeps the citation below.
+          The linked note doesn’t cite this exact source. Applying a draft keeps the citation below.
         </div>
       )}
-      <div
-        ref={preview}
-        className="lc-idea-preview"
-        aria-live="polite"
-        aria-atomic="true"
-        tabIndex={scrollable ? 0 : undefined}
-      >
-        {current ? (
-          <div>
-            <div dir="auto">
-              <span className="sr-only">{labels[current.kind]} suggestion. Front. </span>
-              <MathText text={current.front} />
-            </div>
-            {current.back && (
-              <div className="lc-idea-answer">
-                <CornerDownRight size={14} aria-hidden />
-                <span dir="auto">
-                  <span className="sr-only">Back. </span>
-                  <MathText text={current.back} />
-                </span>
-              </div>
-            )}
-            {hint && <small>{hint}</small>}
-          </div>
-        ) : (
-          <small>Write a question or select part of the answer and choose Hide selection.</small>
+      <div className="lc-draft-tools">
+        {!withholdCoach && (
+          <Suspense fallback={null}>
+            <CardAdvisor
+              text={text}
+              sourceLabel={selected ? 'Selected text' : fromQuote ? 'Source passage' : writing}
+              sourcePicker={sourcePicker}
+              onExpanded={toggleAI}
+              onSession={onSession}
+              front={front}
+              back={back}
+              copiedFront={copiedFront}
+              copiedBack={copiedBack}
+              onUse={onUse}
+              warning={differentSource ? warningId : undefined}
+            />
+          </Suspense>
+        )}
+        {!drafting && (
+          <button
+            type="button"
+            className="inline-action lc-template-toggle"
+            aria-expanded={templates}
+            aria-controls={templateId}
+            onClick={() => setTemplates(!templates)}
+          >
+            <Lightbulb size={15} aria-hidden /> Quick templates <ChevronDown size={13} aria-hidden />
+          </button>
         )}
       </div>
-      {!withholdCoach && (
-        <Suspense fallback={null}>
-          <CardAdvisor
-            key={fromQuote ? 'quote' : 'writing'}
-            text={text}
-            front={front}
-            back={back}
-            copiedFront={copiedFront}
-            copiedBack={copiedBack}
-            onUse={onUse}
-            warning={differentSource ? warningId : undefined}
-          />
-        </Suspense>
-      )}
+      <div className="lc-templates" id={templateId} hidden={!templates}>
+        {sourcePicker}
+        <small className="lc-template-hint">
+          Offline template · {frontOnly ? 'Fills the front' : 'Fills both sides'} · You can undo changes
+        </small>
+        <div className="lc-ideas-bar">
+          <strong>{current ? labels[current.kind] : 'Flashcard idea'}</strong>
+          {selected && <span>From selection</span>}
+
+          {current && (
+            <div className="lc-idea-actions">
+              {choices.length > 1 && (
+                <>
+                  <span>
+                    {index + 1} / {choices.length}
+                  </span>
+                  <button
+                    type="button"
+                    aria-label="Next idea"
+                    aria-keyshortcuts="Control+. Meta+."
+                    onClick={next}
+                  >
+                    Next <ChevronRight size={13} aria-hidden />
+                    <kbd aria-hidden>{modifierKey} .</kbd>
+                  </button>
+                </>
+              )}
+              <button
+                type="button"
+                className="lc-idea-use"
+                aria-keyshortcuts="Control+Shift+. Meta+Shift+."
+                aria-describedby={differentSource ? warningId : undefined}
+                disabled={same}
+                onClick={apply}
+              >
+                {same ? 'In editor' : frontOnly ? 'Use front' : 'Use template'}
+                {!same && <kbd aria-hidden>{modifierKey} ⇧ .</kbd>}
+              </button>
+            </div>
+          )}
+        </div>
+
+        <div
+          ref={preview}
+          className="lc-idea-preview"
+          aria-live="polite"
+          aria-atomic="true"
+          tabIndex={scrollable ? 0 : undefined}
+        >
+          {current ? (
+            <div>
+              <div dir="auto">
+                <span className="sr-only">{labels[current.kind]} suggestion. Front. </span>
+                <MathText text={current.front} />
+              </div>
+              {current.back && (
+                <div className="lc-idea-answer">
+                  <CornerDownRight size={14} aria-hidden />
+                  <span dir="auto">
+                    <span className="sr-only">Back. </span>
+                    <MathText text={current.back} />
+                  </span>
+                </div>
+              )}
+              {hint && <small>{hint}</small>}
+            </div>
+          ) : (
+            <small>Write a question or select part of the answer and choose Hide selection.</small>
+          )}
+        </div>
+      </div>
     </section>
   )
 }

@@ -8,7 +8,6 @@ const field = (p: Page, name: string) => p.getByRole('textbox', { name, exact: t
 const article = (p: Page) => p.getByRole('article')
 const selected = (p: Page) => p.getByRole('complementary', { name: 'Selected step' })
 const quote = 'Letters become landmarks.'
-const reference = 'What the author calls landmarks'
 const gloss = 'The author compares letters on a page with landmarks on a route.'
 const front = 'What serves as a landmark in the passage?'
 const back = 'Letters on the page.'
@@ -19,9 +18,9 @@ const connection = 'A cue needs to distinguish one place from another'
 const synthesis = 'Designing a useful page index'
 const draft = 'I would give each section a different initial so a reader can locate it quickly.'
 
-async function saveNote(p: Page, title: string, body: string) {
+async function saveMainNote(p: Page, title: string, body: string) {
   await field(p, 'Note title').fill(title)
-  const text = field(p, title === reference ? 'Comment' : 'Note')
+  const text = field(p, 'Note')
   await text.fill(body)
   await text.press('Control+Enter')
   await expect(p.getByRole('dialog')).toBeHidden()
@@ -41,7 +40,7 @@ async function followCitation(p: Page) {
   await expect(note).toContainText(gloss)
   await note.getByRole('button', { name: 'Open reference entry' }).click()
   const book = p.getByRole('region', { name: 'Reference note' })
-  const entry = book.getByRole('listitem').filter({ hasText: reference })
+  const entry = book.getByRole('listitem').filter({ hasText: quote })
   await expect(entry).toContainText(gloss)
   await book.getByRole('button', { name: 'Flashcards 1' }).click()
   await expect(book.getByRole('button', { name: front })).toBeVisible()
@@ -82,9 +81,14 @@ test('a PDF annotation becomes a reviewed card, mapped argument and recoverable 
     await button(p, 'Margin').click()
     await button(p, 'Edit reference entry').click()
     await expect(p.getByRole('dialog')).toContainText(quote)
-    await saveNote(p, reference, gloss)
-    await p.getByRole('button').filter({ hasText: reference }).click()
+    await expect(field(p, 'Comment')).toBeFocused()
+    await field(p, 'Comment').fill(gloss)
+    const topics = p.getByRole('dialog').getByLabel('Topics', { exact: true })
+    await topics.fill('#navigation #letter forms')
+    await topics.press('Control+Enter')
+    await p.locator('.reader-linked').filter({ hasText: gloss }).click()
     await expect(article(p)).toContainText('Reference entry')
+    await expect(article(p)).toContainText('#letter forms')
   })
 
   await test.step('Edit a card independently and develop the reference into a claim', async () => {
@@ -96,7 +100,7 @@ test('a PDF annotation becomes a reviewed card, mapped argument and recoverable 
     await expect(article(p).getByRole('button', { name: front })).toBeVisible()
     await p.keyboard.press('x')
     await expect(p.getByRole('dialog')).toContainText(gloss)
-    await saveNote(p, claim, 'A large initial can help me find the start of a section.')
+    await saveMainNote(p, claim, 'A large initial can help me find the start of a section.')
     await expect(article(p).getByRole('heading', { name: claim })).toBeVisible()
     await expect(article(p)).toContainText(quote)
   })
@@ -110,7 +114,7 @@ test('a PDF annotation becomes a reviewed card, mapped argument and recoverable 
     await expect(selected(p)).toContainText(claim)
     await button(p, 'Add main notes').click()
     await button(p, 'Write a new main note').click()
-    await saveNote(p, second, 'Three identical signs would not tell me which turn to take.')
+    await saveMainNote(p, second, 'Three identical signs would not tell me which turn to take.')
     await expect(selected(p)).toContainText(second)
     await expect(button(p, 'Review 1')).toBeEnabled()
     await p.keyboard.press('r')
@@ -161,11 +165,13 @@ test('a PDF annotation becomes a reviewed card, mapped argument and recoverable 
   expect(data.notes).toHaveLength(5)
   expect(data.highlights).toMatchObject([{ bookId: data.books[0].id, quote, page: 1 }])
   const note = (title: string) => data.notes.find((n) => n.title === title)!
-  const source = note(reference).source
+  const reference = data.notes.find((n) => n.role === 'reference' && n.body === gloss)!
+  expect(reference.tags).toEqual(['navigation', 'letter forms'])
+  const source = reference.source
   expect(source).toMatchObject({
     quote,
     highlightId: data.highlights[0].id,
-    entryId: note(reference).id,
+    entryId: reference.id,
   })
   expect(note(claim)).toMatchObject({ source, links: [] })
   expect([...note(connection).links].sort()).toEqual([note(claim).id, note(second).id].sort())

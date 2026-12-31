@@ -1,4 +1,5 @@
 import { ReferenceShelf } from './zettel/ReferenceShelf'
+import { Citation } from './zettel/Citation'
 import { NoteSources } from './zettel/Sources'
 import { RelatedFlashcards } from './zettel/RelatedFlashcards'
 import { sourcesOf, marker, entryForSource, setFlag } from './zettel/references'
@@ -47,7 +48,8 @@ import { indexIdeas, indexNotes, normalize, wiki } from './links'
 import { useSuggestions } from './discovery/useSuggestions'
 import { clue } from './discovery/rank'
 import { setNoteLink, saveNote } from './versions'
-import { inInbox, isCapture, jot, roleNames, roleOf } from './zettel/roles'
+import { inInbox, isCapture, jot, noteLabel, roleNames, roleOf } from './zettel/roles'
+import { topicLine } from './zettel/topics'
 import { rankedMatches } from './search'
 import { Paged, PageButtons } from './Paged'
 import type { Note, Source } from './types'
@@ -57,6 +59,8 @@ import './notes.css'
 import { ExtractAction, selectedInArticle } from './zettel/Extract'
 
 function notePreview(n: Note) {
+  if (n.role === 'reference')
+    return n.source?.quote.trim() && n.body !== n.source.quote ? n.body : undefined
   if (isCapture(n) && n.body === n.title) return n.source?.quote
   return n.body || n.source?.quote || 'Empty note'
 }
@@ -150,26 +154,7 @@ export function Body({
   )
 }
 
-export function Citation({ source: s }: { source: Source }) {
-  const { data, openSource } = useWorkspace()
-  const b = data.books.find((x) => x.id === s.bookId)
-  return (
-    <div className="source-quote">
-      <p>{s.quote}</p>
-      {b ? (
-        <button className="inline-action" type="button" onClick={() => openSource(s)}>
-          <BookOpen size={15} />
-          <span className="truncate">
-            {b.title} · {b.format === 'pdf' ? 'p.' : '§'} {s.page}
-          </span>
-          <ArrowUpRight size={14} />
-        </button>
-      ) : (
-        <span className="muted">Source removed</span>
-      )}
-    </div>
-  )
-}
+export { Citation }
 
 function Destination({
   here,
@@ -181,12 +166,12 @@ function Destination({
   incoming?: boolean
 }) {
   const id = useId()
-  const { openNote } = useWorkspace()
+  const { data, openNote } = useWorkspace()
   const Icon = incoming ? ArrowUpRight : Link2
   return (
     <div className="note-destination grow">
       <button className="related-line" aria-describedby={id} onClick={() => openNote(there.id)}>
-        <Icon size={15} /> {there.title}
+        <Icon size={15} /> {noteLabel(there, data.books)}
       </button>
       <div id={id}>
         <LinkLabel here={here} there={there} reason direction={incoming ? 'in' : 'out'} />
@@ -206,13 +191,14 @@ export function NoteDetail({
 }) {
   const { data, edit, openNote, card, write, show, go, review, toast, store, active } = useWorkspace()
   const index = indexNotes(data.notes)
+  const reference = n.role === 'reference'
   const wikiTitles = useMemo(
     () => new Set([...n.body.matchAll(wiki)].map((m) => normalize(m[1]))),
     [n.body],
   )
   const forward = index.outgoing.get(n.id) ?? []
   const back = [...(index.incoming.get(n.id) ?? [])]
-  if (n.role === 'reference') {
+  if (reference) {
     for (const idea of data.notes)
       if (
         isMain(idea) &&
@@ -329,7 +315,7 @@ export function NoteDetail({
         <div className="row wrap note-buttons">
           <button className="btn small-btn" onClick={() => edit(n)}>
             <PenLine size={15} />
-            {n.role === 'reference' && !n.body ? 'Add comment' : 'Edit'}
+            {reference ? (n.body.trim() ? 'Edit comment' : 'Add comment') : 'Edit'}
           </button>
           <ExtractAction note={n} afterFile={afterFile} />
           <button
@@ -349,10 +335,14 @@ export function NoteDetail({
           </button>
         </div>
       </div>
-      <div className="note-headline">
+      <div className={reference ? 'entry-heading' : 'note-headline'}>
         {isCapture(n) && (
           <div className="between wrap capture-role">
-            <span className="eyebrow">
+            <span
+              className="eyebrow"
+              role={reference ? 'heading' : undefined}
+              aria-level={reference ? 2 : undefined}
+            >
               {n.role === 'fleeting' ? <Feather size={15} /> : <BookOpen size={15} />}
               {roleNames[roleOf(n)]}
               {inInbox(n) ? ' · Inbox' : n.role === 'fleeting' ? ' · Filed' : ''}
@@ -387,16 +377,20 @@ export function NoteDetail({
             Main note {addresses && n.address ? ' · ' + n.address : ''}
           </div>
         )}
-        <h1>{n.title}</h1>
-        <div className="row wrap">
-          {n.tags.map((t) => (
-            <button key={t} onClick={() => go('notes', 'tag:' + t)}>
-              <Tag name={t} />
-            </button>
-          ))}
-          {isMain(n) && <span>Created {new Date(n.created).toLocaleDateString()}</span>}
-          <span>Edited {relative(n.updated)}</span>
-        </div>
+        {!reference && (
+          <>
+            <h1>{n.title}</h1>
+            <div className="row wrap">
+              {n.tags.map((t) => (
+                <button key={t} onClick={() => go('notes', 'tag:' + t)}>
+                  <Tag name={t} />
+                </button>
+              ))}
+              {isMain(n) && <span>Created {new Date(n.created).toLocaleDateString()}</span>}
+              <span>Edited {relative(n.updated)}</span>
+            </div>
+          </>
+        )}
       </div>
       <SynthesisOrigin noteId={n.id} />
       {n.question && (
@@ -418,15 +412,33 @@ export function NoteDetail({
         </div>
       )}
       {n.source && !isMain(n) && <Citation source={n.source} />}
-      {n.role === 'reference' && n.source && data.books.some((b) => b.id === n.source?.bookId) && (
-        <button
-          className="inline-action"
-          onClick={() => show({ kind: 'bookNotebook', id: n.source!.bookId, entryId: n.id })}
-        >
-          <BookOpen size={16} /> Open reference note
-        </button>
+      {(reference ? !!n.body.trim() : !isCapture(n) || n.body !== n.title) && (
+        <Body text={n.body} sources={sourcesOf(n)} />
       )}
-      {(!isCapture(n) || n.body !== n.title) && <Body text={n.body} sources={sourcesOf(n)} />}
+      {reference && (
+        <div className="entry-meta">
+          {!!n.tags.length && (
+            <div className="row wrap entry-tags" role="group" aria-label="Topics">
+              {n.tags.map((tag) => (
+                <button key={tag} onClick={() => go('notes', 'tag:' + tag)}>
+                  {'#' + tag}
+                </button>
+              ))}
+            </div>
+          )}
+          <div className="between wrap">
+            {n.source && data.books.some((b) => b.id === n.source?.bookId) && (
+              <button
+                className="inline-action"
+                onClick={() => show({ kind: 'bookNotebook', id: n.source!.bookId, entryId: n.id })}
+              >
+                <BookOpen size={16} aria-hidden /> Open reference note
+              </button>
+            )}
+            <span>Edited {relative(n.updated)}</span>
+          </div>
+        </div>
+      )}
       {isMain(n) && (
         <>
           <NoteSources note={n} />
@@ -494,7 +506,7 @@ export function NoteDetail({
                   <button
                     className="icon-btn"
                     title="Unlink"
-                    aria-label={'Unlink ' + m.title}
+                    aria-label={'Unlink ' + noteLabel(m, data.books)}
                     onClick={() => write((d) => setNoteLink(d, n.id, m.id, false))}
                   >
                     <Unlink size={14} />
@@ -575,15 +587,16 @@ function NotesList({ reopened }: { reopened: number }) {
     setBrowse(undefined)
     go('notes', value === 'inbox' ? 'inbox:' : value ? 'kind:' + value : '')
   }
-  const tag = id.startsWith('tag:') ? id.slice(4) : id ? filter : ''
+  const tag = id.startsWith('tag:') ? id.slice(4).toLowerCase() : id ? filter : ''
   useEffect(() => {
     if (id.startsWith('tag:') || !id || viewing !== undefined) {
-      setFilter(id.startsWith('tag:') ? id.slice(4) : '')
+      setFilter(id.startsWith('tag:') ? id.slice(4).toLowerCase() : '')
       setType(viewing ?? '')
       setQuery('')
     }
   }, [id])
   const { outgoing } = indexNotes(data.notes)
+  const books = useMemo(() => new Map(data.books.map((book) => [book.id, book])), [data.books])
   const [browse, setBrowse] = useState<{ id: string; page: number }>()
   // Cmd/Ctrl K can reopen the current URL while another search result is
   // displayed. Reveal that note without losing its enclosing topic.
@@ -614,20 +627,21 @@ function NotesList({ reopened }: { reopened: number }) {
     const rank = rankedMatches<Note>(query)
     for (const n of ordered)
       rank.add(
-        n.title,
+        noteLabel(n, data.books),
         () =>
           [
             n.address,
             n.body,
             n.question,
-            n.tags.join(' '),
+            topicLine(n.tags),
+            n.role === 'reference' && n.source ? books.get(n.source.bookId)?.title : '',
             ...sourcesOf(n).map((s) => s.quote),
             searchDescriptions(n),
           ].join(' '),
         () => n,
       )
     return rank.results()
-  }, [ordered, query])
+  }, [ordered, query, books, data.books])
   function pick(next: string) {
     setBrowse(undefined)
     openNote(next)
@@ -828,13 +842,34 @@ function NotesList({ reopened }: { reopened: number }) {
                 )}
                 <strong className="truncate">
                   {addresses && n.address ? n.address + ' · ' : ''}
-                  {n.title}
+                  {n.role === 'reference' && !n.source?.quote.trim() && n.body.trim()
+                    ? n.body
+                    : noteLabel(n, data.books)}
                 </strong>
               </span>
               {notePreview(n) && <span className="truncate">{notePreview(n)}</span>}
+              {n.role === 'reference' && !!n.tags.length && (
+                <span className="truncate">{topicLine(n.tags)}</span>
+              )}
               <span className="between">
-                {isCapture(n) ? roleNames[roleOf(n)] + ' · ' : ''}
-                {relative(n.updated)}
+                {n.role === 'reference' && n.source && (n.source.quote.trim() || n.body.trim()) ? (
+                  <span className="row">
+                    <BookOpen size={13} aria-hidden />
+                    <span className="sr-only">Reference entry</span>
+                    <span className="truncate" dir="auto">
+                      {books.get(n.source.bookId)?.title ?? 'Source removed'}
+                    </span>
+                    <span className="citation-location">
+                      · {books.get(n.source.bookId)?.format === 'epub' ? 'Section' : 'Page'}{' '}
+                      {n.source.page}
+                    </span>
+                  </span>
+                ) : (
+                  <span>
+                    {isCapture(n) ? roleNames[roleOf(n)] + ' · ' : ''}
+                    {relative(n.updated)}
+                  </span>
+                )}
                 <span className="row">
                   <Link2 size={13} />
                   {outgoing.get(n.id)?.length ?? 0}

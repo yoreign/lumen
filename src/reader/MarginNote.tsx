@@ -2,10 +2,10 @@ import { useId, useLayoutEffect, useMemo, useReducer, useRef, useState } from 'r
 import { ArrowUpRight, ChevronDown, ChevronUp, Layers, MapPin, Split, X } from 'lucide-react'
 import { noteCard, useWorkspace } from '../context'
 import { PassageCoach } from '../assistant/Coach'
-import { captureTitle, develop } from '../zettel/roles'
-import { entryForSource } from '../zettel/references'
+import { develop } from '../zettel/roles'
+import { entryForSource, entryName } from '../zettel/references'
+import { TopicInput } from '../zettel/TopicInput'
 import { afterSave, discard, drafts, finishDraft, hold, isDraftHeld, transientOnly } from '../drafts'
-import { normalize } from '../links'
 import { samePassage } from '../passages'
 import { saveNote } from '../versions'
 import type { Book, Note, Source } from '../types'
@@ -87,25 +87,15 @@ export function MarginNote({ book, page, pageSource, visit, request, onHandled, 
   const [selected, select] = useState<string>()
   const selectedEntry = selected && data.notes.find((entry) => entry.id === selected)
   const draft = held?.kind === 'note' ? held.draft : selectedEntry || {}
-  const { title = '', body = '', source = { bookId: book.id, page, quote: '' } } = draft
+  const { body = '', tags = [], source = { bookId: book.id, page, quote: '' } } = draft
   const original = draft.id ? data.notes.find((note) => note.id === draft.id) : undefined
   const label = (book.format === 'pdf' ? 'Page ' : 'Section ') + source.page
   const input = useRef<HTMLTextAreaElement>(null)
   const pending = useRef<Note | null>(null)
   const writing = !!draft.id && store.snapshot().status === 'saving'
   const question = draft.question?.trim() || undefined
-  const empty = !title.trim() && !body.trim() && !question
-  const canSave = !!held && (!empty || !!(original && source.quote))
-  const names = useMemo(
-    () =>
-      new Set(data.notes.filter((note) => note.id !== draft.id).map((note) => normalize(note.title))),
-    [data.notes, draft.id],
-  )
-  const error = /[\[\]]/.test(title)
-    ? 'Remove square brackets from the title.'
-    : title.trim() && names.has(normalize(title))
-      ? 'Choose a unique title for this idea.'
-      : ''
+  const empty = !body.trim() && !tags.some(Boolean) && !question
+  const canSave = !!held && (!empty || !!source.quote || !!original)
 
   // A later edit, page, dialog or new M request supersedes the pending
   // focus change, even if two submissions commit together.
@@ -150,7 +140,7 @@ export function MarginNote({ book, page, pageSource, visit, request, onHandled, 
       }
       // A writer can add evidence to a note on the same page. Never silently
       // move an existing idea to a different page or replace its citation.
-      const blank = !held || (!draft.id && empty && !draft.links?.length && !draft.tags?.some(Boolean))
+      const blank = !held || (!draft.id && empty && !draft.title && !draft.links?.length)
       if (blank) {
         if (held) discard(key)
         select(entry?.id)
@@ -171,7 +161,7 @@ export function MarginNote({ book, page, pageSource, visit, request, onHandled, 
   }
 
   function save(next?: 'card' | 'main') {
-    if (writing || error) return
+    if (writing) return
     if (!held && original) return followUp(original, next)
     if (!canSave) return
     const focus = document.activeElement
@@ -182,17 +172,16 @@ export function MarginNote({ book, page, pageSource, visit, request, onHandled, 
       toast('This entry is no longer available. Your draft is still here.')
       return
     }
-    const name = title.trim() || captureTitle(body.trim() || question || source.quote, names, label)
     const now = Date.now()
     const note: Note = {
       ...old,
       role: draft.role ?? 'reference',
       id: old?.id ?? uid(),
-      title: name,
+      title: old?.title ?? entryName(data, source),
       body: body.trim(),
       question,
       source: old?.source ?? source,
-      tags: [...new Set((draft.tags || []).map((t) => t.trim().replace(/^#/, '')).filter(Boolean))],
+      tags,
       links: (draft.links || []).filter((id) => data.notes.some((n) => n.id === id)),
       created: old?.created ?? now,
       updated: now,
@@ -311,21 +300,6 @@ export function MarginNote({ book, page, pageSource, visit, request, onHandled, 
             )}
           </div>
         )}
-        <input
-          type="text"
-          value={title}
-          readOnly={writing}
-          aria-label="Reference entry title"
-          aria-invalid={!!error}
-          aria-describedby={error ? 'reader-margin-error' : undefined}
-          placeholder="Title (optional)"
-          onChange={(e) => change({ title: e.target.value })}
-        />
-        {question && (
-          <small className="reader-margin-question" title={question}>
-            <strong>Recall question</strong> · {question}
-          </small>
-        )}
         <textarea
           ref={input}
           rows={4}
@@ -336,11 +310,7 @@ export function MarginNote({ book, page, pageSource, visit, request, onHandled, 
           placeholder="Add a comment. What stands out?"
           onChange={(e) => change({ body: e.target.value })}
         />
-        {error && (
-          <small id="reader-margin-error" role="alert">
-            {error}
-          </small>
-        )}
+        <TopicInput tags={tags} readOnly={writing} onChange={(tags) => change({ tags })} />
         <div className="reader-margin-tools">
           <button
             type="button"
@@ -359,7 +329,7 @@ export function MarginNote({ book, page, pageSource, visit, request, onHandled, 
           <button
             type="submit"
             className="btn"
-            disabled={!canSave || writing || !!error}
+            disabled={!canSave || writing}
             title={'Save comment (' + modifierKey + '+Enter)'}
             aria-label="Save comment"
             aria-keyshortcuts="Control+Enter Meta+Enter"
@@ -372,7 +342,7 @@ export function MarginNote({ book, page, pageSource, visit, request, onHandled, 
             {held && <span>Save and</span>}
             <button
               type="button"
-              disabled={writing || !!error}
+              disabled={writing}
               title={'Create flashcard (' + modifierKey + '+Shift+Enter)'}
               aria-keyshortcuts="Control+Shift+Enter Meta+Shift+Enter"
               onClick={() => save('card')}
@@ -382,7 +352,7 @@ export function MarginNote({ book, page, pageSource, visit, request, onHandled, 
             </button>
             <button
               type="button"
-              disabled={writing || !!error}
+              disabled={writing}
               title="Create a linked main note"
               onClick={() => save('main')}
             >

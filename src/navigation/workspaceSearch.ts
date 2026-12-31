@@ -170,7 +170,7 @@ export function prepareSearch(data: Snapshot) {
     if (kind === 'note') {
       yield ['title', item.title]
       if (item.address) yield ['title', item.address]
-      for (const tag of item.tags) yield ['context', tag]
+      for (const tag of item.tags) yield ['context', '#' + tag]
       if (item.question) yield ['context', item.question]
       for (const source of sourcesOf(item)) yield ['book', source.bookId]
       for (const link of item.descriptions ?? []) yield ['context', link.label]
@@ -202,7 +202,7 @@ export function prepareSearch(data: Snapshot) {
         if (scope === 'map') {
           for (const { noteId } of item.structure.steps) {
             const member = yield* note(noteId)
-            for (const tag of member?.tags ?? []) yield ['context', tag, 'topic', noteId]
+            for (const tag of member?.tags ?? []) yield ['context', '#' + tag, 'topic', noteId]
           }
           return
         }

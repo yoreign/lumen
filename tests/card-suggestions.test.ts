@@ -400,3 +400,8 @@ describe('conservative fallbacks', () => {
     expect(suggestCards({ text: 'a'.repeat(1_000_000) })).toEqual([])
   })
 })
+
+it('uses a content word for a gap after an introductory phrase', () => {
+  const text = 'As previously mentioned, an electric circuit needs a continuous path for current.'
+  expect(candidate(text, 'gap')?.back).toBe('continuous')
+})

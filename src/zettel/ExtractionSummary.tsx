@@ -1,3 +1,4 @@
+import { referencePlace } from './roles'
 import { useMemo } from 'react'
 import { NotebookPen } from 'lucide-react'
 import { useWorkspace } from '../context'
@@ -35,7 +36,11 @@ export function ExtractionSummary({
         <NotebookPen size={16} />
         <span className="truncate">
           {parent.role === 'reference' ? 'From ' : 'Linked to '}
-          <b>{parent.title}</b>
+          <b>
+            {parent.role === 'reference' && parent.source
+              ? referencePlace(parent.source, data.books)
+              : parent.title}
+          </b>
         </span>
       </div>
       <details open={origin.developing || undefined}>

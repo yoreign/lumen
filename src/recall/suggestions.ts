@@ -190,7 +190,7 @@ function gap(sentence: string, marked?: string): CardSuggestion | undefined {
   const content = words.filter(
     (w) =>
       w.length >= 5 &&
-      !/^(?:about|after|again|before|being|could|every|first|other|should|their|there|these|thing|those|under|using|where|which|while|without|would)$/i.test(
+      !/^(?:about|after|again|before|being|could|every|first|mentioned|other|previously|similarly|therefore|should|their|there|these|thing|those|under|using|where|which|while|without|would)$/i.test(
         w,
       ),
   )

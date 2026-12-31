@@ -211,7 +211,7 @@ export default function Shell({ children }: { children: ReactNode }) {
           {tags.slice(0, expand ? undefined : 7).map(([tag, count]) => (
             <button
               key={tag}
-              aria-current={id === 'tag:' + tag ? 'page' : undefined}
+              aria-current={id?.toLowerCase() === 'tag:' + tag ? 'page' : undefined}
               onClick={() => {
                 go('notes', 'tag:' + tag)
                 setMobile(false)

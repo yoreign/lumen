@@ -187,7 +187,7 @@ test('a background pin never changes the map attached to the current Studio edit
 }) => {
   await sample(p)
   await index(p)
-  await button(p, 'Create Topic hub for Memory').click()
+  await button(p, 'Create Topic hub for memory').click()
   const other = 'Memory in context'
   await field(p, 'Map title').fill(other)
   await button(p, 'Create Topic hub').click()

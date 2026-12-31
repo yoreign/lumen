@@ -20,7 +20,6 @@ test('one saved highlight supplies a fact, a reference and a linked main claim w
   page,
 }) => {
   const quote = 'Stars are visible after dusk.'
-  const title = 'Observing stars after dusk'
   const gloss = 'A dark sky increases the contrast between a star and its surroundings.'
   const main = 'A change of background can reveal a constant signal'
   const fact = 'When does the field guide say stars become visible?'
@@ -52,12 +51,12 @@ test('one saved highlight supplies a fact, a reference and a linked main claim w
 
   await open(page, 'Field Notes')
   await highlight.press('n')
-  await expect(box(page, 'Comment')).toBeVisible()
-  await expect(page.locator('.source-quote')).toHaveText(quote)
-  await box(page, 'Note title').fill(title)
+  await expect(box(page, 'Comment')).toBeFocused()
+  await expect(page.locator('.source-quote p')).toHaveText(quote)
+  await page.getByRole('dialog').getByLabel('Topics', { exact: true }).fill('#starlight #contrast')
   await box(page, 'Comment').fill(gloss)
   await box(page, 'Comment').press('Control+Enter')
-  const reference = page.locator('.reader-linked').filter({ hasText: title })
+  const reference = page.locator('.reader-linked').filter({ hasText: gloss })
   await expect(reference).toContainText(gloss)
   await reference.press('c')
   await expect(box(page, 'Back')).toHaveValue(gloss)
@@ -70,7 +69,9 @@ test('one saved highlight supplies a fact, a reference and a linked main claim w
   await button(page, 'Reference entries 1').click()
   const row = notebook(page).getByRole('listitem')
   await expect(row).toContainText('Reference entry')
-  await row.getByRole('button', { name: new RegExp('^' + title) }).press('x')
+  await expect(row).toContainText('#starlight #contrast')
+  await expect(row).toContainText(gloss)
+  await row.locator('[data-bn-open]').filter({ hasText: quote }).press('x')
   await expect(page.getByRole('heading', { name: 'Create main note' })).toBeVisible()
   await expect(page.getByRole('dialog')).toContainText(gloss)
   await expect(page.getByRole('dialog')).toContainText(quote)
@@ -100,9 +101,9 @@ test('one saved highlight supplies a fact, a reference and a linked main claim w
     quote,
     highlightId: expect.any(String),
   })
-  const original = data.notes.find((n) => n.title === title)!
+  const original = data.notes.find((n) => n.id === source.entryId)!
   const claim = data.notes.find((n) => n.title === main)!
-  expect(original).toMatchObject({ role: 'reference', body: gloss })
+  expect(original).toMatchObject({ role: 'reference', body: gloss, tags: ['starlight', 'contrast'] })
   expect(original.source).toEqual(source)
   expect(claim.sources).toEqual([original.source])
   expect(claim.links).not.toContain(original.id)
@@ -126,15 +127,14 @@ test.describe('night phone notebook', () => {
     await page.goto('/#reader/guide-1')
     await expect(button(page, 'Select text')).toBeVisible()
     await button(page, 'Margin').tap()
-    const title = 'A delayed correction at the tap'
-    await box(page, 'Reference entry title').fill(title)
+    await box(page, 'Topics').fill('#heat #feedback')
     const margin = box(page, 'Margin comment')
     await margin.pressSequentially('cpxnjk')
     await expect(margin).toHaveValue('cpxnjk')
     const observation = 'Adding heat twice can make the final water too hot.'
     await margin.fill(observation)
     await margin.press('Control+Enter')
-    const reference = page.locator('.reader-linked').filter({ hasText: title })
+    const reference = page.locator('.reader-linked').filter({ hasText: observation })
     const main = page.locator('.reader-linked').filter({ hasText: 'Delays in a system' })
     await reference.press('j')
     await expect(main).toBeFocused()
@@ -143,7 +143,7 @@ test.describe('night phone notebook', () => {
     await page.keyboard.press('p')
     await expect(page.getByRole('region', { name: 'Selected material' })).toContainText(observation)
     await page.keyboard.press('Escape')
-    const saved = page.locator('.reader-quote').filter({ hasText: title })
+    const saved = page.locator('.reader-quote').filter({ hasText: observation })
     await saved.getByRole('button', { name: 'Create main note' }).tap()
     await expect(page.getByRole('dialog')).toContainText(observation)
     await page.keyboard.press('Escape')

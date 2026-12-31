@@ -197,7 +197,7 @@ test('tagged main notes are suggestions for a Topic hub until explicitly chosen'
 }) => {
   await fixture(p)
   await p.goto('/#maps')
-  await button(p, 'Create Topic hub for Memory').click()
+  await button(p, 'Create Topic hub for memory').click()
   const modal = p.getByRole('dialog')
   await expect(modal.getByRole('checkbox')).toHaveCount(4)
   await modal.getByLabel('Another response').uncheck()

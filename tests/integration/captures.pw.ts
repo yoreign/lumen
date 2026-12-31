@@ -99,37 +99,38 @@ test('a front idea moves a copied question but preserves a written answer on a p
   await notePage(p).getByRole('button', { name: 'Create flashcard' }).click()
   const front = field(p, 'Front')
   const back = field(p, 'Back')
-  const ideas = p.getByRole('region', { name: 'Flashcard ideas' })
   await expect(back).toHaveValue(question)
+  await button(p, 'Quick templates').click()
   await button(p, 'Use front').click()
   await expect(front).toHaveValue(question)
   await expect(back).toHaveValue('')
   await expect(back).toBeFocused()
-  await button(p, 'Undo idea').click()
+  await button(p, 'Undo changes').click()
   await front.fill(own)
   await back.fill(answer)
-  await expect(ideas).toContainText('Keeps your answer.')
-  await expect(ideas).not.toContainText('Add a checkable answer')
+  await expect(dialog(p)).toContainText('Keeps your answer.')
+  await expect(dialog(p)).not.toContainText('Add a checkable answer')
   await back.press('Control+Shift+Period')
   await expect(front).toHaveValue(question)
   await expect(back).toHaveValue(answer)
   await expect(button(p, 'In editor')).toBeDisabled()
-  await button(p, 'Undo idea').click()
+  await button(p, 'Undo changes').click()
   await expect(front).toHaveValue(own)
   await expect(back).toHaveValue(answer)
 })
 
-for (const from of ['Margin comment', 'Reference entry title']) {
+for (const from of ['Margin comment', 'Topics']) {
   test('G O opens a reference immediately after Ctrl+Enter from ' + from, async ({ page: p }) => {
     await shelf(p)
     const quote = await selection(p, 'm')
-    await field(p, 'Reference entry title').fill(claim)
+    await field(p, 'Topics').fill('#feedback #delays')
     await field(p, 'Margin comment').fill(gloss)
     await field(p, from).press('Control+Enter')
     await expect(button(p, 'Open saved reference entry')).toBeVisible()
     await expect(readingArea(p)).toBeFocused()
     await jump(p, 'o')
-    await expect(notePage(p)).toContainText(claim)
+    await expect(notePage(p).getByRole('button', { name: '#feedback', exact: true })).toBeVisible()
+    await expect(notePage(p).getByRole('button', { name: '#delays', exact: true })).toBeVisible()
     await expect(notePage(p)).toContainText(quote)
     await expect(notePage(p)).toContainText(gloss)
     await expect(button(p, 'New')).not.toHaveAccessibleDescription(/unfinished/)
@@ -140,28 +141,29 @@ test('a narrow notebook keeps the saved row focused for keyboard navigation', as
   await p.setViewportSize({ width: 320, height: 568 })
   await shelf(p)
   await selection(p, 'm')
-  await field(p, 'Reference entry title').fill(claim)
+  await field(p, 'Topics').fill('#feedback')
   await field(p, 'Margin comment').fill(gloss)
   await field(p, 'Margin comment').press('Control+Enter')
   await expect(button(p, 'Open saved reference entry')).toBeVisible()
-  await expect(p.locator('.reader-linked').filter({ hasText: claim })).toBeFocused()
+  await expect(p.locator('.reader-linked').filter({ hasText: gloss })).toBeFocused()
   await jump(p, 'o')
-  await expect(notePage(p)).toContainText(claim)
+  await expect(notePage(p)).toContainText(gloss)
+  await expect(notePage(p)).toContainText('#feedback')
 })
 
 test('a delayed margin save respects a moved focus and a later submission', async ({ page: p }) => {
   await shelf(p)
   await selection(p, 'm')
-  const title = field(p, 'Reference entry title')
+  const topics = field(p, 'Topics')
   const body = field(p, 'Margin comment')
   await body.fill(gloss)
   await withBlockedWrite(p, async () => {
     await body.press('Control+Enter')
     await expect(body).toHaveValue('')
-    await title.focus()
+    await topics.focus()
   })
   await expect(button(p, 'Open saved reference entry')).toBeVisible()
-  await expect(title).toBeFocused()
+  await expect(topics).toBeFocused()
   await button(p, 'Dismiss confirmation').click()
   await body.fill(claim)
   // Both writes settle together. Only the last one should move focus.
@@ -183,7 +185,7 @@ test('a single margin shortcut hands off the exact saved reference to a factual 
 }) => {
   await shelf(p)
   const quote = await selection(p, 'm')
-  await field(p, 'Reference entry title').fill('Delayed feedback at home')
+  await field(p, 'Topics').fill('#Feedback #HOME, feedback')
   const body = field(p, 'Margin comment')
   await body.fill(gloss)
   await body.press('Control+Shift+Enter')
@@ -217,6 +219,7 @@ test('a single margin shortcut hands off the exact saved reference to a factual 
   const data = await backup(p)
   const note = data.notes.find((n) => n.body === gloss)!
   expect(note.role).toBe('reference')
+  expect(note.tags).toEqual(['feedback', 'home'])
   expect(note.source).toMatchObject({
     bookId: 'guide-1',
     page: 2,
@@ -276,8 +279,8 @@ test('a phone retains an interrupted fleeting draft and a retried reference stay
   await p.keyboard.press('Control+Enter')
   await expect(button(p, 'Open saved fleeting note')).toBeVisible()
   await selection(p, 'n')
-  await expect(field(p, 'Comment')).toBeVisible()
-  await field(p, 'Note title').fill(claim)
+  await expect(field(p, 'Comment')).toBeFocused()
+  await field(p, 'Topics').fill('#feedback')
   await field(p, 'Comment').fill(gloss)
   await rejectWrite(p, 'notes')
   await p.keyboard.press('Control+Enter')
@@ -289,12 +292,13 @@ test('a phone retains an interrupted fleeting draft and a retried reference stay
   await button(p, 'Remove flag').click()
   await expect(p.getByText('Flag removed', { exact: true })).toBeVisible()
   await p.reload()
-  await expect(notePage(p)).toContainText(claim)
+  await expect(notePage(p)).toContainText(gloss)
+  await expect(notePage(p)).toContainText('#feedback')
   await expect(button(p, 'File fleeting note')).toHaveCount(0)
   await jump(p, 'i')
   const list = p.locator('.notes-list')
   await expect(list).toContainText(fleeting)
-  await expect(list).not.toContainText(claim)
+  await expect(list).not.toContainText(gloss)
   expect(await p.locator('main').evaluate((m) => m.scrollWidth - m.clientWidth)).toBeLessThanOrEqual(1)
 })
 
@@ -304,14 +308,16 @@ for (const via of ['margin', 'full editor']) {
     async ({ page: p }) => {
       await shelf(p)
       const quote = await selection(p, 'm')
-      const title = 'The first observation'
       const second = 'Check the water on the far side of the pot too.'
       const body = field(p, 'Margin comment')
       await body.fill(gloss)
-      await field(p, 'Reference entry title').fill(title)
+      await field(p, 'Topics').fill('#feedback #warm water')
       if (via === 'full editor') {
         await button(p, 'Full editor').click()
         await expect(field(p, 'Comment')).toHaveValue(gloss)
+        await expect(dialog(p).getByLabel('Topics', { exact: true })).toHaveValue(
+          '#feedback #warm water',
+        )
       }
       await rejectWrite(p, 'notes')
       await p.keyboard.press('Control+Enter')
@@ -324,19 +330,24 @@ for (const via of ['margin', 'full editor']) {
       const menu = button(p, 'New')
       await expect(menu).toHaveAccessibleDescription(/2 unfinished/)
       await menu.click()
-      await p.getByRole('button', { name: /Resume reference entry.*The first observation/i }).click()
+      await p.getByRole('button', { name: /Resume reference entry.*Changing the tap/i }).click()
       await expect(field(p, 'Comment')).toHaveValue(gloss)
-      await expect(field(p, 'Comment')).toBeVisible()
+      await expect(dialog(p).getByLabel('Topics', { exact: true })).toHaveValue('#feedback #warm water')
       await p.keyboard.press('Control+Enter')
       await expect(button(p, 'Open saved reference entry')).toBeVisible()
       await p.keyboard.press('m')
       await expect(body).toHaveValue(second)
+      await expect(field(p, 'Topics')).toHaveValue('')
       await body.press('Control+Enter')
       await expect(menu).not.toHaveAccessibleDescription(/unfinished/)
       await expect(p.getByText('Comment saved · Section 2', { exact: true })).toBeVisible()
       const data = await backup(p)
       expect(data.notes.filter((n) => n.body === gloss || n.body === second)).toHaveLength(2)
-      expect(data.notes.find((n) => n.title === title)?.source?.quote).toBe(quote)
+      expect(data.notes.find((n) => n.body === gloss)).toMatchObject({
+        source: { quote },
+        tags: ['feedback', 'warm water'],
+      })
+      expect(data.notes.find((n) => n.body === second)?.tags).toEqual([])
     },
   )
 }

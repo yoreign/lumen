@@ -1,6 +1,15 @@
 import { memo, useMemo, useState } from 'react'
-import { titleMatches } from './search'
-import type { Note } from './types'
+import { rankedMatches, titleMatches } from './search'
+import { useWorkspace } from './context'
+import { noteLabel, referencePlace, titleFromText } from './zettel/roles'
+import type { Book, Note } from './types'
+
+function optionText(note: Note, books: Book[]) {
+  const label = noteLabel(note, books) || 'Untitled note'
+  if (note.role !== 'reference' || !note.source) return label
+  const extra = note.source.quote.trim() ? referencePlace(note.source, books) : titleFromText(note.body)
+  return extra ? label + ' · ' + extra : label
+}
 
 // Keep native keyboard and phone selectors without constructing a DOM option
 // for every note in a large graph. Keep the chosen item while filtering.
@@ -11,7 +20,7 @@ export const NoteSelect = memo(function NoteSelect({
   choose,
   optional = false,
   emptyLabel = 'No second note',
-  placeholder = 'Find a note by title…',
+  placeholder,
   initialFocus = false,
   clearOnSearch = false,
 }: {
@@ -25,9 +34,30 @@ export const NoteSelect = memo(function NoteSelect({
   initialFocus?: boolean
   clearOnSearch?: boolean
 }) {
+  const { books } = useWorkspace().data
   const [term, setTerm] = useState('')
   const filter = items.length > 100
-  const matches = useMemo(() => (filter ? titleMatches(items, term, 61) : items), [items, term, filter])
+  const entries = useMemo(
+    () => filter && items.some((item) => item.role === 'reference'),
+    [items, filter],
+  )
+  const matches = useMemo(() => {
+    if (!filter) return items
+    if (!entries || !term.trim()) return titleMatches(items, term, 61)
+    const rank = rankedMatches<Note>(term, 61)
+    for (const item of items) {
+      rank.add(
+        item.address === term.trim() ? item.address : noteLabel(item, books),
+        () =>
+          item.role === 'reference'
+            ? [optionText(item, books), item.source?.quote, item.body, ...item.tags].join(' ')
+            : (item.address ?? ''),
+        () => item,
+      )
+      if (rank.full()) break
+    }
+    return rank.results()
+  }, [items, term, filter, entries, books])
   const short = filter && matches.length > 60
   const list = short ? matches.slice(0, 60) : matches
   function chooseNote(id: string) {
@@ -41,7 +71,7 @@ export const NoteSelect = memo(function NoteSelect({
           <input
             data-initial-focus={initialFocus || undefined}
             aria-label={'Filter notes for ' + label}
-            placeholder={placeholder}
+            placeholder={placeholder ?? (entries ? 'Find a note or passage…' : 'Find a note by title…')}
             value={term}
             onChange={(e) => {
               setTerm(e.target.value)
@@ -61,7 +91,9 @@ export const NoteSelect = memo(function NoteSelect({
           />
           <small role="status">
             {!matches.length
-              ? 'No matching titles'
+              ? entries
+                ? 'No matching notes or passages'
+                : 'No matching titles'
               : short
                 ? 'Showing the first 60 matches'
                 : matches.length + (matches.length === 1 ? ' match' : ' matches')}
@@ -76,12 +108,10 @@ export const NoteSelect = memo(function NoteSelect({
         onChange={(e) => chooseNote(e.target.value)}
       >
         {optional && <option value="">{emptyLabel}</option>}
-        {value && !list.includes(value) && (
-          <option value={value.id}>{value.title || 'Untitled note'}</option>
-        )}
+        {value && !list.includes(value) && <option value={value.id}>{optionText(value, books)}</option>}
         {list.map((n) => (
           <option value={n.id} key={n.id}>
-            {n.title || 'Untitled note'}
+            {optionText(n, books)}
           </option>
         ))}
       </select>

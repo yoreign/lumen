@@ -87,7 +87,7 @@ test('a bookmark name recalls an unquoted position without moving Continue readi
   page,
 }) => {
   await restore(page)
-  const books = page.getByRole('button', { name: /Lake charts|Winter field notes/ })
+  const books = page.locator('.read-card').filter({ hasText: /Lake charts|Winter field notes/ })
   await expect(books).toContainText(['Lake charts', '42%'])
   await page.keyboard.press('Control+k')
   await page.keyboard.type('south buoy')
@@ -99,7 +99,7 @@ test('a bookmark name recalls an unquoted position without moving Continue readi
   await at(page, buoy)
   await expect(area(page)).not.toContainText('south buoy')
   await page.keyboard.press('n')
-  await page.getByLabel('Note title').fill('At the ice edge')
+  await page.getByLabel('Comment', { exact: true }).fill('At the ice edge')
   await page.keyboard.press('Control+Enter')
   await expect(page.getByText('Reference entry saved', { exact: true })).toBeVisible()
   await area(page).evaluate((el) => (el.scrollTop = (el.scrollHeight - el.clientHeight) * 0.52))
@@ -121,7 +121,11 @@ test('a bookmark name recalls an unquoted position without moving Continue readi
   await expect(preview(page)).toHaveCount(0)
   const data = await saved(page)
   expect(data.books.find((b) => b.id === 'winter')?.fraction).toBeCloseTo(buoy, 3)
-  expect(data.notes[0].source).toMatchObject({ bookId: 'winter', page: 1, quote: '' })
+  expect(data.notes[0]).toMatchObject({
+    role: 'reference',
+    body: 'At the ice edge',
+    source: { bookId: 'winter', page: 1, quote: '' },
+  })
   expect(data.notes[0].source?.fraction).toBeCloseTo(buoy, 3)
 })
 

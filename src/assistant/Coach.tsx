@@ -55,7 +55,7 @@ function ReadOnlyTask({
       }}
       review={(text) => (
         <>
-          <b>{question ? 'A question for you' : 'From Codex'}</b>
+          <b>{question ? 'A question for you' : 'Explanation'}</b>
           <p dir="auto">{text}</p>
           {next}
         </>
@@ -68,7 +68,7 @@ export function PassageCoach({ quote, comment }: { quote: string; comment?: stri
   const visible = useVisibility()
   if (!quote.trim() || !visible.text(quote) || !visible.text(comment)) return null
   return (
-    <ProviderToggle codexLabel="Explain this passage">
+    <ProviderToggle label="Explain this passage">
       {() => <Passage quote={quote} comment={comment?.trim()} />}
     </ProviderToggle>
   )
@@ -132,9 +132,7 @@ export function RecallCoach(props: RecallProps) {
     !visible.text(props.prompt)
   )
     return null
-  return (
-    <ProviderToggle codexLabel="Check recall with Codex">{() => <Recall {...props} />}</ProviderToggle>
-  )
+  return <ProviderToggle label="Check recall with AI">{() => <Recall {...props} />}</ProviderToggle>
 }
 function Recall({ attempt, reference, prompt }: RecallProps) {
   const scope = useExcerpt(reference, 2000, 'Revealed reference')
@@ -172,7 +170,7 @@ export function PracticeCoach({ front, back, edit }: { front: string; back: stri
   const text = clip(front, 3000)
   const reference = clip(back, 2000)
   return (
-    <ProviderToggle codexLabel="Check this flashcard">
+    <ProviderToggle label="Check this flashcard">
       {() => (
         <ReadOnlyTask
           fields={{ task: 'practice', text, reference }}
@@ -181,8 +179,7 @@ export function PracticeCoach({ front, back, edit }: { front: string; back: stri
           next={
             <>
               <span>
-                In the editor, try Improve with Codex or use your own wording. Your schedule stays the
-                same.
+                In the editor, try Improve with AI or use your own wording. Your schedule stays the same.
               </span>
               <button type="button" className="btn small-btn" onClick={edit}>
                 Edit this flashcard
@@ -206,7 +203,7 @@ export function PracticeCoach({ front, back, edit }: { front: string; back: stri
 export function OutlineCoach({ board, notes }: { board: Board; notes: Note[] }) {
   if (!board.structure?.steps.length || board.hidden) return null
   return (
-    <ProviderToggle codexLabel={board.structure.kind === 'hub' ? 'Review Topic hub' : 'Review outline'}>
+    <ProviderToggle label={board.structure.kind === 'hub' ? 'Review Topic hub' : 'Review outline'}>
       {() => <StructureTask board={board} notes={notes} />}
     </ProviderToggle>
   )
@@ -254,7 +251,7 @@ export function TrainCoach({ notes }: { notes: Note[]; directions?: Direction[] 
     directions.push(forward ? (backward ? 'both' : 'forward') : 'backward')
   }
   return (
-    <ProviderToggle codexLabel="Explain this train">
+    <ProviderToggle label="Explain this train">
       {() => <Steps rows={rows} directions={directions} />}
     </ProviderToggle>
   )

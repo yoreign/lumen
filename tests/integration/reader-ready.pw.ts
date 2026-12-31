@@ -64,8 +64,8 @@ test('N preserves native PDF selection offsets before paint and leaves them behi
   await page.getByRole('button', { name: 'Import book', exact: true }).click()
   await page.getByLabel('Import book file').setInputFiles(pdfFixture())
   await expect(page.locator('html')).toHaveAttribute('data-early-select', 'true', { timeout: 20000 })
-  await expect(page.locator('.source-quote')).toHaveText('selectable')
-  await page.getByLabel('Note title').fill('Selecting words in a chart')
+  await expect(page.locator('.source-quote p')).toHaveText('selectable')
+  await page.getByLabel('Comment', { exact: true }).fill('Selecting words in a chart')
   await page.keyboard.press('Control+Enter')
   await expect
     .poll(() =>
@@ -78,7 +78,7 @@ test('N preserves native PDF selection offsets before paint and leaves them behi
   await expect(page.getByRole('group', { name: 'Passage actions' })).toBeVisible()
   await page.keyboard.press('ArrowRight')
   await page.keyboard.press('n')
-  await expect(page.locator('.source-quote')).toHaveText('Recall reader · 2')
+  await expect(page.locator('.source-quote button')).toHaveText('Recall reader · Page 2')
 })
 
 test('Shift+F uses a native EPUB range even before selectionchange', async ({ page }) => {

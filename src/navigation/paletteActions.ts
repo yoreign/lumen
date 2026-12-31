@@ -37,7 +37,7 @@ import { type Workspace, noteCard } from '../context'
 import { appearances, chooseAppearance } from '../appearance'
 import { isMain } from '../zettel/branches'
 import { setFlag, entryForSource } from '../zettel/references'
-import { jot, roleOf, roleNames, develop } from '../zettel/roles'
+import { jot, noteLabel, referencePlace, roleOf, roleNames, develop } from '../zettel/roles'
 import { afterSave, type drafts } from '../drafts'
 import { fromHighlight } from '../passages'
 import { bookmarkSource } from '../reader/bookLog'
@@ -155,7 +155,11 @@ export function captureActions(w: Workspace, held: ReturnType<typeof drafts>) {
         continue
       }
     }
-    const detail = note ? item.draft.title || item.draft.body : item.draft.front || item.draft.back
+    const detail = note
+      ? item.draft.role === 'reference' && item.draft.source
+        ? item.draft.body || item.draft.source.quote || referencePlace(item.draft.source, w.data.books)
+        : item.draft.title || item.draft.body
+      : item.draft.front || item.draft.back
     actions.push({
       label: note ? 'Resume ' + roleNames[roleOf(item.draft)].toLowerCase() : 'Resume flashcard',
       aliases: note ? ['Resume note'] : ['Resume card'],
@@ -447,7 +451,7 @@ export function resultAction(w: Workspace, hit: Hit, commands: Action[]): Action
     case 'note': {
       const n = hit.item
       return {
-        label: n.title,
+        label: noteLabel(n, w.data.books),
         detail: [roleNames[roleOf(n)], n.tags.join(', ')].filter(Boolean).join(' · '),
         icon: FileText,
         run: () => w.openNote(n.id),

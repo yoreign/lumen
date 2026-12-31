@@ -220,7 +220,7 @@ export default function Transcription({ book, source, scan, area, back, close, o
               <>
                 {crop && (
                   <Reveal
-                    codexLabel="Transcribe with Codex"
+                    label="Transcribe with AI"
                     share="the selected image"
                     snapshot={JSON.stringify([image, text])}
                     run={(signal) => transcribe(crop, signal)}

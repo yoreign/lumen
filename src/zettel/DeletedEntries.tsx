@@ -2,12 +2,26 @@ import { useMemo, useRef, useState } from 'react'
 import { ArrowLeft, Copy, RotateCcw, Search, Trash2 } from 'lucide-react'
 import { useWorkspace } from '../context'
 import { normalize } from '../links'
-import type { DeletedEntry } from '../types'
+import type { DeletedEntry, Note } from '../types'
+import { noteLabel, titleFromText } from './roles'
 import { forgetEntries, hiddenEntries, recoveryConflict, restoreEntry, type Use } from './deletion'
 import { useSafeChange } from './DeletionReview'
 import { hasOpenEdit } from '../drafts'
 
 const format = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' })
+
+// Older entries could have handwritten names. History should still show the
+// name being restored, but never repeat a generated excerpt or its suffix.
+export function historyTitle(note: Note) {
+  if (note.role !== 'reference' || !note.source) return note.title
+  const { quote, page } = note.source
+  const base = titleFromText(quote)
+  const title = note.title.replace(/ \(\d+\)$/, '')
+  const generated = base
+    ? note.title === base || title === base
+    : title === 'Page ' + page || title === 'Section ' + page
+  return generated || note.title === note.body ? '' : note.title
+}
 
 export function DeletedEntries({ back }: { back: () => void }) {
   const { data, store, toast, openNote, show, go } = useWorkspace()
@@ -48,11 +62,24 @@ export function DeletedEntries({ back }: { back: () => void }) {
   const book = data.books.find((b) => b.id === note?.source?.bookId)
   const existing = item && !exercise ? recoveryConflict(data, item) : undefined
   const editing = !!existing && hasOpenEdit(existing.id)
-  const title = book?.title ?? item?.bookTitle ?? 'Removed book'
-  const location =
-    title +
-    (book?.format === 'epub' ? ' · Section ' : book ? ' · p. ' : ' · Location ') +
-    note?.source?.page
+  function where(e: DeletedEntry) {
+    const saved = data.books.find((b) => b.id === e.note.source?.bookId)
+    const title = saved?.title ?? e.bookTitle ?? 'Removed book'
+    return (
+      title +
+      (saved?.format === 'epub' ? ' · Section ' : saved ? ' · p. ' : ' · Location ') +
+      e.note.source?.page
+    )
+  }
+  function label(e: DeletedEntry) {
+    return (
+      historyTitle(e.note) ||
+      (e.note.source?.quote.trim()
+        ? noteLabel(e.note, data.books)
+        : titleFromText(e.note.body) || 'Reference entry')
+    )
+  }
+  const location = item ? where(item) : ''
   function resume() {
     if (!exercise || store.snapshot().data !== data) return
     if (exercise.kind === 'forecast') show({ kind: 'forecast' })
@@ -119,7 +146,7 @@ export function DeletedEntries({ back }: { back: () => void }) {
         <ul>
           {clear.map((e) => (
             <li key={e.id}>
-              {e.bookTitle} · {e.note.title}
+              {where(e)} · {label(e)}
             </li>
           ))}
         </ul>
@@ -181,7 +208,9 @@ export function DeletedEntries({ back }: { back: () => void }) {
               <div key={e.id} className="recovery-row">
                 <input
                   type="checkbox"
-                  aria-label={locked.has(e) ? 'Hidden during practice' : 'Select ' + e.note.title}
+                  aria-label={
+                    locked.has(e) ? 'Hidden during practice' : 'Select ' + label(e) + ' · ' + where(e)
+                  }
                   disabled={locked.has(e)}
                   checked={!locked.has(e) && checked.includes(e.id)}
                   onChange={(event) =>
@@ -192,11 +221,9 @@ export function DeletedEntries({ back }: { back: () => void }) {
                 />
                 <button aria-pressed={item === e} onClick={() => inspect(e.id)}>
                   <strong className="truncate">
-                    {locked.has(e) ? 'Hidden during practice' : e.note.title}
+                    {locked.has(e) ? 'Hidden during practice' : label(e)}
                   </strong>
-                  <span className="truncate">
-                    {locked.get(e)?.title ?? e.bookTitle ?? 'Removed book'}
-                  </span>
+                  <span className="truncate">{locked.get(e)?.title ?? where(e)}</span>
                   <span>{format.format(e.at)}</span>
                 </button>
               </div>

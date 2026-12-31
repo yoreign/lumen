@@ -1,9 +1,7 @@
 .lc-ideas {
-  margin-block: 2px -6px;
-  border: 1px solid color-mix(in srgb, var(--line), var(--accent) 18%);
-  border-radius: 12px;
-  padding: 8px 12px 10px;
-  background: color-mix(in srgb, var(--peach) 36%, var(--paper));
+  margin-block: 0 -4px;
+  border-block: 1px solid var(--line);
+  padding: 5px 0;
   scroll-margin-block: 10px 68px;
 }
 .lc-ideas-bar,
@@ -17,7 +15,7 @@
 }
 .lc-ideas-bar strong {
   gap: 4px;
-  color: light-dark(#93401d, #ffb28e);
+  color: var(--ring);
   font-weight: 630;
 }
 .lc-idea-actions {
@@ -27,14 +25,14 @@
   font-variant-numeric: tabular-nums;
   color: var(--muted);
 }
-.lc-ideas button {
+.lc-ideas-bar button {
   gap: 4px;
   min-height: 30px;
   padding: 3px 7px;
   border-radius: 7px;
   font-weight: 550;
 }
-.lc-ideas button:hover:enabled {
+.lc-ideas-bar button:hover:enabled {
   background: var(--peach);
 }
 .lc-ideas .lc-idea-use {
@@ -85,7 +83,7 @@
 .lc-idea-source {
   margin-block: 4px;
   font-size: 12px;
-  color: light-dark(#873a19, #ffb28e);
+  color: var(--ring);
 }
 .lc-form-source:has(.lc-idea-unlink) {
   flex-wrap: wrap;
@@ -110,7 +108,7 @@
   .lc-ideas kbd {
     display: none;
   }
-  .lc-ideas button {
+  .lc-ideas-bar button {
     min-height: 36px;
   }
   .lc-ideas-bar {
@@ -119,4 +117,64 @@
   .lc-idea-actions {
     justify-content: flex-end;
   }
+}
+
+.lc-draft-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 18px;
+}
+.lc-draft-tools > .model-aid {
+  margin: 0;
+  border: none;
+  width: auto;
+  padding: 0;
+}
+.lc-draft-tools > .model-aid:has([aria-expanded='true']) {
+  width: 100%;
+}
+.lc-draft-tools > .model-aid > .inline-action,
+.lc-draft-tools .lc-template-toggle {
+  min-height: 36px;
+  gap: 6px;
+  font-weight: 570;
+  font-size: 13px;
+  display: inline-flex;
+}
+.lc-draft-tools .lc-template-toggle {
+  color: var(--muted);
+}
+.lc-draft-tools .lc-template-toggle[aria-expanded='true'] svg:last-child {
+  transform: rotate(180deg);
+}
+.lc-draft-tools .lc-template-toggle:is(:hover, [aria-expanded='true']) {
+  color: var(--ink);
+}
+.lc-templates {
+  background-color: var(--soft);
+  border-radius: 10px;
+  padding: 8px 12px 12px;
+  margin-bottom: 6px;
+}
+.lc-draft-picker {
+  font-size: 12px;
+  margin-bottom: 7px;
+}
+.lc-draft-picker span {
+  font-weight: 570;
+  margin-right: 4px;
+}
+@media (pointer: coarse) {
+  .lc-draft-tools .inline-action,
+  .lc-draft-picker button {
+    min-height: 44px;
+  }
+}
+
+.lc-template-hint {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+  margin-bottom: 6px;
 }

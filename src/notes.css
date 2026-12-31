@@ -406,3 +406,17 @@
     width: 36px;
   }
 }
+
+.note-form.reference-editor .source-quote {
+  max-height: none;
+  overflow: visible;
+}
+.reference-editor .source-quote p {
+  max-height: min(18dvh, 7lh);
+  overflow-y: auto;
+  scrollbar-width: thin;
+  margin: 0;
+}
+.reference-editor .source-quote button {
+  max-width: 100%;
+}

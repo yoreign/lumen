@@ -47,7 +47,7 @@ export function NoteCoach({ draft, onChange, ...rest }: Props) {
   const undoable = undo && JSON.stringify(draft[undo.field]) === JSON.stringify(undo.after[undo.field])
   return (
     <>
-      <ProviderToggle key={role + (draft.id ?? '')} codexLabel={labels[role]}>
+      <ProviderToggle key={role + (draft.id ?? '')} label={labels[role]}>
         {() => <Review {...rest} draft={draft} onChange={onChange ? apply : undefined} />}
       </ProviderToggle>
       {undoable && (
@@ -117,11 +117,11 @@ function Review({ draft, selection, candidates, onChange, onSplit }: Props) {
   const text = useSelection ? body.slice(start, end) : body.trim() ? body : title
   const scope = useExcerpt(text, 3000, 'Note excerpt')
   const [chosen, choose] = useState<Focus>()
-  const [citation, setCitation] = useState('')
+  const [citation, setCitation] = useState(0)
   const [next, setNext] = useState<{ action?: Action; question: string }>()
   const [kept, keep] = useState(false)
   const sources = sourcesOf(draft).filter((source) => source.quote.trim() && visible.source(source))
-  const source = sources.find((s) => citation && s.entryId === citation) ?? sources[0]
+  const source = sources[citation] ?? sources[0]
   const reference = useExcerpt(source?.quote ?? '', 1500, 'Source passage')
   const allowed: Focus[] =
     role === 'main'
@@ -387,11 +387,11 @@ function Review({ draft, selection, candidates, onChange, onSplit }: Props) {
                 <label>
                   Passage
                   <select
-                    value={source?.entryId ?? ''}
-                    onChange={(event) => setCitation(event.target.value)}
+                    value={sources.indexOf(source)}
+                    onChange={(event) => setCitation(Number(event.target.value))}
                   >
                     {sources.map((s, i) => (
-                      <option key={i} value={s.entryId}>
+                      <option key={i} value={i}>
                         {i + 1}. {clip(s.quote, 60)}
                       </option>
                     ))}

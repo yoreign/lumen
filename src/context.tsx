@@ -131,13 +131,20 @@ export function replace<T extends { id: string }>(items: T[], item: T) {
 const tones = ['#db754a', '#47927b', '#7f79b6', '#c39a34', '#5a88bd', '#bf6881']
 export function color(tag?: string) {
   if (!tag) return '#83898b'
-  const i = ['Memory', 'Systems', 'Attention'].indexOf(tag)
+  const i = ['memory', 'systems', 'attention'].indexOf(tag.toLowerCase())
   return tones[i < 0 ? [...tag].reduce((a, b) => a + b.charCodeAt(0), 0) % tones.length : i]
 }
+// One frequency index per immutable library snapshot. The sidebar and every
+// editor see the same saved topics, including after restores and deletions.
+const tagIndexes = new WeakMap<Note[], readonly [string, number][]>()
 export function tagsOf(notes: Note[]) {
+  const saved = tagIndexes.get(notes)
+  if (saved) return saved
   const counts = new Map<string, number>()
   for (const n of notes) for (const t of n.tags) counts.set(t, (counts.get(t) ?? 0) + 1)
-  return [...counts.entries()].sort((a, b) => b[1] - a[1])
+  const index = [...counts.entries()].sort((a, b) => b[1] - a[1])
+  tagIndexes.set(notes, index)
+  return index
 }
 export function relative(t: number, now = Date.now()) {
   const minutes = Math.floor((now - t) / 60000)

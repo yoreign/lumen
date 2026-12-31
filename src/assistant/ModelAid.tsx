@@ -1,7 +1,8 @@
-import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
-import { ArrowRight, ChevronDown, Cloud, Cpu, RotateCcw } from 'lucide-react'
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { ArrowRight, ChevronDown, Sparkles, RotateCcw } from 'lucide-react'
+import { useProvider } from './provider'
 import { availability, clip, limits, suggestLink } from './local'
-import { askCodex, CodexError, connection, useConnection } from './codex'
+import { askCodex, canConnect, CodexError, connection, useConnection } from './codex'
 import type { Suggestion } from '../discovery/rank'
 import { resultLimit } from './meaning'
 import type { Note } from '../types'
@@ -12,7 +13,8 @@ type Support = Awaited<ReturnType<typeof availability>>
 type Request<T> = {
   snapshot: object | string
   input?: ReactNode
-  share: string
+  share?: string
+  draftSummary?: ReactNode
   action?: string
   controls?: ReactNode
   adjust?: ReactNode
@@ -31,6 +33,7 @@ export function Workbench<T>({
   input,
   action,
   share,
+  draftSummary,
   run,
   review,
   snapshot,
@@ -137,10 +140,44 @@ export function Workbench<T>({
       }
     }
   }
+  const flashcard = !!draftSummary
+  const reviewing = flashcard && !!result
+  const ready = status === 'available' || download
+  useLayoutEffect(() => {
+    if (!flashcard || !ready) return
+    // Replacing a focused action (Generate, Stop, Change options) can leave
+    // focus on the document. Keep keyboard navigation inside the workbench.
+    if (document.activeElement === document.body) panel.current?.focus({ preventScroll: true })
+    const root = panel.current!.closest('.model-aid')
+    root?.scrollIntoView({ block: 'nearest' })
+  }, [flashcard, ready, reviewing, busy])
+  const direction = instructionExample && (
+    <label>
+      {flashcard ? 'Extra instructions (optional)' : 'Optional instruction'}
+      <input
+        value={instruction}
+        aria-label="Optional instruction"
+        aria-describedby={flashcard ? undefined : hint}
+        maxLength={240}
+        onChange={(event) => {
+          sentInstruction.current = false
+          instruct(event.target.value)
+        }}
+        placeholder={instructionExample}
+        autoComplete="off"
+      />
+      {!flashcard && (
+        <span id={hint} className="model-hint">
+          For this request only.
+        </span>
+      )}
+    </label>
+  )
   return (
     <div
-      className="model-panel"
+      className={flashcard ? 'model-panel card-drafting' : 'model-panel'}
       ref={panel}
+      tabIndex={flashcard ? -1 : undefined}
       onKeyDown={(event) => {
         // The task may be inside a note editor, review or passage picker.
         // Its controls must not also submit the host form or grade a flashcard.
@@ -160,54 +197,53 @@ export function Workbench<T>({
           Your browser is downloading its language model. Check again when it finishes.
         </p>
       )}
-      {(status === 'available' || download) && (
+      {ready && (
         <>
-          {controls}
-          {codex && instructionExample && (
-            <details className="model-adjust">
-              <summary>Adjust{instruction.trim() ? ' · instruction added' : ''}</summary>
-              {adjust}
-              <label>
-                Optional instruction
-                <input
-                  value={instruction}
-                  aria-label="Optional instruction"
-                  aria-describedby={hint}
-                  maxLength={240}
-                  onChange={(event) => {
-                    sentInstruction.current = false
-                    instruct(event.target.value)
-                  }}
-                  placeholder={instructionExample}
-                  autoComplete="off"
-                />
-                <span id={hint} className="model-hint">
-                  For this request only.
-                </span>
-              </label>
-            </details>
-          )}
-          <p id={codex ? warning : undefined}>
-            {codex
-              ? 'Send ' +
-                share +
-                ' to OpenAI using your ChatGPT account. Check the result before using it.'
-              : 'Only the text below goes to this browser’s on-device model. Check its suggestion before using it.'}
-          </p>
-          {input && (
-            <details className="model-input" open={codex}>
-              <summary>Review input excerpts</summary>
-              {input}
-              {instruction.trim() && (
-                <>
-                  <b>Instruction</b>
-                  <p dir="auto">{instruction.trim()}</p>
-                </>
+          {!reviewing && controls}
+          {flashcard ? (
+            !reviewing && (
+              <>
+                {input}
+                {direction}
+                <p id={warning} className="draft-disclosure">
+                  {codex
+                    ? 'Generating a draft sends the text above to OpenAI through your ChatGPT account.'
+                    : 'The text above stays on this device.'}
+                </p>
+              </>
+            )
+          ) : (
+            <>
+              {codex && direction && (
+                <details className="model-adjust">
+                  <summary>Adjust{instruction.trim() ? ' · instruction added' : ''}</summary>
+                  {adjust}
+                  {direction}
+                </details>
               )}
-            </details>
+              <p id={codex ? warning : undefined}>
+                {codex
+                  ? 'Send ' +
+                    share +
+                    ' to OpenAI using your ChatGPT account. Check the result before using it.'
+                  : 'Only the text below goes to this browser’s on-device model. Check its suggestion before using it.'}
+              </p>
+              {input && (
+                <details className="model-input" open={codex}>
+                  <summary>Review input excerpts</summary>
+                  {input}
+                  {instruction.trim() && (
+                    <>
+                      <b>Instruction</b>
+                      <p dir="auto">{instruction.trim()}</p>
+                    </>
+                  )}
+                </details>
+              )}
+            </>
           )}
           {download && (
-            <p id={warning}>
+            <p id={flashcard ? hint : warning}>
               This browser needs a model download first. It can use several GB of data and disk space.
               The browser may continue downloading even if you stop this request.
             </p>
@@ -215,41 +251,43 @@ export function Workbench<T>({
           {busy ? (
             <div className="row wrap">
               <span role="status">
-                {codex
-                  ? 'Waiting for Codex…'
-                  : download
-                    ? 'Preparing model…'
-                    : 'Thinking on this device…'}
+                {download
+                  ? 'Preparing model…'
+                  : flashcard
+                    ? 'Generating draft…'
+                    : 'Waiting for a suggestion…'}
               </span>
               <button className="btn small-btn" type="button" onClick={cancel}>
                 Stop request
               </button>
             </div>
           ) : (
-            <button
-              type="button"
-              className="btn small-btn"
-              aria-describedby={download || codex ? warning : undefined}
-              disabled={disabled}
-              onClick={ask}
-            >
-              {result ? (
-                <RotateCcw size={14} aria-hidden />
-              ) : codex ? (
-                <Cloud size={14} aria-hidden />
-              ) : (
-                <Cpu size={14} aria-hidden />
-              )}
-              {codex
-                ? result
-                  ? 'Send again to Codex'
-                  : 'Send to Codex'
-                : download
+            !reviewing && (
+              <button
+                type="button"
+                className={flashcard ? 'btn primary' : 'btn small-btn'}
+                aria-describedby={
+                  flashcard && download
+                    ? warning + ' ' + hint
+                    : flashcard || download || codex
+                      ? warning
+                      : undefined
+                }
+                disabled={disabled}
+                onClick={ask}
+              >
+                {result ? <RotateCcw size={14} aria-hidden /> : <Sparkles size={14} aria-hidden />}
+                {download
                   ? 'Download model and continue'
-                  : result
-                    ? 'Try another suggestion'
-                    : action}
-            </button>
+                  : flashcard
+                    ? 'Generate draft'
+                    : result
+                      ? 'Try another suggestion'
+                      : codex
+                        ? 'Send to AI'
+                        : action}
+              </button>
+            )
           )}
         </>
       )}
@@ -260,7 +298,34 @@ export function Workbench<T>({
         </button>
       )}
       <div aria-live="polite" aria-atomic="true">
-        {result && <div className="model-result">{review(result)}</div>}
+        {result && (
+          <div className="model-result">
+            {review(result)}
+            {reviewing && (
+              <>
+                <details className="model-input">
+                  <summary>What {codex ? 'was sent to OpenAI' : 'the model used'}</summary>
+                  {draftSummary}
+                  {instruction.trim() && (
+                    <>
+                      <b>Instruction</b>
+                      <p dir="auto">{instruction.trim()}</p>
+                    </>
+                  )}
+                </details>
+                <div className="model-actions">
+                  <button type="button" className="inline-action" onClick={ask}>
+                    <RotateCcw size={14} aria-hidden />
+                    Generate again
+                  </button>
+                  <button type="button" className="inline-action" onClick={() => show(undefined)}>
+                    Change options
+                  </button>
+                </div>
+              </>
+            )}
+          </div>
+        )}
       </div>
     </div>
   )
@@ -270,29 +335,37 @@ export function Workbench<T>({
 // controller). No conversation state or user instruction crosses tasks.
 let closeCurrent: (() => void) | undefined
 export function ProviderToggle({
-  action,
-  codexLabel,
+  browser = false,
+  label,
   children,
+  onExpanded,
 }: {
-  action?: string
-  codexLabel: string
-  children: (codex: boolean) => ReactNode
+  browser?: boolean
+  label: string
+  children: (codex: boolean, close: () => void) => ReactNode
+  onExpanded?: (expanded: boolean) => void
 }) {
-  const [open, setOpen] = useState<'browser' | 'codex'>()
+  const [active, setActive] = useState<'browser' | 'codex'>()
   const id = useId()
   const { state, refresh } = useConnection()
+  const provider = useProvider(state)
+  const open = active === provider
+  const close = useCallback(() => setActive(undefined), [])
   useLayoutEffect(() => {
-    if (!open) return
+    if (!open) {
+      setActive(undefined)
+      return
+    }
     closeCurrent?.()
-    const close = () => setOpen(undefined)
     closeCurrent = close
+    onExpanded?.(true)
     return () => {
       if (closeCurrent === close) closeCurrent = undefined
+      onExpanded?.(false)
     }
-  }, [open])
-  const local = !!action && 'LanguageModel' in globalThis
-  const remote = state === 'ready' || state === 'login' || state === 'missing' || open === 'codex'
-  if (!local && !remote) return null
+  }, [open, onExpanded])
+  if (provider === 'checking' || provider === 'off' || (provider === 'browser' && !browser)) return null
+  const codex = provider === 'codex'
   return (
     <div
       className="model-aid"
@@ -300,52 +373,46 @@ export function ProviderToggle({
         if (event.key === 'Enter') event.stopPropagation()
       }}
     >
-      {local && (
-        <button
-          type="button"
-          className="inline-action"
-          aria-expanded={open === 'browser'}
-          aria-controls={id}
-          onClick={() => setOpen(open === 'browser' ? undefined : 'browser')}
-        >
-          <Cpu aria-hidden size={14} /> On-device AI <ChevronDown aria-hidden size={13} />
-        </button>
-      )}
-      {remote && (
-        <button
-          type="button"
-          className="inline-action"
-          aria-expanded={open === 'codex'}
-          aria-controls={id}
-          onClick={() => setOpen(open === 'codex' ? undefined : 'codex')}
-        >
-          <Cloud aria-hidden size={14} /> {codexLabel} <ChevronDown aria-hidden size={13} />
-        </button>
-      )}
+      <button
+        type="button"
+        className="inline-action"
+        aria-expanded={open}
+        aria-controls={id}
+        onClick={() => setActive(open ? undefined : provider)}
+      >
+        <Sparkles aria-hidden size={15} /> {label} <ChevronDown aria-hidden size={13} />
+      </button>
       <div id={id} hidden={!open}>
-        {open === 'codex' && state !== 'ready' ? (
-          <div className="model-panel">
-            <p role="status">{connection[state]}</p>
-            <button
-              className="inline-action"
-              type="button"
-              disabled={state === 'checking'}
-              onClick={refresh}
-            >
-              Check connection
-            </button>
-          </div>
-        ) : (
-          open && children(open === 'codex')
-        )}
+        {open &&
+          (codex && (!canConnect() || state !== 'ready') ? (
+            <div className="model-panel">
+              <p role="status">
+                {canConnect()
+                  ? connection[state]
+                  : 'This connector needs the local Lumen server. Choose another connector in Settings.'}
+              </p>
+              {canConnect() && (
+                <button
+                  className="inline-action"
+                  type="button"
+                  disabled={state === 'checking'}
+                  onClick={refresh}
+                >
+                  Check connection
+                </button>
+              )}
+            </div>
+          ) : (
+            children(codex, close)
+          ))}
       </div>
     </div>
   )
 }
 
-export function Reveal<T>(request: Request<T> & { codexLabel: string }) {
+export function Reveal<T>(request: Request<T> & { label: string }) {
   return (
-    <ProviderToggle action={request.action} codexLabel={request.codexLabel}>
+    <ProviderToggle browser={!!request.action} label={request.label}>
       {(codex) => <Workbench key={String(codex)} codex={codex} {...request} />}
     </ProviderToggle>
   )
@@ -358,7 +425,7 @@ export function LinkAdvisor({ from, candidates, onReview }: LinkProps) {
   const options = candidates.filter((n) => mainNote(n) && visible.note(n)).slice(0, limits.candidates)
   if (!options.length || !mainNote(from) || !visible.note(from)) return null
   return (
-    <ProviderToggle action="Compare" codexLabel="Suggest a link with Codex">
+    <ProviderToggle browser label="Suggest a link with AI">
       {(codex) => (
         <LinkTask
           key={String(codex)}
@@ -562,7 +629,7 @@ export function useCodexRanking(
   const options = pool.filter((row) => mainNote(row.n) && visible.note(row.n)).slice(0, resultLimit)
   if (!options.length) return { list: rows }
   const ranking = (
-    <ProviderToggle codexLabel="Rank with Codex">
+    <ProviderToggle label="Rank with AI">
       {() => (
         <Ranking
           from={from}

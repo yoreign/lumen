@@ -365,6 +365,7 @@
 }
 .reference-matches > button {
   justify-content: flex-start;
+  align-items: flex-start;
   text-align: left;
   padding: 10px 14px;
   gap: 10px;
@@ -373,14 +374,33 @@
 .reference-matches small {
   color: var(--muted);
   white-space: nowrap;
+  line-height: 1.7;
 }
-.reference-matches > button span {
+.reference-preview {
+  min-width: 0;
+}
+.reference-preview > span {
   display: -webkit-box;
   -webkit-line-clamp: 3;
   -webkit-box-orient: vertical;
   overflow: hidden;
   overflow-wrap: anywhere;
+}
+.reference-preview > span + span {
+  margin-top: 4px;
+}
+.reference-preview .reference-quote {
   font: 15px/1.45 var(--serif);
+}
+.reference-preview .reference-comment {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.45;
+}
+.reference-preview .reference-topics {
+  color: var(--ring);
+  font-size: 12px;
+  line-height: 1.5;
 }
 .reference-shelf .empty-state {
   margin-top: 15px;

@@ -97,15 +97,6 @@
   color: var(--muted);
   margin: 0 -6px;
 }
-.reader-margin-question {
-  display: -webkit-box;
-  overflow: hidden;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  color: var(--muted);
-  line-height: 1.5;
-  overflow-wrap: anywhere;
-}
 .reader-margin input[type='text'],
 .reader-margin textarea {
   background: transparent;
@@ -117,8 +108,8 @@
   scroll-margin-top: 90px;
 }
 .reader-margin input[type='text'] {
-  font-size: 16px;
-  font-weight: 600;
+  font-size: 0.9rem;
+  color: var(--ink);
 }
 .reader-margin :is(input, textarea)::placeholder {
   color: var(--muted);

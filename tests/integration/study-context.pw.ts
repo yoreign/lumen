@@ -7,7 +7,7 @@ test('saving an edit that removes the selected topic keeps shortcuts on the edit
   await page.goto('/#notes')
   await page
     .getByRole('complementary', { name: 'Sidebar' })
-    .getByRole('button', { name: /^Memory/ })
+    .getByRole('button', { name: /^memory/ })
     .click()
   await page
     .getByRole('button', { name: /^Retrieval practice/ })
@@ -20,10 +20,11 @@ test('saving an edit that removes the selected topic keeps shortcuts on the edit
   const text = 'A new explanation to practice from this note.'
   await input.fill(text)
   await page.getByRole('textbox', { name: 'Note title' }).fill('Reconstructing the slate')
-  await page.getByRole('textbox', { name: 'Tags' }).fill('Personal')
+  await page.getByRole('textbox', { name: 'Tags' }).fill('Personal, #PERSONAL')
   await input.press('Control+Enter')
   await expect(page.getByRole('button', { name: 'Clear tag' })).toHaveCount(0)
   await expect(note).toContainText(text)
+  await expect(note.getByRole('button', { name: 'personal', exact: true })).toHaveCount(1)
   await page.keyboard.press('c')
   await page.getByRole('combobox', { name: 'Use for this flashcard' }).selectOption('note')
   await expect(page.getByRole('textbox', { name: 'Back', exact: true })).toHaveValue(text)

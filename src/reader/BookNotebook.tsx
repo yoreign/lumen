@@ -23,8 +23,9 @@ import FigureView from '../recall/FigureView'
 import { canPractice, intervalLabel, isDue } from '../recall/scheduler'
 import type { Book } from '../types'
 import { usedReferenceRows } from '../zettel/referenceBooks'
-import { roleOf, titleFromText } from '../zettel/roles'
-import { bookEntries, downloadLog, matches, type Entry } from './bookLog'
+import { roleOf } from '../zettel/roles'
+import { topicLine } from '../zettel/topics'
+import { bookEntries, downloadLog, entryPlace, matches, type Entry } from './bookLog'
 import { NotebookActions, NoteRoleBadge, rowShortcut, snippet } from './NotebookActions'
 
 const pageSize = 24
@@ -83,16 +84,13 @@ function NotebookItem({
   const { openNote, openSource, card, store, show } = useWorkspace()
   const [revealed, reveal] = useState(target)
   const reference = category(entry) === 'reference'
-  const quote = reference && entry.source.quote
+  const quote = reference && entry.source.quote.trim()
   const Icon = quote ? Highlighter : icons[entry.kind]
-  const title = revealed ? quote || entry.title : snippet(quote || entry.title, term)
-  const customTitle =
-    quote &&
-    entry.kind === 'note' &&
-    entry.title !== titleFromText(quote) &&
-    entry.title !== entry.note.body
+  const heading = reference ? quote || place : entry.title
+  const title = revealed ? heading : snippet(heading, term)
   const isCard = entry.kind === 'card'
   const isNote = entry.kind === 'note'
+  const topics = reference && isNote ? topicLine(entry.note.tags) : ''
   const source = () => openSource(entry.source)
   const detail = isNote
     ? reference
@@ -138,7 +136,7 @@ function NotebookItem({
           {isNote && reference && entry.note.flagged && <span>· In Inbox</span>}
           {isNote || isCard ? (
             <button onClick={source} title="Open source">
-              {place} <ArrowUpRight size={13} />
+              {reference && !quote ? 'Open source' : place} <ArrowUpRight size={13} />
             </button>
           ) : (
             <span className="bn-place">{place}</span>
@@ -171,16 +169,16 @@ function NotebookItem({
           }
         >
           <span className="grow">
-            {customTitle && <strong className="bn-entry-name">{entry.title}</strong>}
             <span className="bn-title">
               {isCard ? <MathText text={title} compact={!revealed} /> : title}
             </span>
-            {detail && (!reference || quote || detail !== title) && (
+            {detail && (
               <span className="bn-detail">
-                {reference && quote && <strong>Comment · </strong>}
+                {reference && <strong>Comment · </strong>}
                 {detail}
               </span>
             )}
+            {topics && <span className="bn-topics">{topics}</span>}
           </span>
           {isCard || (reference && isNote) ? (
             <ChevronDown size={15} />
@@ -249,7 +247,7 @@ function Notebook({ book, entryId }: { book: Book; entryId?: string }) {
     const counts = { all: 0, reference: 0, main: 0, fleeting: 0, bookmark: 0, card: 0 }
     let unusedCount = 0
     const results = entries.filter((item) => {
-      if (!matches(item, term)) return false
+      if (!matches(item, term, book.format)) return false
       const kind = category(item)
       counts.all++
       counts[kind]++
@@ -258,7 +256,7 @@ function Notebook({ book, entryId }: { book: Book; entryId?: string }) {
       return filter === 'all' || (filter === kind && (!unused || available))
     })
     return { results, counts, unusedCount }
-  }, [entries, term, filter, unused, used])
+  }, [entries, term, filter, unused, used, book.format])
   // Another tab can remove the final page while this notebook is open.
   const page = Math.min(requestedPage, Math.max(0, Math.ceil(results.length / pageSize) - 1))
   const start = page * pageSize
@@ -346,7 +344,6 @@ function Notebook({ book, entryId }: { book: Book; entryId?: string }) {
     }
   }
   const total = entries.length
-  const place = book.format === 'pdf' ? 'Page ' : 'Section '
   const exportable = entries.some((row) => row.kind !== 'card')
   return (
     <section
@@ -473,7 +470,7 @@ function Notebook({ book, entryId }: { book: Book; entryId?: string }) {
               entry={item}
               target={item.kind === 'note' && item.id === entryId}
               bookTitle={book.title}
-              place={place + item.source.page}
+              place={entryPlace(book.format, item.source.page)}
               term={term}
               now={now}
             />

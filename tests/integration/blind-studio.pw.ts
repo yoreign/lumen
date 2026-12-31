@@ -124,7 +124,7 @@ test('New groups paused drafts by hidden board until I explicitly show its sourc
   await conceal(p)
 
   await p.goto('/#maps')
-  await button(p, 'Create Topic hub for Memory').click()
+  await button(p, 'Create Topic hub for memory').click()
   await field('Map title').fill(hub)
   await button(p, 'Create Topic hub').click()
   await button(p, 'Add main notes').click()

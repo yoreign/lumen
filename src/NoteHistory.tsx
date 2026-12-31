@@ -1,5 +1,5 @@
 import { separateMapSources } from './maps/legacy'
-import { DeletedEntries } from './zettel/DeletedEntries'
+import { DeletedEntries, historyTitle } from './zettel/DeletedEntries'
 import { sourcesOf } from './zettel/references'
 import { searchDescriptions } from './descriptions'
 import { useMemo, useRef, useState, type KeyboardEvent } from 'react'
@@ -9,7 +9,7 @@ import { afterSave, detachChangedEdits } from './drafts'
 import { indexNotes, normalize } from './links'
 import { isMember } from './maps/model'
 import { changesReferences, deletionFor, restoredTitle, restoreVersion, sameContent } from './versions'
-import { roleNames, roleOf, isCapture, inInbox } from './zettel/roles'
+import { roleNames, roleOf, isCapture, inInbox, noteLabel } from './zettel/roles'
 import './history.css'
 
 const timestamp = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'medium' })
@@ -26,6 +26,10 @@ export default function NoteHistory({ id }: { id?: string }) {
   const list = useRef<HTMLDivElement>(null)
   const history = data.noteHistory ?? []
   const live = useMemo(() => new Map(data.notes.map((n) => [n.id, n])), [data.notes])
+  function destination(id: string) {
+    const target = live.get(id)
+    return target ? noteLabel(target, data.books) : 'Removed note'
+  }
   const matches = useMemo(() => {
     const q = normalize(query)
     const deleted = new Set<string>()
@@ -39,7 +43,8 @@ export default function NoteHistory({ id }: { id?: string }) {
       return (
         !q ||
         [
-          note.title,
+          historyTitle(note),
+          noteLabel(note, data.books),
           current?.title,
           note.body,
           note.question,
@@ -53,7 +58,7 @@ export default function NoteHistory({ id }: { id?: string }) {
         ].some((text) => text && normalize(text).includes(q))
       )
     })
-  }, [history, filter, query, live, id])
+  }, [history, filter, query, live, id, data.books])
   const version = matches.find((v) => v.id === selected) ?? matches[0]
   const note = version?.note
   const current = note && live.get(note.id)
@@ -109,7 +114,7 @@ export default function NoteHistory({ id }: { id?: string }) {
       ? 'The copy will be a separate note. Existing notes and flashcards will stay in place.'
       : current
         ? 'The current version of “' +
-          current.title +
+          noteLabel(current, data.books) +
           '” will go into history.' +
           (redirected ? ' This restores the original links where possible.' : '')
         : 'Surviving manual links and flashcards that are still unlinked will reconnect.' +
@@ -121,9 +126,9 @@ export default function NoteHistory({ id }: { id?: string }) {
       title: label + '?',
       description:
         (renamed ? 'The old title is in use. ' : '') +
-        (copy ? 'Save a copy as “' : 'Restore as “') +
-        title +
-        '”. ' +
+        (reference && !historyTitle(note)
+          ? 'Restore this reference entry? '
+          : (copy ? 'Save a copy as “' : 'Restore as “') + title + '”. ') +
         details +
         ' Reference links you removed stay unlinked.' +
         mapStatus,
@@ -219,7 +224,9 @@ export default function NoteHistory({ id }: { id?: string }) {
                 tabIndex={version === v ? 0 : -1}
                 onClick={() => setSelected(v.id)}
               >
-                <strong className="truncate">{v.note.title}</strong>
+                <strong className="truncate">
+                  {historyTitle(v.note) || noteLabel(v.note, data.books)}
+                </strong>
                 {v.note.body && <span className="truncate">{v.note.body.slice(0, 120)}</span>}
                 <span>
                   {v.kind === 'delete' ? 'Deleted' : 'Edited'} · {timestamp.format(v.at)}
@@ -233,7 +240,7 @@ export default function NoteHistory({ id }: { id?: string }) {
                 {version.kind === 'delete' ? 'Before deletion' : 'Before edit'} ·{' '}
                 {timestamp.format(version.at)}
               </p>
-              <h3>{note.title}</h3>
+              {historyTitle(note) && <h3>{historyTitle(note)}</h3>}
               <p className="muted">
                 {roleNames[roleOf(note)]}
                 {isCapture(note) &&
@@ -269,14 +276,13 @@ export default function NoteHistory({ id }: { id?: string }) {
               <p className="versions-body">{note.body}</p>
               {note.descriptions?.map((d) => (
                 <p key={d.to} className="versions-links">
-                  <b>{d.label}</b> {live.get(d.to)?.title ?? 'Removed note'}
+                  <b>{d.label}</b> {destination(d.to)}
                   {d.reason ? ' — ' + d.reason : ''}
                 </p>
               ))}
               {note.links.length > 0 && (
                 <p className="versions-links muted">
-                  <b>Links</b> ·{' '}
-                  {note.links.map((id) => live.get(id)?.title ?? 'Removed note').join(' · ')}
+                  <b>Links</b> · {note.links.map(destination).join(' · ')}
                 </p>
               )}
             </section>

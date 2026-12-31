@@ -4,9 +4,12 @@ import { useWorkspace } from '../context'
 import { BookCover } from '../Desk'
 import { normalize } from '../links'
 import { useStudyKeys } from '../navigation/useStudyKeys'
+import { entryPlace, matches } from '../reader/bookLog'
+import { snippet } from '../reader/NotebookActions'
 import { editable } from '../utils'
 import { Paged } from '../Paged'
 import { referenceBooks, usedReferenceRows } from './referenceBooks'
+import { topicLine } from './topics'
 import './sources.css'
 
 export function ReferenceShelf() {
@@ -28,17 +31,13 @@ export function ReferenceShelf() {
     if (!filtered) return shelf
     return shelf.flatMap(({ book, entries }) => {
       const inTitle = q && normalize(book.title + ' ' + book.author).includes(q)
-      const matches = entries.filter((row) => {
+      const found = entries.filter((row) => {
         if (used?.(row)) return false
         const note = row.kind === 'note' ? row.note : undefined
         if (filter === 'flagged' && !note?.flagged) return false
-        return (
-          !q ||
-          inTitle ||
-          normalize([row.title, note?.body, row.source.quote, row.source.page].join(' ')).includes(q)
-        )
+        return inTitle || matches(row, q, book.format)
       })
-      return matches.length ? [{ book, entries: matches }] : []
+      return found.length ? [{ book, entries: found }] : []
     })
   }, [shelf, filtered, filter, q, used])
   useStudyKeys(active, (e) => {
@@ -66,7 +65,7 @@ export function ReferenceShelf() {
             ref={field}
             type="search"
             aria-label="Search reference notes"
-            placeholder="Book, passage or comment…"
+            placeholder="Book, passage, comment or #topic…"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
           />
@@ -122,20 +121,23 @@ export function ReferenceShelf() {
                         size={12}
                       >
                         {(entry) => {
-                          const body = entry.kind === 'note' ? entry.note.body : ''
-                          const preview =
-                            q &&
-                            normalize(body).includes(q) &&
-                            !normalize(entry.source.quote).includes(q)
-                              ? body
-                              : entry.source.quote || body || entry.title
+                          const note = entry.kind === 'note' ? entry.note : undefined
+                          const quote = snippet(entry.source.quote, q)
+                          const body = note && snippet(note.body, q)
+                          const topics = note && topicLine(note.tags)
                           return (
                             <button key={entry.id} onClick={() => open(entry.id)}>
-                              <small>
-                                {book.format === 'pdf' ? 'p. ' : '§ '}
-                                {entry.source.page}
-                              </small>
-                              <span>{preview}</span>
+                              <small>{entryPlace(book.format, entry.source.page)}</small>
+                              <span className="reference-preview">
+                                {quote && <span className="reference-quote">{quote}</span>}
+                                {body && (
+                                  <span className="reference-comment">
+                                    <strong>Comment · </strong>
+                                    {body}
+                                  </span>
+                                )}
+                                {topics && <span className="reference-topics">{topics}</span>}
+                              </span>
                             </button>
                           )
                         }}

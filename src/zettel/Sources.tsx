@@ -24,6 +24,7 @@ import {
   sameCitation,
   sourcesOf,
 } from './references'
+import { topicLine } from './topics'
 import './sources.css'
 
 export function SourceLabel({ source }: { source: Source }) {
@@ -55,7 +56,7 @@ function EntryPicker({ choose, except }: { choose: (s: Source) => void; except: 
           return false
         return (
           !term ||
-          [books.get(n.source.bookId), n.title, n.source.page, n.body, n.source.quote]
+          [books.get(n.source.bookId), n.source.page, n.body, n.source.quote, topicLine(n.tags)]
             .join(' ')
             .toLowerCase()
             .includes(term)
@@ -71,7 +72,7 @@ function EntryPicker({ choose, except }: { choose: (s: Source) => void; except: 
           autoFocus
           value={query}
           aria-label="Find a reference entry"
-          placeholder="Book, page, passage or comment…"
+          placeholder="Book, page, passage, comment or #topic…"
           onChange={(e) => {
             setQuery(e.target.value)
             more(8)
@@ -91,8 +92,9 @@ function EntryPicker({ choose, except }: { choose: (s: Source) => void; except: 
             <small>
               <SourceLabel source={n.source!} /> {n.flagged && <Flag size={12} />}
             </small>
-            <span>{n.source!.quote || n.body || n.title}</span>
+            {(n.source!.quote || n.body) && <span>{n.source!.quote || n.body}</span>}
             {n.body && n.source?.quote && <small>{n.body}</small>}
+            {!!n.tags.length && <small>{topicLine(n.tags)}</small>}
           </span>
           <Plus size={16} />
         </button>

@@ -31,7 +31,7 @@ import { openExample, useHomeMap } from './maps/home'
 import { exampleTitle, exampleTrainId } from './maps/example'
 import { mapLabel } from './maps/workspace'
 import { useTour } from './tour/run'
-import { inInbox, jot, roleNames, roleOf } from './zettel/roles'
+import { inInbox, jot, noteLabel, roleNames, roleOf } from './zettel/roles'
 import { flowProgress } from './flowSession'
 
 function ContinueStudy() {
@@ -179,12 +179,12 @@ export function Tag({ name }: { name: string }) {
 }
 
 export function NoteRow({ n }: { n: Note }) {
-  const { openNote, now } = useWorkspace()
+  const { openNote, data, now } = useWorkspace()
   return (
     <button className="note-row" onClick={() => openNote(n.id)}>
       <FileText size={17} />
       <span className="grow truncate">
-        {n.title}
+        {noteLabel(n, data.books)}
         {n.role && n.role !== 'main' && <small className="recent-kind">{roleNames[roleOf(n)]}</small>}
       </span>
       {n.tags[0] && <Tag name={n.tags[0]} />}

@@ -1,6 +1,6 @@
 # One reference note per book
 
-Each highlight becomes a **reference entry** in the book’s reference note. A margin comment stays with the passage. You can also write a page comment without selecting any words. Each entry can support several main notes and flashcards.
+Each highlight becomes a **reference entry** in the book’s reference note. The quotation or linked location identifies it. Add your own comment and optional [topic tags](navigation.md) directly on the entry. You can also write a page comment without selecting any words. Each entry can support several main notes and flashcards.
 
 - In the sidebar, choose **Reference notes** and select a book. Search by book, passage or comment, then open a matching entry directly.
 - In **Library** (**G L**), select a book with **J/K** and press **B**, or choose **Open reference note** beside the book.

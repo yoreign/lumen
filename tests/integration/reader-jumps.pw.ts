@@ -157,12 +157,12 @@ test('only local PDF links navigate and linked notes, native selection and captu
     .poll(() => page.evaluate(() => window.getSelection()?.toString()))
     .toBe('Open the diagram')
   await page.keyboard.press('n')
-  await page.getByLabel('Note title').fill('Why does the lake warm?')
+  await page.getByLabel('Comment', { exact: true }).fill('Why does the lake warm?')
   await page.keyboard.press('Control+Enter')
   await expect.poll(() => marks(page, 'note')).toEqual(['Open the diagram'])
   await diagram.click()
   await expect(page.getByRole('region', { name: 'Linked notes', exact: true })).toContainText(
-    'Why does the lake warm?',
+    'Open the diagram',
   )
   await expect(button(page, 'Follow link to page 3')).toBeVisible()
   await expect(jump).toHaveValue('1')

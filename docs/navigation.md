@@ -4,20 +4,22 @@ The [printable keyboard guide](../output/pdf/lumen-keyboard-guide.pdf) has one g
 
 Press **G** once and take your time. The destination menu stays open until you choose a place or close it. If you know the next letter, press both keys in sequence without waiting. Press **Esc** to stay where you are. **?** lists the shortcuts for your current workspace. Search the list for a command, a key or a workspace name.
 
-| Keys | Destination     | Keys | Destination                                                              |
-| ---- | --------------- | ---- | ------------------------------------------------------------------------ |
-| G D  | Desk            | G L  | Library                                                                  |
-| G M  | Connections     | G N  | All notes                                                                    |
-| G A  | Maps            | G I  | Inbox                                                            |
-| G F  | Individual Flow | G C  | Flashcards                                                               |
-| G S  | Studio          | G U  | Discover connections                                                     |
-| G T  | Study guide     | G P  | Personal comparison                                                      |
-| G J  | Fleeting note   | ?    | Searchable shortcuts for this view                                       |
+| Keys | Destination     | Keys | Destination                                                                   |
+| ---- | --------------- | ---- | ----------------------------------------------------------------------------- |
+| G D  | Desk            | G L  | Library                                                                       |
+| G M  | Connections     | G N  | All notes                                                                     |
+| G A  | Maps            | G I  | Inbox                                                                         |
+| G F  | Individual Flow | G C  | Flashcards                                                                    |
+| G S  | Studio          | G U  | Discover connections                                                          |
+| G T  | Study guide     | G P  | Personal comparison                                                           |
+| G J  | Fleeting note   | ?    | Searchable shortcuts for this view                                            |
 | G B  | Focus timer     | G O  | Open the latest new note or practice the latest new flashcard from the editor |
 
 Press **Ctrl/⌘ + K** to [search and act on a result](search.md). Try `note: retrieval`, **Shift + Enter**, then **M** to show an idea on the map. Or type `> review` and press **Enter** for the daily queue.
 
 The single-letter commands pause while you’re writing. Use **Tab** and **Shift + Tab** to move through controls. In a [book](reading.md), try **J/K** to move, **S** to select a passage, then **H** to highlight, **M** to comment, **N** for the reference entry editor, **X** for a main note or **C** for a flashcard. During a [review](cards.md), try to recall an answer, press **Space** to check, then **1–4** to grade it. A second **Space** means Good.
+
+In **Tags** or **Topics**, type `#` to see tags from your current library. Keep typing to narrow the list. Tap a suggestion or use **↑/↓** and **Enter**. **Esc** dismisses suggestions. Separate topics with another hashtag or a comma. For example, `#Physics #Direct Current #physics` becomes `#physics #direct current`. Quotes, comments and Topic hub names keep their original capitalization.
 
 Choose a tag in the sidebar and press **N** to write a main note with that tag. **New main note** carries the same tag while you browse with **J/K** or search within it. Edit **Tags** before saving to change it. Opening a draft keeps your chosen tags. [Topic hubs](connections.md#organize-ideas-in-maps) have their own membership.
 

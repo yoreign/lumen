@@ -70,7 +70,7 @@ test('a theme change leaves a Codex review intact without submitting the draft a
   const sent = await mockCodex(page, () => ({ question }))
   await editMainNote(page)
   await button(page, 'Review main note').click()
-  await button(page, 'Send to Codex').click()
+  await button(page, 'Send to AI').click()
   const reply = page.locator('.model-result')
   await expect(reply).toContainText(question)
   await changeThemes(page, async () => {

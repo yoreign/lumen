@@ -1,6 +1,8 @@
 import { useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { ChevronDown, Undo2 } from 'lucide-react'
 import { linkedNoteText } from './linkedText'
+import { useWorkspace } from '../context'
+import { referencePlace } from '../zettel/roles'
 import type { Note } from '../types'
 
 type Side = 'front' | 'back'
@@ -46,6 +48,7 @@ export default function LinkedNoteComparison({
   initiallyOpen = false,
   differentSource,
 }: Props) {
+  const { data } = useWorkspace()
   const id = useId()
   const [open, setOpen] = useState(initiallyOpen)
   const [before, setBefore] = useState<Partial<Record<Side, string>>>({})
@@ -100,7 +103,13 @@ export default function LinkedNoteComparison({
       </button>
       {open && (
         <div id={id} role="group" aria-label="Current linked note" className="lc-linked-note">
-          <strong dir="auto">{note.title || 'Untitled note'}</strong>
+          <strong dir="auto">
+            {note.role === 'reference'
+              ? note.source
+                ? referencePlace(note.source, data.books)
+                : 'Reference entry'
+              : note.title || 'Untitled note'}
+          </strong>
           {differentSource && (
             <p role="status" className="lc-idea-source">
               This note doesn’t cite the flashcard’s exact source. Check the citation before saving.

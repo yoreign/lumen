@@ -22,16 +22,17 @@ async function openBook(page: Page, file: ReturnType<typeof pdfFixture>) {
   await ready(page)
 }
 
-async function addNote(page: Page, title: string) {
+async function addComment(page: Page, comment: string) {
   await page.keyboard.press('n')
-  await page.getByLabel('Note title').fill(title)
+  await page.getByLabel('Comment', { exact: true }).fill(comment)
   await page.keyboard.press('Control+Enter')
   await expect(page.getByText('Reference entry saved', { exact: true })).toBeVisible()
 }
 
-async function inspectNote(page: Page, title: string) {
+async function inspectComment(page: Page, comment: string) {
   await button(page, 'Margin').click()
-  await page.locator('.reader-linked').filter({ hasText: title }).click()
+  await page.locator('.reader-linked').filter({ hasText: comment }).click()
+  await expect(page.getByRole('article')).toContainText(comment)
   await citation(page).click()
   await expect(preview(page)).toBeVisible()
   await ready(page)
@@ -118,11 +119,11 @@ test('a long EPUB keeps its original fraction through scroll, bookmark and reloa
   await page.setViewportSize({ width: 320, height: 680 })
   await page.addInitScript(() => localStorage.setItem('lumen-appearance', 'night'))
   await openBook(page, longEpub())
-  const title = 'Ice coverage'
+  const comment = 'Ice coverage'
   await moveInFirstSection(page, 0.25)
-  await addNote(page, title)
+  await addComment(page, comment)
   await moveInFirstSection(page, 0.84)
-  await inspectNote(page, title)
+  await inspectComment(page, comment)
   await expect.poll(() => position(page)).toBeCloseTo(0.25, 2)
   await expect(preview(page)).toContainText('Saved at section 1 · 42%')
   const adopt = button(page, 'Read from here')
@@ -147,7 +148,7 @@ test('a long EPUB keeps its original fraction through scroll, bookmark and reloa
   await ready(page)
   await noPreview(page)
   await expect.poll(() => position(page)).toBeCloseTo(0.84, 2)
-  await inspectNote(page, title)
+  await inspectComment(page, comment)
   await moveInFirstSection(page, 0.67)
   await page.keyboard.press('Shift+r')
   await noPreview(page)
@@ -155,7 +156,7 @@ test('a long EPUB keeps its original fraction through scroll, bookmark and reloa
   await page.reload()
   await ready(page)
   await expect.poll(() => position(page)).toBeCloseTo(0.67, 2)
-  await inspectNote(page, title)
+  await inspectComment(page, comment)
   await page.keyboard.press('1')
   await noPreview(page)
   await expect.poll(() => position(page)).toBeCloseTo(0.59, 2)
@@ -168,14 +169,14 @@ test('a PDF citation survives zoom without moving the saved page, then Read from
   page,
 }) => {
   await openBook(page, pdfFixture())
-  const title = 'Visual cues'
+  const comment = 'Visual cues'
   await page.keyboard.press('s')
   await expect(page.getByRole('group', { name: 'Passage actions' })).toBeVisible()
-  await addNote(page, title)
+  await addComment(page, comment)
   await button(page, 'Next page').click()
   await button(page, 'Next page').click()
   await expect(button(page, 'Read text from scan')).toBeVisible()
-  await inspectNote(page, title)
+  await inspectComment(page, comment)
   await expect(preview(page)).toContainText('Saved at page 3')
   await expect(page.getByLabel('Jump to page')).toHaveValue('1')
   await button(page, 'Reading preferences').click()

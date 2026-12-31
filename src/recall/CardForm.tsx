@@ -16,6 +16,7 @@ import { sameSource } from '../passages'
 import { NoteSelect } from '../NoteSelect'
 import { entryForSource, sameCitation, sourcesOf } from '../zettel/references'
 import { useVisibility } from '../assistant/visibility'
+import type { DraftSession } from '../assistant/CardAdvisor'
 import FigureEditor from './FigureEditor'
 import EquationField from './EquationField'
 import CardIdeas, { type IdeaControls } from './CardIdeas'
@@ -57,6 +58,11 @@ export default function CardForm({
   const imageButton = useRef<HTMLButtonElement>(null)
   const focusAfterEdit = useEditorFocus()
   const ideas = useRef<IdeaControls>(null)
+  const [session, setSession] = useState<DraftSession>()
+  function leaveDraft() {
+    session?.close()
+    focusAfterEdit(() => frontInput.current?.focus())
+  }
   const upload = useRef(0)
   const [figure, setFigure] = useState(draft.figure)
   const [imageData, setImageData] = useState(incoming)
@@ -74,9 +80,11 @@ export default function CardForm({
         automatic?.body.trim() ||
         ''),
   )
-  const [deck, setDeck] = useState(
-    () => draft.deck ?? books.find((b) => b.id === draft.source?.bookId)?.title ?? 'General',
-  )
+  const [deck, setDeck] = useState(() => {
+    const name = draft.deck ?? books.find((b) => b.id === draft.source?.bookId)?.title ?? 'General'
+    if (draft.id || cards.some((c) => c.deck === name)) return name
+    return cards.find((c) => c.deck.toLowerCase() === name.toLowerCase())?.deck ?? name
+  })
   const [noteId, setNoteId] = useState(draft.noteId ?? '')
   const [openComparison, setOpenComparison] = useState(compareLinked)
   const [source, setSource] = useState(draft.source)
@@ -221,6 +229,7 @@ export default function CardForm({
   const duplicate = prompt && prompts.get(prompt)
 
   function save() {
+    if (session) return
     if (preparing || reattach) return
     if (staleSource)
       return setError('The reference entry is unavailable. Unlink the source before saving.')
@@ -323,7 +332,7 @@ export default function CardForm({
     updateSides(nextFront, nextBack)
     // Trying several suggestions is one edit. Undo returns to the learner's text.
     setPrevious(previous?.idea ? previous : { front, back, idea: true })
-    const input = nextBack ? frontInput : backInput
+    const input = !nextBack || (nextFront === front && nextBack !== back) ? backInput : frontInput
     focusAfterEdit(() => {
       input.current?.focus()
       input.current?.scrollIntoView({ block: 'nearest' })
@@ -361,6 +370,17 @@ export default function CardForm({
         save()
       }}
       onKeyDown={(event) => {
+        if (
+          session &&
+          event.key === 'Escape' &&
+          !event.nativeEvent.isComposing &&
+          !event.defaultPrevented
+        ) {
+          event.preventDefault()
+          event.stopPropagation()
+          if (!event.repeat) leaveDraft()
+          return
+        }
         if (event.defaultPrevented || event.nativeEvent.isComposing || !(event.metaKey || event.ctrlKey))
           return
         if (event.key === 'Enter') {
@@ -520,9 +540,9 @@ export default function CardForm({
               placeholder="Write the answer in your own words…"
             />
           </EquationField>
-          {hasChoice && (
+          {hasChoice && !session && (
             <div className="lc-answer-origin" role="group" aria-label="Answer text">
-              <span>Use</span>
+              <span>Fill back with</span>
               <button type="button" aria-pressed={back === own} onClick={() => chooseAnswer(own)}>
                 {originatingNote?.role === 'reference' ? 'My comment' : 'My note'}
               </button>
@@ -550,7 +570,7 @@ export default function CardForm({
                 }}
               >
                 <Undo2 size={14} />
-                {previous.idea ? 'Undo idea' : 'Undo blank'}
+                {previous.idea ? 'Undo changes' : 'Undo blank'}
               </button>
             ) : (
               <button
@@ -614,6 +634,7 @@ export default function CardForm({
                 differentSource={differentSource}
                 front={front}
                 back={back}
+                onSession={setSession}
                 onUse={applyIdea}
               />
             )}
@@ -632,6 +653,7 @@ export default function CardForm({
                   text={'Front\n' + front + '\n\nBack\n' + back}
                   front={front}
                   back={back}
+                  onSession={setSession}
                   onUse={applyIdea}
                 />
               </Suspense>
@@ -704,12 +726,20 @@ export default function CardForm({
           </p>
         ) : null}
         <div className="lc-form-actions">
-          <button type="button" className="btn" onClick={onClose}>
-            Cancel
-          </button>
-          <button type="submit" className="btn primary" disabled={preparing || reattach}>
-            Save flashcard <kbd aria-hidden="true">{modifierKey} ↵</kbd>
-          </button>
+          {session ? (
+            <button type="button" className="btn" onClick={leaveDraft}>
+              Back to editor
+            </button>
+          ) : (
+            <>
+              <button type="button" className="btn" onClick={onClose}>
+                Cancel
+              </button>
+              <button type="submit" className="btn primary" disabled={preparing || reattach}>
+                Save flashcard <kbd aria-hidden="true">{modifierKey} ↵</kbd>
+              </button>
+            </>
+          )}
         </div>
       </div>
     </form>

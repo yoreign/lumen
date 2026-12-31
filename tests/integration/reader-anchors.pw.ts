@@ -16,11 +16,13 @@ async function load(page: Page, file: ReturnType<typeof epubFixture>) {
   await expect(button(page, 'Select text')).toBeVisible({ timeout: 15000 })
 }
 
-async function save(page: Page, title: string) {
+async function save(page: Page, comment: string) {
   await page.keyboard.press('n')
-  await page.getByLabel('Note title').fill(title)
+  const input = page.getByLabel('Comment', { exact: true })
+  await expect(input).toBeFocused()
+  await input.fill(comment)
   await page.keyboard.press('Control+Enter')
-  await expect(page.getByLabel('Note title')).toHaveCount(0)
+  await expect(input).toHaveCount(0)
 }
 
 function marks(page: Page, kind = 'note') {
@@ -43,11 +45,11 @@ test('a PDF note stays linked after reload, zoom and a citation jump without cha
 }) => {
   await load(page, pdfFixture())
   const quote = 'First page with selectable text.'
-  const title = 'Visual evidence'
+  const comment = 'Visual evidence'
   const spans = area(page).locator('.textLayer span')
   const content = await spans.allTextContents()
   await page.keyboard.press('s')
-  await save(page, title)
+  await save(page, comment)
   await expect.poll(() => marks(page)).toEqual([quote])
   expect(await marks(page, 'yellow')).toEqual([])
   expect(await spans.allTextContents()).toEqual(content)
@@ -61,7 +63,8 @@ test('a PDF note stays linked after reload, zoom and a citation jump without cha
   const { x, y } = await point(page)
   await page.mouse.click(x, y)
   await expect(actions(page)).toHaveCount(0)
-  await linked(page).getByRole('button', { name: title }).click()
+  await linked(page).getByRole('button', { name: quote, exact: true }).click()
+  await expect(page.getByRole('article')).toContainText(comment)
   await expect(page.locator('.source-quote')).toContainText(quote)
   await page.locator('.source-quote button').click()
   await expect.poll(() => marks(page, 'target')).toEqual([quote])
@@ -97,7 +100,7 @@ test('shared note links coexist with highlight actions, hide for recall and resp
   await expect.poll(() => marks(page, 'yellow')).toEqual([quote])
   const { x, y } = await point(page)
   await page.mouse.click(x, y)
-  await expect(linked(page)).toContainText('An opening')
+  await expect(linked(page)).toContainText(quote)
   await expect(linked(page)).toContainText('A forest')
   await expect(actions(page).getByRole('button', { name: 'Create flashcard' })).toBeVisible()
   await page.keyboard.press('r')
@@ -158,10 +161,11 @@ test.describe('mobile focus reader', () => {
     await expect(linked(page)).toHaveCount(0)
     const { x, y } = await point(page)
     await page.touchscreen.tap(x, y)
-    const entry = linked(page).getByRole('button', { name: 'Movement and time' })
+    const entry = linked(page).getByRole('button', { name: quote, exact: true })
     await expect(entry).toBeInViewport({ ratio: 1 })
     await expect(button(page, 'Close linked notes')).toBeInViewport({ ratio: 1 })
     await entry.tap()
+    await expect(page.getByRole('article')).toContainText('Movement and time')
     await expect(page.locator('.source-quote')).toContainText(quote)
     await page.locator('.source-quote button').tap()
     await expect.poll(() => marks(page, 'target')).toEqual([quote])
@@ -183,11 +187,12 @@ test('page notes remain accessible with keyboard and Notebook without custom hig
   await page.keyboard.press('s')
   await save(page, 'A quoted passage')
   await page.keyboard.press('Shift+n')
-  await expect(linked(page)).toContainText('A quoted passage')
-  await expect(linked(page)).toContainText('The whole section')
+  await expect(linked(page)).toContainText('The clearing')
+  await expect(linked(page)).toContainText('Field Notes · Section 1')
   await page.keyboard.press('Escape')
   await button(page, 'Margin').click()
   await expect(page.locator('.reader-linked')).toHaveCount(2)
+  await expect(page.locator('.reader-linked').filter({ hasText: 'The whole section' })).toHaveCount(1)
   await page.locator('.reader-linked').filter({ hasText: 'A quoted passage' }).click()
   await expect(page.locator('.source-quote')).toContainText('The clearing')
 })

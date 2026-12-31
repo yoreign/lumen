@@ -117,7 +117,9 @@ test('create a hub and pick notes by keyboard across queries, with one new note 
 test('topic practice and map review use one schedule and never touch unrelated cards', async ({
   page: p,
 }) => {
+  // Existing bookmarks with mixed case still open the canonical topic.
   await p.goto('/#notes/tag:Memory')
+  await expect(p.getByRole('heading', { name: 'memory', exact: true })).toBeVisible()
   const input = field(p, 'Search notes')
   await input.fill('The spacing effect')
   await input.blur()
@@ -132,7 +134,7 @@ test('topic practice and map review use one schedule and never touch unrelated c
   await p.keyboard.press('Escape')
   await input.fill('The spacing effect')
   await btn(p, 'Create Topic hub · 1').click()
-  await expect(field(p, 'Map title')).toHaveValue('Memory')
+  await expect(field(p, 'Map title')).toHaveValue('memory')
   await btn(p, 'Create Topic hub').click()
   await expect(btn(p, 'Review 1')).toBeEnabled()
   await p.keyboard.press('r')

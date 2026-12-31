@@ -17,7 +17,8 @@ import {
   sharedMark,
   sourcesOf,
 } from './references'
-import { roleNames, roleOf } from './roles'
+import { noteLabel, roleNames, roleOf } from './roles'
+import { topicLine } from './topics'
 import './deletion.css'
 
 // Use the same durable, revision-checked operation as imports. No optimistic
@@ -49,6 +50,26 @@ function names(note: Note, data: Library) {
     (book?.title ?? 'Book unavailable') +
     (book?.format === 'epub' ? ' · § ' : ' · p. ') +
     note.source?.page
+  )
+}
+function EntrySummary({ note, hidden }: { note: Note; hidden: boolean }) {
+  const { data } = useWorkspace()
+  const quote = note.source?.quote.trim()
+  return (
+    <span>
+      <small>{names(note, data)}</small>
+      {hidden ? (
+        <strong>Active exercise</strong>
+      ) : (
+        <>
+          <strong dir="auto">
+            {quote ? noteLabel(note, data.books) : note.body.trim() || 'No comment'}
+          </strong>
+          {quote && note.body.trim() && <span dir="auto">{note.body}</span>}
+          {!!note.tags.length && <small>{topicLine(note.tags)}</small>}
+        </>
+      )}
+    </span>
   )
 }
 function Preview({ note }: { note: Note }) {
@@ -322,10 +343,7 @@ export function EntryReview({
             .filter((n) => n.role === 'reference' && n.source?.highlightId === markId)
             .map((n) => (
               <button key={n.id} onClick={() => show({ kind: 'removeNote', id: n.id })}>
-                <span>
-                  <small>{names(n, data)}</small>
-                  <strong>{hidden.has(n.id) ? 'Active exercise' : n.title}</strong>
-                </span>
+                <EntrySummary note={n} hidden={hidden.has(n.id)} />
                 <ChevronRight size={16} />
               </button>
             ))}
@@ -547,10 +565,7 @@ export function BookReview({ id }: { id: string }) {
           <div className="uses-list">
             {entries.map((n) => (
               <button key={n.id} onClick={() => choose({ id: n.id })}>
-                <span>
-                  <small>{names(n, data)}</small>
-                  <strong>{hidden.has(n.id) ? 'Active exercise' : n.title}</strong>
-                </span>
+                <EntrySummary note={n} hidden={hidden.has(n.id)} />
                 <Link2 size={16} />
               </button>
             ))}

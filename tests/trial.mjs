@@ -292,7 +292,6 @@ try {
   await button('Import book').click()
   await button('Try the field guide').click()
   await expect(reading.getByText('Why ice', { exact: true })).toBeVisible()
-  const title = 'One idea from the trial'
   const body = 'Lower albedo means more solar energy absorbed by the lake.'
   await expect(button('Select text')).toBeEnabled()
   await key('s')
@@ -300,22 +299,25 @@ try {
   await key('h')
   await expect(page.getByText(/Saved to this book’s reference note/)).toBeVisible()
   await key('n')
-  await page.getByRole('textbox', { name: 'Note title' }).fill(title)
+  await expect(page.getByRole('textbox', { name: 'Note title' })).toHaveCount(0)
   const editor = page.getByRole('textbox', { name: 'Comment', exact: true })
-  const topic = 'PrivateTrialSubject'
-  await page.getByRole('textbox', { name: 'Tags', exact: true }).fill(topic)
+  const topic = 'privatetrialsubject'
+  await page.getByRole('textbox', { name: 'Topics', exact: true }).fill('#PrivateTrialSubject')
   await editor.fill(body)
   await editor.press('Control+Enter')
   await expect(page.getByText('Reference entry saved', { exact: true })).toBeVisible()
   await button('Margin').click()
-  await page.getByRole('button').filter({ hasText: title }).click()
-  await expect(heading(title)).toBeVisible()
-  await page.getByRole('article').getByRole('button', { name: topic }).click()
+  await page.getByRole('button').filter({ hasText: body }).click()
+  await expect(page.getByRole('article')).toContainText(body)
+  await page
+    .getByRole('article')
+    .getByRole('button', { name: '#' + topic })
+    .click()
   await expect(button('Clear tag')).toBeVisible()
   assert.equal(await page.evaluate(() => location.hash), '#trial')
   assert(!(await page.evaluate(() => JSON.stringify(history.state))).includes(topic))
   await page.goBack()
-  await expect(heading(title)).toBeVisible()
+  await expect(page.getByRole('article')).toContainText(body)
   await page.goForward()
   await expect(button('Clear tag')).toBeVisible()
   await key('g')
@@ -331,7 +333,7 @@ try {
   const pdf = data.books.findIndex((book) => book.format === 'pdf')
   assert(pdf >= 0)
   assert.equal(books[pdf].subarray(0, 5).toString(), '%PDF-')
-  const note = data.notes.find((item) => item.title === title)
+  const note = data.notes.find((item) => item.body === body)
   assert.equal(note?.body, body)
   assert.equal(note.role, 'reference')
   assert.equal(note.source.entryId, note.id)
@@ -356,7 +358,7 @@ try {
   await button('Backup options').click()
   const fresh = inspectBackup(await backup()).data
   assert.equal(fresh.notes.length, data.notes.length - 1)
-  assert(!fresh.notes.some((item) => item.title === title))
+  assert(!fresh.notes.some((item) => item.body === body))
   assert(!fresh.books.some((book) => book.format === 'pdf'))
   assert.equal(fresh.logs.length, 0)
   await page

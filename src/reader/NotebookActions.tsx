@@ -4,6 +4,7 @@ import { noteCard, useWorkspace } from '../context'
 import type { Note, Source } from '../types'
 import { setFlag, setMarkVisible } from '../zettel/references'
 import { develop, isCapture, roleNames, roleOf } from '../zettel/roles'
+import { entryPlace } from './bookLog'
 import './bookNotebook.css'
 
 // Bound previews in the reader panel as well as the full notebook. Always
@@ -93,21 +94,21 @@ export function NotebookActions({
   remove?: () => void
   children?: ReactNode
 }) {
-  const { card, edit, show, write } = useWorkspace()
+  const { card, edit, show, write, data } = useWorkspace()
   const reference = note?.role === 'reference'
   const capture = note && isCapture(note)
   const kind = note ? roleNames[roleOf(note)].toLowerCase() : 'highlight'
   const editLabel = note?.body.trim() ? 'Edit comment' : 'Add comment'
+  const material =
+    source.quote ||
+    (reference
+      ? entryPlace(data.books.find((b) => b.id === source.bookId)?.format ?? 'pdf', source.page)
+      : note?.title || bookTitle)
   return (
     <div
       className="book-row-actions"
       role="group"
-      aria-label={
-        kind[0].toUpperCase() +
-        kind.slice(1) +
-        ' actions for ' +
-        snippet(source.quote || note?.title || '', '', 96)
-      }
+      aria-label={kind[0].toUpperCase() + kind.slice(1) + ' actions for ' + snippet(material, '', 96)}
       data-compact={compact}
     >
       {(reference || !note) && (

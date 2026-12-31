@@ -22,7 +22,6 @@ import { Connection } from './Connection'
 import Modal from './Modal'
 import { Offline } from './Offline'
 import { CodexSetting } from './assistant/CodexSetting'
-import { canConnect } from './assistant/codex'
 import { lazy, useMemo, useSyncExternalStore, useState, useEffect, useRef, type ReactNode } from 'react'
 import {
   ArrowRight,
@@ -253,7 +252,7 @@ function Settings() {
       <AppearanceSetting />
       {!trial && <Opening />}
       <PlanSetting />
-      {canConnect() && <CodexSetting />}
+      <CodexSetting />
       <div className="stack">
         <h3 className="row">
           <HardDrive size={18} />

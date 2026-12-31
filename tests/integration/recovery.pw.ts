@@ -27,7 +27,7 @@ for (const type of ['note', 'card'] as const) {
     await resume.click()
     await expect(first).toHaveValue(title)
     await expect(second).toHaveValue(text)
-    await expect(topic).toHaveValue('Weather')
+    await expect(topic).toHaveValue(isNote ? '#weather' : 'Weather')
     await page.keyboard.press('Control+Enter')
     await expect(dialog).toHaveCount(0)
     await add.click()

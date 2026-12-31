@@ -1,5 +1,5 @@
 import type { Overlay } from '../context'
-import type { Note, NoteRole } from '../types'
+import type { Book, Note, NoteRole, Source } from '../types'
 import { normalize } from '../links'
 
 export const roleNames: Record<NoteRole, string> = {
@@ -39,6 +39,20 @@ export function captureTitle(text: string, names: Set<string>, fallback: string)
   let name = base
   for (let i = 2; names.has(normalize(name)); i++) name = base + ' (' + i + ')'
   return name
+}
+
+export function referencePlace(source: Source, books: Book[]) {
+  const book = books.find((b) => b.id === source.bookId)
+  const location = (book?.format === 'epub' ? 'Section ' : 'Page ') + source.page
+  return book ? book.title + ' · ' + location : location
+}
+
+/** Only use this for display. Existing written links still resolve by the original name. */
+export function noteLabel(note: Note, books: Book[]) {
+  if (note.role !== 'reference') return note.title
+  const quote = note.source?.quote.trim().replace(/\s+/gu, ' ')
+  if (quote) return quote.length > 86 ? Array.from(quote).slice(0, 85).join('') + '…' : quote
+  return note.source ? referencePlace(note.source, books) : note.body.trim() || 'Reference entry'
 }
 
 export function jot(): Extract<Overlay, { kind: 'note' }> {

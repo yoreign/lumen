@@ -84,15 +84,21 @@ export function sameCitation(a: Source, b: Source) {
   const key = span(a)
   return key !== undefined && key === span(b)
 }
-function newEntry(data: Library, source: Source, now: number): Note {
-  const id = uid()
+/** References have no editable title. Keep their stable, unique wiki-link targets
+ * independent of any comments or topics the reader adds later. */
+export function entryName(data: Library, source: Source) {
   const names = new Set(data.notes.map((n) => normalize(n.title)))
   const book = data.books.find((b) => b.id === source.bookId)
   const fallback = (book?.format === 'epub' ? 'Section ' : 'Page ') + source.page
+  return captureTitle(source.quote, names, fallback)
+}
+
+function newEntry(data: Library, source: Source, now: number): Note {
+  const id = uid()
   return {
     id,
     role: 'reference',
-    title: captureTitle(source.quote, names, fallback),
+    title: entryName(data, source),
     body: '',
     tags: [],
     links: [],

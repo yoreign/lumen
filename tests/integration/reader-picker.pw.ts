@@ -69,7 +69,7 @@ test('a 320px phone can select a passage by tapping, extend it and make a cited 
   await page.setViewportSize({ width: 320, height: 568 })
   await actions(page).getByRole('button', { name: 'New reference entry', exact: true }).tap()
   await expect(page.locator('.source-quote')).toContainText(musician + ' ' + next)
-  await page.getByLabel('Note title').fill('Fluency can be misleading')
+  await page.getByLabel('Comment', { exact: true }).fill('Fluency can be misleading')
   await button(page, 'Save reference entry').tap()
   await expect(button(page, 'Select text')).toBeVisible()
   await expect(actions(page)).toHaveCount(0)
