@@ -1,5 +1,6 @@
 import { trial } from './edition'
 import { uid } from './utils'
+import { normalizeTopics } from './zettel/topics'
 import { imageInfo, maxImageBytes } from './figures'
 import type { Overlay } from './context'
 import type { Store } from './store'
@@ -204,7 +205,7 @@ function editorFields(item: Note | Flashcard) {
       ? [
           item.title,
           item.body,
-          item.tags,
+          normalizeTopics(item.tags),
           item.source,
           ...(item.sources ? [item.sources] : []),
           ...(item.predecessor ? [item.predecessor] : []),
@@ -214,8 +215,27 @@ function editorFields(item: Note | Flashcard) {
       : [item.front, item.back, item.deck, item.noteId, item.source, item.figure],
   )
 }
+// Session drafts saved before topics became lowercase can still belong to
+// the exact same note. Compare every other field without any conversion.
+function matchesOriginal(original: string, current: Note | Flashcard) {
+  const expected = editorFields(current)
+  if (original === expected) return true
+  if (!('body' in current)) return false
+  try {
+    const fields = JSON.parse(original)
+    if (!Array.isArray(fields) || !Array.isArray(fields[2])) return false
+    fields[2] = normalizeTopics(fields[2])
+    return JSON.stringify(fields) === expected
+  } catch {
+    return false
+  }
+}
 export function hold(item: Draft, original?: Note | Flashcard, load?: ReadImage) {
   if (original) item.original = editorFields(original)
+  if (item.kind === 'note' && item.draft.tags) {
+    const tags = normalizeTopics(item.draft.tags)
+    if (tags !== item.draft.tags) item = { ...item, draft: { ...item.draft, tags } }
+  }
   const held = heldDrafts()
   if (item.kind === 'card' && item.draft.figure) {
     const figure = item.draft.figure
@@ -329,7 +349,7 @@ export function reopenDraft(request: Overlay, data: Library): Overlay {
       // reopens the inbox, including after dismissing and resuming an edit.
       filed: role && role !== existing?.role ? undefined : existing?.filed,
       question,
-      tags,
+      tags: tags && normalizeTopics(tags),
       source,
       sources: held.draft.sources,
       predecessor: existing ? existing.predecessor : held.draft.predecessor,
@@ -440,7 +460,7 @@ export function detachChangedEdits(next: Library) {
   const checked = held.map((item) => {
     if (!item.original || !item.draft.id || inProgress(item)) return item
     const current = (item.kind === 'note' ? next.notes : next.cards).find((n) => n.id === item.draft.id)
-    if (current && item.original === editorFields(current)) return item
+    if (current && matchesOriginal(item.original, current)) return item
     const copy = asNew(item)
     if (copy.kind === 'note' && copy.draft.title) copy.draft.title += ' (local draft)'
     return copy

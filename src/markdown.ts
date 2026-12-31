@@ -1,8 +1,9 @@
 import { zipSync, strToU8 } from 'fflate'
+import { entryPlace } from './reader/bookLog'
 import type { Book, Library, LinkDescription, Note, NoteRole } from './types'
 import { referenceBooks, type ReferenceRow } from './zettel/referenceBooks'
 import { marker, sourcesOf } from './zettel/references'
-import { titleFromText } from './zettel/roles'
+import { normalizeTopics, topicLine } from './zettel/topics'
 import { isMain, validPredecessor } from './zettel/branches'
 import { literal, normalize, wiki } from './links'
 import { uid } from './utils'
@@ -65,16 +66,11 @@ function notebookText(
   for (const row of entries) {
     const { source } = row
     const note = row.kind === 'note' ? row.note : undefined
-    const location = (book.format === 'pdf' ? 'Page ' : 'Section ') + source.page
-    const title =
-      note && note.title !== titleFromText(source.quote)
-        ? ' · ' + literal(note.title).replaceAll('\n', ' ')
-        : ''
-    sections.push('## ' + location + title)
+    sections.push('## ' + entryPlace(book.format, source.page))
     if (source.quote) sections.push(quote(source.quote))
     if (note?.body) sections.push(rewrite(note.body))
     if (note?.question) sections.push('**Recall question**\n\n' + literal(note.question))
-    if (note?.tags.length) sections.push(note.tags.map(literal).join(' · '))
+    if (note?.tags.length) sections.push(literal(topicLine(normalizeTopics(note.tags))))
     if (note) {
       const linked = lists(fileLinks(note, paths))
       if (linked) sections.push(linked.replace(/^## /gm, '### '))
@@ -178,7 +174,7 @@ export function notesArchive(data: Library) {
     const lines = [
       '---',
       'title: ' + field(n.title),
-      'tags: ' + field(n.tags),
+      'tags: ' + field(normalizeTopics(n.tags)),
       'created: ' + new Date(n.created).toISOString(),
       'updated: ' + new Date(n.updated).toISOString(),
     ]
@@ -243,7 +239,7 @@ function header(body: string) {
     if (question !== undefined && (typeof question !== 'string' || question.length > 4000)) return
     return {
       body: body.slice(meta[0].length).trim(),
-      tags: tags.filter((t) => t.trim()),
+      tags: normalizeTopics(tags),
       role,
       filed: meta[8] ? true : undefined,
       connections,

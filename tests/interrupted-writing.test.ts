@@ -177,7 +177,7 @@ it('a recovery draft edited after a conflict keeps its custom question and tags'
     // If the resumed text did reach disk, only its unmodified copy can go.
     storage.set(transport, JSON.stringify([item, second]))
     expect(takeInterrupted(next)).toEqual([])
-    expect(drafts()).toMatchObject([{ key: item.draftId, draft: edits }])
+    expect(drafts()).toMatchObject([{ key: item.draftId, draft: { ...edits, tags: ['practice'] } }])
   } finally {
     vi.unstubAllGlobals()
   }

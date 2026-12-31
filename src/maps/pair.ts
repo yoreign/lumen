@@ -7,6 +7,7 @@ import type { Book, Library, Note } from '../types'
 import { uid } from '../utils'
 import { saveNote } from '../versions'
 import { captureTitle } from '../zettel/roles'
+import { normalizeTopics } from '../zettel/topics'
 import { appendSteps, isMember, mapLimit } from './model'
 import type { MapBoard } from './workspace'
 
@@ -77,7 +78,7 @@ export function startPair(boardId: string, a: Note, b: Note): PairThought {
     makeCard: false,
   }
 }
-export const pairTags = (a: Note, b: Note) => [...new Set([...a.tags, ...b.tags])]
+export const pairTags = (a: Note, b: Note) => normalizeTopics([...a.tags, ...b.tags])
 
 // A suspended exercise can outlive a map, a source note or a restored
 // library. Keep a portable version of the user's words in the note draft.

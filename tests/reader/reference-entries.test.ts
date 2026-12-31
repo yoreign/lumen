@@ -63,6 +63,42 @@ it('keeps one row and one quote per highlighted span in the reference note and e
   expect(markdown).not.toContain('<summer>')
 })
 
+it.each(['pdf', 'epub'] as const)(
+  'presents a passage and a page comment without exposing their stored titles in a %s log',
+  (format) => {
+    const volume = { ...book, format }
+    const created = saveHighlight(baseline, mark)
+    const passage = {
+      ...created.notes[0],
+      title: 'Old heading',
+      body: 'Drifting slowly.',
+      tags: ['cloud cover', 'summer'],
+      flagged: true,
+    }
+    const comment = {
+      ...passage,
+      id: 'page',
+      title: 'Other heading',
+      source: { bookId: volume.id, page: 3, quote: '' },
+      body: 'A darker sky.',
+      tags: ['weather'],
+    }
+    const rows = bookEntries(volume, { ...created, notes: [passage, comment] })
+    const unit = format === 'pdf' ? 'Page' : 'Section'
+    for (const query of ['old heading', 'clouds disperse', '#cloud cover', '#summer', 'drifting'])
+      expect(matches(rows[0], query, format)).toBe(true)
+    expect(matches(rows[1], unit.toLowerCase() + ' 3', format)).toBe(true)
+    const log = readingLog(volume, rows)
+    expect(log).toContain('## ' + unit + ' 2\n\n### Reference entry\n\n> Clouds disperse.')
+    expect(log).toContain('## ' + unit + ' 3\n\n### Reference entry\n\nA darker sky.')
+    expect(log).toContain('#cloud cover #summer')
+    expect(log).toContain('#weather')
+    for (const text of [passage.body, comment.body, mark.quote]) expect(log.split(text)).toHaveLength(2)
+    expect(log).not.toMatch(/Old heading|Other heading/)
+    expect(rows[0]).toMatchObject({ note: { title: 'Old heading', flagged: true }, id: passage.id })
+  },
+)
+
 it('retains the exact hidden mark and updates it in place when recolored', () => {
   const created = saveHighlight(baseline, mark)
   const old = { ...created.notes[0], body: 'Temporary shade' }

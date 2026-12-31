@@ -2,6 +2,7 @@ import { separateMapSources } from './maps/legacy'
 import { openDB, type DBSchema, type IDBPObjectStore, type IDBPTransaction } from 'idb'
 import type { Library, Write } from './types'
 import { assignAddresses } from './zettel/branches'
+import { normalizeLibraryTopics } from './zettel/libraryTopics'
 import { seed, blank } from './seed'
 import { trial } from './edition'
 
@@ -207,16 +208,18 @@ async function loadLibrary(conn: Awaited<ReturnType<typeof db>>) {
     if (!Number.isSafeInteger(saved) || saved < 1) throw Error('Invalid library revision')
     revision = saved
     data = await readLibrary(tx)
-    // Preserve older outline material on its original Studio board. Only a
-    // library with a live non-main member needs this transactional upgrade.
-    const adapted = separateMapSources(data)
-    if (adapted.moved) {
+    // A single transaction keeps the live notes, history and recovery
+    // records consistent. Opening an already normalized library writes nothing.
+    const adapted = normalizeLibraryTopics(separateMapSources(data).data)
+    if (adapted !== data) {
       revision++
       await writeBatch(tx, (add) => {
         add(meta.put(revision, 'main'))
-        changedBlocks(add, parts, data, adapted.data)
+        changedBlocks(add, parts, data, adapted)
+        if (adapted.noteHistory !== data.noteHistory)
+          add(working.put({ noteHistory: adapted.noteHistory }, 'noteHistory'))
       })
-      data = adapted.data
+      data = adapted
     }
   } else {
     // A failed v1 conversion can leave an intact manifest in a newer
@@ -232,7 +235,7 @@ async function loadLibrary(conn: Awaited<ReturnType<typeof db>>) {
       throw Error('Missing library revision')
     if (old && !validLegacyManifest(old)) throw Error('Invalid library manifest')
     data = old
-      ? separateMapSources(initial.data).data
+      ? normalizeLibraryTopics(separateMapSources(initial.data).data)
       : { ...initial.data, notes: assignAddresses(initial.data.notes) }
     revision = (old?.revision ?? 0) + 1
     await writeBatch(tx, (add) => {
@@ -340,6 +343,7 @@ export async function openLibrary(onBlocked?: () => void) {
     writing = true
     notify('restoring')
     try {
+      target = normalizeLibraryTopics(target, data)
       if (!(await commit(target, files, operation))) return 'changed'
       data = target
       announce()
@@ -379,7 +383,7 @@ export async function openLibrary(onBlocked?: () => void) {
     // Editing is locked during a replacement. Ignore late position callbacks
     // from the reader that was closed when the restore began.
     if (status === 'restoring') return
-    const next = update(data)
+    const next = normalizeLibraryTopics(update(data), data)
     if (data === next && !files) return
     data = next
     if (files) pending = { ...pending, ...files }
@@ -482,7 +486,7 @@ export async function openLibrary(onBlocked?: () => void) {
       void tx.done.catch(() => {})
       const latest = await tx.objectStore('revision').get('main')
       if (!latest || latest <= revision) return
-      const next = await readLibrary(tx)
+      const next = normalizeLibraryTopics(await readLibrary(tx))
       await tx.done
       if (!available() || latest <= revision) return
       onUpdate(next)

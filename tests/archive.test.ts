@@ -161,7 +161,8 @@ it('distinguishes a dense record from punctuation inside prose on both paths', a
   entry.body = '"{\\:,[]}'.repeat(12_000)
   const restored = await tiny.parseBackup(await tiny.exportBackup(data, get))
   expect(restored.data.notes[1].body).toBe(entry.body)
-  entry.tags = new Array(65_536).fill('x')
+  // Distinct topics keep the record dense after topic deduplication.
+  entry.tags = Array.from({ length: 65_536 }, (_, i) => 'x' + i)
   await expect(tiny.exportBackup(data, get)).rejects.toThrow(/Record 2.*notes/)
   expect((await tiny.estimateBackup(data)).error).toMatch(/complex/)
   const dense = frame(2, 1, JSON.stringify(entry))

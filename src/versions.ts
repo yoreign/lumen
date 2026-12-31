@@ -4,6 +4,8 @@ export { sameSource } from './passages'
 import { deleteEntry } from './zettel/deletion'
 import { entryForSource, sourcesOf, replaceCitation } from './zettel/references'
 import { validPredecessor } from './zettel/branches'
+import { normalizeNoteTopics } from './zettel/libraryTopics'
+import { normalizeTopics } from './zettel/topics'
 import { uid } from './utils'
 import type { Library, Note, NoteVersion, LinkDescription } from './types'
 
@@ -25,7 +27,7 @@ function wikiTargets(notes: Note[], body: string) {
 
 // Entries are immutable. Measure each once using its actual UTF-8 JSON size.
 function remember(d: Library, event: Omit<NoteVersion, 'id' | 'at'>, at = Date.now()): NoteVersion[] {
-  const newest: NoteVersion = { ...event, at, id: uid() }
+  const newest: NoteVersion = { ...event, note: normalizeNoteTopics(event.note), at, id: uid() }
   const targets = wikiTargets(d.notes, event.note.body)
   if (targets.size) newest.wikiTargets = [...targets]
   const kept: NoteVersion[] = []
@@ -75,7 +77,7 @@ export function sameContent(a: Note, b: Note) {
     a.predecessor === b.predecessor &&
     sourcesOf(a).length === sourcesOf(b).length &&
     sourcesOf(a).every((s, i) => sameSource(s, sourcesOf(b)[i])) &&
-    sameList(a.tags, b.tags) &&
+    (a.tags === b.tags || sameList(normalizeTopics(a.tags), normalizeTopics(b.tags))) &&
     sameList(a.links, b.links) &&
     sameList(a.cardIds ?? [], b.cardIds ?? []) &&
     sameDescriptions(a.descriptions, b.descriptions)
@@ -83,6 +85,7 @@ export function sameContent(a: Note, b: Note) {
 }
 
 export function saveNote(d: Library, old: Note | undefined, note: Note): Library {
+  note = normalizeNoteTopics(note)
   if (note.role === 'reference' && note.source && note.source.entryId !== note.id)
     note = { ...note, source: { ...note.source, entryId: note.id } }
   note = retainDescriptions(d.notes, note)

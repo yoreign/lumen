@@ -155,7 +155,7 @@ const examples = [
   'A question provides a stopping rule. If I can name two explanations for a wilted plant and a test that distinguishes them, this pass through the chapter has done its job.',
 ]
 const titles = ['The Art of Memory', 'Living Systems', 'The Focused Mind']
-const tags = ['Memory', 'Systems', 'Attention']
+const decks = ['Memory', 'Systems', 'Attention']
 const esc = (s: string) => s.replaceAll('&', '&amp;').replaceAll('<', '&lt;')
 function epubBytes(book: Book, i: number, mtime?: Date) {
   const files: Record<string, Uint8Array> = { mimetype: strToU8('application/epub+zip') }
@@ -211,7 +211,7 @@ function records(t: number) {
       id: 'idea-' + i,
       title,
       body: examples[i],
-      tags: [tags[group]],
+      tags: [decks[group].toLowerCase()],
       links: links.map((j) => 'idea-' + j),
       created: t - 86400000 * (i + 2),
       updated:
@@ -243,7 +243,7 @@ function records(t: number) {
     createCard(
       {
         id: 'sample-' + i,
-        deck: n.tags[0],
+        deck: decks[Math.floor(i / 5)],
         front: lessons[i][3],
         back: lessons[i][4],
         noteId: n.id,

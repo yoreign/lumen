@@ -9,7 +9,7 @@ const original: Note = {
   id: 'a',
   title: 'Helix',
   body: 'A curve in three dimensions.',
-  tags: ['Geometry'],
+  tags: ['geometry'],
   links: ['b'],
   source: { bookId: 'book', page: 2, quote: 'A space curve.' },
   created: 1,

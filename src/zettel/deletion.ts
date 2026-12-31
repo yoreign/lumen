@@ -5,6 +5,7 @@ import type { DeletedEntry, Library, Note, Source } from '../types'
 import { uid } from '../utils'
 import { saveNote } from '../versions'
 import { captureTitle } from './roles'
+import { normalizeNoteTopics } from './libraryTopics'
 import { entryForSource, entrySource, marker, ownedMark, replaceCitation, sourcesOf } from './references'
 
 type Part = {
@@ -340,7 +341,13 @@ export function deleteEntry(data: Library, note: Note): Library {
     !highlight && note.source.highlightId
       ? { ...note, source: { ...note.source, highlightId: undefined } }
       : note
-  const recovery: DeletedEntry = { id: uid(), at: Date.now(), note: saved, highlight, bookTitle }
+  const recovery: DeletedEntry = {
+    id: uid(),
+    at: Date.now(),
+    note: normalizeNoteTopics(saved),
+    highlight,
+    bookTitle,
+  }
   const next = removeNote(data, note.id)
   // The last version has its own unlimited lifetime. Expiring a rolling edit
   // or restoring an old note must not become another way to recover this entry.
@@ -413,7 +420,7 @@ export function restoreEntry(data: Library, item: DeletedEntry, append = false):
   const id = uid()
   const highlightId = item.highlight ? uid() : undefined
   const note: Note = {
-    ...item.note,
+    ...normalizeNoteTopics(item.note),
     id,
     updated: now,
     links: [],

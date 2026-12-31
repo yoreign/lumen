@@ -150,7 +150,7 @@ export function keepWork(
     let title = label
     for (let i = 2; titles.has(normalize(title)); i++) title = label + ' (' + i + ')'
     titles.add(normalize(title))
-    return { id: uid(), tags: ['Study comparison'], body, title, created: now, updated: now, links: [] }
+    return { id: uid(), tags: ['study comparison'], body, title, created: now, updated: now, links: [] }
   }
   const original = draft(lesson.title, lesson.body + '\n\n*Lumen · Study comparison*')
   const { text } = trial

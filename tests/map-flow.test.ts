@@ -40,7 +40,7 @@ it('keeps both sources intact, adds the new claim to this map and grades nothing
   expect(child.source).toBeUndefined()
   expect(child.question).toBe(t.question)
   expect(child.links).toEqual([a.id, b.id])
-  expect(child.tags).toEqual(['Memory', 'Systems'])
+  expect(child.tags).toEqual(['memory', 'systems'])
   expect(saved.data.notes.slice(0, -1)).toEqual(data.notes)
   const board = saved.data.boards!.at(-1)!
   expect(board.structure?.steps.at(-1)?.noteId).toBe(child.id)

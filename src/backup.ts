@@ -1,4 +1,5 @@
 import type { Library } from './types'
+import { normalizeLibraryTopics } from './zettel/libraryTopics'
 import type { Figure } from './recall/types'
 import { imageInfo, maxImageBytes } from './figures'
 import { checkReferences, imageList, latestVersion } from './archive/schema'
@@ -67,6 +68,7 @@ export function backupCodec(policy: Partial<Limits> = {}) {
   async function estimateBackup(data: Library): Promise<BackupEstimate> {
     let files = data.books.length
     try {
+      data = normalizeLibraryTopics(data)
       const images = imageList(data)
       files += images.length
       if (files > limits.rows) throw Error('Too many files for a single library backup.')
@@ -93,6 +95,7 @@ export function backupCodec(policy: Partial<Limits> = {}) {
     getBlob: (id: string) => Promise<Blob>,
     progress?: Progress,
   ) {
+    data = normalizeLibraryTopics(data)
     const images = imageList(data)
     const failure = invalid()
     const blobs: Blob[] = []
@@ -153,7 +156,8 @@ export function backupCodec(policy: Partial<Limits> = {}) {
       files[figure.id] = await checkFigure(blob.slice(start, start + size), figure)
       start += size
     }
-    return { data, files }
+    // Verify the original bytes and every record before adapting old topics.
+    return { data: normalizeLibraryTopics(data), files }
   }
 
   // Preserve every readable file in a recovery copy, even if another tab

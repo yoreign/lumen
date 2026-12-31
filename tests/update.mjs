@@ -72,6 +72,7 @@ try {
   await old
     .getByRole('textbox', { name: 'Note', exact: true })
     .fill('The lake absorbed light. [[Feedback loops]]')
+  await old.getByRole('textbox', { name: 'Tags', exact: true }).fill('Long Term, #LIGHT, light')
   await old.keyboard.press('Control+Enter')
   await expect(old.getByText(/^(Note|Main note) saved$/)).toBeVisible()
   await button(old, 'Settings').click()
@@ -116,7 +117,14 @@ try {
   })
   await button(next, 'Settings').click()
   const after = await exportFromSettings(next)
-  assert.deepEqual(after.data, before.data)
+  // Topic tags are the only changed data in this upgrade. Check every other
+  // field, including the typed link, the attachments and the deck names.
+  const expected = structuredClone(before.data)
+  for (const note of expected.notes) {
+    note.tags = [...new Set(note.tags.map((tag) => tag.toLowerCase()))]
+  }
+  assert.deepEqual(after.data.notes.find((note) => note.title === text).tags, ['long term', 'light'])
+  assert.deepEqual(after.data, expected)
   assert.deepEqual(after.sizes, before.sizes)
   assert(after.attachments.equals(before.attachments), 'Book or image bytes changed')
   await next.keyboard.press('Escape')

@@ -41,7 +41,7 @@ async function blockLibrary(version: PriorVersion) {
         ...data.notes[1],
         id: 'entry-' + i,
         title: 'Observation ' + i,
-        tags: ['Methods', 'Review'],
+        tags: ['methods', 'review'],
       },
   )
   data.cards = Array.from({ length: 257 }, (_, i) => ({
@@ -98,7 +98,7 @@ it.each(prior)('protects v%i records in place and refuses earlier writers', asyn
   const app = await openLibrary()
   expect(create).not.toHaveBeenCalled()
   expect(remove).not.toHaveBeenCalled()
-  // Opening probes browser Blob support but never rewrites library records.
+  // Opening probes Blob support without rewriting already normalized records.
   expect(put.mock.calls.every(([, key]) => key === '$probe')).toBe(true)
   expect(app.snapshot()).toEqual({ data, status: 'saved', disconnected: false })
   for (const [id, file] of Object.entries(files)) {

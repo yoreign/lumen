@@ -3,7 +3,7 @@ import type { Flashcard } from '../recall/types'
 import type { Book, Highlight, Library, Note, Source } from '../types'
 import { download } from '../utils'
 import { entrySource, sourcesOf } from '../zettel/references'
-import { titleFromText } from '../zettel/roles'
+import { normalizeTopics, topicLine } from '../zettel/topics'
 import type { Bookmark } from './Bookmarks'
 
 export type Entry = { id: string; title: string; source: Source } & (
@@ -12,6 +12,10 @@ export type Entry = { id: string; title: string; source: Source } & (
   | { kind: 'note'; note: Note; mark?: Highlight }
   | { kind: 'card'; card: Flashcard }
 )
+
+export function entryPlace(format: Book['format'], page: number) {
+  return (format === 'pdf' ? 'Page ' : 'Section ') + page
+}
 
 // Even an automatically suggested bookmark name can be edited. It isn't a quotation.
 export function bookmarkSource(bookId: string, { page, fraction }: Bookmark): Source {
@@ -85,8 +89,10 @@ export function bookEntries(
   )
 }
 
-export function matches(row: Entry, query: string) {
+export function matches(row: Entry, query: string, format?: Book['format']) {
+  // Existing names remain searchable even when the entry is shown by passage.
   if (!query || row.title.toLowerCase().includes(query)) return true
+  if (format && entryPlace(format, row.source.page).toLowerCase().includes(query)) return true
   if (row.kind === 'highlight') return row.color.toLowerCase().includes(query)
   if (row.source.quote.toLowerCase().includes(query)) return true
   if (row.kind === 'note')
@@ -94,7 +100,7 @@ export function matches(row: Entry, query: string) {
       row.mark?.color.toLowerCase().includes(query) ||
       row.note.body.toLowerCase().includes(query) ||
       row.note.question?.toLowerCase().includes(query) ||
-      row.note.tags.some((t) => t.toLowerCase().includes(query))
+      topicLine(row.note.tags).toLowerCase().includes(query)
     )
   if (row.kind === 'card')
     return [row.card.deck, row.card.back, row.card.figure?.description].some((text) =>
@@ -127,25 +133,23 @@ export function readingLog(book: Book, rows: Entry[]) {
     if (row.kind === 'card') continue
     if (page !== row.source.page) {
       page = row.source.page
-      result.push('## ' + (book.format === 'pdf' ? 'Page ' : 'Section ') + page)
+      result.push('## ' + entryPlace(book.format, page))
     }
-    if (row.kind === 'highlight') result.push(quote(row.title))
+    if (row.kind === 'highlight') result.push(quote(row.source.quote))
     if (row.kind === 'bookmark') {
       const percent = Math.round((row.source.fraction ?? 0) * 100)
       result.push('- Bookmark · ' + percent + '% · ' + line(row.title))
     }
     if (row.kind === 'note') {
-      result.push(
-        '### ' +
-          (row.note.role === 'reference'
-            ? 'Reference entry' +
-              (row.title === titleFromText(row.source.quote) ? '' : ' · ' + line(row.title))
-            : line(row.title)),
-      )
+      const reference = row.note.role === 'reference'
+      result.push('### ' + (reference ? 'Reference entry' : line(row.title)))
       if (row.source.quote) result.push(quote(row.source.quote))
       if (row.note.question) result.push('**Recall question**\n\n' + literal(row.note.question))
       if (row.note.body) result.push(literal(row.note.body))
-      if (row.note.tags.length) result.push(row.note.tags.map(line).join(' · '))
+      if (row.note.tags.length) {
+        const tags = normalizeTopics(row.note.tags).map(line)
+        result.push(reference ? topicLine(tags) : tags.join(' · '))
+      }
     }
   }
   return result.join('\n\n') + '\n'

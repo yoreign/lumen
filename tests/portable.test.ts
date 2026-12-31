@@ -21,7 +21,7 @@ it('round trips notes, tags, citations and manually linked notes via Markdown', 
   const { data } = seed()
   const result = await readMarkdown(await vault(data), [])
   expect(result.notes).toHaveLength(data.notes.length)
-  expect(result.notes[0].tags).toEqual(['Memory'])
+  expect(result.notes[0].tags).toEqual(['memory'])
   expect(result.notes[0].body).toContain('The Art of Memory')
   expect(result.notes[0].body).not.toContain('## Linked notes')
   expect(result.notes[0].links).toEqual(
@@ -125,7 +125,7 @@ it('keeps plain bracketed text in quotations, titles and explanations out of the
   expect(text).not.toMatch(/!\[|<img>/)
   expect([...text.matchAll(wiki)].map((m) => m[1])).toEqual(['Target', 'Target'])
   const { notes } = await readMarkdown(files, [])
-  expect(notes[0].tags).toEqual(a.tags)
+  expect(notes[0].tags).toEqual(['[[ghost]]', '"quoted" \\[[ghost]]'])
   expect(notes[0].body).toContain('> First line.\n> &#91;&#91;Ghost&#93;&#93;')
   expect(notes[0].body).not.toMatch(/!\[|<img>/)
   expect(notes[0].descriptions?.[0]).toEqual({ ...a.descriptions[0], to: notes[1].id })
@@ -270,7 +270,7 @@ it('exports one ordered reference notebook per book, every selected source and n
   const b = { bookId: book.id, page: 87, quote: '', entryId: 'private-page' }
   data.books = [book, { ...book, id: 'other-book', title: 'Water? notes' }]
   const writing = {
-    ...idea('private-main', 'Current', 'A fact.[^2] A second fact.[^1]'),
+    ...idea('private-main', 'Current', 'A fact.[^2] A second fact.[^1] See [[Watch the river]].'),
     sources: [b, a],
     source: b,
     links: ['private-page', 'private-first'],
@@ -278,6 +278,7 @@ it('exports one ordered reference notebook per book, every selected source and n
   }
   const entry = {
     ...idea(a.entryId, 'Watch the river', 'See [[Current]].'),
+    tags: ['river banks', 'weather'],
     source: a,
     role: 'reference' as const,
   }
@@ -312,11 +313,17 @@ it('exports one ordered reference notebook per book, every selected source and n
   expect(main).toContain('2. Water: notes · p. 42')
   expect(main).toContain('> A change in temperature.')
   expect(main).toContain('## Continues from\n\n[[River - valley]]')
+  expect(main).toContain('See [[Reference note - Water- notes]].')
   expect(main.match(/- \[\[Reference note - Water- notes\]\]/g)).toHaveLength(1)
   expect(reading.indexOf('Uncommented.')).toBeLessThan(reading.indexOf('## Page 42'))
   expect(reading.indexOf('## Page 42')).toBeLessThan(reading.indexOf('## Page 87'))
   expect(reading.match(/Older &#91;&#91;ghost&#93;&#93; passage/g)).toHaveLength(1)
-  expect(reading).toContain('See [[Current]].')
+  expect(reading).toContain('## Page 42\n\n> Older')
+  expect(reading).toContain('## Page 87\n\nA change in temperature.')
+  expect(reading.split('See [[Current]].')).toHaveLength(2)
+  expect(reading).toContain('#river banks #weather')
+  expect(reading + main).not.toMatch(/Watch the river|Layering/)
+  expect(entry.title).toBe('Watch the river')
   expect(reading).not.toContain('Another volume.')
   expect(other).toContain('Another volume.')
   expect(main + reading + other).not.toMatch(/private-|older-mark|Forgotten|Recover only from history/)

@@ -1,6 +1,6 @@
 # Updating a local library
 
-Opening Lumen 2.0 upgrades your browser library in place. **Keep using the same browser profile and the same address.** The portable default is `http://127.0.0.1:4173/`. The hosted preview and your local copy have separate libraries. To move from the temporary trial, [export and restore a backup](backup.md) before closing the trial.
+Opening Lumen upgrades your browser library in place. **Keep using the same browser profile and the same address.** The portable default is `http://127.0.0.1:4173/`. The hosted preview and your local copy have separate libraries. To move from the temporary trial, [export and restore a backup](backup.md) before closing the trial.
 
 ## Before opening the new release
 
@@ -18,7 +18,9 @@ Opening Lumen 2.0 upgrades your browser library in place. **Keep using the same 
 
 ## Compatibility details
 
-Lumen 2.2 opens IndexedDB version 6. A library at version 2, 3, 4 or 5 keeps its stores, block keys, revision and attachment bytes in place. The upgrade requires no rewrite of those records. Once it completes, the browser rejects attempts to open database versions 1 through 5 with `VersionError`. This prevents older apps from dropping new source links, branching IDs, Inbox flags or deleted reference entries. The saved library is never cleared during an upgrade. Earlier independent highlights appear in the book’s reference note.
+Lumen 2.2.1 lowercases and deduplicates topic tags when opening an earlier library or restoring a backup. This update covers saved notes, earlier versions and recoverable entries. It preserves the words in quotations, comments and titles, along with named decks and Topic hubs. Your current tags supply autocomplete suggestions.
+
+Lumen 2.2 uses IndexedDB version 6. A library at version 2, 3, 4 or 5 keeps its stores, block keys and attachment bytes in place. Once it completes, the browser rejects attempts to open database versions 1 through 5 with `VersionError`. This prevents older apps from dropping new source links, branching IDs, Inbox flags or deleted reference entries. The saved library is never cleared during an upgrade. Earlier independent highlights appear in the book’s reference note.
 
 Backup versions are independent. Reference entry links, ordered sources, main note placement, structure note visibility and saved recovery copies require [backup format 9](archive-design.md#format-9). A named map or an explicit note type or filing decision needs at least format 8. An older note version in history can also require format 8. A custom question in an unfinished Flow session requires at least format 7. A library without these fields can still export an earlier format after the database upgrade.
 
