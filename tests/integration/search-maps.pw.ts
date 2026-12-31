@@ -91,10 +91,7 @@ test('Studio follows a search for another step on the current board', async ({ p
   await expect(button(page, 'Write in Studio')).toBeVisible()
   await page.keyboard.press('w')
   await expect(active).toContainText(fourth)
-  await page
-    .getByRole('navigation', { name: 'Study modes' })
-    .getByRole('button', { name: 'Maps' })
-    .click()
+  await button(page, 'Edit in Maps').click()
   await expect(selected(page)).toContainText(fourth)
 })
 
@@ -207,8 +204,8 @@ test('a background pin never changes the map attached to the current Studio edit
   await button(p, 'Add to board').click()
   await expect(p.getByText('Added to Studio', { exact: true })).toBeVisible()
   await expect(p.getByRole('heading', { name: other })).toBeVisible()
-  await button(p, 'Flow').click()
+  await button(p, 'Practice pair').click()
   await expect(p).toHaveURL(new RegExp('#bridge/' + id + '$'))
-  await p.getByRole('navigation', { name: 'Study modes' }).getByRole('button', { name: 'Maps' }).click()
+  await p.locator('.bridge-nav').getByRole('button', { name: other }).click()
   await expect(p).toHaveURL(new RegExp('#maps/' + id + '$'))
 })

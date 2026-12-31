@@ -86,7 +86,7 @@ test('Flow hides the source, preserves a draft across modes and saves a linked r
   await expect(page.getByRole('alert')).toContainText(/one sentence/i)
   const attempt = 'The gate needs more than one brace.'
   await draft.fill(attempt)
-  const modes = page.getByRole('navigation', { name: 'Study modes' })
+  const modes = page.getByRole('navigation', { name: 'Workspace' })
   await modes.getByRole('button', { name: 'Desk' }).click()
   await expect(page.getByRole('heading', { name: 'Desk' })).toBeVisible()
   await page.getByRole('button', { name: 'Settings', exact: true }).click()

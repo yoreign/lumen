@@ -2,6 +2,12 @@
 
 The [printable keyboard guide](../output/pdf/lumen-keyboard-guide.pdf) has one guided study session on one side and a reference for reading, writing, mapping and review on the other.
 
+The sidebar shows your current workspace. On a phone or tablet, open the menu at the top left. **Esc** closes it. On a larger screen you can collapse the sidebar to icons. Lumen remembers this preference in this browser.
+
+**All notes** includes the three types of notes. When you open a note from a list, Inbox or a tag, the sidebar keeps that selection as you browse. Use the search field at the top to search the whole library. The search inside a list filters that list.
+
+**Flow** in the sidebar opens individual practice. Choose **Think** on a map or **Practice pair** in its Studio outline to work with a pair. Use the activities in **Study guide** to practice with its selected starting note.
+
 Press **G** once and take your time. The destination menu stays open until you choose a place or close it. If you know the next letter, press both keys in sequence without waiting. Press **Esc** to stay where you are. **?** lists the shortcuts for your current workspace. Search the list for a command, a key or a workspace name.
 
 | Keys | Destination     | Keys | Destination                                                                   |

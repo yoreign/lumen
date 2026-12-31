@@ -1,4 +1,4 @@
-import { test, expect, goToDesk } from './harness'
+import { test, expect, goToDesk, openWorkspace } from './harness'
 import { downloadBackup } from './download'
 import { pdfFixture } from '../reader/fixtures'
 
@@ -57,10 +57,7 @@ test('a fresh personal PDF becomes a corrected Flow reflection and a scheduled f
   await front.fill(question)
   await front.press('Control+Enter')
   await expect(page.getByText('Flashcard saved', { exact: true })).toBeVisible()
-  await page
-    .getByRole('navigation', { name: 'Study modes' })
-    .getByRole('button', { name: 'Desk' })
-    .click()
+  await openWorkspace(page, 'Desk')
   await expect(page.getByRole('heading', { name: '1 flashcard to review' })).toBeVisible()
   await page.keyboard.press('Space')
   await expect(page.getByRole('heading', { name: question })).toBeVisible()

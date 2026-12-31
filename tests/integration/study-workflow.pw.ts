@@ -91,7 +91,7 @@ test('Desk and the empty search panel withhold an active passage until it is rev
   await load(p, data)
   await p.goto('/#flow')
   await expect(p.getByRole('textbox', { name: 'Your explanation' })).toBeVisible()
-  await p.locator('.rail .search-launch').click()
+  await button(p, 'Search workspace').click()
   await expect(modal(p)).toBeVisible()
   await expect(modal(p)).not.toContainText(selected)
   await expect(modal(p)).not.toContainText(comment)

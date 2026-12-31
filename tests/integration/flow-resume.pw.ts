@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test'
 import { exportBackup } from '../../src/backup'
 import { blank } from '../../src/seed'
 import { deleteNote } from '../../src/versions'
-import { expect, goToDesk, test } from './harness'
+import { expect, goToDesk, test, openWorkspace } from './harness'
 import { downloadBackup } from './download'
 
 const btn = (p: Page, name: string) => p.getByRole('button', { name, exact: true })
@@ -18,7 +18,7 @@ async function pause(p: Page) {
   await btn(p, 'Apply it').click()
   await p.getByRole('button', { name: /Hide note/ }).click()
   await answer(p).fill(attempt)
-  await p.getByRole('navigation', { name: 'Study modes' }).getByRole('button', { name: 'Desk' }).click()
+  await openWorkspace(p, 'Desk')
   await expect(resume(p)).toContainText('Recall · 2/4')
   await expect(home(p)).not.toContainText(attempt)
 }
@@ -34,14 +34,14 @@ test('Home, New and search can resume an individual attempt without showing its 
   await expect(p.locator('.flow-question')).toContainText('Where could you use this idea?')
   await answer(p).press('Control+Enter')
   await expect(p.getByText('What did you miss?')).toBeVisible()
-  await p.getByRole('navigation', { name: 'Study modes' }).getByRole('button', { name: 'Desk' }).click()
+  await openWorkspace(p, 'Desk')
   await expect(resume(p)).toContainText('Check · 3/4')
   await btn(p, 'New').click()
   const menu = p.getByRole('dialog')
   await expect(menu).not.toContainText(attempt)
   await menu.getByRole('button', { name: /Resume Flow/ }).click()
   await expect(answer(p)).toHaveValue(attempt)
-  await p.getByRole('navigation', { name: 'Study modes' }).getByRole('button', { name: 'Desk' }).click()
+  await openWorkspace(p, 'Desk')
   await p.keyboard.press('Control+k')
   const search = menu.getByRole('textbox', { name: 'Search workspace' })
   await search.fill('resume flow')
@@ -51,7 +51,7 @@ test('Home, New and search can resume an individual attempt without showing its 
   await expect(answer(p)).toHaveValue(attempt)
   await btn(p, 'End session').click()
   await menu.getByRole('button', { name: 'Discard draft' }).click()
-  await p.getByRole('navigation', { name: 'Study modes' }).getByRole('button', { name: 'Desk' }).click()
+  await openWorkspace(p, 'Desk')
   await expect(resume(p)).toHaveCount(0)
 })
 
@@ -65,12 +65,12 @@ test('writing from a map and comparing a pair leave a separate individual attemp
   await btn(p, 'Write').click()
   const draft = p.getByRole('textbox', { name: 'Your synthesis' })
   await draft.fill(synthesis)
-  await btn(p, 'Flow').click()
+  await btn(p, 'Practice pair').click()
   await expect(answer(p)).toHaveValue('')
   await answer(p).fill(pairAnswer)
   await btn(p, 'Resume individual Flow').click()
   await expect(answer(p)).toHaveValue(attempt)
-  await p.getByRole('navigation', { name: 'Study modes' }).getByRole('button', { name: 'Desk' }).click()
+  await openWorkspace(p, 'Desk')
   await p.reload()
   await expect(home(p)).toContainText('Continue Studio draft')
   await expect(home(p)).not.toContainText(pairAnswer)
@@ -79,10 +79,10 @@ test('writing from a map and comparing a pair leave a separate individual attemp
   expect(await home(p).evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1)
   await resume(p).click()
   await expect(answer(p)).toHaveValue(attempt)
-  await p.getByRole('navigation', { name: 'Study modes' }).getByRole('button', { name: 'Desk' }).click()
+  await openWorkspace(p, 'Desk')
   await btn(p, 'Continue Studio draft').click()
   await expect(draft).toHaveValue(synthesis)
-  await btn(p, 'Flow').click()
+  await btn(p, 'Practice pair').click()
   await expect(answer(p)).toHaveValue(pairAnswer)
   await expect(btn(p, 'Resume individual Flow')).toBeVisible()
   expect(

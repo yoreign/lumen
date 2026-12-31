@@ -3,8 +3,7 @@ import { indexIdeas } from '../links'
 import { starterNote } from '../seedContent'
 import { useTour, type Step } from './run'
 
-// The header tabs, guide tiles and number keys all start the same trial.
-// Outside the guide the tabs use ordinary workspace navigation.
+// Only guide tiles and number keys start a guided session with this note.
 export function useGuide() {
   const { data, page, go, openNote, openSource, show } = useWorkspace()
   const { run, update } = useTour()

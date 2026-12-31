@@ -1,7 +1,6 @@
 import type { Board, Structure } from '../types'
 import type { Store } from '../store'
 import type { Workspace } from '../context'
-import { getBoard } from '../studio/boards'
 
 export type MapBoard = Board & { structure: Structure }
 export const mapped = (b: Board | undefined): b is MapBoard => !!b?.structure
@@ -48,9 +47,4 @@ export function lastPair(store: Store, board: MapBoard) {
 export function enterMap(w: Workspace, boardId: string, member?: string) {
   if (member) rememberStep(w.store, boardId, member)
   w.go('maps', boardId)
-}
-export function activeMap({ page, id, data }: Pick<Workspace, 'page' | 'id' | 'data'>) {
-  if (page !== 'studio' && !((page === 'maps' || page === 'bridge') && id)) return
-  const b = getBoard(data, id)
-  return mapped(b) ? b : undefined
 }

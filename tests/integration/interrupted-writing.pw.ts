@@ -1,7 +1,7 @@
 import { AxeBuilder } from '@axe-core/playwright'
 import type { Page } from '@playwright/test'
 import { rejectWrite, withBlockedWrite } from './blocked'
-import { expect, test } from './harness'
+import { expect, test, openWorkspace } from './harness'
 
 test.describe.configure({ timeout: 120_000 })
 const button = (p: Page, name: string) => p.getByRole('button', { name, exact: true })
@@ -129,10 +129,7 @@ test('editing a pending Flow submission cancels it and a failed note can be retr
     await cue.press('Control+Enter')
     await expect(button(p, 'Saving…')).toBeDisabled()
     await expect(button(p, 'End session')).toBeDisabled()
-    await p
-      .getByRole('navigation', { name: 'Study modes' })
-      .getByRole('button', { name: 'Desk' })
-      .click()
+    await openWorkspace(p, 'Desk')
     await button(p, 'Flow').click()
     await expect(button(p, 'End session')).toBeDisabled()
     await button(p, 'Back').click()

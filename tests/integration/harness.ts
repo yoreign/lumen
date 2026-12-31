@@ -27,3 +27,12 @@ export async function createNote(page: Page, title: string, body: string) {
   await page.keyboard.press('Control+Enter')
   await expect(page.getByRole('heading', { name: title, exact: true })).toBeVisible()
 }
+
+export async function openWorkspace(page: Page, name: string | RegExp) {
+  if (await page.evaluate(() => matchMedia('(max-width: 900px)').matches))
+    await page.getByRole('button', { name: 'Toggle sidebar' }).click()
+  await page
+    .getByRole('navigation', { name: 'Workspace', exact: true })
+    .getByRole('button', { name, exact: typeof name === 'string' })
+    .click()
+}

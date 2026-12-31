@@ -192,7 +192,7 @@ test('narrow reader keeps selection tools and panels usable', async ({ page }) =
 test('reader focus and named bookmarks keep two positions within a single section', async ({ page }) => {
   await load(page, epubFixture())
   await button(page, 'Focus reader').click()
-  await expect(page.getByRole('navigation', { name: 'Study modes' })).not.toBeVisible()
+  await expect(page.getByRole('navigation', { name: 'Workspace' })).not.toBeVisible()
   await expect(button(page, 'Exit focus')).toBeVisible()
   await page.keyboard.press('Escape')
   await expect(button(page, 'Focus reader')).toBeVisible()

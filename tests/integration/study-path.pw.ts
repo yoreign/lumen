@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test'
-import { expect, goToDesk, test } from './harness'
+import { expect, goToDesk, test, openWorkspace } from './harness'
 import { downloadBackup } from './download'
 
 const button = (p: Page, name: string) => p.getByRole('button', { name, exact: true })
@@ -52,7 +52,7 @@ test('a guided reading previews a real citation, adds one ordered map on request
   await expect(tip(p)).toContainText('draft')
   await p.keyboard.press('w')
   await field(p, 'Your synthesis').fill(draft)
-  await p.getByRole('navigation', { name: 'Study modes' }).getByRole('button', { name: 'Desk' }).click()
+  await openWorkspace(p, 'Desk')
   await expect(tip(p)).toHaveCount(0)
   await expect(home(p)).toContainText(sample)
   await button(p, 'Continue Studio draft').click()
@@ -109,7 +109,7 @@ test('the compact Desk opens the capture inbox and keeps a hidden attempt blind 
   await button(p, 'Write').click()
   await button(p, 'Hide sources').click()
   await field(p, 'Your synthesis').fill(draft)
-  await p.getByRole('navigation', { name: 'Study modes' }).getByRole('button', { name: 'Desk' }).click()
+  await openWorkspace(p, 'Desk')
   await expect(home(p)).toContainText('Resume in Studio')
   await expect(home(p)).not.toContainText(first)
   await expect(home(p)).not.toContainText(draft)

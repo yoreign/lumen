@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test'
-import { expect, goToDesk, test } from './harness'
+import { expect, goToDesk, test, openWorkspace } from './harness'
 import { downloadBackup } from './download'
 
 const button = (p: Page, name: string) => p.getByRole('button', { name, exact: true })
@@ -58,13 +58,13 @@ test('the guided trial follows one idea through four real modes without recordin
   expect(data.cards.some((c) => c.schedule)).toBe(false)
 })
 
-test('phone header tabs follow the chosen guide note until the learner exits', async ({ page }) => {
+test('phone guide actions follow the chosen note until the learner exits', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 705 })
   await page.goto('/#tour')
-  const tabs = page.getByRole('navigation', { name: 'Study modes' })
+  const tiles = page.getByRole('region', { name: 'Four study modes' })
   const open = async (name: string) => {
     await expect(page.getByLabel('Starting main note')).toHaveValue('idea-1')
-    await tabs.getByRole('button', { name, exact: true }).click()
+    await tiles.getByRole('button', { name: 'Open ' + name, exact: true }).click()
     await expect(tip(page)).toBeVisible()
   }
   await page.getByLabel('Starting main note').selectOption('idea-1')
@@ -87,7 +87,7 @@ test('phone header tabs follow the chosen guide note until the learner exits', a
   await button(page, 'Exit guide').click()
   await expect(button(page, 'Start review')).toBeVisible()
   await expect(tip(page)).toHaveCount(0)
-  await button(page, 'Connections').click()
+  await openWorkspace(page, 'Connections')
   await expect(button(page, 'Retrieval practice')).toHaveAttribute('aria-pressed', 'true')
   await expect(tip(page)).toHaveCount(0)
 })
@@ -105,7 +105,7 @@ test('the guide works on a narrow screen in a personal library with no examples 
   await button(page, 'Toggle sidebar').click()
   await button(page, 'Study guide').click()
   await expect(button(page, 'Open Desk')).toBeDisabled()
-  await button(page, 'Desk').click()
+  await openWorkspace(page, 'Desk')
   await expect(page.getByRole('heading', { name: 'Start with a passage' })).toBeVisible()
   await expect(tip(page)).toHaveCount(0)
   await button(page, 'Toggle sidebar').click()

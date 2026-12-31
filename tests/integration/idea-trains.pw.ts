@@ -280,7 +280,7 @@ test('a second tab remembers the ID display choice even while Connections is clo
   page,
   context,
 }) => {
-  const modes = page.getByRole('navigation', { name: 'Study modes' })
+  const modes = page.getByRole('navigation', { name: 'Workspace' })
   const toggle = (p: Page) => p.getByLabel('Show Folgezettel IDs')
   await page.goto('/#atlas')
   await expect(toggle(page)).not.toBeChecked()

@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test'
 import { AxeBuilder } from '@axe-core/playwright'
-import { expect, test, goToDesk } from './harness'
+import { expect, test, goToDesk, openWorkspace } from './harness'
 import { downloadBackup } from './download'
 import { withBlockedWrite } from './blocked'
 import { pdfFixture } from '../reader/fixtures'
@@ -213,10 +213,7 @@ test('a first PDF passage becomes evidence, cited note and synthesis, survives b
   await page.locator('.studio-item').filter({ hasText: quote }).click()
   await button(page, 'Read in context').click()
   await expect(area.getByText(quote)).toBeVisible()
-  await page
-    .getByRole('navigation', { name: 'Study modes' })
-    .getByRole('button', { name: 'Desk' })
-    .click()
+  await openWorkspace(page, 'Desk')
   await page.getByRole('button', { name: /^Start review/ }).click()
   await expect(page.getByRole('heading', { name: research })).toBeVisible()
   await page.keyboard.press('Space')

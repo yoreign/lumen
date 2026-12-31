@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test'
-import { expect, test } from './harness'
+import { expect, test, openWorkspace } from './harness'
 import { downloadBackup } from './download'
 
 const label = 'Coastal air'
@@ -43,7 +43,7 @@ test('a new source question never replaces the prompt while recalling or silentl
   await start(page)
   await page.goBack()
   await setReference(page, false)
-  await btn(page, 'Flow').click()
+  await openWorkspace(page, 'Flow')
   await expect(answer(page)).toHaveValue(attempt)
   await expect(page.getByText(before, { exact: true })).toBeVisible()
   await expect(page.getByText(after)).toHaveCount(0)
@@ -105,7 +105,7 @@ test('restoring an older reference respects an explicitly blank later cue and a 
   await expect(page.getByRole('heading', { name: 'Restore version?' })).toBeVisible()
   await btn(page, 'Restore version').click()
   await expect(page.getByRole('article')).toContainText(before)
-  await btn(page, 'Flow').click()
+  await openWorkspace(page, 'Flow')
   await expect(later(page)).toHaveValue('')
   await page.setViewportSize({ width: 320, height: 568 })
   await later(page).press('Control+Enter')
@@ -134,7 +134,7 @@ test('a changed title keeps the earlier generated cue and a removed citation is 
   await box(page, 'Note title').fill('Confidence in reading')
   await box(page, 'Note title').press('Control+Enter')
   await expect(page.getByRole('article')).toContainText('Confidence in reading')
-  await btn(page, 'Flow').click()
+  await openWorkspace(page, 'Flow')
   await expect(later(page)).toHaveValue(cue)
   await expect(box(page, 'Reflection title')).toHaveAttribute(
     'placeholder',

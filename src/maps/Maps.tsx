@@ -76,7 +76,7 @@ function MapView({ board }: { board: MapBoard }) {
   const links = useStepLinks(steps, note)
   const partner = links.outside ? undefined : links.target?.note.id
   useLayoutEffect(() => {
-    // The Studio tab, W and Think all follow the same inspected pair.
+    // Write, W and Think all follow the same inspected pair.
     // Preserve a selected draft if this exact pair was already active.
     if (!note || !partner) return
     const pair = lastPair(store, board)

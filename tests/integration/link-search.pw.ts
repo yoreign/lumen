@@ -1,4 +1,4 @@
-import { createNote, expect, test } from './harness'
+import { createNote, expect, test, openWorkspace } from './harness'
 test('exact older titles stay reachable in Flow and Atlas with hundreds of related notes', async ({
   page,
 }) => {
@@ -29,10 +29,7 @@ test('exact older titles stay reachable in Flow and Atlas with hundreds of relat
   await filter.press('Enter')
   await expect(compare.locator('option:checked')).toHaveText(title)
   await filter.press('Escape')
-  await page
-    .getByRole('navigation', { name: 'Study modes' })
-    .getByRole('button', { name: 'Flow' })
-    .click()
+  await openWorkspace(page, 'Flow')
   await page.locator('.flow-choice').click()
   const search = page.getByLabel('Search study material')
   await search.fill(title)

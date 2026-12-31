@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test'
-import { expect, test } from './harness'
+import { expect, test, openWorkspace } from './harness'
 import { downloadBackup } from './download'
 
 const btn = (p: Page, name: string) => p.getByRole('button', { name, exact: true })
@@ -75,7 +75,7 @@ test('a topic heading stays in Studio and the guiding question becomes a concise
   await expect(btn(p, 'Practice 1')).toBeEnabled()
   await expect(btn(p, 'Review 1')).toBeEnabled()
   await expect(p.getByRole('complementary', { name: 'Selected step' })).toContainText(heading)
-  await p.getByRole('navigation', { name: 'Study modes' }).getByRole('button', { name: 'Desk' }).click()
+  await openWorkspace(p, 'Desk')
   await expect(btn(p, 'Open in Studio')).toBeVisible()
   await expect(btn(p, 'Continue Studio draft')).toHaveCount(0)
   await btn(p, 'Settings').click()

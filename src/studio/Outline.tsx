@@ -5,6 +5,7 @@ import {
   History,
   Link2Off,
   ListTree,
+  Moon,
   Pencil,
   Plus,
 } from 'lucide-react'
@@ -358,9 +359,20 @@ export default function Outline({
           <ListTree size={17} />
           Outline
         </h3>
-        <button className="inline-action" onClick={() => enterMap(w, id, current)}>
-          Edit in Maps <ArrowUpRight size={15} />
-        </button>
+        <div className="row wrap">
+          {steps.filter((step) => byId.has(step.noteId)).length > 1 && (
+            <button
+              className="inline-action"
+              title="Practice a pair from this map in Flow"
+              onClick={() => w.go('bridge', id)}
+            >
+              <Moon size={15} /> Practice pair
+            </button>
+          )}
+          <button className="inline-action" onClick={() => enterMap(w, id, current)}>
+            Edit in Maps <ArrowUpRight size={15} />
+          </button>
+        </div>
       </div>
       {premise && <p className="studio-premise">{premise}</p>}
       {steps.length ? (

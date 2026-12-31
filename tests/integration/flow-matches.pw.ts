@@ -4,7 +4,7 @@ import { exportBackup } from '../../src/backup'
 import { blank } from '../../src/seed'
 import type { Note } from '../../src/types'
 import { downloadBackup } from './download'
-import { expect, goToDesk, test } from './harness'
+import { expect, goToDesk, test, openWorkspace } from './harness'
 
 const button = (p: Page, name: string) => p.getByRole('button', { name, exact: true })
 const related = (p: Page) => p.getByRole('dialog', { name: 'Related main notes' })
@@ -53,7 +53,7 @@ async function setup(p: Page, notes: Note[]) {
   })
   await button(p, 'Restore backup').click()
   await expect(p.getByText('Backup loaded', { exact: true })).toBeVisible()
-  await button(p, 'Flow').click()
+  await openWorkspace(p, 'Flow')
   await expect(p.getByRole('heading', { name: 'Build a connection' })).toBeFocused()
 }
 

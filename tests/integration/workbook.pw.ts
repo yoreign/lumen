@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises'
 import type { Locator, Page } from '@playwright/test'
 import { downloadBackup } from './download'
-import { expect, goToDesk, test } from './harness'
+import { expect, goToDesk, test, openWorkspace } from './harness'
 
 const title = 'Lumen Field Guide · Why ice changes a lake'
 const definition = 'Albedo is the fraction of sunlight a surface reflects.'
@@ -111,10 +111,7 @@ test('a field guide diagram, its review schedule and the cited page survive a po
   // Park on a different page to distinguish following the source from resuming the book.
   await button(page, 'Next page').click()
   await expect(reader(page).getByText('Where do the watts go?')).toBeVisible()
-  await page
-    .getByRole('navigation', { name: 'Study modes' })
-    .getByRole('button', { name: 'Desk' })
-    .click()
+  await openWorkspace(page, 'Desk')
   await expect(page.getByRole('heading', { name: '1 flashcard to review' })).toBeVisible()
   await page.keyboard.press('Space')
   await reveal(page, 'Review', labelBox)

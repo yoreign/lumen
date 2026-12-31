@@ -113,7 +113,7 @@ function getRoute(store: Store, start?: Landing) {
     /* invalid fragment, go to index */
   }
   // Resolve the most recent board only on arrival. A pin to another
-  // board must not switch the shell tabs away from the visible editor.
+  // board must not redirect study actions away from the visible editor.
   if (page === 'studio' && !id) id = getBoard(store.snapshot().data)?.id ?? ''
   return {
     page,

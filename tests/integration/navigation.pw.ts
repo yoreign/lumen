@@ -1,6 +1,6 @@
 import { AxeBuilder } from '@axe-core/playwright'
 import type { Page } from '@playwright/test'
-import { expect, goToDesk, test } from './harness'
+import { expect, goToDesk, test, openWorkspace } from './harness'
 
 test('global search focuses immediately, scopes keys to the dialog, and navigates results', async ({
   page,
@@ -30,7 +30,7 @@ test('global search focuses immediately, scopes keys to the dialog, and navigate
 
 test('keyboard routes and browser history preserve the selected workspace', async ({ page }) => {
   await goToDesk(page)
-  const mode = page.getByRole('navigation', { name: 'Study modes' })
+  const mode = page.getByRole('navigation', { name: 'Workspace' })
   for (const [letter, label] of [
     ['m', 'Connections'],
     ['f', 'Flow'],
@@ -38,17 +38,17 @@ test('keyboard routes and browser history preserve the selected workspace', asyn
   ]) {
     await page.keyboard.press('g')
     await page.keyboard.press(letter)
-    await expect(mode.getByRole('button', { name: label })).toHaveAttribute('aria-pressed', 'true')
+    await expect(mode.getByRole('button', { name: label })).toHaveAttribute('aria-current', 'page')
     await expect(page).toHaveURL(
       new RegExp('#' + (label === 'Connections' ? 'atlas' : label.toLowerCase()) + '$'),
     )
   }
   await page.goBack()
-  await expect(mode.getByRole('button', { name: 'Flow' })).toHaveAttribute('aria-pressed', 'true')
+  await expect(mode.getByRole('button', { name: 'Flow' })).toHaveAttribute('aria-current', 'page')
   await page.goBack()
-  await expect(mode.getByRole('button', { name: 'Connections' })).toHaveAttribute('aria-pressed', 'true')
+  await expect(mode.getByRole('button', { name: 'Connections' })).toHaveAttribute('aria-current', 'page')
   await page.goForward()
-  await expect(mode.getByRole('button', { name: 'Flow' })).toHaveAttribute('aria-pressed', 'true')
+  await expect(mode.getByRole('button', { name: 'Flow' })).toHaveAttribute('aria-current', 'page')
 })
 
 async function checkWidth(page: Page) {
@@ -71,21 +71,18 @@ for (const [width, height] of [
     await page.emulateMedia({ reducedMotion: 'reduce' })
     await goToDesk(page)
     await checkWidth(page)
-    const rail = page.getByRole('navigation', { name: 'Workspace' })
     async function open(name: RegExp) {
-      if (width <= 900) await page.getByRole('button', { name: 'Toggle sidebar' }).click()
-      await rail.getByRole('button', { name }).click()
+      await openWorkspace(page, name)
       await expect(page.getByRole('heading', { name }).first()).toBeVisible()
       await checkWidth(page)
     }
-    const modes = page.getByRole('navigation', { name: 'Study modes' })
-    await modes.getByRole('button', { name: 'Connections' }).click()
+    await openWorkspace(page, 'Connections')
     await expect(page.getByRole('textbox', { name: 'Find in Connections' })).toBeVisible()
     await checkWidth(page)
-    await modes.getByRole('button', { name: 'Studio' }).click()
+    await openWorkspace(page, 'Studio')
     await expect(page.getByRole('heading', { name: 'Studio' })).toBeVisible()
     await checkWidth(page)
-    await modes.getByRole('button', { name: 'Flow' }).click()
+    await openWorkspace(page, 'Flow')
     await page.getByRole('button', { name: /Start session/ }).click()
     await page.getByRole('button', { name: /Hide note/ }).click()
     await expect(page.getByRole('textbox', { name: 'Your explanation' })).toBeVisible()
