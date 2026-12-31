@@ -79,12 +79,32 @@ self.addEventListener('activate', (event) => {
 })
 self.addEventListener('message', (event) => {
   const port = event.ports[0]
-  if (
-    !port ||
-    event.origin !== self.location.origin ||
-    !['lumen:count', 'lumen:check', 'lumen:repair'].includes(event.data)
-  )
+  if (!port || event.origin !== self.location.origin) return
+  if (event.data?.task === 'lumen:activate') {
+    // Installation normally waits for all tabs to close. The learner can
+    // explicitly reload one tab into a specific, fully verified offline build.
+    event.waitUntil(
+      (async () => {
+        try {
+          if (cacheName !== 'lumen-static-' + event.data.build || event.source?.type !== 'window')
+            throw Error('Unexpected worker')
+          const cache = await caches.open(cacheName)
+          if ((await missingFiles(cache, true)).length) throw Error('Incomplete offline copy')
+          const tabs = await self.clients.matchAll({ type: 'window', includeUncontrolled: true })
+          if (tabs.length !== 1 || tabs[0].id !== event.source.id) {
+            port.postMessage('other-tabs')
+            return
+          }
+          await self.skipWaiting()
+          port.postMessage('ready')
+        } catch {
+          port.postMessage('failed')
+        }
+      })(),
+    )
     return
+  }
+  if (!['lumen:count', 'lumen:check', 'lumen:repair'].includes(event.data)) return
   event.waitUntil(
     (async () => {
       try {

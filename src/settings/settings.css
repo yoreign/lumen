@@ -175,3 +175,45 @@
     white-space: nowrap;
   }
 }
+
+.app-updates .between {
+  width: 100%;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.update-version {
+  background: var(--soft);
+  font-size: 12px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  padding: 3px 8px;
+  font-variant-numeric: tabular-nums;
+}
+.update-message {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.update-message svg {
+  color: light-dark(#207368, #77cebb);
+  flex: none;
+}
+.update-warning {
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: var(--peach);
+  font-size: 13px;
+}
+.app-updates .row:empty {
+  display: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .updating {
+    animation: checking-update 1.5s linear infinite;
+  }
+}
+@keyframes checking-update {
+  to {
+    transform: rotate(1turn);
+  }
+}

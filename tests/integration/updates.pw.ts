@@ -1,0 +1,140 @@
+import { readFileSync } from 'node:fs'
+import type { Page } from '@playwright/test'
+import { AxeBuilder } from '@axe-core/playwright'
+import { expect, goToDesk, test } from './harness'
+import { withBlockedWrite } from './blocked'
+
+const { version } = JSON.parse(readFileSync('package.json', 'utf8')) as { version: string }
+const next = String(Number(version.split('.')[0]) + 1) + '.0.0'
+const offer = { state: 'available', release: next, hash: 'b'.repeat(64), size: 16_000_000 }
+const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
+const panel = (page: Page) => page.getByRole('region', { name: 'Lumen updates' })
+
+async function fixture(page: Page) {
+  const events: string[] = []
+  const state = {
+    status: { state: 'ready' },
+    check: offer as { state: string },
+    install: { state: 'unverified' },
+  }
+  await page.route('**/api/updates**', async (route) => {
+    const request = route.request()
+    const pathname = new URL(request.url()).pathname
+    const key =
+      pathname === '/api/updates' ? 'status' : pathname === '/api/updates/check' ? 'check' : 'install'
+    events.push(key)
+    expect(request.method()).toBe(key === 'status' ? 'GET' : 'POST')
+    expect(request.postData()).toBeNull()
+    const headers = request.headers()
+    expect(headers['x-lumen-update']).toBe('1')
+    if (key === 'install') {
+      expect(headers['x-lumen-version']).toBe(next)
+      expect(headers['x-lumen-digest']).toBe(offer.hash)
+    }
+    await route.fulfill({ json: { version, build: 'a'.repeat(18), ...state[key] } })
+  })
+  return { events, state }
+}
+async function open(page: Page) {
+  await button(page, 'Settings').click()
+  await button(page, 'Updates').click()
+}
+async function check(page: Page) {
+  await button(page, 'Check for updates').click()
+  await expect(panel(page)).toContainText(next + ' is available')
+}
+
+test('checking is explicit, handles network and integrity errors and never auto-reloads', async ({
+  page,
+}) => {
+  const { events, state } = await fixture(page)
+  await goToDesk(page)
+  await page.keyboard.press('Control+k')
+  const input = page.getByRole('textbox', { name: 'Search workspace' })
+  await input.fill('Check for updates')
+  await input.press('Enter')
+  await expect(button(page, 'Updates')).toHaveAttribute('aria-current', 'location')
+  await expect(button(page, 'Check for updates')).toBeInViewport()
+  expect(events).toEqual(['status'])
+  for (const [key, text] of [
+    ['unpublished', 'No stable release'],
+    ['unreachable', 'Couldn’t reach GitHub'],
+    ['incompatible', 'newer launcher'],
+    ['current', 'up to date'],
+  ]) {
+    state.check = { state: key }
+    await button(page, 'Check for updates').click()
+    await expect(panel(page)).toContainText(text)
+    await expect(button(page, 'Install update')).toHaveCount(0)
+  }
+  state.check = offer
+  await page.setViewportSize({ width: 320, height: 568 })
+  await check(page)
+  await expect(button(page, 'Install update')).toBeInViewport()
+  expect(await panel(page).evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBe(true)
+  const report = await new AxeBuilder({ page })
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+    .analyze()
+  expect(
+    report.violations
+      .filter((v) => v.impact === 'serious' || v.impact === 'critical')
+      .map((v) => [v.id, v.nodes.map((n) => n.target)]),
+  ).toEqual([])
+  await button(page, 'Install update').click()
+  await expect(panel(page)).toContainText('could not be verified')
+  await expect(button(page, 'Reload Lumen')).toHaveCount(0)
+  expect(events.filter((x) => x === 'install')).toHaveLength(1)
+  await expect(page).toHaveTitle('Desk · Lumen')
+})
+
+test('an unfinished draft prevents installation or a reload while preserving the note', async ({
+  page,
+}) => {
+  const { events, state } = await fixture(page)
+  await goToDesk(page)
+  await page.keyboard.press('n')
+  const title = page.getByLabel('Note title', { exact: true })
+  await title.fill('Private draft')
+  await page.keyboard.press('Escape')
+  await open(page)
+  await check(page)
+  await expect(button(page, 'Install update')).toBeDisabled()
+  await expect(panel(page)).toContainText('unfinished drafts')
+  await page.keyboard.press('Escape')
+  state.status = { state: 'ready', ...{ version: next } }
+  await open(page)
+  await expect(button(page, 'Reload Lumen')).toBeDisabled()
+  await page.keyboard.press('Escape')
+  await button(page, 'New').click()
+  await page.getByRole('button', { name: /^Resume main note/ }).click()
+  await expect(title).toHaveValue('Private draft')
+  expect(events).not.toContain('install')
+})
+
+test('a save in progress or an active review keeps the current workspace intact during an update', async ({
+  page,
+}) => {
+  const { events } = await fixture(page)
+  await goToDesk(page)
+  await page.keyboard.press('n')
+  const title = page.getByLabel('Note title', { exact: true })
+  await title.fill('Saving a private note')
+  await withBlockedWrite(page, async () => {
+    await title.press('Control+Enter')
+    await expect(page.getByText('Saving… Keep this tab open.')).toBeVisible()
+    await expect(page.getByRole('button', { name: /^Saving a private note/ })).toBeVisible()
+    await open(page)
+    await check(page)
+    await expect(button(page, 'Install update')).toBeDisabled()
+    await expect(panel(page)).toContainText('finish saving')
+  })
+  await expect(button(page, 'Install update')).toBeEnabled()
+  await page.keyboard.press('Escape')
+  await page.goto('/#review')
+  await expect(button(page, 'Show answer')).toBeVisible()
+  await open(page)
+  await check(page)
+  await expect(button(page, 'Install update')).toBeDisabled()
+  await expect(panel(page)).toContainText('Finish or leave this review')
+  expect(events).not.toContain('install')
+})

@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { CircleHelp, CloudOff, HardDrive, LibraryBig, SlidersHorizontal } from 'lucide-react'
+import { CircleHelp, RefreshCw, CloudOff, HardDrive, LibraryBig, SlidersHorizontal } from 'lucide-react'
 import { trial } from '../edition'
 import './settings.css'
 
 const sections = [
   ['general', 'General', SlidersHorizontal],
   ['backups', 'Backups', HardDrive],
+  ['updates', 'Updates', RefreshCw],
   ['offline', 'Offline', CloudOff],
   ['examples', 'Examples', LibraryBig],
   ['help', 'Help', CircleHelp],

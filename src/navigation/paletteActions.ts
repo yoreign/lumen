@@ -1,4 +1,5 @@
 import {
+  RefreshCw,
   FlaskConical,
   Map as MapIcon,
   Feather,
@@ -45,6 +46,7 @@ import type { PassageHit } from '../bookSearch'
 import type { Board, Source } from '../types'
 import { canPractice } from '../recall/scheduler'
 import { uid } from '../utils'
+import { trial } from '../edition'
 import { flowProgress } from '../flowSession'
 
 export type Action = SearchAction & {
@@ -356,6 +358,14 @@ export function workspaceActions(w: Workspace, actions: Action[]) {
       run: () => show({ kind: 'settings' }),
     },
   ]
+  if (!trial)
+    commands.push({
+      label: 'App updates',
+      aliases: ['Check for updates', 'Update Lumen', 'Upgrade Lumen', 'Version'],
+      detail: 'Settings',
+      icon: RefreshCw,
+      run: () => show({ kind: 'settings', section: 'updates' }),
+    })
   return commands
 }
 

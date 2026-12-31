@@ -12,6 +12,7 @@ import { useMemo, useSyncExternalStore, useState, useEffect, useRef } from 'reac
 import { useWorkspace } from '../context'
 import { download } from '../utils'
 import { inspectExamples } from '../seed'
+import { AppUpdates } from './AppUpdates'
 import { SettingsLayout, type SettingsSection } from './SettingsLayout'
 import {
   ArrowRight,
@@ -358,6 +359,7 @@ export function Settings({ initial }: { initial?: SettingsSection }) {
             )}
           </div>
         ),
+        updates: !trial && <AppUpdates busy={busy} status={status} backup={() => backup()} />,
         offline: !trial &&
           import.meta.env.PROD &&
           'serviceWorker' in navigator &&
