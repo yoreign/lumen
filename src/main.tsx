@@ -56,6 +56,7 @@ import Jump from './navigation/Jump'
 import Commands from './navigation/Commands'
 import DraftEditor from './DraftEditor'
 import CitePassage from './library/CitePassage'
+import { noteList } from './navigation/notes'
 import { opening, remember, type Landing } from './navigation/start'
 import { visit, visitHash, pushVisit, updateVisit, type Visit } from './navigation/visit'
 import { TourProvider, useTour, practiceFor } from './tour/run'
@@ -102,7 +103,7 @@ const pages: Page[] = [
   'discover',
 ]
 function getRoute(store: Store, start?: Landing) {
-  const { target, checkingSource, options } = visit()
+  const { target, checkingSource, options, noteList: from } = visit()
   const [name, ref] = visitHash().slice(1).split('/')
   const page = name ? (pages.find((p) => p === name) ?? 'desk') : (start?.page ?? 'desk')
   let id = ''
@@ -117,6 +118,7 @@ function getRoute(store: Store, start?: Landing) {
   return {
     page,
     id,
+    list: page === 'notes' ? noteList(id, store.snapshot().data.notes, from) : '',
     target,
     checkingSource: !!checkingSource,
     options: options ?? {},
@@ -245,15 +247,14 @@ function App({ store, recovered }: { store: Store; recovered: Recovered[] }) {
     show(null)
     const hash = '#' + p + (ref ? '/' + encodeURIComponent(ref) : '')
     if (hash !== visitHash() || extra || (p === 'reader' && route.checkingSource)) {
-      pushVisit(hash, extra)
+      const from = p === 'notes' && page === 'notes' && ref && route.list
+      pushVisit(hash, from ? { ...extra, noteList: from } : extra)
       setRoute(getRoute(store))
     } else if (p === 'studio' && !ref) {
       setRoute(getRoute(store))
     } else if (
-      ref &&
-      (p === 'atlas' ||
-        p === 'flow' ||
-        ((p === 'notes' || p === 'studio') && overlay?.kind === 'search'))
+      (p === 'notes' && (ref === route.list || overlay?.kind === 'search')) ||
+      (ref && (p === 'atlas' || p === 'flow' || (p === 'studio' && overlay?.kind === 'search')))
     ) {
       // Browsing a graph, a Flow picker or a filtered list doesn't rewrite
       // the URL. Honor a repeated target without creating a duplicate Back step.
@@ -646,7 +647,16 @@ function App({ store, recovered }: { store: Store; recovered: Recovered[] }) {
       case 'library':
         return <LibraryView />
       case 'notes':
-        return <Notes reopened={reopened} />
+        return (
+          <Notes
+            reopened={reopened}
+            list={route.list}
+            leaveList={() => {
+              updateVisit({ noteList: undefined })
+              setRoute(getRoute(store))
+            }}
+          />
+        )
       case 'cards':
         return (
           <Flashcards
@@ -771,7 +781,7 @@ function App({ store, recovered }: { store: Store; recovered: Recovered[] }) {
   return (
     <Context.Provider value={ctx}>
       <TimerProvider>
-        <Shell>
+        <Shell list={route.list}>
           <Boundary key={page === 'notes' ? page : reopened + ':' + page + id}>
             <Suspense fallback={<div className="empty-state">Opening…</div>}>{content()}</Suspense>
           </Boundary>

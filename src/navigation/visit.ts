@@ -3,7 +3,12 @@ import { uid } from '../utils'
 import type { Source } from '../types'
 import type { ReviewOptions } from '../recall/types'
 
-export type Visit = { target?: Source; checkingSource?: boolean; options?: ReviewOptions }
+export type Visit = {
+  noteList?: string
+  target?: Source
+  checkingSource?: boolean
+  options?: ReviewOptions
+}
 
 // Browsers may restore history after the document is closed. In the
 // trial, route IDs can include topic names, and visits can carry quotes

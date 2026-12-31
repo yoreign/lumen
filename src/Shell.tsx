@@ -1,4 +1,4 @@
-import { inInbox, roleOf } from './zettel/roles'
+import { inInbox } from './zettel/roles'
 import { TimerButton } from './FocusClock'
 import { activeMap } from './maps/workspace'
 import { trial, assetUrl } from './edition'
@@ -60,7 +60,7 @@ const modes = [
   ['studio', 'Studio', PanelsTopLeft],
 ] as const
 
-export default function Shell({ children }: { children: ReactNode }) {
+export default function Shell({ children, list }: { children: ReactNode; list: string }) {
   const {
     go,
     page,
@@ -97,8 +97,7 @@ export default function Shell({ children }: { children: ReactNode }) {
   const chosen =
     page === 'discover' ? 'atlas' : page === 'reader' ? 'library' : page === 'review' ? 'cards' : page
   const inbox = useMemo(() => data.notes.filter(inInbox).length, [data.notes])
-  const selected = page === 'notes' ? data.notes.find((n) => n.id === id) : undefined
-  const part = selected ? 'kind:' + roleOf(selected) : id
+  const part = page === 'notes' ? list : id
   useLayoutEffect(() => {
     const label = nav.find(([key, , , route]) => key === page && (!route || route === part))?.[1]
     const other: Partial<Record<Page, string>> = {
@@ -211,7 +210,7 @@ export default function Shell({ children }: { children: ReactNode }) {
           {tags.slice(0, expand ? undefined : 7).map(([tag, count]) => (
             <button
               key={tag}
-              aria-current={id?.toLowerCase() === 'tag:' + tag ? 'page' : undefined}
+              aria-current={list === 'tag:' + tag ? 'page' : undefined}
               onClick={() => {
                 go('notes', 'tag:' + tag)
                 setMobile(false)

@@ -1,3 +1,4 @@
+import { noteLists } from './notes'
 import type { Page } from '../context'
 import type { Library } from '../types'
 
@@ -85,7 +86,7 @@ export function opening(data: Library): Landing {
       case 'studio':
         return { page, id: data.boards?.some((b) => b.id === id) ? id : '' }
       case 'notes':
-        if (id === 'inbox:') return { page, id }
+        if (noteLists.includes(id)) return { page, id }
         return { page, id: data.notes.some((n) => n.id === id) ? id : '' }
       case 'atlas':
         return { page, id: data.notes.some((n) => n.id === id) ? id : '' }

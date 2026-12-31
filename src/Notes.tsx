@@ -569,32 +569,26 @@ export function NoteDetail({
   )
 }
 
-export default function Notes({ reopened }: { reopened: number }) {
-  const { id } = useWorkspace()
-  return id === 'kind:reference' ? <ReferenceShelf /> : <NotesList reopened={reopened} />
+type NotesProps = { reopened: number; list: string; leaveList: () => void }
+
+export default function Notes(props: NotesProps) {
+  return props.list === 'kind:reference' ? <ReferenceShelf /> : <NotesList {...props} />
 }
-function NotesList({ reopened }: { reopened: number }) {
+function NotesList({ reopened, list: section, leaveList }: NotesProps) {
   const { data, id, edit, openNote, go, active, card, show, plan, review } = useWorkspace()
   const [addresses] = useAddresses()
   const [query, setQuery] = useState('')
-  const [filter, setFilter] = useState('')
-  const [lastType, setType] = useState('')
-  const viewing = id === 'inbox:' ? 'inbox' : id.startsWith('kind:') ? id.slice(5) : undefined
-  const type = viewing ?? (id && !id.startsWith('tag:') ? lastType : '')
+  const type = section === 'inbox:' ? 'inbox' : section.startsWith('kind:') ? section.slice(5) : ''
   const inboxSize = useMemo(() => data.notes.filter(inInbox).length, [data.notes])
   function changeType(value: string) {
     setQuery('')
     setBrowse(undefined)
     go('notes', value === 'inbox' ? 'inbox:' : value ? 'kind:' + value : '')
   }
-  const tag = id.startsWith('tag:') ? id.slice(4).toLowerCase() : id ? filter : ''
-  useEffect(() => {
-    if (id.startsWith('tag:') || !id || viewing !== undefined) {
-      setFilter(id.startsWith('tag:') ? id.slice(4).toLowerCase() : '')
-      setType(viewing ?? '')
-      setQuery('')
-    }
-  }, [id])
+  const tag = section.startsWith('tag:') ? section.slice(4) : ''
+  useLayoutEffect(() => {
+    if (!id || id === section) setQuery('')
+  }, [id, section])
   const { outgoing } = indexNotes(data.notes)
   const books = useMemo(() => new Map(data.books.map((book) => [book.id, book])), [data.books])
   const [browse, setBrowse] = useState<{ id: string; page: number }>()
@@ -661,8 +655,7 @@ function NotesList({ reopened }: { reopened: number }) {
         else go('notes', 'inbox:')
         return
       }
-      if (tag && !focus.tags.includes(tag)) setFilter('')
-      if (type && !ordered.includes(focus)) setType('')
+      if (section && !ordered.includes(focus)) leaveList()
       setQuery('')
     }
   }, [id, focus])
