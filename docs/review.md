@@ -1,5 +1,30 @@
 # Independent review and verification
 
+## Lumen 2.3.0 • Everyday use and in-app updates
+
+We extracted the source archive built from [this revision](https://github.com/yoreign/lumen/commit/5aa9fc706b151f974ffeea7c1f34db5a33f106f5). On Linux with Node.js 24.22.3, we installed dependencies from the offline npm cache and rebuilt the app. The browser suite ran in fresh Chromium contexts. Its build from that source matched the packaged app byte for byte. All books and notes used for these checks were disposable.
+
+| Check | Result |
+| --- | --- |
+| Unit tests | 726 passed in 94 files |
+| Packaging, launcher, Codex connector and update validation | 18 passed |
+| Chromium 156.0.8078.79 | 562 passed in 134 files, no skips or retries |
+| In-app installation, reload and restart | 3 passed, including offline use with both launchers |
+
+### Everyday use
+
+- In 60 simulated touch visits, each of the twelve main workspace buttons led to the expected title and a single current selection. Widening a phone viewport with the drawer open restored the compact sidebar. Closing Settings returned focus to the menu button.
+- At 20 widths between 320 and 1,280 CSS pixels, 14 views kept the header and main area within the screen. Desk map labels stayed clear of the dots at eight widths with Day, Night, Moonlight and System. The offline tour passed keyboard checks and six automated accessibility scans.
+- A forced reload preserved fast input in both a note and a flashcard. We resumed an unfinished thought on a short phone screen and continued typing at the end. When we simulated a missing book during **Back up first**, Lumen offered a recovery copy beside the warning. The resulting backup retained notes and both readable books.
+
+### Installation and recovery
+
+The clean rebuild matched the files and permissions in all three ZIP archives. The standalone trial and update bundle were byte-for-byte identical. The packaged launchers on Node.js (22.18.0 and 24.22.3) and Python (3.12.14 and 3.13.5) each served all 408 packaged files with matching bytes. We also ran 17 packaging and update checks on Node.js 22.18.0 and Python 3.13.5. All passed. An offline upgrade from 2.2.1 retained 16 notes and 19,457 bytes of attachments.
+
+The [in-app update rehearsals](app-updates.md) used a locally simulated GitHub response and a real build with a higher version. With offline access enabled, both launchers waited for another tab to close, retained the saved library through a restart and repaired a deliberately damaged local update. The online-only Node check also preserved the library. No public release was required.
+
+The managed browser blocked direct `file://` navigation. We tested the exact trial HTML on an isolated offline HTTP origin. Importing the trial backup into the portable app and exporting again preserved all 555,521 bytes. Firefox and WebKit downloads were blocked in this environment. The browser results above cover Chromium only.
+
 ## Lumen 2.2.0 • From reading to recall
 
 The [2.2.0 app](https://github.com/yoreign/lumen/commit/b9b4a6295a151bf2900f166bda9485e657996d80) was built from source on Linux using Node.js 26.15.1. Playwright 1.66.1 ran the browser tests from the extracted source against the packaged app. All profiles and study materials were disposable.
