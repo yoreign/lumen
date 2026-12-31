@@ -37,6 +37,20 @@ describe('interpreting the local launcher response', () => {
     expect(interpret({ ...base, state: 'installed' }, here).state).toBe('unverified')
     expect(interpret({ ...base, state: 'busy' }, '2.8.0').state).toBe('busy')
   })
+  test('after a damaged update only a verified replacement at least as new as the tab is offered', () => {
+    const disk = { ...offer, recovered: true }
+    expect(interpret(offer, '2.10.0').state).toBe('older')
+    expect(interpret(disk, '2.10.1').state).toBe('older')
+    expect(interpret(disk, '2.9.1').state).toBe('available')
+    expect(interpret({ ...disk, hash: 'broken' }, '2.10.0').state).toBe('unverified')
+    expect(interpret({ ...disk, state: 'current' }, '2.10.0').state).toBe('older')
+    expect(interpret({ ...disk, state: 'storage' }, '2.10.0').state).toBe('storage')
+    const repair = interpret(disk, '2.10.0')
+    if (repair.state !== 'available') throw Error('Expected an offer to repair')
+    const saved = { ...base, state: 'installed', version: repair.release }
+    expect(interpret(saved, '2.10.0', repair).state).toBe('current')
+    expect(interpret(saved, '2.10.0').state).toBe('unverified')
+  })
   test('no response can inject arbitrary text as an update message', () => {
     for (const value of [
       null,

@@ -228,6 +228,45 @@ for (const [launcher, offline] of [
       await expect(note).toBeVisible()
       await expect(version).toHaveAttribute('content', next)
       assert.deepEqual(server.events, [])
+      if (offline) {
+        // Damage only the rehearsal's managed copy. The launcher falls
+        // back to dist, while the open tab still has the newer version.
+        await server.stop()
+        const slot = join(root, '.lumen-update-v1-a')
+        const installed = readFileSync(slot)
+        writeFileSync(slot, 'Interrupted download')
+        server = await start(root, launcher, port)
+        await button('Settings').click()
+        await button('Updates').click()
+        await expect(panel).toContainText('This tab is newer than the local files')
+        await expect(button('Reload Lumen')).toHaveCount(0)
+        assert.deepEqual(server.events, [])
+        await button('Check for updates').click()
+        await expect(panel).toContainText(next + ' can be restored')
+        await expect(button('Install update')).toHaveCount(0)
+        await button('Repair local files').click()
+        await expect(panel).toContainText('You’re up to date.', { timeout: 30_000 })
+        assert.deepEqual(server.events, [
+          'Fixture release check',
+          'Fixture release check',
+          'Fixture download',
+        ])
+        assert.deepEqual(readFileSync(slot), installed)
+        await expect(button('Reload Lumen')).toHaveCount(0)
+        await page.keyboard.press('Escape')
+        await expect(note).toBeVisible()
+        await expect(page).toHaveURL(saved)
+        await server.stop()
+        server = await start(root, launcher, port)
+        execFileSync(process.execPath, ['scripts/check-local.mjs', '--running', port], {
+          cwd: root,
+          timeout: 15000,
+        })
+        await page.reload()
+        await expect(note).toBeVisible()
+        await expect(version).toHaveAttribute('content', next)
+        assert.deepEqual(server.events, [])
+      }
       assert.deepEqual(errors, [])
     },
   )

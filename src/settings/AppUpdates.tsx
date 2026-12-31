@@ -15,6 +15,18 @@ const progress = {
   reload: 'Checking the new version and refreshing offline files… Close Settings to cancel the reload.',
 }
 
+function updateMessage(result: Update) {
+  if (result.state === 'available') {
+    const action = result.release === appVersion ? 'can be restored on this device' : 'is available'
+    return 'Lumen ' + result.release + ' ' + action + ' · ' + fileSize(result.size)
+  }
+  if (result.state === 'installed')
+    return 'Lumen ' + result.version + ' is installed. Reload when you’re ready.'
+  if (result.state === 'older' && result.recovered)
+    return 'This tab is newer than the local files. Keep it open and check for a compatible replacement.'
+  return messages[result.state]
+}
+
 export function AppUpdates({ busy, status, backup }: Props) {
   const { store, page } = useWorkspace()
   const drafts = useSyncExternalStore(watchDraftCount, draftCount)
@@ -104,16 +116,7 @@ export function AppUpdates({ busy, status, backup }: Props) {
   const offer = result?.state === 'available' ? result : null
   const installed = result?.state === 'installed'
   const actionRequired = offer || installed
-  const retry = result?.state === 'disconnected' || result?.state === 'older'
-  const message = activity
-    ? progress[activity]
-    : !result
-      ? ''
-      : result.state === 'available'
-        ? 'Lumen ' + result.release + ' is available · ' + fileSize(result.size)
-        : result.state === 'installed'
-          ? 'Lumen ' + result.version + ' is installed. Reload when you’re ready.'
-          : messages[result.state]
+  const retry = result?.state === 'disconnected' || (result?.state === 'older' && !result.recovered)
   return (
     <section className="stack app-updates" aria-label="Lumen updates">
       <div className="between">
@@ -124,7 +127,9 @@ export function AppUpdates({ busy, status, backup }: Props) {
         <span className="update-version">Version {appVersion}</span>
       </div>
       {result?.recovered && (
-        <p role="alert">An incomplete update was skipped. You’re using a verified earlier build.</p>
+        <p role="alert">
+          The launcher skipped an incomplete update. Your library is still in this browser.
+        </p>
       )}
       <p className="update-message" role="status">
         {activity || result?.state === 'busy' ? (
@@ -132,7 +137,7 @@ export function AppUpdates({ busy, status, backup }: Props) {
         ) : installed || result?.state === 'current' ? (
           <CircleCheck size={17} />
         ) : null}
-        {message}
+        {activity ? progress[activity] : result && updateMessage(result)}
       </p>
       {actionRequired && (
         <p className="muted">
@@ -155,7 +160,7 @@ export function AppUpdates({ busy, status, backup }: Props) {
             }}
           >
             <ArrowDownToLine size={16} />
-            Install update
+            {offer.release === appVersion ? 'Repair local files' : 'Install update'}
           </button>
         ) : installed ? (
           <button className="btn primary" disabled={!!activity || !!block} onClick={reload}>
@@ -190,7 +195,7 @@ export function AppUpdates({ busy, status, backup }: Props) {
         )}
       </div>
       {requestedBackup && actionRequired && status && <p role="status">{status}</p>}
-      {result && !['disabled', 'ready', 'older', 'disconnected'].includes(result.state) && (
+      {result && !retry && !['disabled', 'ready'].includes(result.state) && (
         <small className="muted">
           Updates come from yoreign/lumen on GitHub. Lumen checks only when you ask.
         </small>

@@ -36,7 +36,7 @@ function compare(left: string, right: string) {
 
 // A launcher may have advanced while this tab stayed open or offline. Never
 // reload into an older version, even if it is the one currently on disk.
-export function interpret(data: unknown, here = appVersion): Update {
+export function interpret(data: unknown, here = appVersion, requested?: Offer): Update {
   if (!data || typeof data !== 'object') return { state: 'unverified' }
   const r = data as Record<string, unknown>
   const { version: running, build, release, hash, size, state } = r
@@ -46,11 +46,23 @@ export function interpret(data: unknown, here = appVersion): Update {
   if (state === 'busy') return { state }
   const difference = compare(running, here)
   if (difference > 0) return { state: 'installed', version: running, build, recovered }
-  if (difference < 0) return { state: 'older', recovered }
+  // A damaged managed update can leave a newer copy running offline. Allow
+  // repairing the launcher's files without ever reloading an earlier app.
+  if (
+    difference < 0 &&
+    (!recovered ||
+      state === 'ready' ||
+      state === 'installed' ||
+      state === 'current' ||
+      (state === 'available' && version(release) && compare(release, here) < 0))
+  )
+    return { state: 'older', recovered }
+  if (state === 'installed' && difference === 0 && requested?.release === here)
+    return { state: 'current', recovered }
   if (
     state === 'available' &&
     version(release) &&
-    compare(release, here) > 0 &&
+    compare(release, running) > 0 &&
     typeof hash === 'string' &&
     /^[0-9a-f]{64}$/.test(hash) &&
     typeof size === 'number' &&
@@ -96,7 +108,7 @@ export async function updateRequest(action: 'status' | 'check' | Offer): Promise
     if (!response.ok) return { state: 'disconnected' }
     if (!response.headers.get('content-type')?.startsWith('application/json'))
       return { state: 'disabled' }
-    return interpret(await response.json())
+    return interpret(await response.json(), appVersion, install ? action : undefined)
   } catch {
     return { state: 'disconnected' }
   }
