@@ -32,8 +32,13 @@ for (const [shortcut, title, body] of [
       await page.reload()
       await page.getByRole('button', { name: 'New', exact: true }).click()
       await page
-        .getByRole('button', { name: /Resume/ })
-        .first()
+        .getByRole('dialog')
+        .getByRole('button', {
+          name:
+            shortcut === 'n'
+              ? /^Resume main note.*A first impression/
+              : /^Resume flashcard.*A first impression/,
+        })
         .click()
       await expect(field(title)).toHaveValue('A first impression')
       await expect(field(body)).toHaveValue('Hearing is different from listening.')

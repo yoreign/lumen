@@ -174,7 +174,7 @@ function Destination({
         <Icon size={15} /> {noteLabel(there, data.books)}
       </button>
       <div id={id}>
-        {there.role === 'reference' && there.source && (
+        {there.role === 'reference' && there.source?.quote.trim() && (
           <small className="linked-source muted">
             Reference entry · {referencePlace(there.source, data.books)}
           </small>
