@@ -292,6 +292,34 @@ test('a search during review keeps the active attempt and never layers another p
   await expect(answer).toHaveValue('I remember the mechanism')
 })
 
+test('New accepts its displayed shortcut and can jump to a draft on a short phone', async ({
+  page: p,
+}) => {
+  await p.setViewportSize({ width: 320, height: 500 })
+  await goToDesk(p)
+  await button(p, 'New').click()
+  await expect(chosen(p)).toContainText('New main note')
+  await p.keyboard.press('g')
+  await p.keyboard.press('j')
+  const thought = modal(p).getByRole('textbox', { name: 'Fleeting thought' })
+  await thought.fill('Come back to this idea')
+  await thought.press('Escape')
+  await button(p, 'New').click()
+  const jump = button(p, '1 unfinished draft')
+  await expect(jump).toBeInViewport({ ratio: 1 })
+  await jump.click()
+  const row = modal(p).getByRole('button', { name: /Resume fleeting note/ })
+  await expect(row).toBeFocused()
+  await expect(row).toBeInViewport({ ratio: 1 })
+  await expect(row).toContainText('Come back to this idea')
+  await p.keyboard.press('Enter')
+  const body = modal(p).getByRole('textbox', { name: 'Note', exact: true })
+  await expect(body).toBeFocused()
+  await p.keyboard.type(' tomorrow.')
+  await expect(body).toHaveValue('Come back to this idea tomorrow.')
+  await expect(modal(p).getByRole('textbox', { name: 'Note title' })).toHaveValue('')
+})
+
 test('phone New shows distinguishable draft names and supports both paging and motion across 40 drafts', async ({
   page: p,
 }) => {

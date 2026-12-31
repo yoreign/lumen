@@ -785,7 +785,11 @@ function App({ store, recovered }: { store: Store; recovered: Recovered[] }) {
           <LoadBoundary key={overlay.kind} store={store} dismiss={() => show(null)}>
             <Suspense fallback={<OpeningDialog dismiss={() => show(null)} />}>
               {overlay.kind === 'create' || overlay.kind === 'search' || overlay.kind === 'help' ? (
-                <Commands key={overlay.kind} kind={overlay.kind} />
+                <Commands
+                  key={overlay.kind}
+                  kind={overlay.kind}
+                  focusDrafts={overlay.kind === 'create' && overlay.focusDrafts}
+                />
               ) : overlay.kind === 'note' || overlay.kind === 'card' ? (
                 <DraftEditor key={overlay.kind} overlay={overlay} />
               ) : overlay.kind === 'cite' ? (

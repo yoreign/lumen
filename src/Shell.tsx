@@ -103,7 +103,11 @@ export default function Shell({ children, list }: { children: ReactNode; list: s
               <button
                 className="local-state"
                 onClick={() =>
-                  show(unfinished ? { kind: 'create' } : { kind: 'settings', section: 'backups' })
+                  show(
+                    unfinished
+                      ? { kind: 'create', focusDrafts: true }
+                      : { kind: 'settings', section: 'backups' },
+                  )
                 }
                 title={
                   saving

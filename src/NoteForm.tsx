@@ -43,6 +43,7 @@ const Body = lazy(async () => ({ default: (await import('./Notes')).Body }))
 
 export default function NoteForm({
   draft,
+  resumeBody = false,
   mapId,
   continueFrom,
   placement: held,
@@ -52,6 +53,7 @@ export default function NoteForm({
   onFinish,
 }: {
   draft: Partial<Note>
+  resumeBody?: boolean
   mapId?: string
   continueFrom?: string
   placement?: Placement
@@ -113,6 +115,9 @@ export default function NoteForm({
   useLayoutEffect(() => {
     if (initial.current) {
       initial.current = false
+      // A quick capture starts without a title. Continue writing the
+      // thought in the full editor, without moving the caret on later edits.
+      if (resumeBody) area.current?.setSelectionRange(body.length, body.length)
       return
     }
     onDraft(
@@ -361,7 +366,7 @@ export default function NoteForm({
       {role !== 'reference' && (
         <input
           className="note-title-input"
-          autoFocus
+          autoFocus={!resumeBody}
           value={title}
           placeholder={role === 'main' ? 'State your idea in one sentence' : 'Name this thought'}
           aria-label="Note title"
@@ -503,6 +508,7 @@ export default function NoteForm({
           <textarea
             ref={area}
             autoFocus={role === 'reference'}
+            data-initial-focus={resumeBody ? '' : undefined}
             id="note-text"
             rows={placement || source ? 5 : 6}
             value={body}

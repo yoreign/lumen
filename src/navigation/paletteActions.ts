@@ -112,6 +112,7 @@ export function captureActions(w: Workspace, held: ReturnType<typeof drafts>) {
     })
   // Hidden boards still count toward New. Offer one way back per board,
   // without putting a draft or its source note titles in search.
+  const firstDraft = actions.length
   const hidden = new Map<Board, number>()
   const pairs = new Map<string, { action: Action; text: string }[]>()
   for (const item of held) {
@@ -196,7 +197,7 @@ export function captureActions(w: Workspace, held: ReturnType<typeof drafts>) {
       run: () => w.go('studio', board.id),
     })
   }
-  return actions
+  return { actions, firstDraft }
 }
 export function workspaceActions(w: Workspace, actions: Action[]) {
   const {

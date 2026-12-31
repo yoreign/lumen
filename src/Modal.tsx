@@ -30,7 +30,7 @@ export default function Modal({
     const first =
       dialog.querySelector<HTMLElement>('[data-initial-focus]') ??
       dialog.querySelector<HTMLElement>(
-        kind === 'create' ? '.palette-row' : 'input:not([type=file]),textarea',
+        kind === 'create' ? '.palette-row.selected' : 'input:not([type=file]),textarea',
       )
     first?.focus()
     const actions = dialog.querySelector<HTMLElement>('.sticky-actions')

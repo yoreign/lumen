@@ -37,7 +37,7 @@ On a main note or on **Desk**, **Q** opens a [one-day check](forecast.md). In Co
 
 ## Pick a starting point
 
-A number on **New** means you have unfinished drafts in this tab. Open **New** or choose the draft count on a larger screen to resume. Finish drafts before closing the tab. The browser may warn you when you try to leave, but it cannot guarantee recovery.
+A number on **New** means you have unfinished drafts in this tab. Open **New** and choose the draft count to jump to the first draft. On a larger screen, the draft count in the top bar takes you there directly. Press **Enter** to reopen the selected draft. Finish drafts before closing the tab. The browser may warn you when you try to leave, but it cannot guarantee recovery.
 
 **Settings** has section shortcuts that stay visible while you scroll. **Library saved** in the desktop header opens **Backups**. On a phone, open the sidebar and choose **Settings → Backups**. Use **Manage examples** on the example Desk to review what would be removed. **Start fresh** in Backups clears the whole library after confirmation.
 

@@ -1,5 +1,14 @@
 import { useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type RefObject } from 'react'
-import { ArrowLeft, BookOpen, ChevronLeft, ChevronRight, Ellipsis, Plus, Search } from 'lucide-react'
+import {
+  ArrowDown,
+  ArrowLeft,
+  BookOpen,
+  ChevronLeft,
+  ChevronRight,
+  Ellipsis,
+  Plus,
+  Search,
+} from 'lucide-react'
 import KeyGuide from './KeyGuide'
 import { drafts, transientOnly } from '../drafts'
 import { modifierKey } from '../utils'
@@ -23,9 +32,15 @@ import './commands.css'
 
 // Search and capture need to accept input before the larger secondary
 // dialogs, Markdown renderer and book parsers have arrived.
-export default function Commands({ kind }: { kind: 'search' | 'create' | 'help' }) {
+export default function Commands({
+  kind,
+  focusDrafts,
+}: {
+  kind: 'search' | 'create' | 'help'
+  focusDrafts?: boolean
+}) {
   const { show } = useWorkspace()
-  if (kind !== 'help') return <Palette create={kind === 'create'} />
+  if (kind !== 'help') return <Palette create={kind === 'create'} focusDrafts={focusDrafts} />
   return (
     <Modal kind={kind} dismiss={() => show(null)}>
       <KeyGuide />
@@ -40,11 +55,11 @@ function stepFrom(position: number, delta: number, total: number) {
     : Math.max(0, Math.min(total - 1, position + delta))
 }
 type Menu = { label: string; detail?: string; choices: Action[]; previous: number }
-function Palette({ create }: { create: boolean }) {
+function Palette({ create, focusDrafts }: { create: boolean; focusDrafts?: boolean }) {
   const w = useWorkspace()
   const { data, store } = w
   const [q, setQ] = useState('')
-  const [cursor, move] = useState(0)
+  const prefix = useRef(false)
   const [menu, open] = useState<Menu>()
   const input = useRef<HTMLInputElement>(null)
   const container = useRef<HTMLDivElement>(null)
@@ -64,7 +79,8 @@ function Palette({ create }: { create: boolean }) {
   const canScan = !!(term && term.length <= 256 && data.books.length)
   const status = store.snapshot().status
   const held = useMemo(() => drafts(), [data, status])
-  const captures = useMemo(() => captureActions(w, held), [w, held])
+  const { actions: captures, firstDraft } = useMemo(() => captureActions(w, held), [w, held])
+  const [cursor, move] = useState(() => (focusDrafts && held.length ? firstDraft : 0))
   const commands = useMemo(() => workspaceActions(w, captures), [w, captures])
   // Only text participates in matching. Read the latest action callbacks on
   // invocation, without restarting a long query on an unrelated clock tick.
@@ -127,6 +143,13 @@ function Palette({ create }: { create: boolean }) {
     setQ(next)
     move(0)
   }
+  function jumpToDrafts() {
+    // The first draft is on the first page, even when the current result
+    // is on a later one. Focusing also works if it was already selected.
+    const row = container.current?.querySelector<HTMLButtonElement>('[data-first-draft]')
+    if (row) row.focus()
+    else move(firstDraft)
+  }
   function narrow(next: Scope) {
     query(scopedQuery(next, term))
     input.current?.focus()
@@ -181,6 +204,8 @@ function Palette({ create }: { create: boolean }) {
 
   function keys(e: KeyboardEvent<HTMLDivElement>) {
     if (e.nativeEvent.isComposing) return
+    const chord = prefix.current
+    if (!e.repeat) prefix.current = false
     const choosingShelf = e.target === picker.current
     if (e.target instanceof HTMLSelectElement && !choosingShelf) return
     if (menu && (e.key === 'Escape' || e.key === 'Backspace' || e.key === 'ArrowLeft')) {
@@ -200,7 +225,15 @@ function Palette({ create }: { create: boolean }) {
     }
     if (e.altKey || choosingShelf) return
     if (create || menu) {
-      const quick = visible.find((a) => a.key === e.key.toUpperCase())
+      const key = e.key.toUpperCase()
+      if (create && key === 'G') {
+        e.preventDefault()
+        prefix.current = true
+        return
+      }
+      const quick = (create ? captures : visible).find(
+        (a) => a.key === key || (chord && a.key === 'G ' + key),
+      )
       if (quick) {
         e.preventDefault()
         if (!e.repeat) quick.run()
@@ -257,12 +290,15 @@ function Palette({ create }: { create: boolean }) {
           </div>
         ) : create ? (
           <>
-            <h2>Create</h2>
+            <h2>{held.length ? 'Create or resume' : 'Create'}</h2>
             {!!held.length && (
-              <p className="palette-recovery">
-                {held.length === 1 ? '1 unfinished draft' : held.length + ' unfinished drafts'} ·{' '}
-                {transientOnly() ? 'Save before reloading' : 'Save before closing this tab'}
-              </p>
+              <div className="palette-recovery">
+                <button type="button" onClick={jumpToDrafts} title="Jump to drafts">
+                  {held.length === 1 ? '1 unfinished draft' : held.length + ' unfinished drafts'}
+                  <ArrowDown size={14} />
+                </button>
+                <span>{transientOnly() ? 'Save before reloading' : 'Save before closing this tab'}</span>
+              </div>
             )}
           </>
         ) : (
@@ -333,6 +369,7 @@ function Palette({ create }: { create: boolean }) {
               <div key={at} className={'palette-entry' + (current ? ' current' : '')}>
                 <button
                   className={'palette-row' + (current ? ' selected' : '')}
+                  data-first-draft={create && at === firstDraft ? '' : undefined}
                   onClick={run}
                   onFocus={() => move(at)}
                   tabIndex={current ? 0 : -1}

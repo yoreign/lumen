@@ -19,9 +19,29 @@
   padding: 10px;
 }
 .palette-recovery {
-  margin: 8px 0 0;
+  margin: 10px 0 0;
   font-size: 13px;
   color: var(--muted);
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+}
+.palette-recovery button {
+  min-height: 34px;
+  background: var(--soft);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  padding: 4px 10px;
+  gap: 7px;
+  font-weight: 550;
+  border-radius: 8px;
+}
+.palette-recovery button:is(:hover, :focus-visible) {
+  background: var(--peach);
+}
+.palette-recovery + .palette-list {
+  border-top: 1px solid var(--line);
 }
 .modal-create .palette-list {
   margin: 18px -8px -8px;

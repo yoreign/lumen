@@ -69,7 +69,8 @@ export type Overlay =
     }
   | { kind: 'card'; resume?: string; draft: CardDraft; compareLinked?: boolean }
   | { kind: 'settings'; section?: import('./settings/SettingsLayout').SettingsSection }
-  | { kind: 'search' | 'help' | 'create' | 'import' | 'science' | 'guide' | 'markdown' }
+  | { kind: 'create'; focusDrafts?: boolean }
+  | { kind: 'search' | 'help' | 'import' | 'science' | 'guide' | 'markdown' }
   | {
       kind: 'confirm'
       title: string

@@ -186,6 +186,9 @@ export default function DraftEditor({ overlay }: { overlay: Draft }) {
       ) : o.kind === 'note' ? (
         <NoteForm
           draft={o.draft}
+          resumeBody={
+            !!o.resume && o.draft.role === 'fleeting' && !o.draft.title?.trim() && !!o.draft.body
+          }
           extraction={o.extraction}
           mapId={o.mapId}
           continueFrom={o.continueFrom}
