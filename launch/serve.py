@@ -5,12 +5,21 @@ if sys.version_info < (3, 8):
     sys.exit("Lumen needs Python 3.8+ or Node.js 22.18+.")
 
 import errno
+import importlib.util
+import json
+import re
 import os
 import socket
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from socketserver import TCPServer
 from urllib.parse import unquote
+
+# Load exactly the bundled module. Keep -I isolation and do not add the
+# working directory or the extracted app folder to Python's search path.
+spec = importlib.util.spec_from_file_location("lumen_updates", Path(__file__).with_name("updates.py"))
+updates = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(updates)
 
 HOST = "127.0.0.1"
 PORT = 4173
@@ -53,14 +62,56 @@ class LocalServer(ThreadingHTTPServer):
         TCPServer.server_bind(self)
         self.server_name, self.server_port = self.server_address
 
+    def prepare(self, files):
+        current, _ = self.snapshots
+        next_files = {
+            name: (TYPES.get(Path(name).suffix, "application/octet-stream"), data)
+            for name, data in files.items()
+        }
+
+        def activate():
+            self.snapshots = next_files, current
+
+        return activate
+
+    def load(self, root):
+        worker = root / "sw.js"
+        script = worker.read_bytes() if worker.is_file() and not worker.is_symlink() else b""
+        manifest = re.search(rb"^const expected = (\{.*\})$", script, re.MULTILINE)
+        allowed = (set(json.loads(manifest[1])) | {"/sw.js"}) if manifest else None
+        assets = {}
+        for folder, _, names in os.walk(root):
+            for name in names:
+                file = Path(folder) / name
+                path = "/" + file.relative_to(root).as_posix()
+                if (allowed is not None and path not in allowed) or file.is_symlink() or not file.is_file():
+                    continue
+                mime = TYPES.get(file.suffix, "application/octet-stream")
+                assets[path] = mime, file.read_bytes()
+        self.snapshots = assets, {}
+        base = updates.build_info(assets["/index.html"][1], script)
+        self.updater = updates.Updater(root.parent, base, self.prepare) if base else None
+
 
 class Handler(BaseHTTPRequestHandler):
     def log_message(self, *_):
         pass
 
+    def do_POST(self):
+        if self.server.updater and self.path.startswith("/api/updates"):
+            self.server.updater.handle(self)
+            return
+        self.send_error(404)
+
     def do_HEAD(self):
+        if self.path.startswith("/api/updates"):
+            self.do_POST()
+            return
         path = unquote(self.path.split("?", 1)[0])
-        asset = self.server.assets.get("/index.html" if path == "/" else path)
+        current, previous = self.server.snapshots
+        asset = current.get("/index.html" if path == "/" else path)
+        if asset is None and path.startswith("/assets/"):
+            asset = previous.get(path)
         if asset is None:
             self.send_error(404)
             return
@@ -72,6 +123,7 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("Referrer-Policy", "no-referrer")
         self.send_header("Content-Security-Policy", POLICY)
+        self.send_header("X-Frame-Options", "DENY")
         self.end_headers()
         if self.command == "GET":
             self.wfile.write(data)
@@ -86,14 +138,7 @@ def main():
         with LocalServer((HOST, PORT), Handler) as server:
             # Snapshot regular files exactly once. Requests never map directly
             # to a filesystem path and cannot list folders or access user files.
-            server.assets = {}
-            for folder, _, names in os.walk(ROOT):
-                for name in names:
-                    file = Path(folder) / name
-                    if file.is_symlink() or not file.is_file():
-                        continue
-                    mime = TYPES.get(file.suffix, "application/octet-stream")
-                    server.assets["/" + file.relative_to(ROOT).as_posix()] = mime, file.read_bytes()
+            server.load(ROOT)
             url = f"http://{HOST}:{PORT}/"
             print(f"Lumen is ready at {url}")
             print(f"Try Moonlight at {url}?theme=moonlight")

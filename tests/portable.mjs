@@ -46,6 +46,7 @@ before(() => {
     'launch/Start Lumen.command',
     'launch/START HERE.txt',
     'launch/serve.py',
+    'launch/updates.py',
     'serve.mjs',
   ])
     cpSync(path, join(root, path))
@@ -92,6 +93,7 @@ test('portable archive keeps the launchers executable and omits working files', 
   const files = unpack(root, 'Lumen-local')
   for (const path of [
     'launch/serve.py',
+    'launch/updates.py',
     'Start Lumen.command',
     'Start Lumen.cmd',
     'START HERE.txt',

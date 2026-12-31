@@ -1,5 +1,8 @@
 // Exercise the real loopback handler with a controlled upstream, never a
 // browser-selectable feed. Isolation matters even for failed installations.
+import { execFileSync } from 'node:child_process'
+import { dirname } from 'node:path'
+import { installed, persist } from '../scripts/update-store.mjs'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { once } from 'node:events'
@@ -16,7 +19,7 @@ import {
 import { join } from 'node:path'
 import { assetName, digest } from '../scripts/update-bundle.mjs'
 import { createUpdater } from '../scripts/updates.mjs'
-import { bundle } from './update-fixtures.mjs'
+import { build, bundle } from './update-fixtures.mjs'
 
 const latest = 'https://api.github.com/repos/yoreign/lumen/releases/latest'
 const download = 'https://github.com/yoreign/lumen/releases/download/'
@@ -264,4 +267,23 @@ test('only one writer can install, and a verified version survives restart with 
   restart()
   assert.equal((await call()).version, base.version)
   assert.equal(active(), undefined)
+})
+
+test('Python picks up a Node-installed update and leaves a verified newer one for Node', (t) => {
+  mkdirSync('.cache', { recursive: true })
+  const root = mkdtempSync('.cache/portable-cross-')
+  t.after(() => rmSync(root, { force: true, recursive: true }))
+  for (const [name, value] of build(base.version, base.build)) {
+    const path = join(root, 'dist', name)
+    mkdirSync(dirname(path), { recursive: true })
+    writeFileSync(path, value)
+  }
+  writeFileSync(join(root, 'dist', 'private.lumen'), 'not an asset')
+  const initial = bundle()
+  persist(root, base, initial, digest(initial))
+  writeFileSync(join(root, 'next.gz'), bundle('2.5.0', 'c'.repeat(18)))
+  execFileSync('python3', ['-IS', 'tests/update-python.py', root], { timeout: 15000, stdio: 'inherit' })
+  assert.equal(installed(root, base).version, '2.5.0')
+  writeFileSync(join(root, '.lumen-update-v1-b'), 'truncated')
+  assert.equal(installed(root, base).version, '2.4.0')
 })

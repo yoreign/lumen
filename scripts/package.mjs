@@ -25,6 +25,7 @@ const shared = new Set([
   'scripts/update-store.mjs',
   'scripts/updates.mjs',
   'launch/serve.py',
+  'launch/updates.py',
 ])
 const roots = new Set([
   '.gitattributes',
@@ -80,6 +81,7 @@ for (const path of [
   'serve.mjs',
   'scripts/codex.mjs',
   'launch/serve.py',
+  'launch/updates.py',
   'scripts/check-local.mjs',
   'scripts/update-bundle.mjs',
   'scripts/update-store.mjs',
