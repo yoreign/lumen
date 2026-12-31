@@ -18,7 +18,7 @@ You recalled **1 of 2** delayed attempts on the same flashcard. The miss stays v
 Choose the **24h+** button with the missed flashcard count or open **Browse flashcards → Filter by status → Delayed misses**. The most recent delayed miss appears first. Each question appears once. **Repeated misses** finds questions rated Again at least twice in the past seven local dates, regardless of the gap.
 
 1. Filter by deck or search. Use **J** and **K** to move through questions and **Enter** to expand one.
-2. Follow the linked note or cited passage. Browser **Back** returns to the list. If the prompt is ambiguous, choose **Edit**. For [optional Codex help](cards.md#get-help-with-wording), choose **Improve with Codex** and request a clearer front. Check the proposal before saving.
+2. Follow the linked note or cited passage. Browser **Back** returns to the list. If the prompt is ambiguous, choose **Edit**. For [optional Codex help](cards.md#get-help-with-wording), choose **Improve with AI** and request a clearer front. Check the proposal before saving.
 3. Try **Practice** to rehearse without recording a grade. Buried and suspended flashcards stay available for inspection. Editing, checking a source and asking for feedback preserve the schedule. Only scheduled grades enter the comparison.
 
 **Coming up** shows the next seven dates, including today. Overdue flashcards count today and suspended ones stay out. The chart includes unseen flashcards in reserve, so today’s count can exceed your [daily plan](cards.md#set-a-daily-pace).

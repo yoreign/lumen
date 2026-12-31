@@ -20,13 +20,14 @@ From the save message, **Practice** rehearses this flashcard without changing th
 
 ## Get help with wording
 
-Local flashcard ideas work offline. Choose **Next** or press **Ctrl/⌘ + .** for another format when available. Choose **Use idea** or press **Ctrl/⌘ + Shift + .** to apply it. **Use front** turns a term or question from your source into a prompt and keeps any answer you wrote. **From quote** and **From comment** switch the preview without overwriting the answer.
+In **Settings → AI assistance**, choose an **AI connector** once. [Codex with ChatGPT](models.md#codex-with-chatgpt) uses the local server launched with `node serve.mjs --codex`. The browser model works on supported devices. Choose **Off** to hide AI actions.
 
-To use [Codex with ChatGPT](models.md#codex-with-chatgpt), start Lumen with `node serve.mjs --codex` and choose **Settings → Codex → Check connection**. The connection check sends no study material.
+1. Open **Draft with AI** or **Improve with AI** on a saved flashcard. A blank side is selected automatically. When both sides have text, choose which side to replace. Set a **Recall goal** if you like.
+2. Check the source. When there’s a passage and a comment, **Draft from** chooses one. To use part of the text, choose **Use a shorter excerpt**, highlight the words you want and choose **Use highlighted text**. You can skip this and the extra instructions.
+3. Choose **Generate draft**. With Codex selected, this sends the previewed text to OpenAI. You can include a question you’ve written when asking for the back. Check the preview before sending.
+4. Read the draft. Choose **Apply to front**, **Apply to back** or **Apply both sides** to put it in the editor. **Back to editor** leaves your original wording intact. You can still edit or **Undo changes** before you **Save flashcard**. An existing flashcard keeps its schedule.
 
-1. Choose **Draft with Codex** on a new flashcard or **Improve with Codex** when editing a saved one. Pick a side under **Draft** and set a **Recall goal**. To keep your own question, request only the back.
-2. Open **Adjust** to narrow the excerpt or add an instruction such as “Ask why this happens.” Check **Review input excerpts**. Only **Send to Codex** shares the displayed material with OpenAI.
-3. Compare the proposal with the original. Choose **Use in editor** or the indicated replacement, edit the text yourself or choose **Undo idea**. **Save flashcard** keeps your changes. Improving an existing flashcard preserves its schedule.
+**Quick templates** work offline without AI. Choose **Next** or press **Ctrl/⌘ + .** to try another format. Choose **Use template** or press **Ctrl/⌘ + Shift + .** to apply it. **Use front** turns a term or question from your source into a prompt and keeps any answer you wrote.
 
 ## Keep a flashcard in sync with a note
 
@@ -60,7 +61,7 @@ Find these flashcards in **Browse flashcards → Filter by status → With image
 
 Start a scheduled review from Desk with **Space**. On Flashcards choose **Review now** for the current selection, or **Review** on an individual deck. To use the keyboard, press **/**, type a search, press **Enter** to focus a result, then press **R** to study the matching flashcards. Press **T** to type your answer from memory, **Enter** to reveal and **Shift + Enter** for a new line. Typing mode stays on between flashcards. Press **Esc** while typing to switch back to mental recall.
 
-After revealing a text flashcard, **Check recall with Codex** can compare your typed attempt with the answer. **Check this flashcard** checks the wording. Review the input before sending. You choose the grade.
+After revealing a text flashcard, **Check recall with AI** can compare your typed attempt with the answer. **Check this flashcard** checks the wording. Review the input before sending. You choose the grade.
 
 After [Flow](flow.md), **Practice reflection** rehearses the new reflection’s flashcards. If none are available, **Practice source** uses the original note’s flashcards.
 

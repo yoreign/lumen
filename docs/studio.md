@@ -32,7 +32,7 @@ On a wide screen, **Write** focuses the paper beside the evidence. In a narrow w
 
 **Hide sources** starts a separate attempt from memory. **Check against sources** reveals the board. If your draft was empty, the attempt becomes your draft. Otherwise use **Resume draft** or, for a published synthesis, **Edit draft**. **Compare with first attempt** lets you read the earlier response and append the latest one. Studio retains the first and latest completed attempts. A new attempt starts with an empty field.
 
-If you use [Codex](models.md), **Check recall with Codex** is available after revealing material. Review the excerpts from the visible outline or sources before sending. You decide what to change in your draft.
+If you use [Codex](models.md), **Check recall with AI** is available after revealing material. Review the excerpts from the visible outline or sources before sending. You decide what to change in your draft.
 
 ## What gets saved
 

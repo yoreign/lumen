@@ -25,7 +25,7 @@ Use **/** to search the filtered list by title, text, quote or tag. **All unconn
 
 For title mentions, Lumen scans up to 24,576 characters of each main note’s body and another 24,576 across its quoted passages. Vocabulary comes from the first 8,192 characters of the combined title, body and quotes. Explicit search covers the full text in the chosen set. Larger scans run in the background on your device. Changing the starting main note cancels the previous scan.
 
-If you use [Codex](models.md), **Suggest a link with Codex** can propose a relationship and **Rank with Codex** can sort candidates in the meaning view. Review the input excerpts before **Send to Codex**. You still choose whether to save a link.
+If you use [Codex](models.md), **Suggest a link with AI** can propose a relationship and **Rank with AI** can sort candidates in the meaning view. Review the input excerpts before **Send to AI**. You still choose whether to save a link.
 
 ## From a map
 

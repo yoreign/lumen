@@ -12,7 +12,7 @@ Lumen can read a page or crop of printed English in a PDF. See [Cite text from a
 
 ## Optional Codex transcription
 
-When [Codex is enabled](models.md#codex-with-chatgpt), choose **Transcribe with Codex** after the local attempt. **Send to Codex** shares the preview image with OpenAI, including the entire page if you selected it. Crop first to limit what you share. The PDF file and your typed corrections stay in the browser. **Use transcription** replaces the editor text with the proposed wording. Check it before saving a reference entry or flashcard.
+When [Codex is enabled](models.md#codex-with-chatgpt), choose **Transcribe with AI** after the local attempt. **Send to AI** shares the preview image with OpenAI, including the entire page if you selected it. Crop first to limit what you share. The PDF file and your typed corrections stay in the browser. **Use transcription** replaces the editor text with the proposed wording. Check it before saving a reference entry or flashcard.
 
 ## Reading quality
 

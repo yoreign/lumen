@@ -4,7 +4,7 @@ Open **Flow** or press **G F**. Choose a main note or fleeting note under **Note
 
 1. **Read** the starting material once. Choose a prompt, then press **Space** to hide the source.
 2. **Recall** the idea in your own words. The title stays hidden because it may give away the answer. If you need a reminder, choose **Title hint** or press **Shift + Tab** from the writing field, then **Enter**. The hint closes when you leave this step. Press **Ctrl/⌘ + Enter** to compare.
-3. **Check** your explanation against the original and correct it. Open **Your first attempt** to see what changed. If you use [Codex](models.md), **Check recall with Codex** is available after you reveal the source. Review the excerpts before sending. Press **Ctrl/⌘ + Enter** to continue.
+3. **Check** your explanation against the original and correct it. Open **Your first attempt** to see what changed. If you use [Codex](models.md), **Check recall with AI** is available after you reveal the source. Review the excerpts before sending. Press **Ctrl/⌘ + Enter** to continue.
 4. **Connect** the reflection to another main note if useful. Give your reflection a title and optionally write a **Question for later**. Press **Ctrl/⌘ + Enter** for **Save reflection**.
 
 Your reflection becomes a separate main note. It keeps citations to the reading and links back to a starting main note or fleeting note. **View connections** opens the [idea network](connections.md). Fleeting notes and reference entries stay with the reflection as supporting material. To include the reflection in a Topic hub or structure note, open it and choose [Add to map](maps.md). Saving a reflection leaves your review schedule unchanged.

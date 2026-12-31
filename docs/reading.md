@@ -29,13 +29,13 @@ To jot an unrelated thought, leave any text field and press **G J**. **Ctrl/⌘+
 
 ## Write in the margin
 
-Press **M** on the plant example. Try “The surface can look dry while the first dose is still spreading.” Your words appear below the quotation. Choose **Show full quote** for a long passage. Focus the expanded quotation and press **End** to check the final words. An entry title is optional. **Full editor** offers tags, links, a recall question and a Markdown preview.
+Press **M** on the plant example. Try “The surface can look dry while the first dose is still spreading.” Your words appear below the quotation. Choose **Show full quote** for a long passage. Focus the expanded quotation and press **End** to check the final words. The passage or linked location identifies the entry. Type `#water #feedback loops` in **Topics**. Tap a suggested tag or use **↑/↓** and **Enter**. **Full editor** gives you more room to write.
 
 - **Save comment** or **Ctrl/⌘+Enter** updates the entry. When **Comment saved** appears, press **G O** to open it.
 - **Create flashcard** or **Ctrl/⌘+Shift+Enter** saves the comment and opens a linked flashcard. Your comment supplies the answer. You can switch to **Source quote** or rewrite the answer. Save, then press **G O** to practice without changing the review schedule.
 - **Create main note** saves your comment and starts a main note citing that entry. Try explaining why a slow tap might lead you to turn it too far. If the entry is flagged, **Save & remove flag** also clears it from your Inbox.
 
-With [Codex enabled](models.md#codex-with-chatgpt), try **Explain this passage**. After writing a comment, choose **Check against passage** for a question about your interpretation. In a new flashcard, **Draft with Codex** lets you choose a recall goal and request a front, a back or both. Review what will be shared before choosing **Send to Codex**.
+With [Codex enabled](models.md#codex-with-chatgpt), try **Explain this passage**. After writing a comment, choose **Check against passage** for a question about your interpretation. In a new flashcard, **Draft with AI** lets you choose a recall goal and request a front, a back or both. Review what will be shared before choosing **Generate draft**.
 
 Without selected text, **M**, **N** and **C** use the current page or section and an approximate scroll position. The margin remembers your location at the first edit. To add a quotation to an unsaved page comment, select an unmarked passage on that page and press **M**.
 
@@ -51,7 +51,7 @@ Search by main note title, inspect the note and choose **Attach citation**. A ma
 
 ## Reopen linked notes while reading
 
-Tap a dotted underline and choose the title of the linked note. If you also highlighted those words, the highlight tools appear below the titles. **A → Underline linked notes** toggles the marks for this browser. Hiding highlights for recall temporarily hides the underlines too.
+Tap a dotted underline and choose the passage, location or linked note. If you also highlighted those words, the highlight tools appear below the list. **A → Underline linked notes** toggles the marks for this browser. Hiding highlights for recall temporarily hides the underlines too.
 
 Press **Shift+N** for this page’s or section’s notes. Use **J/K** or **↑/↓** to move, **Enter** to open and **Esc** to dismiss. **Margin** lists the book’s **Reference entries** and **Linked notes**. These lists also work without underlines and include page comments, transcriptions and unmatched quotations.
 
@@ -82,7 +82,7 @@ The flashcard uses the rendered PDF or embedded raster image, up to 2,048 pixels
 3. Check names, numbers and line breaks against the scan. Edit or type the words you want to quote. Handwriting, rotated pages, tables, formulas and other languages often work better as image flashcards.
 4. **New reference entry** (**Ctrl/⌘+Enter**) cites the checked text. **Create flashcard** (**Ctrl/⌘+Shift+Enter**) also fills the answer. Finish and save the entry or flashcard. A crop citation returns near the selected area.
 
-Recognition leaves the PDF unchanged. The transcript is temporary and adds no searchable text layer. The [bundled English model](ocr.md) processes the scan locally. An optional **Transcribe with Codex** action lets you share the selected image after reviewing it. For travel, choose **Settings → Enable offline access** before disconnecting.
+Recognition leaves the PDF unchanged. The transcript is temporary and adds no searchable text layer. The [bundled English model](ocr.md) processes the scan locally. An optional **Transcribe with AI** action lets you share the selected image after reviewing it. For travel, choose **Settings → Enable offline access** before disconnecting.
 
 ## Navigate the book
 

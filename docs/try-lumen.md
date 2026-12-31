@@ -47,6 +47,6 @@ For scheduled review, use **R** on a map or **Space** at your Desk. Grade with *
 - Capture a passing thought with **G J**. Open **G I** for the Inbox. On a fleeting note or flagged entry, use **Create main note** or **Create flashcard**. Choose **File fleeting note** or **Remove flag** when you’re done. On a main note, **T** adds it to a map.
 - Open **G A** for your maps. On a step, **B** continues the idea or creates a branch. **U** finds possible links. Try **By meaning**, read the candidates and decide whether you can explain a connection. Describe a link, then use **Shift+Enter** to place a linked idea from outside this map. **G M** opens Connections.
 
-If you use [Codex](models.md#codex-with-chatgpt), try **Review main note**. Check the input, then choose **Send to Codex** for a guiding question. Request a suggested change only when you want one.
+If you use [Codex](models.md#codex-with-chatgpt), try **Review main note**. Check the input, then choose **Send to AI** for a guiding question. Request a suggested change only when you want one.
 
 For daily use, return to the same local address and browser profile. Export a private backup in Settings before changing devices or removing the examples.
