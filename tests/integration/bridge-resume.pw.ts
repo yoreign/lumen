@@ -17,7 +17,7 @@ async function begin(p: Page) {
 }
 
 async function checkSource(p: Page) {
-  await button(p, 'The Art of Memory · § 4').click()
+  await button(p, 'The Art of Memory · Section 4').click()
   await expect(p.getByRole('region', { name: 'Citation preview' })).toBeVisible()
   await p.keyboard.press('Escape')
   await expect(review(p)).toBeFocused()
