@@ -5,7 +5,7 @@ import { existsSync } from 'node:fs'
 import { copyFile, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
-import { pathToFileURL } from 'node:url'
+import { trialOrigin } from './trial-origin.mjs'
 import { chromium, firefox, webkit, expect as playwrightExpect } from '@playwright/test'
 import { inspectBackup } from './inspect-backup.mjs'
 import { serve } from './local-server.mjs'
@@ -125,7 +125,6 @@ async function checkPortable(browser, directory, backup, prompt) {
 
 const folder = await mkdtemp(join(tmpdir(), 'Lumen trial '))
 const local = join(folder, 'Lumen-trial.html')
-const url = pathToFileURL(local).href
 const control = '<!doctype html><title>Storage control</title>'
 const errors = []
 let browser
@@ -165,6 +164,7 @@ try {
       errors.push('Unexpected request: ' + request.url().slice(0, 180))
   })
   await context.route(/^(https?|ftp):/i, (route) => route.abort())
+  const url = await trialOrigin(context, local)
   const page = await context.newPage()
   page.on('websocket', (socket) => errors.push('Unexpected socket: ' + socket.url().slice(0, 180)))
   page.on('dialog', async (dialog) => {
@@ -215,6 +215,9 @@ try {
   await button('Cancel').click()
   assert.equal(await warned(), false, 'Canceling the only draft should clear its warning')
   await button('Backup options').click()
+  await expect(heading('Settings')).toBeVisible()
+  await expect(button('Updates')).toHaveCount(0)
+  await expect(button('Check for updates')).toHaveCount(0)
   await expect(heading('Settings')).toBeVisible()
   await expect(heading('Temporary library')).toBeVisible()
   await expect(button('Enable offline access')).toHaveCount(0)
