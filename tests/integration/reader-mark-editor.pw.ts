@@ -1,6 +1,6 @@
 import { AxeBuilder } from '@axe-core/playwright'
 import type { Locator, Page } from '@playwright/test'
-import { rejectWrite } from './blocked'
+import { rejectWrite, withBlockedWrite } from './blocked'
 import { downloadBackup } from './download'
 import { expect, test } from './harness'
 
@@ -207,8 +207,93 @@ test('page-only comments have no paint controls and removing a quotation clears 
   expect((await downloadBackup(page)).data.highlights).toHaveLength(0)
 })
 
+test('an earlier save cannot close a comment reopened from the margin', async ({ page }) => {
+  await read(page)
+  await choose(page, 's', 'Shift+h', 'm')
+  const text = 'Reopen this entry while saving.'
+  await body(page).fill(text)
+  await withBlockedWrite(page, async () => {
+    await body(page).press('Control+Enter')
+    await expect(row(page)).toContainText(text)
+    await expect(form(page).getByRole('status')).toHaveText('Saving…')
+    await expect(body(page)).not.toBeEditable()
+    await button(row(page), 'Edit comment').click()
+    await expect(body(page)).toBeEditable()
+  })
+  await expect(page.getByText(/Comment saved/)).toBeVisible()
+  await expect(body(page)).toBeFocused()
+  await expect(body(page)).toHaveValue(text)
+  await button(form(page), 'Underline').click()
+  await button(form(page), 'Save comment').click()
+  await expect(row(page)).toHaveAttribute('data-style', 'underline')
+  await expect(row(page)).toContainText(text)
+})
+
 test.describe('Touch', () => {
   test.use({ hasTouch: true, viewport: { width: 320, height: 568 } })
+  test('typing and restyling are immediate while the original highlight is still saving', async ({
+    page,
+  }) => {
+    await read(page)
+    await choose(page, 's', '+', 'ArrowDown', 'ArrowDown')
+    const comment = 'This stays here. Hh, Ll and ?'
+    const margin = form(page)
+    await withBlockedWrite(page, async () => {
+      await choose(page, 'Shift+h', 'm')
+      await expect(body(page)).toBeFocused()
+      // Raw keystrokes catch characters lost to a transient read-only field.
+      await page.keyboard.type(comment)
+      expect(await body(page).inputValue()).toBe(comment)
+      for (const name of [
+        color('blue'),
+        color('red'),
+        color('green'),
+        color('yellow'),
+        'None',
+        'Underline',
+      ]) {
+        await choose(page, 'Shift+Tab')
+        await expect(button(margin, name)).toBeFocused()
+        if (name === color('red') || name === 'Underline') await choose(page, 'Space')
+      }
+      await selected(margin, 'Underline', 'red')
+      await choose(page, 'Control+Enter')
+    })
+    await expect(page.getByText(/Comment saved/)).toBeVisible()
+    await page.reload()
+    await button(page, 'Margin').tap()
+    await expect(row(page)).toHaveCount(1)
+    await expect(row(page)).toHaveAttribute('data-style', 'underline')
+    await expect(row(page)).toHaveAttribute('data-highlight', 'red')
+    await expect(row(page)).toContainText(comment)
+    await expect(row(page)).toContainText('2 passages')
+  })
+
+  test('a short landscape drawer reveals the active margin field below the header', async ({ page }) => {
+    await page.setViewportSize({ width: 640, height: 320 })
+    await read(page)
+    await choose(page, 's', 'ArrowDown', '+', 'ArrowDown', 'ArrowDown')
+    await withBlockedWrite(page, async () => {
+      await choose(page, 'Shift+h', 'm')
+      await expect(body(page)).toBeFocused()
+    })
+    const notice = page.locator('.reader-notice')
+    await expect(notice).toContainText('Saved to this book')
+    const bottom = await notice.evaluate((el) => el.getBoundingClientRect().bottom)
+    const controls = form(page).getByRole('group', { name: 'Highlight style' })
+    expect(bottom).toBeLessThanOrEqual(await controls.evaluate((el) => el.getBoundingClientRect().top))
+    await expect(body(page)).toBeFocused()
+    await expect(body(page)).toBeInViewport({ ratio: 1 })
+    await expect
+      .poll(() =>
+        body(page).evaluate((el) => {
+          const header = el.closest('.reader-panel')!.querySelector('header')!
+          return el.getBoundingClientRect().top >= header.getBoundingClientRect().bottom
+        }),
+      )
+      .toBe(true)
+  })
+
   test('a long joined quotation stays keyboard accessible in the full editor', async ({ page }) => {
     await read(page)
     await button(page, 'Select text').tap()

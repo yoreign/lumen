@@ -121,6 +121,21 @@
 .reader-margin textarea {
   min-height: 70px;
 }
+@media (max-height: 420px) {
+  .reader-panel:has(.reader-margin) > header {
+    padding-block: 4px;
+  }
+  .reader-panel:has(.reader-margin) {
+    scroll-padding-block: 48px 8px;
+  }
+  .reader-margin :is(textarea, input[type='text']) {
+    scroll-margin-top: 0;
+  }
+  .reader-margin textarea {
+    min-height: 56px;
+    height: calc(2lh + 6px);
+  }
+}
 .reader-margin-tools {
   border-top: 1px solid var(--line);
   padding-top: 9px;
