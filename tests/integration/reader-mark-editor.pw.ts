@@ -238,6 +238,8 @@ test.describe('Touch', () => {
     const id = await row(page).getAttribute('data-entry-id')
     await button(row(page), 'Edit comment').tap()
     const margin = form(page)
+    await expect(body(page)).toBeFocused()
+    await expect(body(page)).toBeInViewport({ ratio: 1 })
     await selected(margin, 'None')
     for (const name of [
       'Highlight',
@@ -247,6 +249,11 @@ test.describe('Touch', () => {
     ]) {
       await expect(button(margin, name)).toBeInViewport({ ratio: 1 })
     }
+    // Intersection alone doesn't catch controls behind the sticky Margin header.
+    const header = page.locator('.reader-panel > header')
+    const bottom = await header.evaluate((el) => el.getBoundingClientRect().bottom)
+    const top = await button(margin, 'Highlight').evaluate((el) => el.getBoundingClientRect().top)
+    expect(top).toBeGreaterThanOrEqual(bottom)
     await button(margin, 'Underline').tap()
     await button(margin, color('blue')).tap()
     await selected(margin, 'Underline', 'blue')

@@ -150,7 +150,17 @@ export function MarginNote({
   }
 
   useLayoutEffect(() => {
-    if (!request) return
+    if (!request) {
+      // The quote and its controls mount above the focused field when the
+      // request clears. Reveal them too, even after editing far down the list.
+      const field = input.current
+      const panel = field?.closest('.reader-panel')
+      if (field && panel && document.activeElement === field) {
+        panel.scrollTop = 0
+        field.scrollIntoView({ block: 'nearest' })
+      }
+      return
+    }
     if (request.source) {
       const entry = entryForSource(data, request.source)
       const editing =
@@ -173,7 +183,7 @@ export function MarginNote({
       else if (!samePassage(request.source, source))
         toast('Resuming your draft at ' + label + '. Save it before adding a new passage.')
     } else if (!held) select(undefined)
-    input.current?.focus()
+    input.current?.focus({ preventScroll: true })
     onHandled()
   }, [request])
 
