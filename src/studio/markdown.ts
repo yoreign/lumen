@@ -26,18 +26,21 @@ const blocks = (...parts: (string | undefined)[]) => parts.filter(Boolean).join(
 const ref = (kind: 'Note' | 'Source', n: number) => `[${kind} ${n}](#${kind.toLowerCase()}-${n})`
 
 function citation(book: Book | undefined, source: Source, number: number) {
-  const { page, quote, start, end, fraction } = source
+  const { quote, fraction } = source
   const unit = book ? (book.format === 'pdf' ? 'PDF page' : 'EPUB section') : 'page or section'
-  const location =
-    start != null && end != null && end > start
-      ? 'characters ' + (start + 1) + '–' + end
-      : fraction != null
-        ? Math.round(fraction * 100) + '% through'
-        : undefined
+  function location({ page, start, end }: Pick<Source, 'page' | 'start' | 'end'>) {
+    const position =
+      start != null && end != null && end > start
+        ? 'characters ' + (start + 1) + '–' + end
+        : fraction != null
+          ? Math.round(fraction * 100) + '% through'
+          : undefined
+    return join(unit + ' ' + page, position)
+  }
   const label = book ? join(line(book.author), line(book.title)) : 'Book unavailable'
   return blocks(
     '### Source ' + number,
-    join(label, unit + ' ' + page, location),
+    join(label, (source.parts ?? [source]).map(location).join(' … ')),
     quote && '> ' + text(quote).replaceAll('\n', '\n> '),
   )
 }

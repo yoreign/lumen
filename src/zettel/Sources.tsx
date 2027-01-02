@@ -13,6 +13,7 @@ import {
   X,
 } from 'lucide-react'
 import { byDate, useWorkspace } from '../context'
+import { passagePlace } from '../passages'
 import { normalize } from '../links'
 import { pendingAnswer } from '../recentNotes'
 import type { Note, Source } from '../types'
@@ -32,7 +33,7 @@ export function SourceLabel({ source }: { source: Source }) {
   const b = data.books.find((b) => b.id === source.bookId)
   return (
     <span className="source-name">
-      {b?.title ?? 'Book unavailable'} · {b?.format === 'epub' ? '§' : 'p.'} {source.page}
+      {b?.title ?? 'Book unavailable'} · {passagePlace(source, b?.format, 'short')}
     </span>
   )
 }
@@ -56,7 +57,13 @@ function EntryPicker({ choose, except }: { choose: (s: Source) => void; except: 
           return false
         return (
           !term ||
-          [books.get(n.source.bookId), n.source.page, n.body, n.source.quote, topicLine(n.tags)]
+          [
+            books.get(n.source.bookId),
+            ...(n.source.parts ?? [n.source]).map((part) => part.page),
+            n.body,
+            n.source.quote,
+            topicLine(n.tags),
+          ]
             .join(' ')
             .toLowerCase()
             .includes(term)

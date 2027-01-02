@@ -26,6 +26,7 @@ export function visibility(data?: Library) {
       }
     }
     hide(source?.quote)
+    source?.parts?.forEach((part) => hide(part.quote))
   }
   function hideContent(n?: Note) {
     if (!n) return
@@ -86,7 +87,7 @@ export function visibility(data?: Library) {
       )
         return false
     }
-    return text(s?.quote)
+    return text(s?.quote) && !s?.parts?.some((part) => !text(part.quote))
   }
   return { note, text, source, concealed }
 }

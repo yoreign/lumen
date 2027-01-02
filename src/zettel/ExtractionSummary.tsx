@@ -1,3 +1,4 @@
+import { passagePlace } from '../passages'
 import { referencePlace } from './roles'
 import { useMemo } from 'react'
 import { NotebookPen } from 'lucide-react'
@@ -72,7 +73,7 @@ export function ExtractionSummary({
             <small>
               ·{' '}
               {book
-                ? book.title + (book.format === 'pdf' ? ' · p. ' : ' · § ') + parent.source.page
+                ? book.title + ' · ' + passagePlace(parent.source, book.format, 'short')
                 : 'Source removed'}
             </small>
           </span>

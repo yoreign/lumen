@@ -3,7 +3,7 @@ import { BookOpen, ChevronRight, FileText, Link2, PenLine } from 'lucide-react'
 import { byDate, useWorkspace } from '../context'
 import { afterSave, hasOpenEdit } from '../drafts'
 import Modal from '../Modal'
-import { fromHighlight, samePassage } from '../passages'
+import { fromHighlight, passagePlace, samePassage } from '../passages'
 import { titleMatches } from '../search'
 import type { Note, Source } from '../types'
 import { isMain } from '../zettel/branches'
@@ -78,9 +78,7 @@ export default function CitePassage({ source }: { source: Source }) {
           <div className="row cite-reference">
             <BookOpen size={16} />
             <span className="truncate">{book?.title ?? 'Source'}</span>
-            <span>
-              {book?.format === 'pdf' ? 'Page' : 'Section'} {source.page}
-            </span>
+            <span>{passagePlace(source, book?.format ?? 'epub')}</span>
           </div>
           <blockquote className="source-quote" tabIndex={0}>
             {source.quote || entryForSource(data, source)?.body || 'Page comment'}

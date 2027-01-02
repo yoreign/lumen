@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { BookOpen, Check, ChevronsUpDown, FileText, Highlighter, Link2, Shuffle } from 'lucide-react'
 import { byDate } from './context'
 import { entryForSource, entrySource, sourcesOf } from './zettel/references'
-import { fromHighlight } from './passages'
+import { fromHighlight, passagePlace } from './passages'
 import { rankedMatches } from './search'
 import { useVisibility } from './assistant/visibility'
 import type { Book, Library, Note, Source } from './types'
@@ -18,8 +18,7 @@ export type Material = {
 function passage(source: Source, book?: Book): Material {
   return {
     id: 'passage/' + (source.highlightId ?? source.bookId + '/' + source.page + '/' + source.start),
-    title:
-      (book?.title || 'Saved passage') + (book?.format === 'epub' ? ' · § ' : ' · p. ') + source.page,
+    title: (book?.title || 'Saved passage') + ' · ' + passagePlace(source, book?.format, 'short'),
     source,
     body: source.quote,
   }

@@ -194,7 +194,7 @@ function LinkedNotes({
     <section
       className="reader-note-links"
       aria-label="Linked notes"
-      aria-description="Use arrows or J and K to move. Enter opens a note. Esc returns to reading."
+      aria-description="Use arrows or j and k to move. Enter opens a note. Esc returns to reading."
       onKeyDown={keydown}
     >
       <header>
@@ -241,10 +241,17 @@ function actionPosition(bounds: DOMRect, clip?: Clip, choices?: NoteChoices): CS
   const x = clip.rect.left + clip.rect.width / 2 - bounds.left
   const y = clip.rect.top - bounds.top
   const above = y > 172
+  // A long selection can span the viewport. A held passage can even be
+  // completely offscreen by the time the reader chooses Save.
+  const edge = Math.min(324, bounds.width / 2)
+  const top = above
+    ? Math.min(bounds.height - 6, y - 12)
+    : Math.max(6, Math.min(bounds.height - 156, clip.rect.bottom - bounds.top + 12))
   return {
-    left: Math.max(324, Math.min(bounds.width - 324, x)),
-    top: above ? y - 12 : Math.min(bounds.height - 156, clip.rect.bottom - bounds.top + 12),
+    left: Math.max(edge, Math.min(bounds.width - edge, x)),
+    top,
     translate: above ? '-50% -100%' : '-50% 0',
+    maxHeight: (above ? top : bounds.height - top) - 6,
   }
 }
 
@@ -442,7 +449,7 @@ export function PassageActions({
             <>
               {entry && <FlagEntry entry={entry} iconOnly />}
               <button
-                title={entryLabel + ' (N)'}
+                title={entryLabel + ' (n)'}
                 aria-label={entryLabel}
                 aria-keyshortcuts="N"
                 onClick={note}
@@ -453,7 +460,7 @@ export function PassageActions({
                 <Moon size={16} />
                 {compact && <span>Flow</span>}
               </button>
-              <button title="Add to Studio (P)" aria-label="Add to Studio" onClick={pin}>
+              <button title="Add to Studio (p)" aria-label="Add to Studio" onClick={pin}>
                 <PanelsTopLeft size={16} />
                 {compact && <span>Studio</span>}
               </button>
@@ -467,7 +474,7 @@ export function PassageActions({
           {!joining && (
             <div className="reader-create">
               <button
-                title={commentLabel + ' (M)'}
+                title={commentLabel + ' (m)'}
                 aria-label={commentLabel}
                 aria-keyshortcuts="M"
                 onClick={margin}
@@ -475,7 +482,7 @@ export function PassageActions({
                 <PanelRightOpen size={16} /> <span>{commentLabel}</span>
               </button>
               <button
-                title="Create main note (X)"
+                title="Create main note (x)"
                 aria-label="Create main note"
                 aria-keyshortcuts="X"
                 onClick={main}
@@ -483,7 +490,7 @@ export function PassageActions({
                 <Split size={16} /> <span>{compact ? 'Main note' : 'Create main note'}</span>
               </button>
               <button
-                title="Create flashcard (C)"
+                title="Create flashcard (c)"
                 aria-label="Create flashcard"
                 aria-keyshortcuts="C"
                 onClick={card}

@@ -1,5 +1,5 @@
 import { zipSync, strToU8 } from 'fflate'
-import { entryPlace } from './reader/bookLog'
+import { passagePlace } from './passages'
 import type { Book, Library, LinkDescription, Note, NoteRole } from './types'
 import { referenceBooks, type ReferenceRow } from './zettel/referenceBooks'
 import { marker, sourcesOf } from './zettel/references'
@@ -66,7 +66,7 @@ function notebookText(
   for (const row of entries) {
     const { source } = row
     const note = row.kind === 'note' ? row.note : undefined
-    sections.push('## ' + entryPlace(book.format, source.page))
+    sections.push('## ' + passagePlace(source, book.format, 'export'))
     if (source.quote) sections.push(quote(source.quote))
     if (note?.body) sections.push(rewrite(note.body))
     if (note?.question) sections.push('**Recall question**\n\n' + literal(note.question))
@@ -103,8 +103,7 @@ function citedText(body: string, note: Note, books: Map<string, Book>, notes: Ma
     const location =
       literal(book?.title ?? 'Original source').replaceAll('\n', ' ') +
       ' · ' +
-      (book?.format === 'pdf' ? 'p. ' : '§ ') +
-      source.page
+      passagePlace(source, book?.format ?? 'epub', 'export-short')
     const entry = source.entryId ? notes.get(source.entryId) : undefined
     const comment =
       entry?.role === 'reference' &&

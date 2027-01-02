@@ -72,7 +72,7 @@ export function BookmarkList({
       <p className="reader-empty">
         {items.length
           ? 'Press 1–9 to jump. Workspace Search finds bookmark names across books.'
-          : 'Press B while you read to save your place. You can save several places in the same section.'}
+          : 'Press b while you read to save your place. You can save several places in the same section.'}
       </p>
       {items.map((item, index) => (
         <div key={item.page + '-' + item.fraction} className="reader-place">

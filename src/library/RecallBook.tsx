@@ -12,6 +12,7 @@ import {
   Search,
   X,
 } from 'lucide-react'
+import { passagePlace } from '../passages'
 import { useWorkspace } from '../context'
 import { discard, drafts, hold, transientOnly, type BookAttempt } from '../drafts'
 import { useStudyKeys } from '../navigation/useStudyKeys'
@@ -29,7 +30,7 @@ import { matches as matchesEntry } from '../reader/bookLog'
 import './bookRecall.css'
 
 function position(book: Book, entry: RecallEntry) {
-  return (book.format === 'pdf' ? 'p. ' : '§ ') + entry.source.page
+  return passagePlace(entry.source, book.format, 'short')
 }
 
 function Reference({ entry, book }: { entry: RecallEntry; book: Book }) {

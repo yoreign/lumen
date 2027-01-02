@@ -4,7 +4,7 @@ import { noteCard, useWorkspace } from '../context'
 import type { Note, Source } from '../types'
 import { setFlag, setMarkVisible } from '../zettel/references'
 import { develop, isCapture, roleNames, roleOf } from '../zettel/roles'
-import { entryPlace } from './bookLog'
+import { passagePlace } from '../passages'
 import './bookNotebook.css'
 
 // Bound previews in the reader panel as well as the full notebook. Always
@@ -102,7 +102,7 @@ export function NotebookActions({
   const material =
     source.quote ||
     (reference
-      ? entryPlace(data.books.find((b) => b.id === source.bookId)?.format ?? 'pdf', source.page)
+      ? passagePlace(source, data.books.find((b) => b.id === source.bookId)?.format)
       : note?.title || bookTitle)
   return (
     <div
@@ -114,7 +114,7 @@ export function NotebookActions({
       {(reference || !note) && (
         <button
           type="button"
-          title={editLabel + (comment ? ' (M)' : ' (N)')}
+          title={editLabel + (comment ? ' (m)' : ' (n)')}
           aria-keyshortcuts={comment ? 'M' : 'N'}
           onClick={comment ?? (() => edit(note ?? { source, role: 'reference' }))}
         >
@@ -126,7 +126,7 @@ export function NotebookActions({
       {(!note || capture || !!note.body.trim()) && (
         <button
           type="button"
-          title={!note || capture ? 'Create main note (X)' : 'Extract an idea from this main note (X)'}
+          title={!note || capture ? 'Create main note (x)' : 'Extract an idea from this main note (x)'}
           aria-label={!note || capture ? 'Create main note' : 'Extract idea'}
           aria-keyshortcuts="X"
           onClick={() =>
@@ -139,7 +139,7 @@ export function NotebookActions({
       )}
       <button
         type="button"
-        title={'Create flashcard from this ' + kind + ' (C)'}
+        title={'Create flashcard from this ' + kind + ' (c)'}
         aria-label="Create flashcard"
         aria-keyshortcuts="C"
         onClick={() =>
@@ -155,7 +155,7 @@ export function NotebookActions({
       <button
         type="button"
         className="book-row-pin"
-        title="Add to Studio (P)"
+        title="Add to Studio (p)"
         aria-label={(compact ? 'Pin ' : 'Add ') + kind + ' to Studio'}
         aria-keyshortcuts="P"
         onClick={() => show({ kind: 'pin', material: note ? { noteId: note.id } : { source } })}

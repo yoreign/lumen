@@ -1,3 +1,4 @@
+import { passagePlace } from '../passages'
 import {
   ArrowUpRight,
   BookOpen,
@@ -148,9 +149,7 @@ function Preview({
             <BookOpen size={15} />
             <span className="sr-only">Read in context · </span>
             <span className="truncate">{book.title}</span>
-            <span>
-              · {book.format === 'epub' ? '§' : 'p.'} {source.page}
-            </span>
+            <span>· {passagePlace(source, book.format, 'short')}</span>
           </button>
         ) : (
           <small key={source.entryId ?? i} className="muted">

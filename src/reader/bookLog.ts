@@ -1,5 +1,5 @@
 import { markTerms } from '../marks'
-import { fromHighlight, takeHighlight } from '../passages'
+import { fromHighlight, passagePlace, takeHighlight } from '../passages'
 import type { Flashcard } from '../recall/types'
 import type { Book, Highlight, Library, Note, Source } from '../types'
 import { download } from '../utils'
@@ -13,10 +13,6 @@ export type Entry = { id: string; title: string; source: Source } & (
   | { kind: 'note'; note: Note; mark?: Highlight }
   | { kind: 'card'; card: Flashcard }
 )
-
-export function entryPlace(format: Book['format'], page: number) {
-  return (format === 'pdf' ? 'Page ' : 'Section ') + page
-}
 
 // Even an automatically suggested bookmark name can be edited. It isn't a quotation.
 export function bookmarkSource(bookId: string, { page, fraction }: Bookmark): Source {
@@ -70,7 +66,7 @@ export function bookEntries(
       id: mark.id,
       kind: 'highlight',
       color: mark.color,
-      style: mark.style,
+      ...(mark.style ? { style: mark.style } : {}),
       title: mark.quote,
       source: fromHighlight(mark),
     })
@@ -97,7 +93,7 @@ export function matches(row: Entry, query: string, format?: Book['format']) {
   if (
     format &&
     (row.source.parts ?? [row.source]).some(({ page }) =>
-      entryPlace(format, page).toLowerCase().includes(query),
+      passagePlace({ page }, format).toLowerCase().includes(query),
     )
   )
     return true
@@ -136,12 +132,13 @@ export function readingLog(book: Book, rows: Entry[]) {
     '# ' + line(book.title),
     [line(book.author), book.format.toUpperCase()].filter(Boolean).join(' · '),
   ]
-  let page = 0
+  let place = ''
   for (const row of rows) {
     if (row.kind === 'card') continue
-    if (page !== row.source.page) {
-      page = row.source.page
-      result.push('## ' + entryPlace(book.format, page))
+    const label = passagePlace(row.source, book.format, 'export')
+    if (place !== label) {
+      place = label
+      result.push('## ' + place)
     }
     if (row.kind === 'highlight') result.push(quote(row.source.quote))
     if (row.kind === 'bookmark') {

@@ -229,7 +229,7 @@ function Notebook({
               >
                 <button
                   aria-label="Edit reference entry"
-                  title="Edit reference entry (N)"
+                  title="Edit reference entry (n)"
                   aria-keyshortcuts="N"
                   onClick={() => edit(note ?? { role: 'reference', source })}
                 >

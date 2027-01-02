@@ -3,6 +3,7 @@ import gfm from 'remark-gfm'
 import parse from 'remark-parse'
 import { unified } from 'unified'
 import { expect, it } from 'vitest'
+import { joinPassages } from '../src/passages'
 import { blank } from '../src/seed'
 import { studioMarkdown } from '../src/studio/markdown'
 import { getBoard, newBoard, publish, toggleTrial } from '../src/studio/model'
@@ -58,6 +59,17 @@ it('uses the live board writing verbatim and keeps attempts, published edits and
   const draft = '    sample code\n\n**Try** this.  \nThen [[Compare]].\n\n[Read](https://example.test)'
   const current = { ...toggleTrial(trial), draft, recall: 'Another attempt.', last: 'Latest attempt.' }
   expect(studioMarkdown(edited, current)).toBe('# Winter light\n\n## Synthesis\n\n' + draft + '\n')
+})
+
+it('prints the exact page and character bounds of each excerpt in a joined source', () => {
+  const joined = joinPassages([source, { ...source, page: 9, quote: 'Warmer', start: 0, end: 6 }])!
+  const file = studioMarkdown(data, {
+    ...newBoard('Weather'),
+    items: [{ id: 'pin', lane: 'support', source: joined, title: '' }],
+  })
+  expect(file).toContain('PDF page 4 · characters 21–30 … PDF page 9 · characters 1–6')
+  expect(file).toContain('> Dark water … Warmer')
+  expect(file.match(/### Source /g)).toHaveLength(1)
 })
 
 it('traces identical note titles through the argument, evidence lanes, and exact book citations', () => {

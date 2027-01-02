@@ -325,7 +325,7 @@ export default function Capture({ book, target, onFigure, close, scan, onNote, o
           </span>
           <button
             disabled={busy || unavailable}
-            title={fullLabel + ' (F)'}
+            title={fullLabel + ' (f)'}
             aria-keyshortcuts="F"
             onClick={fullPage}
           >
@@ -381,13 +381,13 @@ export default function Capture({ book, target, onFigure, close, scan, onNote, o
                 className={forText ? 'btn capture-submit' : 'btn'}
                 aria-keyshortcuts="T"
                 aria-label="Read text"
-                title="Read printed English in this area (T)"
+                title="Read printed English in this area (t)"
                 disabled={busy || unavailable || dragging}
                 onClick={() => setTranscribe(true)}
               >
                 <ScanText size={16} />
                 Read text
-                {forText ? <CornerDownLeft size={15} /> : <kbd>T</kbd>}
+                {forText ? <CornerDownLeft size={15} /> : <kbd>t</kbd>}
               </button>
             </>
           )}

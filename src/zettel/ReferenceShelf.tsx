@@ -4,7 +4,8 @@ import { useWorkspace } from '../context'
 import { BookCover } from '../Desk'
 import { normalize } from '../links'
 import { useStudyKeys } from '../navigation/useStudyKeys'
-import { entryPlace, matches } from '../reader/bookLog'
+import { passagePlace } from '../passages'
+import { matches } from '../reader/bookLog'
 import { snippet } from '../reader/NotebookActions'
 import { editable } from '../utils'
 import { Paged } from '../Paged'
@@ -127,7 +128,7 @@ export function ReferenceShelf() {
                           const topics = note && topicLine(note.tags)
                           return (
                             <button key={entry.id} onClick={() => open(entry.id)}>
-                              <small>{entryPlace(book.format, entry.source.page)}</small>
+                              <small>{passagePlace(entry.source, book.format)}</small>
                               <span className="reference-preview">
                                 {quote && <span className="reference-quote">{quote}</span>}
                                 {body && (

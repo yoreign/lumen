@@ -10,18 +10,24 @@ export function fromHighlight(h: Highlight): Source {
 export const maxParts = 32
 export const joinedQuote = (parts: PassagePart[]) => parts.map((part) => part.quote).join(' … ')
 
+function samePart(a: Source | PassagePart, b: PassagePart) {
+  return a.page === b.page && a.start === b.start && a.end === b.end && a.quote === b.quote
+}
+
 export function sameParts(a: Pick<Source, 'parts'>, b: Pick<Source, 'parts'>) {
   if (a.parts === b.parts) return true
   if (!a.parts || a.parts.length !== b.parts?.length) return false
-  return a.parts.every((part, i) => {
-    const other = b.parts![i]
-    return (
-      part.page === other.page &&
-      part.start === other.start &&
-      part.end === other.end &&
-      part.quote === other.quote
-    )
-  })
+  return a.parts.every((part, i) => samePart(part, b.parts![i]))
+}
+
+export function extendsPassage(old: Source, next: Source) {
+  const { parts } = next
+  return (
+    !!parts &&
+    old.bookId === next.bookId &&
+    validParts(next) &&
+    (old.parts ?? [old]).every((part) => parts.some((p) => samePart(part, p)))
+  )
 }
 
 export function validParts(s: Pick<Source, 'parts' | 'page' | 'start' | 'end' | 'quote'>) {
@@ -74,11 +80,26 @@ export function onPage(source: Source, page: number) {
 
 // Report only the pages actually quoted. A range would imply that any
 // intervening pages also belong to the entry.
-export function passagePlace(source: Pick<Source, 'page' | 'parts'>, format?: Book['format']) {
+export function passagePlace(
+  source: Pick<Source, 'page' | 'parts'>,
+  format?: Book['format'],
+  mode: 'label' | 'short' | 'export' | 'export-short' = 'label',
+) {
+  const pages = source.parts ? [...new Set(source.parts.map((part) => part.page))] : [source.page]
   const label = format === 'epub' ? 'Section' : 'Page'
-  if (!source.parts) return label + ' ' + source.page
-  const pages = [...new Set(source.parts.map((part) => part.page))]
-  return label + (pages.length > 1 ? 's ' : ' ') + pages.join(', ')
+  const abbreviation = format === 'epub' ? '§' : 'p.'
+  const unit = mode.endsWith('short')
+    ? pages.length === 1
+      ? abbreviation
+      : format === 'epub'
+        ? '§§'
+        : 'pp.'
+    : label + (pages.length > 1 ? 's' : '')
+  const numbers =
+    !mode.startsWith('export') && pages.length > 3
+      ? pages.slice(0, 2).join(', ') + ' +' + (pages.length - 2)
+      : pages.join(', ')
+  return unit + ' ' + numbers
 }
 
 export function passageKey(s: Source, quote = s.quote.trim().replace(/\s+/g, ' ')) {

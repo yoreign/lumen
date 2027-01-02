@@ -422,7 +422,7 @@ function OpenBook(props: ReaderProps) {
       cursor.current,
     )
     if (!cursor.current) {
-      setNotice('No selectable text. Press M to add a page comment.')
+      setNotice('No selectable text. Press m to add a page comment.')
       return
     }
     const selected = liveSelection()
@@ -497,7 +497,9 @@ function OpenBook(props: ReaderProps) {
       if (issue) return setNotice(issue)
       source = result.source
     }
-    const entry = entryForSource(data, source)
+    // An earlier excerpt becomes the first page of the citation. Resolve
+    // its existing owner at the original location until the save commits.
+    const entry = entryForSource(data, joining && held[0].highlightId ? held[0] : source)
     const duplicate = entry
       ? marks.find((mark) => mark.id === entry.source?.highlightId)
       : marks.find((mark) => samePassage(fromHighlight(mark), source))
@@ -509,7 +511,12 @@ function OpenBook(props: ReaderProps) {
     }
     const { highlightId: _highlightId, ...locator } = source
     const mark = duplicate
-      ? { ...duplicate, ...(joining ? locator : {}), ...paint, hidden: undefined }
+      ? {
+          ...duplicate,
+          ...(joining ? { ...locator, fraction: undefined } : {}),
+          ...paint,
+          hidden: undefined,
+        }
       : { ...locator, entryId: entry?.id ?? source.entryId, id: uid(), ...paint }
     if (joining) hold([])
     // Keep the touch picker docked. Replacing it with the footer would
@@ -723,13 +730,15 @@ function OpenBook(props: ReaderProps) {
     if (!picking || !box || !loaded) return
     // Reflow may move the selected line when the phone turns or the controls
     // first open. Keep that line visible without locking ordinary scrolling.
-    const observer = new ResizeObserver(() => {
+    const keepVisible = () => {
       const current = cursor.current
       if (current?.root === loaded.content) showPassage(box, loaded.index, current)
-    })
+    }
+    keepVisible()
+    const observer = new ResizeObserver(keepVisible)
     observer.observe(box)
     return () => observer.disconnect()
-  }, [picking, loaded])
+  }, [picking, loaded, joining])
   const completed = page === pages && book.fraction === 1 && book.page === page
   return (
     <div
@@ -782,7 +791,7 @@ function OpenBook(props: ReaderProps) {
         <button
           aria-label={current ? 'Remove bookmark' : 'Add bookmark'}
           className="icon-btn reader-bookmark"
-          title={current ? 'Remove bookmark (B)' : 'Save bookmark (B)'}
+          title={current ? 'Remove bookmark (b)' : 'Save bookmark (b)'}
           disabled={!loaded}
           aria-pressed={!!current}
           onClick={toggleBookmark}
@@ -801,7 +810,7 @@ function OpenBook(props: ReaderProps) {
         <button
           aria-label="Find in book"
           className="icon-btn"
-          title="Find in book (F)"
+          title="Find in book (f)"
           aria-pressed={panel === 'search'}
           onClick={() => toggle('search')}
         >
@@ -811,7 +820,7 @@ function OpenBook(props: ReaderProps) {
           <button
             aria-label="Reading preferences"
             className="icon-btn"
-            title="Reading preferences (A)"
+            title="Reading preferences (a)"
             aria-expanded={preferences}
             onClick={() => setPreferences(!preferences)}
           >
@@ -837,7 +846,7 @@ function OpenBook(props: ReaderProps) {
           aria-label="Margin"
           aria-pressed={panel === 'notebook'}
           className="btn reader-toggle"
-          title="Margin · Add comment (M)"
+          title="Margin · Add comment (m)"
           onClick={() => toggle('notebook')}
         >
           <NotebookPen size={16} />
@@ -846,7 +855,7 @@ function OpenBook(props: ReaderProps) {
         <button
           className={focused ? 'btn reader-exit' : 'icon-btn reader-focus'}
           aria-label={focused ? 'Exit focus' : 'Focus reader'}
-          title={focused ? 'Exit focus (Z)' : 'Focus reader (Z)'}
+          title={focused ? 'Exit focus (z)' : 'Focus reader (z)'}
           onClick={focus}
         >
           {focused ? (
@@ -909,12 +918,23 @@ function OpenBook(props: ReaderProps) {
               (checking ? ' Shift+R' : '')
             }
             aria-describedby={checking ? 'reader-check-place' : undefined}
-            aria-description="Use h and l for previous and next, j and k to scroll, and ? for shortcuts. Comma goes back after a jump, period goes forward. S selects a passage or opens the crop on a scanned page. Use up and down to move. Hold Shift to extend. Shift+H highlights, u underlines and + holds a passage to join with the next selection. Shift+L cites it in an existing main note, N opens the reference entry editor, Shift+N lists linked notes here, M adds a comment, X creates a main note, C creates a flashcard, P sends the passage to Studio and Shift+F studies a selection in Flow. I captures a diagram. In PDF capture, T reads printed English."
+            aria-description="Use h and l for previous and next, j and k to scroll, and ? for shortcuts. Comma goes back after a jump, period goes forward. Press s to select a passage or open the crop on a scanned page. Use up and down to move. Hold Shift to extend. Shift+H highlights, u underlines and + holds a passage to join with the next selection. Shift+L cites it in an existing main note, n opens the reference entry editor, Shift+N lists linked notes here, m adds a comment, x creates a main note, c creates a flashcard, p sends the passage to Studio and Shift+F studies a selection in Flow. Press i to capture a diagram. In PDF capture, t reads printed English."
             role="region"
             onScroll={() => {
               scroll()
               if (choices) setChoices(undefined)
-              if (!clip && !cursor.current) return
+              // Holding a passage removes the dock and changes the scroll
+              // range. Keep its keyboard cursor ready for the next arrow.
+              if (!clip) return
+              // Saving clears the native selection, but reflowing the toolbar
+              // or picker must not dismiss the saved mark while it is visible.
+              if (clip.source.highlightId && loaded?.page === page && viewport.current) {
+                const rect = loaded.index.visibleRect(clip.source, viewport.current, clip.rect)
+                if (rect) {
+                  if (!compactTools) setClip({ ...clip, rect })
+                  return
+                }
+              }
               const selection = liveSelection()
               if (!selection) cursor.current = undefined
               setClip(selection)
@@ -997,8 +1017,8 @@ function OpenBook(props: ReaderProps) {
               pdf &&
               !loaded.index.text.trim() && (
                 <p className="reader-scanned">
-                  This page has no selectable text. Press S to choose an area for recognition, I for a
-                  diagram or N for a page note.
+                  This page has no selectable text. Press s to choose an area for recognition, i for a
+                  diagram or n for a page note.
                 </p>
               )
             )}
@@ -1017,7 +1037,7 @@ function OpenBook(props: ReaderProps) {
                   className="reader-mask"
                   aria-label="Read text from scan"
                   aria-keyshortcuts="S"
-                  title="Select an area for English text recognition (S)"
+                  title="Select an area for English text recognition (s)"
                   onClick={() => captureDiagram(true)}
                 >
                   <ScanText size={16} />
@@ -1031,8 +1051,8 @@ function OpenBook(props: ReaderProps) {
                   aria-keyshortcuts="S"
                   title={
                     compactTools
-                      ? 'Select a passage by tapping text (S)'
-                      : 'Select text with the keyboard (S)'
+                      ? 'Select a passage by tapping text (s)'
+                      : 'Select text with the keyboard (s)'
                   }
                   onClick={() => chooseText()}
                 >
@@ -1043,7 +1063,7 @@ function OpenBook(props: ReaderProps) {
               {canMask && (
                 <button
                   className="reader-mask"
-                  title={recallLabel + ' (R)'}
+                  title={recallLabel + ' (r)'}
                   aria-label={recallLabel}
                   aria-pressed={!!hidden.size}
                   onClick={recall}
@@ -1081,8 +1101,8 @@ function OpenBook(props: ReaderProps) {
                   aria-keyshortcuts="I"
                   title={
                     pdf
-                      ? 'Capture a diagram (I) or read text (I then T)'
-                      : 'Capture diagram for a flashcard (I)'
+                      ? 'Capture a diagram (i) or read text (i then t)'
+                      : 'Capture diagram for a flashcard (i)'
                   }
                   disabled={!loaded || !media.length}
                   onClick={() => captureDiagram()}

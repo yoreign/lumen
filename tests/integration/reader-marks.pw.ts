@@ -138,6 +138,98 @@ test('two phrases in one line share a comment, stay distinct in recall and survi
   await expect(row).toHaveCount(0)
 })
 
+test('dragged excerpts share one stable citation in a main note and a flashcard', async ({ page }) => {
+  await read(page)
+  // Exercise native selectionchange and pointer events, including the gap
+  // between the two selections. Each phrase fits on one line of this EPUB.
+  async function drag(words: string) {
+    const { left, right, y } = await page.locator('.reader-body').evaluate((body, words) => {
+      const walk = document.createTreeWalker(body, NodeFilter.SHOW_TEXT)
+      for (let n = walk.nextNode(); n; n = walk.nextNode()) {
+        const i = n.textContent!.indexOf(words)
+        if (i < 0) continue
+        const range = document.createRange()
+        range.setStart(n, i)
+        range.setEnd(n, i + words.length)
+        const { left, right, top, height } = range.getBoundingClientRect()
+        return { left: left + 1, right: right - 1, y: top + height / 2 }
+      }
+      throw new Error('Missing test passage: ' + words)
+    }, words)
+    await page.mouse.move(left, y)
+    await page.mouse.down()
+    await page.mouse.move(right, y, { steps: 8 })
+    await page.mouse.up()
+    await expect.poll(() => page.evaluate(() => getSelection()?.toString())).toBe(words)
+    await expect(actions(page)).toBeVisible()
+  }
+  await drag('Stars')
+  await button(page, 'Join passages').click()
+  await drag('after dusk.')
+  await button(page, 'Highlight in blue').click()
+  await expect.poll(() => painted(page, 'blue')).toEqual(['Stars', 'after dusk.'])
+  await page.keyboard.press('Shift+l')
+  const title = 'Feedback loops'
+  const search = page.getByRole('combobox', { name: 'Find a main note by title' })
+  await expect(page.getByRole('dialog')).toContainText(quote)
+  await search.fill(title)
+  await search.press('Enter')
+  await button(page, 'Attach citation').click()
+  await expect(page.getByText('Citation added', { exact: true })).toBeVisible()
+  await clickPaint(page, 'blue', 1)
+  await actions(page).getByRole('button', { name: 'Create flashcard' }).click()
+  const question = 'When can I see the stars?'
+  await expect(page.getByRole('textbox', { name: 'Back', exact: true })).toHaveValue(quote)
+  const front = page.getByRole('textbox', { name: 'Front', exact: true })
+  await front.fill(question)
+  await front.press('Control+Enter')
+  await expect(page.getByText('Flashcard saved', { exact: true })).toBeVisible()
+  await clickPaint(page, 'blue')
+  await button(page, 'Join passages').click()
+  await expect(page.getByText(/This entry is already linked/)).toBeVisible()
+  await page.keyboard.press('Escape')
+  await button(page, 'Settings').click()
+  const { data } = await downloadBackup(page)
+  expect(data.highlights).toHaveLength(1)
+  const [{ id: highlightId, entryId, parts }] = data.highlights
+  expect(parts?.map((part) => part.quote)).toEqual(['Stars', 'after dusk.'])
+  const source = { highlightId, entryId, parts, quote }
+  expect(data.notes.find((note) => note.id === entryId)?.source).toMatchObject(source)
+  expect(data.notes.find((note) => note.title === title)?.sources).toContainEqual(
+    expect.objectContaining(source),
+  )
+  expect(data.cards.find((card) => card.front === question)?.source).toMatchObject(source)
+})
+
+test('two links on one line use separate margin symbols and focus only their own words', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 720 })
+  await read(page)
+  for (const [first, second, color] of [
+    ['Stars', 'after', 'yellow'],
+    ['are', 'dusk.', 'red'],
+  ]) {
+    await select(page, first)
+    await page.keyboard.press('+')
+    await select(page, second)
+    await button(page, 'Highlight in ' + color).click()
+    await expect.poll(() => painted(page, 'joined')).toEqual([first, second])
+    await page.keyboard.press('Escape')
+  }
+  await expect(lines(page)).toHaveCount(2)
+  const [one, two] = await lines(page).evaluateAll((els) =>
+    els.map((el) => el.getBoundingClientRect().left),
+  )
+  expect(Math.abs(one - two)).toBeGreaterThanOrEqual(16)
+  await clickPaint(page, 'yellow', 1)
+  await expect.poll(() => painted(page, 'joined')).toEqual(['Stars', 'after'])
+  await expect(preview(page)).toContainText('Stars…after')
+  await page.keyboard.press('Escape')
+  await clickPaint(page, 'red')
+  await expect.poll(() => painted(page, 'joined')).toEqual(['are', 'dusk.'])
+})
+
 test('an overlapping selection can be corrected, undone or canceled without creating a mark', async ({
   page,
 }) => {
@@ -194,6 +286,49 @@ test('a three-part PDF mark spans pages, skips the gap and navigates to each pie
   await expect(page.locator('.reader-quote')).toContainText('First page … landmarks. … ' + last)
 })
 
+test('joining an earlier page to a saved PDF comment preserves the entry and its flag', async ({
+  page,
+}) => {
+  await read(page, pdfFixture())
+  await page.keyboard.press('l')
+  await expect(page.getByLabel('Jump to page')).toHaveValue('2')
+  await ready(page)
+  await select(page, 'Another chance')
+  await button(page, 'Highlight in blue').click()
+  await button(page, 'Flag for Inbox').click()
+  await button(page, 'Add comment').click()
+  const comment = page.getByRole('textbox', { name: 'Margin comment', exact: true })
+  await comment.fill('Connect this to the introduction')
+  await comment.press('Control+Enter')
+  const row = page.locator('.reader-quote')
+  await expect(row).toContainText('Connect this to the introduction')
+  const id = await row.getAttribute('data-entry-id')
+  await button(page, 'Margin').click()
+  await clickPaint(page, 'blue')
+  await button(page, 'Join passages').click()
+  await page.keyboard.press('h')
+  await expect(page.getByLabel('Jump to page')).toHaveValue('1')
+  await ready(page)
+  await select(page, 'First page')
+  await button(page, 'Underline').click()
+  await expect.poll(() => painted(page, 'underline-blue')).toEqual(['First page'])
+  await expect(button(page, 'Remove flag')).toBeVisible()
+  await page.keyboard.press('Escape')
+  await button(page, 'Margin').click()
+  await expect(row).toHaveCount(1)
+  await expect(row).toHaveAttribute('data-entry-id', id!)
+  await expect(row).toContainText('First page … Another chance')
+  await expect(row).toContainText('Connect this to the introduction')
+  await button(page, 'Settings').click()
+  const { data } = await downloadBackup(page)
+  expect(data.highlights).toHaveLength(1)
+  expect(data.highlights[0]).toMatchObject({
+    entryId: id,
+    page: 1,
+    quote: 'First page … Another chance',
+  })
+})
+
 test('adding an excerpt to a flagged highlight keeps the original entry', async ({ page }) => {
   await read(page)
   await select(page, 'Stars')
@@ -217,6 +352,36 @@ test('adding an excerpt to a flagged highlight keeps the original entry', async 
 
 test.describe('Touch', () => {
   test.use({ hasTouch: true, viewport: { width: 320, height: 568 } })
+  for (const [width, height] of [
+    [320, 568],
+    [640, 320],
+    [375, 667],
+  ])
+    test(
+      'saving halfway down an EPUB keeps the controls on screen at ' + width + '×' + height,
+      async ({ page }) => {
+        await page.setViewportSize({ width, height })
+        await page.goto('/#reader/guide-0')
+        await button(page, 'Select text').tap()
+        await button(page, 'Next passage').tap()
+        await button(page, 'Join passages').tap()
+        await page.keyboard.press('ArrowDown')
+        await page.keyboard.press('ArrowDown')
+        await expect(preview(page)).toBeInViewport({ ratio: 1 })
+        await button(page, 'Underline').tap()
+        await expect(button(page, 'Add comment')).toBeInViewport({ ratio: 1 })
+        await expect
+          .poll(() => page.locator('.reader-scroll').evaluate((el) => el.scrollTop))
+          .toBeGreaterThan(0)
+        await button(page, 'Change highlight color').tap()
+        await button(page, 'Highlight in red').tap()
+        await expect.poll(async () => (await painted(page, 'underline-red')).length).toBe(2)
+        await expect(button(page, 'Add comment')).toBeInViewport({ ratio: 1 })
+        await page.locator('.reader-scroll').evaluate((el) => (el.scrollTop = el.scrollHeight))
+        await expect(actions(page)).toHaveCount(0)
+      },
+    )
+
   test('hold and join two passages, then underline, recolor and edit on a narrow phone', async ({
     page,
   }) => {

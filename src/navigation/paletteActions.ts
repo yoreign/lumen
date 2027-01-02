@@ -40,7 +40,7 @@ import { isMain } from '../zettel/branches'
 import { setFlag, entryForSource } from '../zettel/references'
 import { jot, noteLabel, referencePlace, roleOf, roleNames, develop } from '../zettel/roles'
 import { afterSave, type drafts } from '../drafts'
-import { fromHighlight } from '../passages'
+import { fromHighlight, passagePlace } from '../passages'
 import { bookmarkSource } from '../reader/bookLog'
 import type { PassageHit } from '../bookSearch'
 import type { Board, Source } from '../types'
@@ -634,8 +634,7 @@ export function resultAction(w: Workspace, hit: Hit, commands: Action[]): Action
         book = hit.book
       return {
         label: h.quote,
-        detail:
-          'Highlight · ' + (book.format === 'epub' ? 'Section ' : 'Page ') + h.page + ' · ' + book.title,
+        detail: 'Highlight · ' + passagePlace(h, book.format) + ' · ' + book.title,
         icon: Highlighter,
         run: () => w.openSource(fromHighlight(h), 'preview'),
         more: () => passageActions(w, fromHighlight(h), book.title),

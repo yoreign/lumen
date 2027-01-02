@@ -18,12 +18,28 @@ function eligibility(data: Library) {
     if (note?.id === id) return 'withheld'
     // The check keeps its answer even after the note or citation changes.
     const excerpt = words(source.quote)
-    if (reference && (reference === excerpt || (note && reference === words(note.body))))
+    if (
+      reference &&
+      (reference === excerpt ||
+        source.parts?.some((part) => words(part.quote) === reference) ||
+        (note && reference === words(note.body)))
+    )
       return 'withheld'
     // A second copy can reveal the same answer even when its offsets differ.
     // Never group unrelated page notes just because both lack a quotation.
     for (const hidden of hiddenSources) {
-      if (hidden.bookId !== source.bookId || hidden.page !== source.page) continue
+      if (hidden.bookId !== source.bookId) continue
+      if (hidden.parts || source.parts) {
+        for (const a of hidden.parts ?? [hidden]) {
+          for (const b of source.parts ?? [source]) {
+            if (a.page !== b.page) continue
+            if (a.start != null && a.end != null && a.start === b.start && a.end === b.end)
+              return 'withheld'
+            if (a.quote.trim() && words(a.quote) === words(b.quote)) return 'withheld'
+          }
+        }
+      }
+      if (hidden.page !== source.page) continue
       if (hidden.entryId && hidden.entryId === source.entryId) return 'withheld'
       const quote = words(hidden.quote)
       if (hidden.highlightId && hidden.highlightId === source.highlightId) return 'withheld'

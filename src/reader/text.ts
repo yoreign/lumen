@@ -15,6 +15,15 @@ export function appendBlockBreak(parent: Node) {
   parent.appendChild(text)
 }
 
+function intersects(rect: DOMRect, bounds: DOMRect) {
+  return (
+    rect.top < bounds.bottom &&
+    rect.bottom > bounds.top &&
+    rect.left < bounds.right &&
+    rect.right > bounds.left
+  )
+}
+
 export function selectedText(root: HTMLElement, viewport: HTMLElement) {
   const selection = window.getSelection()
   if (!selection?.rangeCount || selection.isCollapsed) return
@@ -22,13 +31,7 @@ export function selectedText(root: HTMLElement, viewport: HTMLElement) {
   if (!root.contains(range.commonAncestorContainer)) return
   const rect = range.getBoundingClientRect()
   const bounds = viewport.getBoundingClientRect()
-  if (
-    rect.top >= bounds.bottom ||
-    rect.bottom <= bounds.top ||
-    rect.left >= bounds.right ||
-    rect.right <= bounds.left
-  )
-    return
+  if (!intersects(rect, bounds)) return
   const quote = selection.toString().replace(/\s+/g, ' ').trim()
   if (!quote) return
   const prefix = document.createRange()
@@ -149,6 +152,19 @@ export function textIndex(root: HTMLElement, page: number) {
   function locate(passage: Passage) {
     return ranges(passage)[0]
   }
+  function visibleRect(passage: Passage, viewport: HTMLElement, previous: DOMRect) {
+    const bounds = viewport.getBoundingClientRect()
+    let closest: DOMRect | undefined
+    for (const range of ranges(passage)) {
+      const rect = range.getBoundingClientRect()
+      if (
+        intersects(rect, bounds) &&
+        (!closest || Math.abs(rect.top - previous.top) < Math.abs(closest.top - previous.top))
+      )
+        closest = rect
+    }
+    return closest
+  }
   function hitTest(marks: SavedHighlight[], x: number, y: number) {
     for (const mark of marks) {
       for (const range of ranges(mark)) {
@@ -159,7 +175,17 @@ export function textIndex(root: HTMLElement, page: number) {
       }
     }
   }
-  return { page, ranges, locate, verified, rangeAt, hitTest, text, breaks: layerBreaks.get(root) }
+  return {
+    page,
+    ranges,
+    locate,
+    verified,
+    rangeAt,
+    hitTest,
+    visibleRect,
+    text,
+    breaks: layerBreaks.get(root),
+  }
 }
 
 export type TextIndex = ReturnType<typeof textIndex>

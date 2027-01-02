@@ -1,6 +1,6 @@
 import type { Highlight, Library, Note, Source } from '../types'
 import { uid } from '../utils'
-import { fromHighlight, passageKey } from '../passages'
+import { extendsPassage, fromHighlight, passageKey } from '../passages'
 import { indexNotes, normalize } from '../links'
 import { captureTitle } from './roles'
 import { isMain } from './branches'
@@ -124,7 +124,12 @@ export function ensureEntry(data: Library, source: Source) {
 
 export function saveHighlight(data: Library, mark: Highlight): Library {
   const old = data.highlights.find((h) => h.id === mark.id)
-  if (old && (old.bookId !== mark.bookId || old.page !== mark.page)) return data
+  if (old && old.bookId !== mark.bookId) return data
+  // Joining an earlier page is the only way a mark may change pages.
+  // Keep every original range, its existing owner and its stable ID.
+  const moving = old && old.page !== mark.page
+  const owner = moving ? entryForSource(data, fromHighlight(old)) : undefined
+  if (moving && (!owner || owner.id !== mark.entryId || !extendsPassage(old, mark))) return data
   if (old && sharedMark(data, old.id))
     return {
       ...data,
@@ -134,6 +139,7 @@ export function saveHighlight(data: Library, mark: Highlight): Library {
     }
   const source = fromHighlight(mark)
   const found =
+    owner ??
     entryForSource(data, source) ??
     (!old ? entryForSource(data, { ...source, highlightId: undefined }) : undefined)
   const id = found?.source?.highlightId ?? mark.id

@@ -12,7 +12,7 @@ import { ArrowDownUp, BookOpen, Brackets, ImagePlus, Undo2, X } from 'lucide-rea
 import { prepareFigure } from '../figures'
 import { useEditorFocus } from '../navigation/useEditorFocus'
 import { modifierKey, uid } from '../utils'
-import { sameSource } from '../passages'
+import { passagePlace, sameSource } from '../passages'
 import { NoteSelect } from '../NoteSelect'
 import { entryForSource, sameCitation, sourcesOf } from '../zettel/references'
 import { useVisibility } from '../assistant/visibility'
@@ -675,7 +675,7 @@ export default function CardForm({
             <div className="lc-form-source">
               <BookOpen size={16} />
               <span title={citedText}>
-                {book?.title ?? 'Source'} · {book?.format === 'epub' ? 'Section' : 'Page'} {source.page}
+                {book?.title ?? 'Source'} · {passagePlace(source, book?.format)}
               </span>
               <button
                 type="button"

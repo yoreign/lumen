@@ -40,7 +40,7 @@ import {
   startTime,
   suggestedQuestion,
 } from './flowSession'
-import { sameSource } from './passages'
+import { passagePlace, sameSource } from './passages'
 import { CitationChange, FlowSourceReview } from './FlowSourceReview'
 import { FlowRelated } from './discovery/FlowRelated'
 import './flow.css'
@@ -167,7 +167,7 @@ export default function Flow() {
       : undefined
   const source = current?.source
   const book = data.books.find((b) => b.id === source?.bookId)
-  const place = book && source ? (book.format === 'epub' ? '§ ' : 'p. ') + source.page : ''
+  const place = book && source ? passagePlace(source, book.format, 'short') : ''
   const reading = !current?.note && !!place
   const citation =
     revision && (!reference || !sameSource(reference.source, source)) ? (

@@ -7,11 +7,11 @@ import { inventory } from './inventory'
 // Only retain counts after validation. The user's current library is
 // never replaced, even transiently, and no attachment goes into IndexedDB.
 export async function inspectBackup(file: Blob, progress: (value: number) => void) {
-  const { data, files } = await parseBackup(file, progress)
+  const { data, files, version } = await parseBackup(file, progress)
   return {
     counts: inventory(data),
     files: Object.keys(files).length,
-    version: Number((await file.slice(6, 16).text()).split('\n')[0]),
+    version,
     comparison: !!data.comparison,
     forecast: !!data.forecast,
   }

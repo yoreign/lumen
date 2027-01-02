@@ -1,3 +1,4 @@
+import { passagePlace } from './passages'
 import { ReferenceShelf } from './zettel/ReferenceShelf'
 import { Citation } from './zettel/Citation'
 import { NoteSources } from './zettel/Sources'
@@ -858,8 +859,7 @@ function NotesList({ reopened, list: section, leaveList }: NotesProps) {
                       {books.get(n.source.bookId)?.title ?? 'Source removed'}
                     </span>
                     <span className="citation-location">
-                      · {books.get(n.source.bookId)?.format === 'epub' ? 'Section' : 'Page'}{' '}
-                      {n.source.page}
+                      · {passagePlace(n.source, books.get(n.source.bookId)?.format)}
                     </span>
                   </span>
                 ) : (

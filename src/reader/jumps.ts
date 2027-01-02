@@ -1,3 +1,4 @@
+import { sameParts } from '../passages'
 import type { Source } from '../types'
 
 /** An in-book place carries text coordinates and scroll fractions, never a DOM node. */
@@ -20,6 +21,7 @@ function same(a: Place, b: Place) {
     a.focus?.start === b.focus?.start &&
     a.focus?.end === b.focus?.end &&
     a.focus?.quote === b.focus?.quote &&
+    sameParts(a.focus ?? {}, b.focus ?? {}) &&
     a.focus?.highlightId === b.focus?.highlightId
   )
 }

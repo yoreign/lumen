@@ -44,13 +44,13 @@ const names = {
 }
 const icons = { highlight: Highlighter, note: FileText, bookmark: Bookmark, card: Layers }
 const hints = {
-  all: 'Select text to highlight a passage, add a comment or create a flashcard. Press B in the reader to mark your place.',
+  all: 'Select text to highlight a passage, add a comment or create a flashcard. Press b in the reader to mark your place.',
   reference:
-    'Select a passage and press H or add a comment with M. Each entry appears here in reading order.',
-  bookmark: 'Press B while reading to save a position. Rename it from the reader’s bookmarks list.',
+    'Select text and press Shift+H to highlight, u to underline or m to comment. Entries appear in reading order.',
+  bookmark: 'Press b while reading to save a position. Rename it from the reader’s bookmarks list.',
   main: 'Choose Create main note on a reference entry to write an idea in your own words.',
   fleeting: 'Fleeting notes linked to this book appear here.',
-  card: 'Select text and press C to create a flashcard, or press I on a PDF page to capture a diagram.',
+  card: 'Select text and press c to create a flashcard, or press i on a PDF page to capture a diagram.',
 }
 
 function category(item: Entry): Exclude<Filter, 'all'> {

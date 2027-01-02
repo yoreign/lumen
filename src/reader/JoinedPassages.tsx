@@ -32,8 +32,6 @@ export function extensionIssue(data: Library, source: Source) {
 
 export function combine(data: Library, held: Source[], next: Source) {
   const first = held[0]
-  if (first.highlightId && next.page < first.page)
-    return { error: 'Add text on this page or later, or start a new selection.' }
   const combined = joinPassages([...held, next])
   if (!combined) return { error: 'Choose a separate passage without overlapping the text already held.' }
   const existing = entryForSource(data, combined)
@@ -43,7 +41,8 @@ export function combine(data: Library, held: Source[], next: Source) {
     (existing && first.highlightId && existing.id !== first.entryId)
   )
     return { error: 'That passage already has an entry. Select unmarked text instead.' }
-  return { source: { ...combined, highlightId: first.highlightId, entryId: first.entryId } }
+  const entryId = first.highlightId ? entryForSource(data, first)?.id : first.entryId
+  return { source: { ...combined, highlightId: first.highlightId, entryId } }
 }
 
 export function JoinBar({
@@ -182,6 +181,19 @@ export function JoinedLines({
           left,
           points: points.map((y) => y - top),
         })
+      }
+      // Where space permits, separate links that cross the same lines
+      // of text. Prioritize the selected link in a narrow phone margin.
+      const lanes = Array<number>(Math.min(4, Math.max(1, Math.floor((left - 8) / 18) + 1))).fill(
+        -Infinity,
+      )
+      lines.sort((a, b) => a.top - b.top)
+      for (const line of lines) {
+        const lane = lanes.indexOf(Math.min(...lanes))
+        const free = lanes.findIndex((bottom) => bottom + 18 <= line.top)
+        const i = free < 0 ? lane : free
+        line.left -= i * 18
+        lanes[i] = Math.max(lanes[i], line.top + line.points.at(-1)!)
       }
       setLines(lines)
     }

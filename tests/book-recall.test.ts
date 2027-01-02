@@ -7,6 +7,7 @@ import {
   recallBooks,
   recallEntries,
 } from '../src/library/bookRecall'
+import { joinPassages } from '../src/passages'
 import { blank, seed } from '../src/seed'
 import type { Highlight, Library, Note, Source } from '../src/types'
 
@@ -127,6 +128,18 @@ it('keeps unrelated notes and copies of a citation distinct from the frozen refe
   expect(recallEntries(other, data).items.map((row) => row.id)).toEqual(['edition'])
   const plain = { ...data, notes: [note('pending', page), note('other', page, 'Another idea')] }
   expect(recallEntries(book, plain).items.map((row) => row.id)).toEqual(['other', 'next'])
+})
+
+it('withholds a later excerpt of a joined answer, even as a standalone mark on a different page', () => {
+  const later = { ...source, page: 3, quote: 'Measure the change', start: 8, end: 26 }
+  const joined = joinPassages([source, later])!
+  const data = library(
+    [note('pending', joined)],
+    [mark('standalone', later), mark('other', { page: 3, quote: 'Rain', start: 29, end: 33 })],
+  )
+  const { items, withheld } = recallEntries(book, { ...data, forecast: waiting })
+  expect(withheld).toBe(true)
+  expect(items.map((item) => item.id)).toEqual(['other'])
 })
 
 it('withholds a frozen quotation after its note loses the citation, even across books', () => {

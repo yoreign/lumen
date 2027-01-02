@@ -1,3 +1,4 @@
+import { passagePlace } from '../passages'
 import {
   ArrowRight,
   ArrowUpRight,
@@ -66,8 +67,7 @@ function Passage({
       </p>
       {source && book && (
         <button type="button" className="inline-action" onClick={() => openSource(source)}>
-          <BookOpen size={15} /> {book.title} · {book.format === 'pdf' ? 'p. ' : '§ '}
-          {source.page}
+          <BookOpen size={15} /> {book.title} · {passagePlace(source, book.format, 'short')}
         </button>
       )}
     </article>

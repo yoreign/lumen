@@ -2,7 +2,7 @@ import { isMain } from '../zettel/branches'
 import { entryForSource, entrySource, sameCitation } from '../zettel/references'
 import { getBoard, putBoard } from './boards'
 export { getBoard, putBoard, newBoard } from './boards'
-import { samePassage, sameSource } from '../passages'
+import { passagePlace, samePassage, sameSource } from '../passages'
 export { samePassage } from '../passages'
 import { canUseWikiLink, indexNotes, literal, wikiOrText, normalize } from '../links'
 import { createCard } from '../recall/scheduler'
@@ -32,7 +32,7 @@ export function pinLabel(data: Library, pin: Pin | Evidence) {
   }
   if (pin.source) {
     const b = data.books.find((book) => book.id === pin.source?.bookId)
-    return (b?.title || 'Saved passage') + (b?.format === 'epub' ? ' · § ' : ' · p. ') + pin.source.page
+    return (b?.title || 'Saved passage') + ' · ' + passagePlace(pin.source, b?.format, 'short')
   }
   return 'title' in pin ? pin.title : ''
 }

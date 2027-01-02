@@ -1529,6 +1529,9 @@
 .reader[data-picking='true']:has(.reader-already) .reader-notice {
   bottom: 174px;
 }
+.reader[data-picking='true']:has(.reader-already):has(.reader-joined-preview) .reader-notice {
+  bottom: 207px;
+}
 .reader[data-picking='true'] .reader-bottom {
   display: none;
 }
@@ -1645,8 +1648,41 @@
   }
 }
 @container reading (490px <= width < 620px) {
-  .reader-actions[data-compact='true'] .reader-action-buttons svg {
+  .reader-actions[data-compact='true'] .reader-action-buttons button:has(> span) > svg {
     display: none;
+  }
+}
+/* Keep the full picker and the selected line in view on landscape phones. */
+@media (max-height: 420px) {
+  .reader[data-picking='true'] .reader-actions {
+    margin-block: 3px;
+    padding-block: 3px;
+    max-height: 56% !important;
+  }
+  .reader[data-picking='true'] .reader-pick-tools {
+    padding-bottom: 1px;
+    margin-bottom: 1px;
+  }
+  .reader[data-picking='true']
+    .reader-actions[data-compact='true']
+    :is(.reader-action-buttons button, .reader-already, .reader-pick-tools button) {
+    min-height: 30px;
+    font-size: 11px;
+    flex-direction: row;
+  }
+  .reader[data-picking='true']
+    .reader-actions[data-compact='true']
+    .reader-action-buttons
+    button:has(> span)
+    > svg {
+    display: none;
+  }
+  .reader[data-picking='true'] .reader-join-bar {
+    padding-block: 0;
+  }
+  .reader[data-picking='true'] .reader-actions[data-compact='true'] .reader-joined-preview {
+    margin-bottom: 1px;
+    padding-block: 0 1px;
   }
 }
 .reader-find-pages {

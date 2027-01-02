@@ -1,3 +1,4 @@
+import { passagePlace } from '../passages'
 import { useStudyKeys } from '../navigation/useStudyKeys'
 import { useEffect, useState } from 'react'
 import { BookOpen, FileText } from 'lucide-react'
@@ -88,9 +89,7 @@ export function References({ card, books, notes, openNote, openSource }: Referen
         >
           <BookOpen size={15} />
           <span>{book.title}</span>
-          <small>
-            {book.format === 'pdf' ? 'p.' : '§'} {source.page}
-          </small>
+          <small>{passagePlace(source, book.format, 'short')}</small>
         </button>
       )}
     </div>

@@ -119,8 +119,9 @@ export function backupCodec(policy: Partial<Limits> = {}) {
       throw Error('This backup needs a newer Lumen release. Your library is unchanged.')
     if (file.size < headerBytes + 8) throw error
     const blob = version >= 2 ? file.slice(0, -4) : file
-    const n = new DataView(await blob.slice(headerBytes, headerBytes + 4).arrayBuffer()).getUint32(0)
-    if (version >= 6 ? n > limits.frames : n > limits.legacyBytes || 12 + n > blob.size) throw error
+    const payload = headerBytes + 4
+    const n = new DataView(await blob.slice(headerBytes, payload).arrayBuffer()).getUint32(0)
+    if (version >= 6 ? n > limits.frames : n > limits.legacyBytes || payload + n > blob.size) throw error
     if (version >= 2) {
       const trailer = new DataView(await file.slice(-4).arrayBuffer()).getUint32(0)
       if ((await checksum(blob, progress)) !== trailer) throw error
@@ -130,7 +131,12 @@ export function backupCodec(policy: Partial<Limits> = {}) {
       decoded =
         version >= 6
           ? await readFrames(blob, n, limits, error, headerBytes)
-          : readLegacy(JSON.parse(await blob.slice(12, 12 + n).text()), version, 12 + n, error)
+          : readLegacy(
+              JSON.parse(await blob.slice(payload, payload + n).text()),
+              version,
+              payload + n,
+              error,
+            )
     } catch {
       throw error
     }
@@ -156,7 +162,7 @@ export function backupCodec(policy: Partial<Limits> = {}) {
       start += size
     }
     // Verify the original bytes and every record before adapting old topics.
-    return { data: normalizeLibraryTopics(data), files }
+    return { data: normalizeLibraryTopics(data), files, version }
   }
 
   // Preserve every readable file in a recovery copy, even if another tab

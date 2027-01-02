@@ -1,9 +1,12 @@
 import { crc32 } from 'node:zlib'
+import { strFromU8, unzipSync } from 'fflate'
 import { expect, it } from 'vitest'
 import { estimateBackup, exportBackup, parseBackup, recoveryBackup } from '../src/backup'
 import { citationIndex } from '../src/library/citations'
+import { visibility } from '../src/assistant/visibility'
+import { notesArchive } from '../src/markdown'
 import { markColor, markTerms } from '../src/marks'
-import { fromHighlight, joinPassages, samePassage, sameSource } from '../src/passages'
+import { fromHighlight, joinPassages, passagePlace, samePassage, sameSource } from '../src/passages'
 import { bookEntries, readingLog } from '../src/reader/bookLog'
 import { blank, seed } from '../src/seed'
 import { inspectBackup } from '../src/storage/verify'
@@ -38,6 +41,28 @@ it('orders exact ranges within a book without parsing or absorbing printed ellip
   expect(readingLog(book, bookEntries(book, data))).toContain('> ' + joined.quote)
 })
 
+it('labels only the quoted sections in the reader, reading log and Markdown archive', async () => {
+  expect(passagePlace(joined, 'epub')).toBe('Sections 1, 2')
+  expect(passagePlace(joined, 'pdf', 'short')).toBe('pp. 1, 2')
+  const many = joinPassages([joined, { ...first, page: 5 }, { ...first, page: 7 }])!
+  expect(passagePlace(many, 'epub')).toBe('Sections 1, 2 +2')
+  expect(passagePlace(many, 'epub', 'export')).toBe('Sections 1, 2, 5, 7')
+  expect(readingLog(book, bookEntries(book, data))).toContain('## Sections 1, 2')
+  const files = unzipSync(new Uint8Array(await notesArchive(data).arrayBuffer()))
+  const text = strFromU8(Object.values(files)[0])
+  expect(text).toContain('## Sections 1, 2')
+  expect(text).toContain('> ' + joined.quote)
+})
+
+it('conceals either part and the full quotation when recalling a joined answer', () => {
+  const pending = visibility({ ...data, flow: { passage: joined, step: 1, draft: '', started: 1 } })
+  expect(pending.source(first)).toBe(false)
+  expect(pending.source(third)).toBe(false)
+  expect(pending.source(joined)).toBe(false)
+  expect(pending.text('the gap')).toBe(true)
+  expect(visibility(data).source(joined)).toBe(true)
+})
+
 it('rejects overlaps, empty or incomplete ranges, duplicates and mixing books', () => {
   for (const s of [
     first,
@@ -48,6 +73,20 @@ it('rejects overlaps, empty or incomplete ranges, duplicates and mixing books', 
   ])
     expect(joinPassages([first, s])).toBeUndefined()
   expect(joinPassages([first])).toBeUndefined()
+})
+
+it('accepts an earlier page only when extending the original mark for its current owner', async () => {
+  const initial = saveHighlight({ ...blank(), books: [book] }, { ...third, id: 'last', color: 'blue' })
+  const old = initial.highlights[0]
+  const next = { ...old, ...joined }
+  expect(saveHighlight(initial, { ...next, entryId: 'different' })).toBe(initial)
+  expect(saveHighlight(initial, { ...old, ...first })).toBe(initial)
+  expect(saveHighlight(initial, { ...old, ...joinPassages([first, second])! })).toBe(initial)
+  const extended = saveHighlight(initial, next)
+  expect(extended.highlights).toHaveLength(1)
+  expect(extended.notes).toHaveLength(1)
+  expect(extended.notes[0]).toMatchObject({ id: old.entryId, source: fromHighlight(next) })
+  expect((await parseBackup(await exportBackup(extended, read))).data).toEqual(extended)
 })
 
 it('keeps two equal quotations distinct when a later range repeats', () => {
