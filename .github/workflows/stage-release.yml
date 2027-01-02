@@ -1,14 +1,14 @@
-name: Check the painted passages
-run-name: Compare PDF and EPUB marks and their gaps in three engines
+name: Verify Lumen 2.4.0
+run-name: Verify the 2.4.0 accessibility fixes, downloads and rendered marks
 on: workflow_dispatch
 
 permissions:
   contents: read
 
 jobs:
-  measure:
+  verify:
+    timeout-minutes: 150
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
@@ -18,25 +18,64 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: 20dd4e9b900e654eec17e3c7edb8a7caeaf690df
           persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '24.22.3'
           package-manager-cache: false
-      - name: Verify the browser app against the 2.4.0 update
+      - name: Build and match the candidate downloads
         run: |
           npm ci --no-audit --no-fund
-          npm run release
-          echo '57db432b46b439733187f87040ca36043602867990b86510337082e6eb84117a  release/Lumen-update-v1.gz' | sha256sum --check
-      - name: Install the selected browser
+          SOURCE_DATE_EPOCH=$(git log -1 --format=%ct) npm run release
+          npm run trial
+          cd release
+          sha256sum Lumen-Codex.zip Lumen-local.zip Lumen-source.zip Lumen-trial.html Lumen-update-v1.gz | sha256sum | grep '^884b7fe527105e1f6263e551e225365d5d832c7cb1d7bb1fcca54ec83ac7ff16 '
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: .cache/qa
+          persist-credentials: false
+          sparse-checkout: tests/painted-marks.mjs
+          sparse-checkout-cone-mode: false
+      - name: Install the chosen engine
         run: node_modules/.bin/playwright install --with-deps "$LUMEN_BROWSER"
-      - name: Measure highlight and underline coverage on both parts and the gap
-        run: node tests/painted-marks.mjs
-      - name: Keep examples from the two synthetic books
-        if: ${{ !cancelled() }}
+      - name: Open the trial as a local file and transfer its library
+        id: trial
+        run: node tests/trial.mjs release/Lumen-trial.html dist
+      - name: Check the actual pixels on the unmarked gap and both joined selections
+        if: ${{ !cancelled() && (steps.trial.outcome == 'success' || steps.trial.outcome == 'failure') }}
+        run: |
+          cp .cache/qa/tests/painted-marks.mjs tests/painted-marks.mjs
+          node tests/painted-marks.mjs
+      - name: Run the complete browser suite against the verified app
+        if: ${{ !cancelled() && (steps.trial.outcome == 'success' || steps.trial.outcome == 'failure') }}
+        run: |
+          mkdir -p .cache
+          cat > .cache/verified.config.ts <<'CONFIG'
+          import { defineConfig } from '@playwright/test'
+          import config from '../playwright.config'
+          const url = 'http://127.0.0.1:4186'
+          export default defineConfig({
+            ...config,
+            testDir: '../tests/integration',
+            workers: 1,
+            retries: 0,
+            timeout: 135000,
+            expect: { timeout: 20000 },
+            outputDir: './checked-results',
+            reporter: [['list'], ['github']],
+            use: { ...config.use, browserName: process.env.LUMEN_BROWSER, launchOptions: {}, baseURL: url },
+            webServer: {command: 'cd .. && node serve.mjs --dir dist --port 4186', url, timeout: 60000},
+          })
+          CONFIG
+          node_modules/.bin/playwright test -c .cache/verified.config.ts
+      - name: Keep failure diagnostics from disposable profiles
+        if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: painted-${{ matrix.engine }}
-          path: .cache/proof-${{ matrix.engine }}/
+          name: checks-${{ matrix.engine }}
+          path: |
+            .cache/checked-results/
+            .cache/proof-${{ matrix.engine }}/
           if-no-files-found: ignore
           retention-days: 1
