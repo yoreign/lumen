@@ -1,76 +1,76 @@
 name: Verify Lumen 2.4.0
-run-name: Rehearse in-place upgrades from 2.3.0 on Windows, macOS and Linux
+run-name: Verify packaged 2.4.0 in three browsers with commit and PDF render checks
 on: workflow_dispatch
 
 permissions:
   contents: read
-defaults:
-  run:
-    shell: bash
+
 jobs:
-  build:
-    timeout-minutes: 15
+  verify:
+    timeout-minutes: 150
     runs-on: ubuntu-24.04
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-        with:
-          ref: 124d4388e504617960ad7d54d132ce0dd8ce4a27
-          persist-credentials: false
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-        with:
-          ref: e40b6447320bb1543b2b4f25e5adfe9919c145d3
-          persist-credentials: false
-          path: previous
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
-        with:
-          node-version: '24.22.3'
-          package-manager-cache: false
-      - name: Recreate the unmodified previous client and verify the new updater file
-        run: |
-          npm ci --no-audit --no-fund
-          SOURCE_DATE_EPOCH=$(git log -1 --format=%ct) npm run release
-          (cd previous && npm ci --no-audit --no-fund && npm run build)
-          echo '301beffaf5eebc6b71d5013c36a6d05525862b8aed146149329be251387591b4  previous/dist/index.html' | sha256sum --check
-          echo 'eb2d6085efeecac0428cfad54d5dde5c66e0a3a3898ef3cb71278ba93139cfae  release/Lumen-update-v1.gz' | sha256sum --check
-          tar -cf clients.tar release/Lumen-update-v1.gz previous/{dist,launch,scripts,package.json,serve.mjs}
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
-        with:
-          path: clients.tar
-          name: clients
-          if-no-files-found: error
-          retention-days: 1
-  upgrade:
-    needs: build
-    runs-on: ${{ matrix.platform }}
     strategy:
       fail-fast: false
       matrix:
-        platform: [windows-2025, macos-15, ubuntu-24.04]
-    timeout-minutes: 20
+        engine: [chromium, firefox, webkit]
+        shard: [1, 2]
+    env:
+      LUMEN_BROWSER: ${{ matrix.engine }}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: 124d4388e504617960ad7d54d132ce0dd8ce4a27
+          ref: ba7e4f83e85134c09b835c1ba9292f491f1b68fd
           persist-credentials: false
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '24.22.3'
           package-manager-cache: false
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
-        with:
-          python-version: '3.13'
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
-        with:
-          name: clients
-      - name: Install local test dependencies in the disposable workspace
+      - name: Build and match the candidate downloads
         run: |
-          tar -xf clients.tar
           npm ci --no-audit --no-fund
-          npx playwright install --with-deps chromium
-      - name: Upgrade, reload, restart and restyle a saved passage using Node and Python
-        env:
-          LUMEN_PREVIOUS_DIR: previous
+          SOURCE_DATE_EPOCH=$(git log -1 --format=%ct) npm run release
+          npm run trial
+          mkdir -p .cache/verified
+          unzip -q release/Lumen-local.zip 'Lumen-local/dist/*' -d .cache/verified
+          cd release
+          sha256sum Lumen-Codex.zip Lumen-local.zip Lumen-source.zip Lumen-trial.html Lumen-update-v1.gz | sha256sum | grep '^731a883b5636f51655b80b5121f1df3318c72f365f62a7ac55383b8017bf1927 '
+      - name: Install the chosen engine
+        run: node_modules/.bin/playwright install --with-deps "$LUMEN_BROWSER"
+      - name: Open the trial as a local file and transfer its library
+        id: trial
+        if: matrix.shard == 1
+        run: node tests/trial.mjs release/Lumen-trial.html .cache/verified/Lumen-local/dist
+      - name: Check the actual pixels on the unmarked gap and both joined selections
+        if: ${{ !cancelled() && (steps.trial.outcome == 'success' || steps.trial.outcome == 'failure') }}
+        run: node tests/painted-marks.mjs .cache/verified/Lumen-local/dist
+      - name: Run one half of the complete browser suite against the verified app
+        if: ${{ !cancelled() && (matrix.shard == 2 || steps.trial.outcome == 'success' || steps.trial.outcome == 'failure') }}
         run: |
-          node --version
-          python3 --version
-          node --test --test-reporter=spec tests/update-journey.mjs
+          cat > .cache/verified.config.ts <<'CONFIG'
+          import { defineConfig } from '@playwright/test'
+          import config from '../playwright.config'
+          const url = 'http://127.0.0.1:4186'
+          export default defineConfig({
+            ...config,
+            testDir: '../tests/integration',
+            workers: 2,
+            retries: 0,
+            timeout: 135000,
+            expect: { timeout: 20000 },
+            outputDir: './checked-results',
+            reporter: [['list'], ['github']],
+            use: { ...config.use, browserName: process.env.LUMEN_BROWSER, launchOptions: {}, baseURL: url },
+            webServer: {command: 'cd .. && node serve.mjs --dir .cache/verified/Lumen-local/dist --port 4186', url, timeout: 60000},
+          })
+          CONFIG
+          node_modules/.bin/playwright test -c .cache/verified.config.ts --shard=${{ matrix.shard }}/2
+      - name: Keep failure diagnostics from disposable profiles
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: checks-${{ matrix.engine }}-${{ matrix.shard }}
+          path: |
+            .cache/checked-results/
+            .cache/proof-${{ matrix.engine }}/
+          if-no-files-found: ignore
+          retention-days: 1
