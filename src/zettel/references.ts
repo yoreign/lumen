@@ -1,6 +1,6 @@
 import type { Highlight, Library, Note, Source } from '../types'
 import { uid } from '../utils'
-import { fromHighlight } from '../passages'
+import { fromHighlight, passageKey } from '../passages'
 import { indexNotes, normalize } from '../links'
 import { captureTitle } from './roles'
 import { isMain } from './branches'
@@ -22,12 +22,6 @@ export function withSources<T extends Partial<Note>>(note: T, sources: Source[])
   }
 }
 
-// Repeated words are never a sufficient anchor. A precise, complete span can
-// identify the same selection after reflow. Vague page positions cannot.
-function span(s: Source) {
-  if (s.start == null || s.end == null || s.start < 0 || s.end <= s.start || !s.quote.trim()) return
-  return JSON.stringify([s.bookId, s.page, s.start, s.end, s.quote.trim().replace(/\s+/g, ' ')])
-}
 function entryIndex(notes: Note[]) {
   const entries = new Map<string, Note>()
   const marks = new Map<string, Note | null>()
@@ -37,7 +31,7 @@ function entryIndex(notes: Note[]) {
     entries.set(n.id, n)
     const mark = n.source.highlightId
     if (mark) marks.set(mark, marks.has(mark) ? null : n)
-    const key = span(n.source)
+    const key = passageKey(n.source)
     if (key) spans.set(key, spans.has(key) ? null : n)
   }
   return { entries, marks, spans }
@@ -66,7 +60,7 @@ export function entryForSource(data: Pick<Library, 'notes'>, source?: Source): N
     ? index.entries.get(source.entryId)
     : source.highlightId
       ? index.marks.get(source.highlightId)
-      : index.spans.get(span(source) ?? '')
+      : index.spans.get(passageKey(source) ?? '')
   if (candidate?.source?.bookId === source.bookId && candidate.source.page === source.page)
     return candidate
 }
@@ -81,8 +75,8 @@ export function sameCitation(a: Source, b: Source) {
   if (a.bookId !== b.bookId || a.page !== b.page) return false
   if (a.entryId && b.entryId) return a.entryId === b.entryId
   if (a.highlightId && b.highlightId) return a.highlightId === b.highlightId
-  const key = span(a)
-  return key !== undefined && key === span(b)
+  const key = passageKey(a)
+  return key !== undefined && key === passageKey(b)
 }
 /** References have no editable title. Keep their stable, unique wiki-link targets
  * independent of any comments or topics the reader adds later. */
@@ -135,7 +129,7 @@ export function saveHighlight(data: Library, mark: Highlight): Library {
     return {
       ...data,
       highlights: data.highlights.map((h) =>
-        h === old ? { ...old, color: mark.color, hidden: false } : h,
+        h === old ? { ...old, color: mark.color, style: mark.style, hidden: false } : h,
       ),
     }
   const source = fromHighlight(mark)

@@ -111,16 +111,15 @@ export function backupCodec(policy: Partial<Limits> = {}) {
 
   async function parseBackup(file: Blob, progress?: Progress) {
     const error = Error('Invalid or incomplete Lumen backup. Your library is unchanged.')
-    const magic = await file.slice(0, 8).text()
-    if (/^LUMEN-[1-9]\d/.test(magic))
-      throw Error('This backup needs a newer Lumen release. Your library is unchanged.')
-    if (!/^LUMEN-[1-9]\n$/.test(magic)) throw error
-    const version = Number(magic[6])
+    const header = /^LUMEN-([1-9]\d*)\n/.exec(await file.slice(0, 16).text())
+    if (!header) throw error
+    const version = Number(header[1])
+    const headerBytes = header[0].length
     if (version > latestVersion)
       throw Error('This backup needs a newer Lumen release. Your library is unchanged.')
-    if (file.size < 16) throw error
+    if (file.size < headerBytes + 8) throw error
     const blob = version >= 2 ? file.slice(0, -4) : file
-    const n = new DataView(await blob.slice(8, 12).arrayBuffer()).getUint32(0)
+    const n = new DataView(await blob.slice(headerBytes, headerBytes + 4).arrayBuffer()).getUint32(0)
     if (version >= 6 ? n > limits.frames : n > limits.legacyBytes || 12 + n > blob.size) throw error
     if (version >= 2) {
       const trailer = new DataView(await file.slice(-4).arrayBuffer()).getUint32(0)
@@ -130,7 +129,7 @@ export function backupCodec(policy: Partial<Limits> = {}) {
     try {
       decoded =
         version >= 6
-          ? await readFrames(blob, n, limits, error)
+          ? await readFrames(blob, n, limits, error, headerBytes)
           : readLegacy(JSON.parse(await blob.slice(12, 12 + n).text()), version, 12 + n, error)
     } catch {
       throw error

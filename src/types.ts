@@ -1,3 +1,6 @@
+/** A literal, individually verifiable range in one PDF page or EPUB section. */
+export type PassagePart = { page: number; start: number; end: number; quote: string }
+
 export interface Source {
   bookId: string
   page: number
@@ -5,6 +8,8 @@ export interface Source {
   quote: string
   start?: number
   end?: number
+  /** For a joined quote, the main offsets identify the first part only. */
+  parts?: PassagePart[]
   highlightId?: string
   /** Stable identity of the entry within this book's reference note. */
   entryId?: string
@@ -12,6 +17,7 @@ export interface Source {
 export interface Highlight extends Source {
   id: string
   color: string
+  style?: 'underline'
   hidden?: boolean
 }
 export interface Book {

@@ -109,6 +109,7 @@ export function identity(item: RecallEntry): string {
       s.highlightId,
       s.quote,
       ...(s.entryId ? [s.entryId] : []),
+      ...(s.parts ? [s.parts] : []),
     ],
   ])
   let a = 2166136261,

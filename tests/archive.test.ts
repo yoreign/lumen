@@ -214,7 +214,7 @@ it('bounds declarations, rejects invalid UTF-8, unknown fields and truncated or 
     archive([...empty.slice(0, 2), frame(2, 1, '['.repeat(35) + ']'.repeat(35)), ...empty.slice(3)]),
   ])
     await expect(tiny.parseBackup(bad)).rejects.toThrow(/unchanged/)
-  await expect(parseBackup(new Blob(['LUMEN-10\n']))).rejects.toThrow(/newer/)
+  await expect(parseBackup(new Blob(['LUMEN-11\n']))).rejects.toThrow(/newer/)
 })
 it('validates counts, cross-frame uniqueness, position keys, history and file coverage', async () => {
   const { notes, logs } = library()

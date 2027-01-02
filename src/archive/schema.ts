@@ -5,6 +5,8 @@ import { assignAddresses, isAddress, isMain } from '../zettel/branches'
 import type { Library, Note } from '../types'
 import type { Figure } from '../recall/types'
 import { maxSide } from '../figures'
+import { maxParts, sameParts, validParts } from '../passages'
+import { colors } from '../marks'
 const id = z
   .string()
   .regex(/^[a-zA-Z0-9_-]{1,100}$/)
@@ -13,7 +15,7 @@ const time = z.number().nonnegative().max(8640000000000000)
 const num = z.int().nonnegative()
 const page = num.min(1)
 const fraction = z.number().min(0).max(1)
-const source = z.object({
+const sourceFields = z.object({
   bookId: id,
   page,
   fraction: fraction.optional(),
@@ -22,7 +24,13 @@ const source = z.object({
   end: num.optional(),
   highlightId: id.optional(),
   entryId: id.optional(),
+  parts: z
+    .array(z.object({ page, start: num, end: num, quote: z.string() }))
+    .min(2)
+    .max(maxParts)
+    .optional(),
 })
+const source = sourceFields.refine(validParts)
 const book = z.object({
   id,
   title: z.string(),
@@ -73,11 +81,14 @@ const note = z.object({
   created: time,
   pinned: z.boolean().optional(),
 })
-const highlight = source.extend({
-  id,
-  color: z.enum(['yellow', 'mint', 'rose']),
-  hidden: z.boolean().optional(),
-})
+const highlight = sourceFields
+  .extend({
+    id,
+    color: z.enum([...colors, 'mint', 'rose']),
+    hidden: z.boolean().optional(),
+    style: z.literal('underline').optional(),
+  })
+  .refine(validParts)
 const deletedEntry = z
   .object({
     id,
@@ -95,6 +106,7 @@ const deletedEntry = z
         (x.note.source.highlightId === x.highlight.id &&
           x.note.source.bookId === x.highlight.bookId &&
           x.note.source.page === x.highlight.page &&
+          sameParts(x.note.source, x.highlight) &&
           (!x.highlight.entryId || x.highlight.entryId === x.note.id))),
   )
 const schedule = z.object({
@@ -294,7 +306,24 @@ export function imageList(data: Library) {
   return [...images.values()]
 }
 
-export const latestVersion = 9
+export const latestVersion = 10
+
+// A previous writer would drop the ranges and underline when re-exporting.
+// Check historical and detached sources too, even if the original mark is gone.
+function needsV10(data: Library) {
+  const note = (n: Note) => !!n.source?.parts || n.sources?.some((s) => !!s.parts)
+  const mark = (h: Library['highlights'][number]) =>
+    !!h.parts || !!h.style || !['yellow', 'mint', 'rose'].includes(h.color)
+  return (
+    data.highlights.some(mark) ||
+    data.notes.some(note) ||
+    data.noteHistory?.some((v) => note(v.note)) ||
+    data.deletedEntries?.some((x) => note(x.note) || (x.highlight && mark(x.highlight))) ||
+    data.cards.some((c) => !!c.source?.parts) ||
+    !!data.flow?.passage?.parts ||
+    data.boards?.some((b) => b.items.some((i) => !!i.source?.parts))
+  )
+}
 
 function needsV9(data: Library) {
   const marked = (n: Note) =>
@@ -345,6 +374,7 @@ export function checkReferences(
     (data.flow?.laterQuestion !== undefined && version < 7) ||
     (version < 8 && needsV8(data)) ||
     (version < 9 && needsV9(data)) ||
+    (version < 10 && needsV10(data)) ||
     (data.noteHistory?.length ?? 0) > 50 ||
     (active && !data.notes.some((n) => n.id === active.noteId)) ||
     files !== data.books.length + images ||
@@ -395,6 +425,7 @@ export function checkReferences(
       if (n.role === 'reference' && n.source?.highlightId) {
         const mark = marks.get(n.source.highlightId)
         if (mark?.entryId && mark.entryId !== n.id) throw failure
+        if (mark && !sameParts(mark, n.source)) throw failure
       }
       checkSource(n.source)
       if (n.sources) {
@@ -407,6 +438,7 @@ export function checkReferences(
           n.sources[0].quote !== n.source.quote ||
           n.sources[0].start !== n.source.start ||
           n.sources[0].end !== n.source.end ||
+          !sameParts(n.sources[0], n.source) ||
           n.sources[0].highlightId !== n.source.highlightId
         )
           throw failure
@@ -443,6 +475,7 @@ export function checkReferences(
 }
 
 export function ordinaryVersion(data: Library, images: number) {
+  if (needsV10(data)) return 10
   if (needsV9(data)) return 9
   if (needsV8(data)) return 8
   // Readers through v6 silently strip custom questions in unfinished sessions.

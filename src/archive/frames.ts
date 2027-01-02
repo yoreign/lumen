@@ -19,7 +19,7 @@ export type BackupEstimate = {
   rowLimit: number
   files: number
   pressure: number
-  version: 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | null
+  version: 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | null
   error?: string
 }
 
@@ -254,10 +254,16 @@ export function readLegacy(input: unknown, version: number, start: number, failu
   return unpack(output, start, failure)
 }
 
-export async function readFrames(blob: Blob, count: number, limits: Limits, failure: Error) {
+export async function readFrames(
+  blob: Blob,
+  count: number,
+  limits: Limits,
+  failure: Error,
+  headerBytes: number,
+) {
   const output: Record<string, unknown> = {}
   const decoder = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true })
-  let start = 12
+  let start = headerBytes + 4
   let rows = 0
   let previous = -1
   let empty = false
@@ -281,7 +287,7 @@ export async function readFrames(blob: Blob, count: number, limits: Limits, fail
       rows > limits.rows ||
       bytes > (length === 1 ? limits.rowBytes : limits.frameBytes) ||
       start + bytes > blob.size ||
-      start + bytes - 8 > limits.metadataBytes
+      start + bytes - headerBytes > limits.metadataBytes
     )
       throw failure
     previous = code

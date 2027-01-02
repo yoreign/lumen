@@ -18,10 +18,10 @@ interface Database extends DBSchema {
   books: { key: string; value: Blob | { bytes: ArrayBuffer; type: string } }
 }
 const stores = ['library', 'revision', 'parts', 'working', 'books'] as const
-// Older writers can silently flatten sources or lose the recovery archive.
-// Version 6 closes their connections without discarding any existing records.
+// Version 7 closes earlier writers that can drop joined ranges and underline
+// styles on export. Existing blocks and attachments stay in place.
 const db = (blocked: (() => void) | undefined, disconnect: () => void) =>
-  openDB<Database>('lumen-library', 6, {
+  openDB<Database>('lumen-library', 7, {
     blocked,
     upgrade(db, version, _, transaction) {
       // The open request reports upgrade failures to the caller. idb also

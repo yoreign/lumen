@@ -1,0 +1,151 @@
+import { crc32 } from 'node:zlib'
+import { expect, it } from 'vitest'
+import { estimateBackup, exportBackup, parseBackup, recoveryBackup } from '../src/backup'
+import { citationIndex } from '../src/library/citations'
+import { markColor, markTerms } from '../src/marks'
+import { fromHighlight, joinPassages, samePassage, sameSource } from '../src/passages'
+import { bookEntries, readingLog } from '../src/reader/bookLog'
+import { blank, seed } from '../src/seed'
+import { inspectBackup } from '../src/storage/verify'
+import type { Highlight, Source } from '../src/types'
+import { deleteEntry, restoreEntry } from '../src/zettel/deletion'
+import { entryForSource, saveHighlight, setFlag, setMarkVisible } from '../src/zettel/references'
+
+const {
+  data: {
+    books: [book],
+  },
+  files,
+} = seed()
+const read = async (id: string) => files[id]
+const first: Source = { bookId: book.id, page: 1, quote: 'Start … here', start: 5, end: 17 }
+const second: Source = { bookId: book.id, page: 1, quote: 'later', start: 33, end: 38 }
+const third: Source = { bookId: book.id, page: 2, quote: 'again', start: 1, end: 6 }
+const joined = joinPassages([third, second, first])!
+const mark: Highlight = { ...joined, id: 'joined', color: 'blue', style: 'underline' }
+const data = saveHighlight({ ...blank(), books: [book] }, mark)
+const entry = data.notes[0]
+
+it('orders exact ranges within a book without parsing or absorbing printed ellipses', () => {
+  expect(joined.quote).toBe('Start … here … later … again')
+  expect(joined).toMatchObject({ bookId: book.id, page: 1, start: 5, end: 17 })
+  expect(joined.parts).toHaveLength(3)
+  expect(joined.parts!.map((p) => p.quote)).toEqual([first.quote, second.quote, third.quote])
+  expect(fromHighlight(mark)).toEqual({ ...joined, highlightId: 'joined' })
+  expect(entryForSource(data, first)).toBeUndefined()
+  expect(entryForSource(data, joined)).toBe(entry)
+  expect(bookEntries(book, data)).toHaveLength(1)
+  expect(readingLog(book, bookEntries(book, data))).toContain('> ' + joined.quote)
+})
+
+it('rejects overlaps, empty or incomplete ranges, duplicates and mixing books', () => {
+  for (const s of [
+    first,
+    { ...first, start: 8 },
+    { ...second, quote: ' ' },
+    { ...second, end: undefined },
+    { ...second, bookId: 'other' },
+  ])
+    expect(joinPassages([first, s])).toBeUndefined()
+  expect(joinPassages([first])).toBeUndefined()
+})
+
+it('keeps two equal quotations distinct when a later range repeats', () => {
+  const alternate = joinPassages([first, { ...second, start: 40, end: 45 }, third])!
+  expect(alternate.quote).toBe(joined.quote)
+  expect(sameSource(joined, alternate)).toBe(false)
+  expect(samePassage(joined, alternate)).toBe(false)
+  expect(entryForSource(data, alternate)).toBeUndefined()
+  const next = saveHighlight(data, { ...alternate, id: 'other', color: 'green' })
+  expect(next.notes).toHaveLength(2)
+  const idea = { ...entry, role: 'main' as const, id: 'idea', title: 'Idea', source: alternate }
+  const uses = citationIndex({ ...next, notes: [...next.notes, idea] })
+  expect(uses.get('joined')?.notes).toHaveLength(0)
+  expect(uses.get('other')?.notes).toEqual([idea])
+})
+
+it('restyles, hides, deletes and restores one entry with all its exact ranges intact', async () => {
+  const flagged = setFlag(data, entry.id, true)
+  const updated = saveHighlight(flagged, { ...mark, id: 'another', color: 'red', style: undefined })
+  expect(updated.highlights).toHaveLength(1)
+  expect(updated.highlights[0]).toMatchObject({ id: 'joined', color: 'red', parts: joined.parts })
+  expect(updated.notes).toHaveLength(1)
+  expect(updated.notes[0].flagged).toBe(true)
+  const hidden = setMarkVisible(flagged, entry.id, false)
+  const removed = deleteEntry(hidden, hidden.notes[0])
+  expect(removed.notes).toHaveLength(0)
+  expect(removed.highlights).toHaveLength(0)
+  const backup = await exportBackup(removed, read)
+  expect(await backup.slice(0, 9).text()).toBe('LUMEN-10\n')
+  expect((await inspectBackup(backup, () => {})).version).toBe(10)
+  const parsed = await parseBackup(backup)
+  expect(parsed.data).toEqual(removed)
+  const restored = restoreEntry(parsed.data, parsed.data.deletedEntries![0])
+  expect(restored.highlights[0]).toMatchObject({
+    parts: joined.parts,
+    style: 'underline',
+    color: 'blue',
+    hidden: true,
+  })
+  expect(restored.notes[0].source).toEqual(fromHighlight(restored.highlights[0]))
+  expect((await parseBackup(await exportBackup(restored, read))).data).toEqual(restored)
+})
+
+it('preserves attachment bytes, detached citations and the recovery copy without a book', async () => {
+  const backup = await exportBackup(data, read)
+  const parsed = await parseBackup(backup)
+  expect(parsed.data).toEqual(data)
+  expect(await parsed.files[book.id].arrayBuffer()).toEqual(await files[book.id].arrayBuffer())
+  const recovering = await recoveryBackup(data, async () => {
+    throw Error('missing')
+  })
+  expect((await parseBackup(recovering)).data).toEqual({ ...data, books: [] })
+  const detached = { ...blank(), flow: { passage: joined, step: 0, draft: '', started: 1 } }
+  expect((await estimateBackup(detached)).version).toBe(10)
+  expect((await parseBackup(await exportBackup(detached, read))).data).toEqual(detached)
+})
+
+it('declines malformed or mislabeled joined records before restore', async () => {
+  for (const change of [
+    { quote: 'wrong' },
+    { end: 19 },
+    { parts: joined.parts!.slice().reverse() },
+    { parts: [] },
+  ]) {
+    const changed = { ...mark, ...change }
+    await expect(exportBackup({ ...data, highlights: [changed] }, read)).rejects.toThrow()
+  }
+  const file = await exportBackup(data, read)
+  const before = Buffer.concat([
+    Buffer.from('LUMEN-9\n'),
+    Buffer.from(await file.slice(9, -4).arrayBuffer()),
+  ])
+  const checksum = Buffer.alloc(4)
+  checksum.writeUInt32BE(crc32(before))
+  await expect(parseBackup(new Blob([before, checksum]))).rejects.toThrow()
+})
+
+it('keeps unchanged legacy backup bytes and accepts both old and new color names', async () => {
+  for (const [old, color] of [
+    ['mint', 'green'],
+    ['rose', 'red'],
+  ]) {
+    const saved = saveHighlight({ ...blank(), books: [book] }, { ...first, id: 'old', color: old })
+    expect(markColor(old)).toBe(color)
+    expect(markTerms(saved.highlights[0])).toEqual(expect.arrayContaining([old, color]))
+    const file = await exportBackup(saved, read)
+    expect(await file.slice(0, 8).text()).toBe('LUMEN-9\n')
+    const restored = await parseBackup(file)
+    expect(await (await exportBackup(restored.data, read)).arrayBuffer()).toEqual(
+      await file.arrayBuffer(),
+    )
+  }
+  expect(
+    (
+      await estimateBackup({
+        ...blank(),
+        highlights: [{ ...first, id: 'one', color: 'yellow', style: 'underline' }],
+      })
+    ).version,
+  ).toBe(10)
+})

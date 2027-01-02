@@ -99,7 +99,18 @@ function stamp(value: string) {
 }
 
 function citation(s?: Source) {
-  return s && [s.bookId, s.page, s.fraction, s.quote, s.start, s.end, s.highlightId]
+  return (
+    s && [
+      s.bookId,
+      s.page,
+      s.fraction,
+      s.quote,
+      s.start,
+      s.end,
+      s.highlightId,
+      ...(s.parts ? [s.parts] : []),
+    ]
+  )
 }
 
 function noteCitations(note?: Note) {

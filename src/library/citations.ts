@@ -1,3 +1,4 @@
+import { passageKey, sameParts } from '../passages'
 import { isMain } from '../zettel/branches'
 import { sourcesOf } from '../zettel/references'
 import { indexNotes } from '../links'
@@ -13,11 +14,6 @@ function quotation({ bookId, page, quote, start, end }: Source) {
   if (start !== undefined && (!Number.isSafeInteger(start) || start < 0)) return ''
   if (end !== undefined && (!Number.isSafeInteger(end) || end <= (start ?? 0))) return ''
   return quote.replace(/\s+/g, ' ').trim()
-}
-
-function occurrence({ bookId, page, start, end }: Source, text: string) {
-  if (!text || start === undefined || end === undefined) return
-  return JSON.stringify([bookId, page, start, end, text])
 }
 
 /** One bucket per highlight. Only direct citations count. A linked note may
@@ -39,7 +35,7 @@ export function citationIndex({
     if (mark.entryId) byEntry.set(mark.entryId, mark)
     const text = quotation(mark)
     byId.set(mark.id, { mark, text })
-    const key = occurrence(mark, text)
+    const key = passageKey(mark, text)
     // An ambiguous occurrence stays ambiguous even if there is a third copy.
     if (key) bySpan.set(key, bySpan.has(key) ? null : hits)
   }
@@ -56,6 +52,7 @@ export function citationIndex({
       // A live ID can disambiguate repeated text. A conflict must never
       // redirect the citation to a different mark, even at an exact span.
       const { mark } = linked
+      if (!sameParts(source, mark)) return
       if (source.bookId !== mark.bookId || source.page !== mark.page || text !== linked.text) return
       if (source.start !== undefined && mark.start !== undefined && source.start !== mark.start) return
       if (source.end !== undefined && mark.end !== undefined && source.end !== mark.end) return
@@ -66,7 +63,7 @@ export function citationIndex({
     }
     // Selections made independently, or before a highlight was deleted and
     // recreated, need a unique complete span. A scroll fraction is only a hint.
-    const key = occurrence(source, text)
+    const key = passageKey(source, text)
     if (key) return bySpan.get(key)
   }
 

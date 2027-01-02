@@ -53,18 +53,19 @@ function framed(count, take) {
 }
 
 export function inspectBackup(buffer) {
-  assert.match(buffer.subarray(0, 8).toString(), /^LUMEN-[2-9]\n$/)
-  const version = Number(buffer.toString('ascii', 6, 7))
+  const prefix = buffer.indexOf(10) + 1
+  assert.match(buffer.subarray(0, prefix).toString(), /^LUMEN-([2-9]|10)\n$/)
+  const version = Number(buffer.toString('ascii', 6, prefix - 1))
   const end = buffer.length - 4
   assert.equal(crc32(buffer.subarray(0, end)), buffer.readUInt32BE(end))
-  let offset = 12
+  let offset = prefix + 4
   function take(size) {
     assert(Number.isSafeInteger(size) && size >= 0 && offset + size <= end)
     const start = offset
     offset += size
     return buffer.subarray(start, offset)
   }
-  const count = buffer.readUInt32BE(8)
+  const count = buffer.readUInt32BE(prefix)
   const metadata = version >= 6 ? framed(count, take) : JSON.parse(utf8.decode(take(count)))
   if (version < 6) assert.equal(metadata.version, version)
   const { data, sizes } = metadata

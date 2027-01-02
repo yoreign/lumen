@@ -10,7 +10,7 @@ import { openLibrary } from '../src/store'
 
 const name = 'lumen-library'
 const stores = ['library', 'books', 'revision', 'parts', 'working']
-const prior = [2, 3, 4, 5] as const
+const prior = [2, 3, 4, 5, 6] as const
 type PriorVersion = (typeof prior)[number]
 beforeEach(() => {
   vi.stubGlobal('indexedDB', new IDBFactory())
@@ -107,7 +107,7 @@ it.each(prior)('protects v%i records in place and refuses earlier writers', asyn
     expect(await saved.arrayBuffer()).toEqual(await file.arrayBuffer())
   }
   const disk = await openDB(name)
-  expect(disk.version).toBe(6)
+  expect(disk.version).toBe(7)
   expect(await disk.get('revision', 'main')).toBe(42)
   expect(await disk.getAllKeys('parts')).toEqual(before)
   const notes = data.notes.map((note, i) =>
@@ -226,7 +226,7 @@ it.each(prior)('never seeds over surviving v%i blocks with no revision', async (
 
 it('keeps disconnected tabs marked unsaved even after a queued transaction completes', async () => {
   const app = await openLibrary()
-  const held = await openDB(name, 6)
+  const held = await openDB(name, 7)
   const reader = held.transaction('revision')
   let hold = true
   function read() {
@@ -234,9 +234,9 @@ it('keeps disconnected tabs marked unsaved even after a queued transaction compl
   }
   read()
   app.write((data) => ({ ...data, dailyNew: 11 }))
-  // Drain the first write into the existing connection before requesting v7.
+  // Drain the first write into the existing connection before requesting v8.
   await Promise.resolve()
-  const upgrading = openDB(name, 7)
+  const upgrading = openDB(name, 8)
   try {
     await expect.poll(() => app.snapshot().disconnected).toBe(true)
   } finally {
@@ -262,7 +262,7 @@ it('keeps disconnected tabs marked unsaved even after a queued transaction compl
 it('requires a fresh connection after a future upgrade is canceled', async () => {
   const tab = await openLibrary()
   const saved = tab.snapshot().data
-  const canceled = openDB(name, 7, {
+  const canceled = openDB(name, 8, {
     upgrade(_db, _from, _to, tx) {
       void tx.done.catch(() => {})
       tx.abort()

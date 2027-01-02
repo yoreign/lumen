@@ -4,7 +4,7 @@ import { seed } from '../../src/seed'
 import { downloadBackup } from './download'
 import { createNote, expect, test } from './harness'
 
-for (const version of [2, 3, 4, 5]) {
+for (const version of [2, 3, 4, 5, 6]) {
   test(`waits for a held v${version} writer and opens its complete library at the same address`, async ({
     page,
     browserName,
@@ -129,7 +129,7 @@ test('a future writer disconnects the current tab and blocks new opens without r
   await page.evaluate(
     () =>
       new Promise<void>((resolve, reject) => {
-        const request = indexedDB.open('lumen-library', 7)
+        const request = indexedDB.open('lumen-library', 8)
         request.onupgradeneeded = () =>
           request.result.createObjectStore('future').put('untouched', 'data')
         request.onsuccess = () => {
@@ -162,5 +162,5 @@ test('a future writer disconnects the current tab and blocks new opens without r
         }
       }),
   )
-  expect(preserved).toEqual([7, 'untouched'])
+  expect(preserved).toEqual([8, 'untouched'])
 })

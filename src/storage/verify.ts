@@ -11,7 +11,7 @@ export async function inspectBackup(file: Blob, progress: (value: number) => voi
   return {
     counts: inventory(data),
     files: Object.keys(files).length,
-    version: Number(await file.slice(6, 7).text()),
+    version: Number((await file.slice(6, 16).text()).split('\n')[0]),
     comparison: !!data.comparison,
     forecast: !!data.forecast,
   }
