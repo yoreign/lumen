@@ -6,7 +6,7 @@ import { develop } from '../zettel/roles'
 import { entryForSource, entryName } from '../zettel/references'
 import { TopicInput } from '../zettel/TopicInput'
 import { afterSave, discard, drafts, finishDraft, hold, isDraftHeld, transientOnly } from '../drafts'
-import { samePassage } from '../passages'
+import { passagePlace, samePassage } from '../passages'
 import { saveNote } from '../versions'
 import type { Book, Note, Source } from '../types'
 import { modifierKey, uid } from '../utils'
@@ -89,7 +89,7 @@ export function MarginNote({ book, page, pageSource, visit, request, onHandled, 
   const draft = held?.kind === 'note' ? held.draft : selectedEntry || {}
   const { body = '', tags = [], source = { bookId: book.id, page, quote: '' } } = draft
   const original = draft.id ? data.notes.find((note) => note.id === draft.id) : undefined
-  const label = (book.format === 'pdf' ? 'Page ' : 'Section ') + source.page
+  const label = passagePlace(source, book.format)
   const input = useRef<HTMLTextAreaElement>(null)
   const pending = useRef<Note | null>(null)
   const writing = !!draft.id && store.snapshot().status === 'saving'

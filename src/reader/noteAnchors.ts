@@ -10,20 +10,24 @@ export function noteAnchors(
   index: Pick<TextIndex, 'text' | 'verified' | 'rangeAt'>,
   notes: Note[],
   format: Book['format'],
+  page?: number,
 ) {
   const anchors = new Map<string, Anchor>()
   const resolve = citationResolver(index.text, index.verified, format === 'pdf')
   for (const note of notes) {
     const source = note.source
     if (!source?.quote.trim()) continue
-    const span = resolve(source)
-    if (!span) continue
-    const key = span.start + '-' + span.end
-    const existing = anchors.get(key)
-    if (existing) existing.notes.push(note)
-    else {
-      const range = index.rangeAt(span.start, span.end)
-      if (range) anchors.set(key, { range, notes: [note] })
+    for (const part of source.parts ?? [source]) {
+      if (part.page !== (page ?? source.page)) continue
+      const span = resolve(part)
+      if (!span) continue
+      const key = span.start + '-' + span.end
+      const existing = anchors.get(key)
+      if (existing) existing.notes.push(note)
+      else {
+        const range = index.rangeAt(span.start, span.end)
+        if (range) anchors.set(key, { range, notes: [note] })
+      }
     }
   }
   return Array.from(anchors.values())
@@ -44,7 +48,7 @@ export function useNoteAnchors(
       typeof Highlight !== 'function'
     )
       return []
-    return noteAnchors(index, notes, format)
+    return noteAnchors(index, notes, format, index.page)
   }, [index, notes, format, enabled])
 
   useLayoutEffect(() => {

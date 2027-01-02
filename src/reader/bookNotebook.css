@@ -175,8 +175,15 @@
   background: light-dark(#eeecfb, #393653);
   color: light-dark(#6652a3, #d0c3ff);
 }
-.bn-row[data-kind='bookmark'] .bn-symbol,
-.bn-row[data-color='rose'] .bn-symbol {
+.bn-row[data-color='blue'] .bn-symbol {
+  background: light-dark(#e3effc, #203854);
+  color: light-dark(#215a9f, #a2cdff);
+}
+.bn-row[data-color='red'] .bn-symbol {
+  background: light-dark(#fbe1e1, #572735);
+  color: light-dark(#ae272f, #ffa9ad);
+}
+.bn-row[data-kind='bookmark'] .bn-symbol {
   background: var(--peach);
   color: var(--warm);
 }

@@ -1,12 +1,11 @@
+import { markColor } from '../marks'
 import { findText } from './findText'
 export { findText, textMatches } from './findText'
 import type { Highlight as SavedHighlight, Source } from '../types'
 import { pageMatches } from './pageText'
 import { layerBreaks } from './pdfColumns'
 
-export const colors = ['yellow', 'mint', 'rose'] as const
-export type MarkColor = (typeof colors)[number]
-export type Passage = Pick<Source, 'quote' | 'start' | 'end' | 'fraction' | 'highlightId'> &
+export type Passage = Pick<Source, 'quote' | 'start' | 'end' | 'fraction' | 'highlightId' | 'parts'> &
   Partial<Pick<SavedHighlight, 'id'>>
 
 const insertedBreaks = new WeakSet<Text>()
@@ -93,7 +92,7 @@ export function citationResolver(
   }
 }
 
-export function textIndex(root: HTMLElement) {
+export function textIndex(root: HTMLElement, page: number) {
   const walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT)
   const nodes: { node: Text; start: number; end: number }[] = []
   const breaks: number[] = []
@@ -135,20 +134,32 @@ export function textIndex(root: HTMLElement) {
   const verified = (passage: Passage) =>
     verifiedSpan(text, passage, breaks.length ? fromOldOffset : undefined)
   const resolve = citationResolver(text, verified, root.classList.contains('textLayer'))
+  // Always verify each literal range against this page's text. Never
+  // resolve a joined quotation as one continuous range across the gap.
+  function ranges(passage: Passage) {
+    const result: Range[] = []
+    for (const part of passage.parts ?? [passage]) {
+      if ('page' in part && part.page !== page) continue
+      const found = resolve(part)
+      const range = found && rangeAt(found.start, found.end)
+      if (range) result.push(range)
+    }
+    return result
+  }
   function locate(passage: Passage) {
-    const found = resolve(passage)
-    return found && rangeAt(found.start, found.end)
+    return ranges(passage)[0]
   }
   function hitTest(marks: SavedHighlight[], x: number, y: number) {
-    return marks.find((mark) => {
-      const rects = locate(mark)?.getClientRects()
-      return (
-        rects &&
-        Array.from(rects).some((r) => x >= r.left && x <= r.right && y >= r.top && y <= r.bottom)
-      )
-    })
+    for (const mark of marks) {
+      for (const range of ranges(mark)) {
+        for (const rect of range.getClientRects()) {
+          if (x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom)
+            return { mark, rect }
+        }
+      }
+    }
   }
-  return { locate, verified, rangeAt, hitTest, text, breaks: layerBreaks.get(root) }
+  return { page, ranges, locate, verified, rangeAt, hitTest, text, breaks: layerBreaks.get(root) }
 }
 
 export type TextIndex = ReturnType<typeof textIndex>
@@ -160,6 +171,8 @@ export function paintRanges(
   search: string,
   hidden: Set<string>,
   focus?: Passage,
+  held: Source[] = [],
+  selected?: Source,
 ) {
   if (!('highlights' in CSS) || typeof Highlight !== 'function') return
   const groups = new Map<string, Highlight>()
@@ -170,8 +183,9 @@ export function paintRanges(
     groups.get(key)!.add(range)
   }
   for (const mark of marks) {
-    const color = colors.find((color) => color === mark.color) || 'yellow'
-    add(hidden.has(mark.id) ? 'mask' : color, index.locate(mark))
+    const color = markColor(mark.color)
+    const name = mark.style === 'underline' ? 'underline-' + color : color
+    for (const range of index.ranges(mark)) add(hidden.has(mark.id) ? 'mask' : name, range)
   }
   const hits = index.breaks ? pageMatches(index, search) : findText(index.text, search)
   let count = 0
@@ -179,7 +193,11 @@ export function paintRanges(
     add('search', index.rangeAt(match.start, match.end))
     if (++count >= 200) break
   }
-  if (focus) add('target', index.locate(focus))
+  if (focus) for (const range of index.ranges(focus)) add('target', range)
+  if (!hidden.size) {
+    for (const part of held) for (const range of index.ranges(part)) add('held', range)
+    if (selected?.parts) for (const range of index.ranges(selected)) add('joined', range)
+  }
   for (const [name, highlight] of groups) {
     if (name === 'reader-mask') highlight.priority = 10
     CSS.highlights.set(name, highlight)

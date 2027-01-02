@@ -14,7 +14,9 @@ import {
   NotebookPen,
   Play,
   Search,
+  Underline,
 } from 'lucide-react'
+import { markColor } from '../marks'
 import { BookCover } from '../Desk'
 import { relative, useWorkspace } from '../context'
 import { recallBooks } from '../library/bookRecall'
@@ -25,7 +27,8 @@ import type { Book } from '../types'
 import { usedReferenceRows } from '../zettel/referenceBooks'
 import { roleOf } from '../zettel/roles'
 import { topicLine } from '../zettel/topics'
-import { bookEntries, downloadLog, entryPlace, matches, type Entry } from './bookLog'
+import { passagePlace } from '../passages'
+import { bookEntries, downloadLog, matches, type Entry } from './bookLog'
 import { NotebookActions, NoteRoleBadge, rowShortcut, snippet } from './NotebookActions'
 
 const pageSize = 24
@@ -85,7 +88,13 @@ function NotebookItem({
   const [revealed, reveal] = useState(target)
   const reference = category(entry) === 'reference'
   const quote = reference && entry.source.quote.trim()
-  const Icon = quote ? Highlighter : icons[entry.kind]
+  const mark =
+    entry.kind === 'highlight'
+      ? entry
+      : entry.kind === 'note' && !entry.mark?.hidden
+        ? entry.mark
+        : undefined
+  const Icon = mark?.style === 'underline' ? Underline : quote ? Highlighter : icons[entry.kind]
   const heading = reference ? quote || place : entry.title
   const title = revealed ? heading : snippet(heading, term)
   const isCard = entry.kind === 'card'
@@ -111,13 +120,7 @@ function NotebookItem({
       onKeyDown={rowShortcut}
       data-kind={reference ? 'reference' : entry.kind}
       data-entry-id={reference ? entry.id : undefined}
-      data-color={
-        entry.kind === 'highlight'
-          ? entry.color
-          : isNote && !entry.mark?.hidden
-            ? entry.mark?.color
-            : undefined
-      }
+      data-color={mark && markColor(mark.color)}
     >
       <span className="bn-symbol">
         <Icon size={16} />
@@ -132,6 +135,8 @@ function NotebookItem({
             </span>
           )}
           {status && <span>· {status}</span>}
+          {entry.source.parts && <span>· {entry.source.parts.length} passages</span>}
+          {mark?.style === 'underline' && <span>· Underline</span>}
           {isNote && entry.mark?.hidden && <span>· Color hidden</span>}
           {isNote && reference && entry.note.flagged && <span>· In Inbox</span>}
           {isNote || isCard ? (
@@ -470,7 +475,7 @@ function Notebook({ book, entryId }: { book: Book; entryId?: string }) {
               entry={item}
               target={item.kind === 'note' && item.id === entryId}
               bookTitle={book.title}
-              place={entryPlace(book.format, item.source.page)}
+              place={passagePlace(item.source, book.format)}
               term={term}
               now={now}
             />

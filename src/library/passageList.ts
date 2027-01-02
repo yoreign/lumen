@@ -1,3 +1,4 @@
+import { markTerms } from '../marks'
 import type { Book, Highlight } from '../types'
 import type { citationIndex } from './citations'
 
@@ -39,7 +40,9 @@ export type Passage = ReturnType<typeof readingOrder>[number]
 export function matchingPassages(items: Passage[], query: string) {
   const q = normalize(query)
   const matches = q
-    ? items.filter((item) => item.text.includes(q) || item.title.includes(q) || item.mark.color === q)
+    ? items.filter(
+        (item) => item.text.includes(q) || item.title.includes(q) || markTerms(item.mark).includes(q),
+      )
     : items
   return { matches, uncited: matches.filter((item) => !item.cited) }
 }

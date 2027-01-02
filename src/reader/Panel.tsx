@@ -6,7 +6,8 @@ import { topicLine } from '../zettel/topics'
 import { bookEntries } from './bookLog'
 import type { Highlight, Note, ReaderProps, Source } from '../types'
 import type { ReadingDocument, Section } from './document'
-import { colors } from './text'
+import { onPage, passagePlace } from '../passages'
+import { markColor } from '../marks'
 import Find, { type useBookSearch } from './Find'
 import { BookmarkList, type Bookmark } from './Bookmarks'
 import { MarginNote } from './MarginNote'
@@ -134,7 +135,7 @@ function Notebook({
   const { edit } = useWorkspace()
   const [comment, setComment] = useState<{ source: Source }>()
   const rows = bookEntries(book, { notes: related, highlights: marks, cards: [] }).sort(
-    (a, b) => Number(a.source.page !== page) - Number(b.source.page !== page),
+    (a, b) => Number(onPage(b.source, page)) - Number(onPage(a.source, page)),
   )
   const entries = rows.filter(
     (row) => row.kind === 'highlight' || (row.kind === 'note' && row.note.role === 'reference'),
@@ -180,13 +181,14 @@ function Notebook({
         const note = row.kind === 'note' ? row.note : undefined
         const mark = row.kind === 'note' ? row.mark : row
         const hidden = mark && 'hidden' in mark && mark.hidden
-        const color = mark && !hidden ? colors.find((c) => c === mark.color) || 'yellow' : undefined
+        const color = mark && !hidden ? markColor(mark.color) : undefined
         return (
           <div
             key={row.id}
             className="reader-quote"
             onKeyDown={rowShortcut}
             data-highlight={color}
+            data-style={color ? mark?.style : undefined}
             data-entry-id={note?.id}
           >
             <button
@@ -196,7 +198,9 @@ function Notebook({
               onClick={() => onVisit(source.page, source)}
             >
               <small>
-                {label} {source.page}
+                {passagePlace(source, book.format)}
+                {source.parts && ' · ' + source.parts.length + ' passages'}
+                {color && mark?.style === 'underline' && ' · Underline'}
                 {hidden && ' · Color hidden'}
                 {note?.flagged && ' · In Inbox'}
               </small>
@@ -256,7 +260,7 @@ function Notebook({
             <div className="reader-note-row" key={row.id} onKeyDown={rowShortcut}>
               <button className="reader-linked" data-note-id={row.id} onClick={() => openNote(row.id)}>
                 <small>
-                  {label} {row.source.page}
+                  {passagePlace(row.source, book.format)}
                   <NoteRoleBadge note={row.note} />
                 </small>
                 <strong>{row.title}</strong>

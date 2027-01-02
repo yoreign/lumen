@@ -31,7 +31,8 @@ import {
 import { getPalette, watchAppearance } from '../appearance'
 import { useWorkspace } from '../context'
 import { useStudyKeys } from '../navigation/useStudyKeys'
-import { fromHighlight, samePassage } from '../passages'
+import { markColor, type MarkColor, type MarkStyle } from '../marks'
+import { fromHighlight, onPage, passagePlace, samePassage } from '../passages'
 import type { ReaderProps, Source } from '../types'
 import { editable, uid } from '../utils'
 import { entryForSource, entrySource, sourcesOf } from '../zettel/references'
@@ -39,7 +40,8 @@ import { develop } from '../zettel/roles'
 import { DisplayMenu, PagePicker, PassageActions, readDisplay, type Clip } from './Controls'
 import ReaderPanel, { type Panel } from './Panel'
 import { useBookSearch } from './Find'
-import { selectedText, type MarkColor } from './text'
+import { selectedText } from './text'
+import { JoinBar, JoinedLines, canAdd, combine, extensionIssue } from './JoinedPassages'
 import { scrollFraction, useBook, usePage, usePosition, useWidth, type Location } from './useDocument'
 import { bookmarkAt, byPosition, describePlace, type Bookmark } from './Bookmarks'
 import { movePassage, showPassage, type PassageCursor, type PassageMove } from './passages'
@@ -83,6 +85,8 @@ function OpenBook(props: ReaderProps) {
   const palette = useSyncExternalStore(watchAppearance, getPalette)
   const autoTheme = palette === 'day' ? 'paper' : 'night'
   const [clip, setClip] = useState<Clip>()
+  const [held, hold] = useState<Source[]>([])
+  const joining = held.length > 0
   const [extending, setExtending] = useState(false)
   const [choices, setChoices] = useState<NoteChoices>()
   const [capture, setCapture] = useState<CaptureTarget>()
@@ -115,11 +119,19 @@ function OpenBook(props: ReaderProps) {
     [book.id, highlights],
   )
   const { data, show, edit } = useWorkspace()
-  const selectedEntry = clip && entryForSource(data, clip.source)
+  const candidate = useMemo(
+    () => (joining && clip ? combine(data, held, clip.source) : undefined),
+    [held, clip, data],
+  )
+  const selectedEntry = !joining && clip ? entryForSource(data, clip.source) : undefined
+  const markId = joining
+    ? held[0].highlightId
+    : (clip?.source.highlightId ?? selectedEntry?.source?.highlightId)
+  const selectedMark = markId ? marks.find((m) => m.id === markId) : undefined
   // Hidden color has no paint, tap target or gap in recall mode. Its
   // original span is still available to the margin and recoloring.
   const pageMarks = useMemo(
-    () => marks.filter((mark) => mark.page === page && !mark.hidden),
+    () => marks.filter((mark) => onPage(mark, page) && !mark.hidden),
     [marks, page],
   )
   const related = useMemo(
@@ -131,7 +143,7 @@ function OpenBook(props: ReaderProps) {
       related
         .flatMap((note) =>
           sourcesOf(note)
-            .filter((source) => source.bookId === book.id && source.page === page)
+            .filter((source) => source.bookId === book.id && onPage(source, page))
             .map((source) => (source === note.source ? note : { ...note, source })),
         )
         .sort(
@@ -161,6 +173,8 @@ function OpenBook(props: ReaderProps) {
     loaded,
     location,
     marks: pageMarks,
+    held,
+    selected: clip?.source.parts ? clip.source : undefined,
     query: panel === 'search' ? search.query : '',
     panelOpen: !!panel,
     viewport,
@@ -414,7 +428,7 @@ function OpenBook(props: ReaderProps) {
     const selected = liveSelection()
     if (!selected) cursor.current = undefined
     setClip(selected)
-    if (fresh) setNotice(compactTools ? '' : '↑ ↓ to move · Shift + ↑ ↓ to extend')
+    if (fresh && !joining) setNotice(compactTools ? '' : '↑ ↓ to move · Shift + ↑ ↓ to extend')
   }
 
   // PDF.js may paint the first line before the page index is ready. Honor
@@ -442,30 +456,76 @@ function OpenBook(props: ReaderProps) {
     setCapture({ ...figures, source: pageSource(), forText })
   }
 
-  function highlight(color: MarkColor) {
+  function cancelJoin() {
+    hold([])
+    closeActions()
+    viewport.current?.focus({ preventScroll: true })
+  }
+
+  function addPart() {
+    const current = (clip || liveSelection())?.source
+    if (!current) return setNotice('Select text first. Press s to start.')
+    // Reselecting the same words is equivalent to tapping their saved mark.
+    const source = !joining && selectedMark ? fromHighlight(selectedMark) : current
+    if (!canAdd(held, source)) return setNotice('Finish this entry before starting another.')
+    if (source.start == null || source.end == null)
+      return setNotice('Select the exact words to start a new joined highlight.')
+    const error = joining ? combine(data, held, source).error : extensionIssue(data, source)
+    if (error) return setNotice(error)
+    hold([...held, source])
+    clearClip(true)
+    setExtending(false)
+    setNotice('')
+    viewport.current?.focus({ preventScroll: true })
+  }
+
+  function highlight(color?: MarkColor, style?: MarkStyle) {
     const selected = clip || liveSelection()
-    if (!selected) return
-    const { source, rect } = selected
+    // + holds a selection for another one. If the reader finishes there,
+    // the last held passage is still a valid endpoint.
+    const pending = !selected && held.length > 1 ? held.at(-1) : undefined
+    let source = selected?.source ?? pending
+    if (!source)
+      return setNotice(
+        joining ? 'Choose another passage first.' : 'Select text first. Press s to start.',
+      )
+    const rect = selected?.rect ?? loaded?.index.locate(source)?.getBoundingClientRect()
+    if (joining) {
+      const result = combine(data, pending ? held.slice(0, -1) : held, source)
+      if (!result.source) return setNotice(result.error)
+      const issue = extensionIssue(data, held[0])
+      if (issue) return setNotice(issue)
+      source = result.source
+    }
     const entry = entryForSource(data, source)
     const duplicate = entry
       ? marks.find((mark) => mark.id === entry.source?.highlightId)
       : marks.find((mark) => samePassage(fromHighlight(mark), source))
     // Keep the passage available immediately, including while IndexedDB
     // is busy. Only a completed write should announce that it was saved.
+    const paint = {
+      color: color ?? markColor(duplicate?.color ?? 'yellow'),
+      style: style === 'highlight' ? undefined : (style ?? duplicate?.style),
+    }
+    const { highlightId: _highlightId, ...locator } = source
     const mark = duplicate
-      ? { ...duplicate, color, hidden: undefined }
-      : { ...source, entryId: entry?.id ?? source.entryId, id: uid(), color }
+      ? { ...duplicate, ...(joining ? locator : {}), ...paint, hidden: undefined }
+      : { ...locator, entryId: entry?.id ?? source.entryId, id: uid(), ...paint }
+    if (joining) hold([])
     // Keep the touch picker docked. Replacing it with the footer would
     // reflow a long chapter and dismiss the mark as if the user scrolled.
     clearClip(compactTools)
     setExtending(false)
-    setClip({ source: fromHighlight(mark), rect })
+    if (rect) setClip({ source: fromHighlight(mark), rect })
     setNotice('')
-    const place = (book.format === 'pdf' ? 'p. ' : 'Section ') + source.page
+    const place = source.parts
+      ? passagePlace(source, book.format)
+      : (book.format === 'pdf' ? 'p. ' : 'Section ') + source.page
     onHighlight(mark, () => setNotice('Saved to this book’s reference note · ' + place))
   }
 
   function create(kind: 'note' | 'main' | 'card' | 'margin' | 'study' | 'pin' | 'cite') {
+    if (joining) return setNotice('Highlight or underline the joined passages first, or cancel.')
     const selection = (clip || liveSelection())?.source
     const entry = selection && entryForSource(data, selection)
     const passage = (entry && entrySource(entry)) ?? selection
@@ -541,7 +601,8 @@ function OpenBook(props: ReaderProps) {
     setFocused((value) => !value)
   }
 
-  const canMask = !!pageMarks.length && 'highlights' in CSS && typeof Highlight === 'function'
+  const canMask =
+    !joining && !!pageMarks.length && 'highlights' in CSS && typeof Highlight === 'function'
   const recallLabel = hidden.size ? 'Reveal highlights' : 'Hide highlights'
   function recall() {
     if (!canMask) return
@@ -600,7 +661,8 @@ function OpenBook(props: ReaderProps) {
     }
     if (key === 'escape')
       press(() => {
-        if (clip || choices) closeActions()
+        if (joining) cancelJoin()
+        else if (clip || choices) closeActions()
         else if (preferences) setPreferences(false)
         else if (panel) setPanel(undefined)
         else if (hidden.size) recall()
@@ -647,12 +709,9 @@ function OpenBook(props: ReaderProps) {
     else if (key === 'l' || key === 'arrowright' || key === ']') press(() => visit({ page: page + 1 }))
     else if (key === 'k' || key === 'j') press(() => scrollBy(key === 'k' ? -1 : 1, 0.26))
     else if (key === ' ') press(() => scrollBy(e.shiftKey ? -1 : 1))
-    else if (key === 'H')
-      press(() =>
-        clip || liveSelection()
-          ? highlight('yellow')
-          : setNotice('Select text to highlight. Press s to start.'),
-      )
+    else if (key === 'H') press(() => highlight(undefined, 'highlight'))
+    else if (key === 'u') press(() => highlight(undefined, 'underline'))
+    else if (key === '+') press(addPart)
     else if (key === 'n' || key === 'c') press(() => create(key === 'n' ? 'note' : 'card'))
   })
 
@@ -800,6 +859,15 @@ function OpenBook(props: ReaderProps) {
           )}
         </button>
       </div>
+      {joining && (
+        <JoinBar
+          held={held}
+          candidate={candidate}
+          finish={() => highlight()}
+          undo={() => hold(held.slice(0, -1))}
+          cancel={cancelJoin}
+        />
+      )}
       <div className="reader-main">
         <div className="reader-canvas" inert={!!panel && narrow}>
           {checking && (
@@ -837,11 +905,11 @@ function OpenBook(props: ReaderProps) {
             tabIndex={0}
             aria-label="Reading area"
             aria-keyshortcuts={
-              'H J K L S Shift+H Shift+L M N X C P Shift+N Shift+F I , . ?' +
+              'H J K L S Shift+H Shift+L U Plus M N X C P Shift+N Shift+F I , . ?' +
               (checking ? ' Shift+R' : '')
             }
             aria-describedby={checking ? 'reader-check-place' : undefined}
-            aria-description="Use h and l for previous and next, j and k to scroll, and ? for shortcuts. Comma goes back after a jump, period goes forward. S selects a passage or opens the crop on a scanned page. Use up and down to move. Hold Shift to extend. Shift+H highlights and saves a reference entry, Shift+L cites it in an existing main note, N opens the reference entry editor, Shift+N lists linked notes here, M adds a comment, X creates a main note, C creates a flashcard, P sends the passage to Studio and Shift+F studies a selection in Flow. I captures a diagram. In PDF capture, T reads printed English."
+            aria-description="Use h and l for previous and next, j and k to scroll, and ? for shortcuts. Comma goes back after a jump, period goes forward. S selects a passage or opens the crop on a scanned page. Use up and down to move. Hold Shift to extend. Shift+H highlights, u underlines and + holds a passage to join with the next selection. Shift+L cites it in an existing main note, N opens the reference entry editor, Shift+N lists linked notes here, M adds a comment, X creates a main note, C creates a flashcard, P sends the passage to Studio and Shift+F studies a selection in Flow. I captures a diagram. In PDF capture, T reads printed English."
             role="region"
             onScroll={() => {
               scroll()
@@ -871,7 +939,15 @@ function OpenBook(props: ReaderProps) {
                 if (picker && event.button === 0) event.preventDefault()
               }}
               onClick={(event) => {
-                if (picker && event.detail > 0)
+                if (
+                  (picker ||
+                    (joining &&
+                      compactTools &&
+                      !hidden.size &&
+                      canSelect &&
+                      window.getSelection()?.isCollapsed)) &&
+                  event.detail > 0
+                )
                   return chooseText({ x: event.clientX, y: event.clientY }, extending)
                 const button =
                   event.target instanceof Element && event.target.closest<HTMLElement>('.reader-ref')
@@ -884,7 +960,8 @@ function OpenBook(props: ReaderProps) {
                   pdfLinkAt(loaded.content, event.target, event.clientX, event.clientY)
                 if (link && event.target instanceof HTMLButtonElement) return follow(link)
                 if (!window.getSelection()?.isCollapsed) return
-                const mark = loaded.index.hitTest(pageMarks, event.clientX, event.clientY)
+                const hit = loaded.index.hitTest(pageMarks, event.clientX, event.clientY)
+                const mark = hit?.mark
                 if (mark && hidden.has(mark.id)) {
                   setHidden(new Set([...hidden].filter((id) => id !== mark.id)))
                   setNotice('')
@@ -898,10 +975,12 @@ function OpenBook(props: ReaderProps) {
                     link: link || undefined,
                     point: { x: event.clientX, y: event.clientY },
                   })
-                const rect = mark && loaded.index.locate(mark)?.getBoundingClientRect()
-                if (mark && rect) setClip({ source: fromHighlight(mark), rect })
+                if (hit) setClip({ source: fromHighlight(hit.mark), rect: hit.rect })
               }}
             />
+            {loaded?.page === page && !hidden.size && pageMarks.some((m) => m.parts) && (
+              <JoinedLines index={loaded.index} marks={pageMarks} selected={markId} />
+            )}
             {issue ? (
               <div className="reader-message" role="alert">
                 <BookOpen size={28} />
@@ -1093,13 +1172,18 @@ function OpenBook(props: ReaderProps) {
           openNote={props.openNote}
           bounds={root.current.getBoundingClientRect()}
           highlight={highlight}
+          mark={selectedMark}
+          join={clip && canAdd(held, clip.source) ? addPart : undefined}
+          joining={joining}
+          joined={candidate?.source}
+          visitPart={(part) => follow({ page: part.page, focus: { ...part, bookId: book.id } })}
           note={() => create('note')}
           main={() => create('main')}
           card={() => create('card')}
           margin={() => create('margin')}
           study={() => create('study')}
           pin={() => create('pin')}
-          close={closeActions}
+          close={joining ? cancelJoin : closeActions}
         />
       )}
       <span className="reader-announce" aria-live="polite">

@@ -102,6 +102,7 @@ export function Sidebar({ list, compact, toggle, drawer, close }: Props) {
     data,
     go,
     visitLibrary,
+    resumeBook,
     show,
     plan: { cards: due },
   } = useWorkspace()
@@ -196,7 +197,13 @@ export function Sidebar({ list, compact, toggle, drawer, close }: Props) {
                   <button
                     key={target ?? p}
                     onClick={(event) => visit(event, p, target)}
-                    title={p === 'library' && page === 'reader' ? 'Library · Show all books' : label}
+                    title={
+                      p !== 'library'
+                        ? label
+                        : resumeBook
+                          ? 'Resume ' + resumeBook
+                          : 'Library · Show all books'
+                    }
                     aria-current={current(item) ? 'page' : undefined}
                   >
                     <Icon size={18} />

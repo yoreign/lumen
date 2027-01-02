@@ -1,4 +1,4 @@
-import type { Highlight, PassagePart, Source } from './types'
+import type { Book, Highlight, PassagePart, Source } from './types'
 
 // Offsets index the original document. Whitespace in a saved quote can differ
 // from that text, so retain both endpoints and any scroll hint verbatim.
@@ -70,6 +70,15 @@ export function joinPassages(selections: Source[]): Source | undefined {
 
 export function onPage(source: Source, page: number) {
   return source.page === page || !!source.parts?.some((part) => part.page === page)
+}
+
+// Report only the pages actually quoted. A range would imply that any
+// intervening pages also belong to the entry.
+export function passagePlace(source: Pick<Source, 'page' | 'parts'>, format?: Book['format']) {
+  const label = format === 'epub' ? 'Section' : 'Page'
+  if (!source.parts) return label + ' ' + source.page
+  const pages = [...new Set(source.parts.map((part) => part.page))]
+  return label + (pages.length > 1 ? 's ' : ' ') + pages.join(', ')
 }
 
 export function passageKey(s: Source, quote = s.quote.trim().replace(/\s+/g, ' ')) {

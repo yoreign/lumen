@@ -98,6 +98,7 @@ export interface Workspace {
   id: string
   now: number
   go: (page: Page, id?: string) => void
+  resumeBook?: string
   visitLibrary: () => 'reader' | 'library'
   selectedNote: RefObject<{ id?: string; topic?: string } | undefined>
   openNote: (id: string) => void

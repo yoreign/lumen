@@ -1,3 +1,4 @@
+import { passagePlace } from '../passages'
 import type { Overlay } from '../context'
 import type { Book, Note, NoteRole, Source } from '../types'
 import { normalize } from '../links'
@@ -43,7 +44,7 @@ export function captureTitle(text: string, names: Set<string>, fallback: string)
 
 export function referencePlace(source: Source, books: Book[]) {
   const book = books.find((b) => b.id === source.bookId)
-  const location = (book?.format === 'epub' ? 'Section ' : 'Page ') + source.page
+  const location = passagePlace(source, book?.format)
   return book ? book.title + ' · ' + location : location
 }
 

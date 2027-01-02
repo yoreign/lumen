@@ -58,7 +58,7 @@ export function rowShortcut(event: KeyboardEvent<HTMLElement>) {
   if (!event.repeat) action.click()
 }
 
-export function FlagEntry({ entry }: { entry: Note }) {
+export function FlagEntry({ entry, iconOnly }: { entry: Note; iconOnly?: boolean }) {
   const { write } = useWorkspace()
   const label = entry.flagged ? 'Remove flag' : 'Flag for Inbox'
   return (
@@ -70,7 +70,7 @@ export function FlagEntry({ entry }: { entry: Note }) {
       onClick={() => write((data) => setFlag(data, entry.id, !entry.flagged))}
     >
       <Flag size={15} fill={entry.flagged ? 'currentColor' : 'none'} />
-      <span>{label}</span>
+      {!iconOnly && <span>{label}</span>}
     </button>
   )
 }

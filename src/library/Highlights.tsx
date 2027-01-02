@@ -22,6 +22,8 @@ import { BookCover } from '../Desk'
 import { PageButtons, Paged } from '../Paged'
 import { useWorkspace } from '../context'
 import { useStudyKeys } from '../navigation/useStudyKeys'
+import { passagePlace } from '../passages'
+import { markColor } from '../marks'
 import { fromHighlight } from '../passages'
 import type { Book } from '../types'
 import { editable } from '../utils'
@@ -42,7 +44,7 @@ export type { HighlightView }
 const pageSize = 20
 
 function locationLabel({ book, mark }: Passage) {
-  return (book.format === 'pdf' ? 'Page ' : 'Section ') + mark.page
+  return passagePlace(mark, book.format)
 }
 
 export function Highlights({
@@ -297,7 +299,8 @@ export function Highlights({
                     key={entry.mark.id}
                     onClick={() => choose(page * pageSize + i)}
                     aria-current={entry === item}
-                    data-color={entry.mark.color}
+                    data-color={markColor(entry.mark.color)}
+                    data-style={entry.mark.style}
                   >
                     <span className="row">
                       <i className="dot" />
@@ -321,7 +324,8 @@ export function Highlights({
               ref={article}
               tabIndex={-1}
               aria-label="Selected highlight"
-              data-color={item.mark.color}
+              data-color={markColor(item.mark.color)}
+              data-style={item.mark.style}
             >
               <button
                 className="row passage-book"
@@ -332,6 +336,8 @@ export function Highlights({
                 <span className="grow">
                   <span className="eyebrow">
                     {item.book.format} · {locationLabel(item)}
+                    {item.mark.parts && ' · ' + item.mark.parts.length + ' passages'}
+                    {item.mark.style && ' · Underline'}
                   </span>
                   <strong>{item.book.title}</strong>
                   {item.book.author && <span className="muted">{item.book.author}</span>}

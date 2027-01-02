@@ -1,3 +1,4 @@
+import { markTerms } from '../marks'
 import { sourcesOf } from '../zettel/references'
 import type { Flashcard } from '../recall/types'
 import type { Bookmark } from '../reader/Bookmarks'
@@ -225,7 +226,7 @@ export function prepareSearch(data: Snapshot) {
         if (scope !== 'bookmark') return
       } else if (kind === 'highlight') {
         yield ['title', item.quote]
-        yield ['context', item.color]
+        yield ['context', markTerms(item).join(' ')]
       }
       yield [kind === 'book' ? 'title' : 'context', book.title]
       yield ['context', book.author]

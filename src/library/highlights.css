@@ -68,11 +68,19 @@
 .passage-grid [data-color] {
   --mark: light-dark(#e5b342, #ebc96e);
 }
-.passage-grid [data-color='mint'] {
+.passage-grid [data-color='green'] {
   --mark: light-dark(#55a288, #79c6aa);
 }
-.passage-grid [data-color='rose'] {
-  --mark: light-dark(#ce7483, #f8a6a9);
+.passage-grid [data-color='red'] {
+  --mark: light-dark(#d35259, #ff8c92);
+}
+.passage-grid [data-color='blue'] {
+  --mark: light-dark(#4084d2, #92caff);
+}
+.passage-scroll button[data-style='underline'] .dot {
+  height: 3px;
+  width: 10px;
+  border-radius: 2px;
 }
 .passage-scroll button {
   min-width: 0;

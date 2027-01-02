@@ -268,7 +268,12 @@ export function workspaceActions(w: Workspace, actions: Action[]) {
       icon: Layers,
       run: () => (w.page === 'review' ? show(null) : due.length ? review() : go('cards')),
     },
-    { label: 'Library', icon: LibraryBig, run: () => w.visitLibrary() },
+    {
+      label: 'Library',
+      detail: w.resumeBook && 'Resume ' + w.resumeBook,
+      icon: LibraryBig,
+      run: () => w.visitLibrary(),
+    },
     { label: 'All books', detail: 'Browse the library', icon: LibraryBig, run: () => go('library') },
     { label: 'Studio', icon: PanelsTopLeft, detail: 'Boards & synthesis', run: () => go('studio') },
     {

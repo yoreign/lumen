@@ -84,7 +84,7 @@ export function usePage(
     doc
       .render(host, page, width, controller.signal)
       .then((content) => {
-        if (!controller.signal.aborted) setLoaded({ content, page, index: textIndex(content) })
+        if (!controller.signal.aborted) setLoaded({ content, page, index: textIndex(content, page) })
       })
       .catch((reason) => {
         if (!controller.signal.aborted) setError(message(reason))
@@ -114,6 +114,8 @@ export function usePosition({
   loaded,
   location,
   marks,
+  held,
+  selected,
   query,
   panelOpen,
   viewport,
@@ -127,6 +129,8 @@ export function usePosition({
   loaded: LoadedPage | undefined
   location: Location
   marks: ReaderProps['highlights']
+  held: Source[]
+  selected?: Source
   hidden: Set<string>
   query: string
   panelOpen: boolean
@@ -309,8 +313,8 @@ export function usePosition({
 
   useLayoutEffect(() => {
     if (loaded?.page === location.page)
-      return paintRanges(loaded.index, marks, query, hidden, location.focus)
-  }, [loaded, marks, query, location, hidden])
+      return paintRanges(loaded.index, marks, query, hidden, location.focus, held, selected)
+  }, [loaded, marks, query, location, hidden, held, selected])
 
   return { scroll, record, preview, snapshot }
 }

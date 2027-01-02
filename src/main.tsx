@@ -438,6 +438,8 @@ function App({ store, recovered }: { store: Store; recovered: Recovered[] }) {
     if (kind === 'backup') toast('Backup loaded')
     if (kind === 'fresh') toast('Fresh library ready')
   }
+  const resumeBook =
+    page === 'library' || (page === 'reader' && !visit().checkingSource) ? undefined : reading.book
   const ctx: Workspace = {
     rememberReview,
     selectedNote,
@@ -470,11 +472,12 @@ function App({ store, recovered }: { store: Store; recovered: Recovered[] }) {
     id,
     plan,
     go,
+    resumeBook: resumeBook?.title,
     visitLibrary() {
       // Only workspace navigation resumes a book. Explicit shelf links,
       // imports, book recall and browser history keep their own destinations.
-      if (reading.book && page !== 'reader' && page !== 'library') {
-        navigate('reader', reading.book.id)
+      if (resumeBook) {
+        navigate('reader', resumeBook.id)
         return 'reader'
       }
       go('library')

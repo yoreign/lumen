@@ -1,3 +1,4 @@
+import { markTerms } from '../marks'
 import { fromHighlight, takeHighlight } from '../passages'
 import type { Flashcard } from '../recall/types'
 import type { Book, Highlight, Library, Note, Source } from '../types'
@@ -7,7 +8,7 @@ import { normalizeTopics, topicLine } from '../zettel/topics'
 import type { Bookmark } from './Bookmarks'
 
 export type Entry = { id: string; title: string; source: Source } & (
-  | { kind: 'highlight'; color: string }
+  | { kind: 'highlight'; color: string; style?: Highlight['style'] }
   | { kind: 'bookmark' }
   | { kind: 'note'; note: Note; mark?: Highlight }
   | { kind: 'card'; card: Flashcard }
@@ -69,6 +70,7 @@ export function bookEntries(
       id: mark.id,
       kind: 'highlight',
       color: mark.color,
+      style: mark.style,
       title: mark.quote,
       source: fromHighlight(mark),
     })
@@ -92,12 +94,18 @@ export function bookEntries(
 export function matches(row: Entry, query: string, format?: Book['format']) {
   // Existing names remain searchable even when the entry is shown by passage.
   if (!query || row.title.toLowerCase().includes(query)) return true
-  if (format && entryPlace(format, row.source.page).toLowerCase().includes(query)) return true
-  if (row.kind === 'highlight') return row.color.toLowerCase().includes(query)
+  if (
+    format &&
+    (row.source.parts ?? [row.source]).some(({ page }) =>
+      entryPlace(format, page).toLowerCase().includes(query),
+    )
+  )
+    return true
+  if (row.kind === 'highlight') return markTerms(row).some((term) => term.includes(query))
   if (row.source.quote.toLowerCase().includes(query)) return true
   if (row.kind === 'note')
     return (
-      row.mark?.color.toLowerCase().includes(query) ||
+      (row.mark && markTerms(row.mark).some((term) => term.includes(query))) ||
       row.note.body.toLowerCase().includes(query) ||
       row.note.question?.toLowerCase().includes(query) ||
       topicLine(row.note.tags).toLowerCase().includes(query)

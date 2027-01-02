@@ -1,4 +1,5 @@
 import { ArrowUpRight, BookOpen } from 'lucide-react'
+import { passagePlace } from '../passages'
 import { useWorkspace } from '../context'
 import type { Source } from '../types'
 import './citation.css'
@@ -6,7 +7,7 @@ import './citation.css'
 export function Citation({ source }: { source: Source }) {
   const { data, openSource } = useWorkspace()
   const book = data.books.find((b) => b.id === source.bookId)
-  const location = (book?.format === 'epub' ? 'Section ' : 'Page ') + source.page
+  const location = passagePlace(source, book?.format)
   return (
     <div className="source-quote">
       {!!source.quote.trim() && <p dir="auto">{source.quote}</p>}
