@@ -215,6 +215,8 @@ test('an earlier save cannot close a comment reopened from the margin', async ({
   await withBlockedWrite(page, async () => {
     await body(page).press('Control+Enter')
     await expect(row(page)).toContainText(text)
+    await expect(form(page).getByRole('status')).toHaveText('Saving…')
+    await expect(body(page)).not.toBeEditable()
     await button(row(page), 'Edit comment').click()
     await expect(body(page)).toBeEditable()
   })

@@ -159,8 +159,16 @@ export function MarginNote({
       const panel = field?.closest('.reader-panel')
       if (field && panel && document.activeElement === field) {
         panel.scrollTop = 0
-        if (field.getBoundingClientRect().bottom > panel.getBoundingClientRect().bottom - 12)
-          field.scrollIntoView({ block: 'end' })
+        // The quote measures its text and may insert "Show full quote" in a
+        // second render. Wait for that layout before revealing the field.
+        const frame = requestAnimationFrame(() => {
+          if (
+            document.activeElement === field &&
+            field.getBoundingClientRect().bottom > panel.getBoundingClientRect().bottom - 12
+          )
+            field.scrollIntoView({ block: 'end' })
+        })
+        return () => cancelAnimationFrame(frame)
       }
       return
     }
@@ -307,8 +315,8 @@ export function MarginNote({
               {held ? 'Discard edits' : 'Done'}
             </button>
           )}
-          {held ? (
-            <small>
+          {held || writing ? (
+            <small role={writing ? 'status' : undefined}>
               {writing ? 'Saving…' : transientOnly() ? 'Draft · until reload' : 'Draft · this tab'}
             </small>
           ) : (
