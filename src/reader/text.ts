@@ -155,13 +155,23 @@ export function textIndex(root: HTMLElement, page: number) {
   function visibleRect(passage: Passage, viewport: HTMLElement, previous: DOMRect) {
     const bounds = viewport.getBoundingClientRect()
     let closest: DOMRect | undefined
+    const visible: DOMRect[] = []
     for (const range of ranges(passage)) {
       const rect = range.getBoundingClientRect()
-      if (
-        intersects(rect, bounds) &&
-        (!closest || Math.abs(rect.top - previous.top) < Math.abs(closest.top - previous.top))
-      )
+      if (!intersects(rect, bounds)) continue
+      visible.push(rect)
+      if (!closest || Math.abs(rect.top - previous.top) < Math.abs(closest.top - previous.top))
         closest = rect
+    }
+    // Position the desktop toolbar outside the entire group whenever it
+    // fits. For a long stretch of text, stay near the tapped excerpt.
+    if (visible.length > 1) {
+      const top = Math.min(...visible.map((r) => r.top))
+      const bottom = Math.max(...visible.map((r) => r.bottom))
+      if (top - bounds.top >= 144 || bounds.bottom - bottom >= 144) {
+        const left = Math.min(...visible.map((r) => r.left))
+        return new DOMRect(left, top, Math.max(...visible.map((r) => r.right)) - left, bottom - top)
+      }
     }
     return closest
   }

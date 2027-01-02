@@ -227,8 +227,12 @@ function LinkedNotes({
 function actionPosition(bounds: DOMRect, clip?: Clip, choices?: NoteChoices): CSSProperties {
   if (choices?.point) {
     const x = choices.point.x - bounds.left
-    const y = choices.point.y - bounds.top
-    const above = y > bounds.height / 2
+    const click = choices.point.y - bounds.top
+    const before = clip ? clip.rect.top - bounds.top : 0
+    const after = clip ? bounds.bottom - clip.rect.bottom : 0
+    const group = clip?.source.parts && Math.max(before, after) >= 264
+    const above = group ? before > after : click > bounds.height / 2
+    const y = group ? (above ? before : bounds.height - after) : click
     const edge = Math.min(clip ? 324 : 184, bounds.width / 2)
     return {
       left: Math.max(edge, Math.min(bounds.width - edge, x)),

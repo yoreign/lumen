@@ -274,7 +274,7 @@ export function MarginNote({ book, page, pageSource, visit, request, onHandled, 
               {writing ? 'Saving…' : transientOnly() ? 'Draft · until reload' : 'Draft · this tab'}
             </small>
           ) : (
-            !original && <kbd title="Add comment">M</kbd>
+            !original && <kbd title="Add comment">m</kbd>
           )}
         </div>
         {source.quote && (

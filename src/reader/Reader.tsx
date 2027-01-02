@@ -119,9 +119,10 @@ function OpenBook(props: ReaderProps) {
     [book.id, highlights],
   )
   const { data, show, edit } = useWorkspace()
+  const selectedSource = clip?.source
   const candidate = useMemo(
-    () => (joining && clip ? combine(data, held, clip.source) : undefined),
-    [held, clip, data],
+    () => (joining && selectedSource ? combine(data, held, selectedSource) : undefined),
+    [held, selectedSource, data],
   )
   const selectedEntry = !joining && clip ? entryForSource(data, clip.source) : undefined
   const markId = joining
@@ -725,6 +726,29 @@ function OpenBook(props: ReaderProps) {
   const issue = problem || error
   const picker = compactTools && clip && active ? cursor.current : undefined
   const picking = !!picker
+  // Holding and saving a passage adds or removes the Join bar. Remeasure
+  // after that reflow so the toolbar cannot land on the joined words.
+  const actionSource = candidate?.source ?? clip?.source
+  useLayoutEffect(() => {
+    const area = viewport.current
+    if (!area || !loaded || compactTools || !actionSource?.parts || !clip) return
+    const update = () => {
+      const rect = loaded.index.visibleRect(actionSource, area, clip.rect)
+      if (!rect) return
+      setClip((last) => {
+        if (last?.source !== clip.source) return last
+        const { x, y, width, height } = last.rect
+        return rect.x === x && rect.y === y && rect.width === width && rect.height === height
+          ? last
+          : { ...last, rect }
+      })
+    }
+    update()
+    const observer = new ResizeObserver(update)
+    observer.observe(area)
+    observer.observe(loaded.content)
+    return () => observer.disconnect()
+  }, [actionSource, loaded, compactTools, clip?.source])
   useLayoutEffect(() => {
     const box = viewport.current
     if (!picking || !box || !loaded) return

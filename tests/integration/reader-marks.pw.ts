@@ -138,6 +138,42 @@ test('two phrases in one line share a comment, stay distinct in recall and survi
   await expect(row).toHaveCount(0)
 })
 
+test('joining two sentences leaves both visible before and after the toolbar reflows', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1432, height: 840 })
+  await page.goto('/#reader/guide-1')
+  await ready(page)
+  await page.keyboard.press('h')
+  await expect(page.getByRole('heading', { name: 'Feedback loops' })).toBeVisible()
+  await ready(page)
+  const first = 'As ice melts, darker water absorbs more sunlight.'
+  const second = 'A reinforcing loop amplifies change in either direction.'
+  await select(page, first)
+  await page.keyboard.press('+')
+  await select(page, second)
+  await expect(preview(page)).toBeVisible()
+  async function unobstructed() {
+    return page.locator('.reader-actions').evaluate((el) => {
+      const toolbar = el.getBoundingClientRect()
+      const ranges = CSS.highlights.get('reader-blue') ?? [
+        ...Array.from(CSS.highlights.get('reader-held') ?? []),
+        window.getSelection()?.getRangeAt(0),
+      ]
+      const rects = Array.from(ranges, (r) => (r as Range).getBoundingClientRect())
+      return rects.length === 2 && rects.every((r) => r.bottom <= toolbar.top || r.top >= toolbar.bottom)
+    })
+  }
+  await expect.poll(unobstructed).toBe(true)
+  await button(page, 'Highlight in blue').click()
+  await expect.poll(() => painted(page, 'blue')).toEqual([first, second])
+  await expect.poll(unobstructed).toBe(true)
+  await page.keyboard.press('Escape')
+  await clickPaint(page, 'blue', 1)
+  await expect(preview(page)).toBeVisible()
+  await expect.poll(unobstructed).toBe(true)
+})
+
 test('dragged excerpts share one stable citation in a main note and a flashcard', async ({ page }) => {
   await read(page)
   // Exercise native selectionchange and pointer events, including the gap
@@ -293,6 +329,8 @@ test('joining an earlier page to a saved PDF comment preserves the entry and its
   await page.keyboard.press('l')
   await expect(page.getByLabel('Jump to page')).toHaveValue('2')
   await ready(page)
+  const canvas = page.locator('.reader-body canvas')
+  const fullWidth = await canvas.evaluate((el) => el.clientWidth)
   await select(page, 'Another chance')
   await button(page, 'Highlight in blue').click()
   await button(page, 'Flag for Inbox').click()
@@ -304,6 +342,10 @@ test('joining an earlier page to a saved PDF comment preserves the entry and its
   await expect(row).toContainText('Connect this to the introduction')
   const id = await row.getAttribute('data-entry-id')
   await button(page, 'Margin').click()
+  // Closing the margin replaces the PDF canvas and its text layer.
+  await expect.poll(() => canvas.evaluate((el) => el.clientWidth)).toBe(fullWidth)
+  await ready(page)
+  await expect.poll(() => painted(page, 'blue')).toEqual(['Another chance'])
   await clickPaint(page, 'blue')
   await button(page, 'Join passages').click()
   await page.keyboard.press('h')
