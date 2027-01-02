@@ -39,7 +39,9 @@ To jot an unrelated thought, leave any text field and press **g j**. **Ctrl/⌘+
 2. Skip the material you want to leave out and select the next passage. You can turn pages or sections within the same book. On a phone, tap the next passage. The preview shows both excerpts in reading order with an ellipsis between them.
 3. Choose **Highlight** (**Shift+H**), **Underline** (**u**) or a color. To include more passages, choose **Add another** (**+**) before the next selection. If you’ve already held both, choose **Save**. **Esc** or **Cancel** discards the unfinished join.
 
-For example, selecting “Stars” and “after dusk” in “Stars are visible after dusk” saves **Stars … after dusk**. The middle words keep their original appearance. A chain in the margin marks the connection. Tap either part to see the whole entry, switch between excerpts, add a comment or change the style. A single flag, citation or flashcard can refer to the combined quote.
+For example, in _Living Systems_ you can connect “As ice melts, darker water absorbs more sunlight” to the paragraph’s final sentence. The middle words keep their original appearance. A dotted line and a chain in the margin mark the connection. Tap either part to see the whole entry, switch between excerpts, add a comment or change the style. A single flag, citation or flashcard can refer to the combined quote.
+
+![A blue dotted line connects two sentences about feedback loops. The margin shows one reference entry with an ellipsis in the quote and one comment.](joined-passages.png)
 
 Choose yellow, green, red or blue. On a phone, tap **Marked** after saving to see the colors. Switching between a filled highlight and an underline keeps the color. Recoloring keeps the style. To extend an existing highlight, tap it and choose **Join** before you use the entry elsewhere. Lumen protects entries that other notes or drafts already use. Start a new selection to keep those citations intact.
 

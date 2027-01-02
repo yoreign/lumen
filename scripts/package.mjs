@@ -34,6 +34,7 @@ const roots = new Set([
   'index.html',
   'public/appearance.js',
   'docs/moonlight.webp',
+  'docs/joined-passages.png',
   'package-lock.json',
   'public/potion-en-v1.bin',
   'package.json',
