@@ -41,3 +41,19 @@ Run `node --test tests/update-bundle.mjs tests/updates.mjs tests/update-journey.
 To test the exact upgrade from the previous release, also run `LUMEN_PREVIOUS_DIR=/path/to/previous-checkout node --test tests/update-journey.mjs` after `npm run release`. Use a trusted previous source checkout with a built `dist` folder. The rehearsal uses its app and both launchers with the current `release/Lumen-update-v1.gz` and a local test feed. It restyles a saved mark in the margin, checks that the original comment and identifiers survive, then creates and exports a joined underline after upgrading.
 
 For a compatible stable GitHub release, attach that exact gzip file under its original name to the matching tag, such as `v2.4.0` for version `2.4.0`. Check that the release asset's SHA-256 digest matches the packaging output. Only offer this format for app builds compatible with the existing launchers. A release requiring launcher changes should omit this asset and explain the migration in its release notes.
+
+### Stage the five downloads on GitHub
+
+Maintainers can run **Stage a Lumen release** by hand from the Actions tab. It accepts an empty, stable draft with a `v` tag targeting the exact current commit on `main`. It never publishes the release or overwrites an asset.
+
+First, build and test the downloads in a clean checkout with Node 24.22.3. Use the commit timestamp to make the ZIP files reproducible.
+
+```sh
+npm ci
+SOURCE_DATE_EPOCH=$(git log -1 --format=%ct) npm run release
+npm run trial
+(cd release && sha256sum Lumen-Codex.zip Lumen-local.zip Lumen-source.zip Lumen-trial.html Lumen-update-v1.gz | sha256sum)
+gh api repos/yoreign/lumen/releases --jq '.[] | select(.draft) | [.id, .tag_name, .target_commitish]'
+```
+
+Enter the numeric draft ID and the 64-character checksum from the command above. GitHub rebuilds from source with read access. A separate job verifies all five files against that checksum and attaches them to the draft. Check the filenames, release notes and GitHub digests before publishing. An unpublished draft stays invisible to the in-app updater.

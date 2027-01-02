@@ -151,6 +151,20 @@ test('an extracted source rebuild uses its file list without Git or untracked fi
   assert.throws(() => build(source), /Invalid file name/)
 })
 
+test('the same release timestamp produces identical archive bytes in different time zones', () => {
+  function rebuild(TZ) {
+    execFileSync(process.execPath, ['scripts/package.mjs'], {
+      cwd: root,
+      env: { ...process.env, TZ, SOURCE_DATE_EPOCH: '1798872497' },
+      timeout: 15000,
+    })
+    return ['Lumen-source', 'Lumen-local', 'Lumen-Codex'].map((name) =>
+      readFileSync(join(root, 'release', name + '.zip')),
+    )
+  }
+  assert.deepEqual(rebuild('Pacific/Honolulu'), rebuild('Asia/Tokyo'))
+})
+
 for (const python of [false, true])
   test(
     'start, refuse a busy port and restart with ' + (python ? 'Python' : 'Node'),

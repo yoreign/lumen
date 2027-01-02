@@ -30,6 +30,7 @@ const shared = new Set([
 ])
 const roots = new Set([
   '.gitattributes',
+  '.github/workflows/stage-release.yml',
   '.gitignore',
   '.prettierrc.json',
   'index.html',
@@ -52,7 +53,8 @@ const content =
 function read(path) {
   let prefix = ''
   for (const part of path.split('/')) {
-    assert(/^[\w-][\w. -]*$/.test(part) || (!prefix && roots.has(part)), 'Invalid file name: ' + path)
+    const knownRoot = !prefix && (roots.has(part) || part === '.github')
+    assert(/^[\w-][\w. -]*$/.test(part) || knownRoot, 'Invalid file name: ' + path)
     prefix += (prefix ? '/' : '') + part
     assert(!lstatSync(prefix).isSymbolicLink(), 'Linked paths are not release files: ' + path)
   }
@@ -157,6 +159,14 @@ for (const [path, bytes] of source) {
 }
 
 mkdirSync('release', { recursive: true })
+// Reproduce all three ZIPs on a second machine without relying on its clock.
+// ZIP stores local time without a zone. Normalize only this packaging process.
+const epoch = process.env.SOURCE_DATE_EPOCH
+const mtime = epoch === undefined ? undefined : Number(epoch) * 1000
+if (mtime !== undefined) {
+  assert(/^\d+$/.test(epoch) && Number.isSafeInteger(mtime), 'Invalid SOURCE_DATE_EPOCH')
+  process.env.TZ = 'UTC'
+}
 function pack(name, files) {
   const entries = {}
   for (const [path, bytes] of files) {
@@ -164,7 +174,7 @@ function pack(name, files) {
     entries[name + '/' + path] = [bytes, { os: 3, attrs: mode << 16 }]
   }
   const outfile = 'release/' + name + '.zip'
-  const bytes = zipSync(entries, { level: 6 })
+  const bytes = zipSync(entries, { level: 6, mtime })
   writeFileSync(outfile, bytes)
   const verify = unzipSync(readFileSync(outfile))
   assert.equal(Object.keys(verify).length, files.size)
