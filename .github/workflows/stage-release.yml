@@ -1,5 +1,5 @@
 name: Verify Lumen 2.4.0
-run-name: Check positioning of saved comments on touch screens
+run-name: Verify touch controls and keyboard focus in WebKit
 on: workflow_dispatch
 
 permissions:
@@ -12,7 +12,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        engine: [chromium, firefox, webkit]
+        engine: [webkit]
     env:
       LUMEN_BROWSER: ${{ matrix.engine }}
     steps:
@@ -46,17 +46,17 @@ jobs:
           export default defineConfig({
             ...config,
             testDir: '../tests/integration',
-            workers: 2,
+            workers: 1,
             retries: 0,
-            timeout: 135000,
-            expect: { timeout: 20000 },
+            timeout: 45000,
+            expect: { timeout: 8000 },
             outputDir: './checked-results',
             reporter: [['list'], ['github']],
-            use: { ...config.use, browserName: process.env.LUMEN_BROWSER, launchOptions: {}, baseURL: url },
+            use: { ...config.use, browserName: process.env.LUMEN_BROWSER, launchOptions: {}, actionTimeout: 9000, baseURL: url },
             webServer: {command: 'cd .. && node serve.mjs --dir .cache/verified/Lumen-local/dist --port 4186', url, timeout: 60000},
           })
           CONFIG
-          node_modules/.bin/playwright test -c .cache/verified.config.ts reader-mark-editor.pw.ts --repeat-each=2
+          node_modules/.bin/playwright test -c .cache/verified.config.ts reader-mark-editor.pw.ts --grep Touch
       - name: Keep failure diagnostics from disposable profiles
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

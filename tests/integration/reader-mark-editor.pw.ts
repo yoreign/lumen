@@ -231,13 +231,19 @@ test.describe('Touch', () => {
   }) => {
     await read(page)
     await button(page, 'Select text').tap()
+    await inspectPanel(page, "await button(page, 'Select text').tap()")
     await button(page, 'Add comment').tap()
+    await inspectPanel(page, "await button(page, 'Add comment').tap()")
     await body(page).fill('Why does it feel familiar?')
+    await inspectPanel(page, "await body(page).fill('Why does it feel familiar?')")
     await button(form(page), 'Save comment').tap()
+    await inspectPanel(page, "await button(form(page), 'Save comment').tap()")
     await expect(row(page)).toContainText('Why does it feel familiar?')
     const id = await row(page).getAttribute('data-entry-id')
     await button(row(page), 'Edit comment').tap()
+    await inspectPanel(page, "await button(row(page), 'Edit comment').tap()")
     const margin = form(page)
+    await inspectPanel(page, 'const margin = form(page)')
     await expect(body(page)).toBeFocused()
     await expect(body(page)).toBeInViewport({ ratio: 1 })
     await selected(margin, 'None')
@@ -255,15 +261,32 @@ test.describe('Touch', () => {
     const top = await button(margin, 'Highlight').evaluate((el) => el.getBoundingClientRect().top)
     expect(top).toBeGreaterThanOrEqual(bottom)
     await button(margin, 'Underline').tap()
+    await inspectPanel(page, "await button(margin, 'Underline').tap()")
     await button(margin, color('blue')).tap()
+    await inspectPanel(page, "await button(margin, color('blue')).tap()")
     await selected(margin, 'Underline', 'blue')
     await expect(button(margin, 'Save comment')).toBeEnabled()
     await button(margin, 'Save comment').tap()
+    await inspectPanel(page, "await button(margin, 'Save comment').tap()")
     await expect(row(page)).toHaveAttribute('data-entry-id', id!)
     await expect(row(page)).toHaveAttribute('data-style', 'underline')
     await expect(row(page)).toHaveAttribute('data-highlight', 'blue')
     await expect(row(page)).toContainText('Why does it feel familiar?')
     await button(page, 'Close panel').tap()
+    await inspectPanel(page, "await button(page, 'Close panel').tap()")
     await expect.poll(() => paint(page, 'underline-blue')).toEqual(['Fluency and familiarity'])
   })
 })
+
+async function inspectPanel(page: Page, step:string) {
+ console.log('MEASURE',step,JSON.stringify(await page.evaluate(()=> {
+   const form=document.querySelector('.reader-margin')
+   const panel=document.querySelector('.reader-panel')
+   const metric=(e:Element|null|undefined)=>{
+     if(!e)return
+     const rect=e.getBoundingClientRect()
+     return [rect.top,rect.bottom,e.getAttribute('aria-label')??e.getAttribute('class')]
+   }
+   return [panel?.scrollTop,metric(document.activeElement),metric(form),metric(form?.querySelector('.entry-mark-editor')),metric(form?.querySelector('textarea')),metric(form?.querySelector('.reader-margin-tools')),metric(panel?.querySelector('.reader-quote-options'))]
+ })))
+}
