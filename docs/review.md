@@ -1,5 +1,27 @@
 # Independent review and verification
 
+## Lumen 2.4.0 • Reading and marginalia
+
+We tested [the 2.4.0 app](https://github.com/yoreign/lumen/commit/5bfce37dcf209868b26becba70d0d19ab54e9e49) with disposable libraries. A clean build from the source ZIP on Linux with Node.js 24.22.3 reproduced all five downloads byte for byte. Node.js 22.18 and 24.22 and Python 3.12 and 3.13 each served all 409 packaged app files with identical contents.
+
+| Check | Result |
+| --- | --- |
+| Unit tests | 745 passed in 95 files |
+| Packaging, launchers, Codex connector and updates | 19 passed |
+| [Browser suite](https://github.com/yoreign/lumen/actions/runs/53271298326) | 591 passed in Chromium, 590 in Firefox and 590 in WebKit. One Chromium-only worker test was skipped in the other engines. |
+| Joined highlights in PDFs and EPUBs | 96 rendering checks passed. Each omitted gap stayed clear in light and dark themes. |
+| [In-place updates from 2.3.0](https://github.com/yoreign/lumen/actions/runs/53271315901) | All nine passed on Windows Server 2025, macOS 15 and Ubuntu 24.04 |
+
+### Reading and editing
+
+- Library returned to the book after opening a note, Flow, Studio or a different book’s citation. Two tabs kept separate books. We also tested leaving before the scroll event, turning pages with text selected and typing while a highlight was saving.
+- One [joined reference](reading.md#join-passages) spanning two PDF pages kept its ID, comment and Inbox flag through all eight combinations of color and style. We checked the preview, saved, reloaded and compared the exported data each time. Separate checks covered 32 excerpts selected out of order, a printed ellipsis and mixed-language text.
+- Chromium passed 137 layout checks at 25 viewport sizes. Across 108 automated scans in Day, Night and Moonlight, axe reported no violations of the tested accessibility rules. Touch checks used browser emulation.
+
+### Upgrades
+
+We tested the [2.3.0 client](https://github.com/yoreign/lumen/commit/e40b6447320bb1543b2b4f25e5adfe9919c145d3) with a local update feed. Checks covered a second tab, offline access, restarting the launcher, recovering a damaged installation and turning an existing mint highlight into an underline in the margin. Manual upgrades from 2.2.1 and 2.3.0 retained all 16 test notes and 19,457 bytes of attachments. All three browsers transferred the offline trial library into the local edition. See the [upgrade guide](upgrade-2.4.md).
+
 ## Lumen 2.3.0 • Everyday use and in-app updates
 
 We extracted the source archive built from [this revision](https://github.com/yoreign/lumen/commit/5aa9fc706b151f974ffeea7c1f34db5a33f106f5). On Linux with Node.js 24.22.3, we installed dependencies from the offline npm cache and rebuilt the app. The browser suite ran in fresh Chromium contexts. Its build from that source matched the packaged app byte for byte. All books and notes used for these checks were disposable.
