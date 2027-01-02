@@ -1,5 +1,5 @@
 name: Verify Lumen 2.4.0
-run-name: Verify touch controls and keyboard focus in WebKit
+run-name: Verify 2.4.0 downloads, trial transfer and the complete three-browser suite
 on: workflow_dispatch
 
 permissions:
@@ -12,33 +12,37 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        engine: [webkit]
+        engine: [chromium, firefox, webkit]
     env:
       LUMEN_BROWSER: ${{ matrix.engine }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: 0f47f35b1877a98aa44c198469da9ae70b9e18cd
+          ref: 124d4388e504617960ad7d54d132ce0dd8ce4a27
           persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '24.22.3'
           package-manager-cache: false
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          path: .cache/qa
-          persist-credentials: false
-          sparse-checkout: |
-            src/reader/MarginNote.tsx
-            tests/integration/reader-mark-editor.pw.ts
-          sparse-checkout-cone-mode: false
-      - name: Exercise the narrow margin and full editor
+      - name: Build and match the candidate downloads
         run: |
-          cp .cache/qa/src/reader/MarginNote.tsx src/reader/
-          cp .cache/qa/tests/integration/reader-mark-editor.pw.ts tests/integration/
           npm ci --no-audit --no-fund
-          node_modules/.bin/playwright install --with-deps "$LUMEN_BROWSER"
-          npm run build -- --bypass-lock --outDir .cache/verified/Lumen-local/dist --logLevel warn
+          SOURCE_DATE_EPOCH=$(git log -1 --format=%ct) npm run release
+          npm run trial
+          unzip -q release/Lumen-local.zip 'Lumen-local/dist/*' -d .cache/verified
+          cd release
+          sha256sum Lumen-Codex.zip Lumen-local.zip Lumen-source.zip Lumen-trial.html Lumen-update-v1.gz | sha256sum | grep '^ac920ef47206dd0675b5a561c40c584aaa644808a0bdda271ca49f8f72216822 '
+      - name: Install the chosen engine
+        run: node_modules/.bin/playwright install --with-deps "$LUMEN_BROWSER"
+      - name: Open the trial as a local file and transfer its library
+        id: trial
+        run: node tests/trial.mjs release/Lumen-trial.html .cache/verified/Lumen-local/dist
+      - name: Check the actual pixels on the unmarked gap and both joined selections
+        if: ${{ !cancelled() && (steps.trial.outcome == 'success' || steps.trial.outcome == 'failure') }}
+        run: node tests/painted-marks.mjs .cache/verified/Lumen-local/dist
+      - name: Run the complete browser suite against the verified app
+        if: ${{ !cancelled() && (steps.trial.outcome == 'success' || steps.trial.outcome == 'failure') }}
+        run: |
           cat > .cache/verified.config.ts <<'CONFIG'
           import { defineConfig } from '@playwright/test'
           import config from '../playwright.config'
@@ -46,17 +50,17 @@ jobs:
           export default defineConfig({
             ...config,
             testDir: '../tests/integration',
-            workers: 1,
+            workers: 2,
             retries: 0,
-            timeout: 45000,
-            expect: { timeout: 8000 },
+            timeout: 135000,
+            expect: { timeout: 20000 },
             outputDir: './checked-results',
             reporter: [['list'], ['github']],
-            use: { ...config.use, browserName: process.env.LUMEN_BROWSER, launchOptions: {}, actionTimeout: 9000, baseURL: url },
+            use: { ...config.use, browserName: process.env.LUMEN_BROWSER, launchOptions: {}, baseURL: url },
             webServer: {command: 'cd .. && node serve.mjs --dir .cache/verified/Lumen-local/dist --port 4186', url, timeout: 60000},
           })
           CONFIG
-          node_modules/.bin/playwright test -c .cache/verified.config.ts reader-mark-editor.pw.ts --grep Touch
+          node_modules/.bin/playwright test -c .cache/verified.config.ts
       - name: Keep failure diagnostics from disposable profiles
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
