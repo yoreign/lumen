@@ -53,6 +53,7 @@ before(() => {
   for (const path of [
     'docs/portable.md',
     'docs/local-codex.md',
+    'docs/upgrade-2.4.md',
     'output/pdf/lake-feedback.pdf',
     'output/pdf/lumen-keyboard-guide.pdf',
     'README.md',
@@ -123,10 +124,10 @@ test('Codex needs one extraction for setup, the runnable edition and matching so
   assert.equal(Object.keys(combined).length, Object.keys(editions).length + 1)
   for (const [path, bytes] of Object.entries(editions))
     assert.deepEqual(combined['Lumen-Codex/' + path], bytes, path)
-  assert.match(
-    readFileSync(join(kit, 'START HERE.md'), 'utf8'),
-    /\(Lumen-local\/docs\/local-codex\.md\)/,
-  )
+  const instructions = readFileSync(join(kit, 'START HERE.md'), 'utf8')
+  assert.match(instructions, /\(Lumen-local\/docs\/local-codex\.md\)/)
+  assert.match(instructions, /\(Lumen-local\/docs\/upgrade-2\.4\.md\)/)
+  assert.doesNotMatch(instructions, /\]\(docs\//)
   assert.ok(statSync(join(kit, 'Lumen-local/Start Lumen.command')).mode & 0o100)
 })
 

@@ -176,7 +176,7 @@ pack('Lumen-source', source)
 // bytes as the two independent editions, including platform launchers.
 const instructions = new TextDecoder()
   .decode(source.get('LOCAL-SETUP.md'))
-  .replace('(docs/local-codex.md)', '(Lumen-local/docs/local-codex.md)')
+  .replaceAll('](docs/', '](Lumen-local/docs/')
 const kit = new Map([['START HERE.md', new TextEncoder().encode(instructions)]])
 for (const [dir, files] of [
   ['Lumen-local', portable],
