@@ -23,6 +23,7 @@ type PanelProps = Pick<
   readingArea: RefObject<HTMLElement | null>
   marginRequest?: { source?: Source }
   onMarginHandled: () => void
+  previewMark: (mark?: Highlight) => void
   current?: Bookmark
   toggleBookmark: () => void
   jump: (place: Bookmark) => void
@@ -125,6 +126,7 @@ function Notebook({
   readingArea,
   marginRequest,
   onMarginHandled,
+  previewMark,
   openNote,
   onDeleteHighlight,
   page,
@@ -145,6 +147,7 @@ function Notebook({
     <div className="reader-notebook" ref={notebook} onKeyDown={moveRow}>
       <MarginNote
         book={book}
+        previewMark={previewMark}
         page={page}
         pageSource={pageSource}
         visit={onVisit}

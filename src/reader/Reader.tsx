@@ -33,7 +33,7 @@ import { useWorkspace } from '../context'
 import { useStudyKeys } from '../navigation/useStudyKeys'
 import { markColor, type MarkColor, type MarkStyle } from '../marks'
 import { fromHighlight, onPage, passagePlace, samePassage } from '../passages'
-import type { ReaderProps, Source } from '../types'
+import type { Highlight, ReaderProps, Source } from '../types'
 import { editable, uid } from '../utils'
 import { entryForSource, entrySource, sourcesOf } from '../zettel/references'
 import { develop } from '../zettel/roles'
@@ -91,6 +91,7 @@ function OpenBook(props: ReaderProps) {
   const [choices, setChoices] = useState<NoteChoices>()
   const [capture, setCapture] = useState<CaptureTarget>()
   const [hidden, setHidden] = useState<Set<string>>(new Set())
+  const [previewMark, setPreviewMark] = useState<Highlight>()
   const [notice, setNotice] = useState('')
   const root = useRef<HTMLDivElement>(null)
   const viewport = useRef<HTMLDivElement>(null)
@@ -135,6 +136,14 @@ function OpenBook(props: ReaderProps) {
     () => marks.filter((mark) => onPage(mark, page) && !mark.hidden),
     [marks, page],
   )
+  // Editing can preview the color on the actual page. Hit testing, recall,
+  // export and all entry actions still use the committed marks.
+  const paintedMarks = useMemo(() => {
+    if (!previewMark || panel !== 'notebook' || hidden.size || !onPage(previewMark, page))
+      return pageMarks
+    const others = pageMarks.filter((mark) => mark.id !== previewMark.id)
+    return previewMark.hidden ? others : [...others, previewMark]
+  }, [previewMark, pageMarks, panel, hidden, page])
   const related = useMemo(
     () => notes.filter((note) => sourcesOf(note).some((source) => source.bookId === book.id)),
     [book.id, notes],
@@ -173,7 +182,7 @@ function OpenBook(props: ReaderProps) {
     active,
     loaded,
     location,
-    marks: pageMarks,
+    marks: paintedMarks,
     held,
     selected: clip?.source.parts ? clip.source : undefined,
     query: panel === 'search' ? search.query : '',
@@ -1022,8 +1031,8 @@ function OpenBook(props: ReaderProps) {
                 if (hit) setClip({ source: fromHighlight(hit.mark), rect: hit.rect })
               }}
             />
-            {loaded?.page === page && !hidden.size && pageMarks.some((m) => m.parts) && (
-              <JoinedLines index={loaded.index} marks={pageMarks} selected={markId} />
+            {loaded?.page === page && !hidden.size && paintedMarks.some((m) => m.parts) && (
+              <JoinedLines index={loaded.index} marks={paintedMarks} selected={markId} />
             )}
             {issue ? (
               <div className="reader-message" role="alert">
@@ -1168,6 +1177,7 @@ function OpenBook(props: ReaderProps) {
               panel={panel}
               readingArea={viewport}
               marginRequest={marginRequest}
+              previewMark={setPreviewMark}
               onMarginHandled={() => setMarginRequest(undefined)}
               doc={doc}
               marks={marks}

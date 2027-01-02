@@ -6,6 +6,8 @@ Choose **Join** (**+**) after selecting the first excerpt to [join passages](rea
 
 To change the color, tap the highlight and choose yellow, green, red or blue. On a phone, open **Marked** to see the color names. Recoloring keeps your comment and flag on the same entry.
 
+You can also open **Margin → Edit comment** or edit the reference entry in the full editor. Choose **Highlight**, **Underline** or **None** beneath the quote. Select a color to show the mark again. **Save comment** applies the change to every part of a joined quotation. You can leave the comment text as it is. See [writing in the margin](reading.md#write-in-the-margin).
+
 ## A short pass after reading
 
 1. Choose **Library** (**g l**). If your book reopens, choose **Library** again to see the shelves. Choose a shelf or filter the books, then press **h**. **Highlights** gathers visible marks from every matching book, including later pages of results.

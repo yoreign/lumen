@@ -1,5 +1,7 @@
 import { canUseWikiLink, indexNotes, literal, normalize, removeNote, rename, wiki } from './links'
 import { sameSource } from './passages'
+import type { MarkEdit } from './marks'
+import { saveEntryMark } from './zettel/entryMark'
 export { sameSource } from './passages'
 import { deleteEntry } from './zettel/deletion'
 import { entryForSource, sourcesOf, replaceCitation } from './zettel/references'
@@ -84,7 +86,7 @@ export function sameContent(a: Note, b: Note) {
   )
 }
 
-export function saveNote(d: Library, old: Note | undefined, note: Note): Library {
+export function saveNote(d: Library, old: Note | undefined, note: Note, mark?: MarkEdit): Library {
   note = normalizeNoteTopics(note)
   if (note.role === 'reference' && note.source && note.source.entryId !== note.id)
     note = { ...note, source: { ...note.source, entryId: note.id } }
@@ -100,7 +102,7 @@ export function saveNote(d: Library, old: Note | undefined, note: Note): Library
   }
   const next = { ...d, notes: rename(d.notes, old, note) }
   if (old && changed) next.noteHistory = remember(d, { kind: 'edit', note: old }, at)
-  return next
+  return saveEntryMark(next, note, mark)
 }
 
 export function setNoteLink(d: Library, from: string, to: string, linked = true): Library {

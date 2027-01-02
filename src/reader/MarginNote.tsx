@@ -4,11 +4,13 @@ import { noteCard, useWorkspace } from '../context'
 import { PassageCoach } from '../assistant/Coach'
 import { develop } from '../zettel/roles'
 import { entryForSource, entryName } from '../zettel/references'
+import { MarkEditor, MarkSample } from '../zettel/MarkEditor'
+import { entryMark, renderEntryMark, type EntryMark } from '../zettel/entryMark'
 import { TopicInput } from '../zettel/TopicInput'
 import { afterSave, discard, drafts, finishDraft, hold, isDraftHeld, transientOnly } from '../drafts'
-import { passagePlace, samePassage } from '../passages'
+import { passageKey, passagePlace, samePassage } from '../passages'
 import { saveNote } from '../versions'
-import type { Book, Note, Source } from '../types'
+import type { Book, Highlight, Note, Source } from '../types'
 import { modifierKey, uid } from '../utils'
 import './margin.css'
 
@@ -20,9 +22,10 @@ type Props = {
   request?: { source?: Source }
   onHandled: () => void
   onSaved: (id: string) => void
+  previewMark: (mark?: Highlight) => void
 }
 
-function MarginQuote({ quote }: { quote: string }) {
+function MarginQuote({ quote, mark }: { quote: string; mark?: EntryMark }) {
   const id = useId()
   const text = useRef<HTMLSpanElement>(null)
   const [clipped, setClipped] = useState(false)
@@ -69,25 +72,44 @@ function MarginQuote({ quote }: { quote: string }) {
           if (event.key === ' ') event.stopPropagation()
         }}
       >
-        {quote}
+        <MarkSample quote={quote} mark={mark} />
       </span>
     </div>
   )
 }
 
-export function MarginNote({ book, page, pageSource, visit, request, onHandled, onSaved }: Props) {
+export function MarginNote({
+  book,
+  page,
+  pageSource,
+  visit,
+  request,
+  onHandled,
+  onSaved,
+  previewMark,
+}: Props) {
   const { active, data, show, store, write, toast, card } = useWorkspace()
   const key = 'margin-' + book.id
   // The full editor and New → Resume update this same draft. Read the latest
   // copy when returning to the reader, including tags and explicit links.
   const [, refresh] = useReducer((value) => value + 1, 0)
   const held = drafts().find((item) => item.key === key)
-  // Opening a saved entry is read-only until the reader actually types.
+  // Opening a saved entry is read-only until the reader makes an edit.
   // In particular it shouldn't register a draft that blocks removal.
   const [selected, select] = useState<string>()
   const selectedEntry = selected && data.notes.find((entry) => entry.id === selected)
   const draft = held?.kind === 'note' ? held.draft : selectedEntry || {}
   const { body = '', tags = [], source = { bookId: book.id, page, quote: '' } } = draft
+  const edit = held?.kind === 'note' ? held.mark : undefined
+  const mark = entryMark(data, source, edit)
+  // Session drafts are deserialized on each read. Only a change to the
+  // passage or its appearance should redraw the preview on the page.
+  const previewKey = edit && mark && (mark.saved?.id ?? passageKey(source))
+  useLayoutEffect(() => {
+    if (!active || !previewKey || !mark) return
+    previewMark(renderEntryMark(mark))
+    return () => previewMark()
+  }, [active, previewKey, mark?.saved, edit?.color, edit?.style, edit?.hidden, previewMark])
   const original = draft.id ? data.notes.find((note) => note.id === draft.id) : undefined
   const label = passagePlace(source, book.format)
   const input = useRef<HTMLTextAreaElement>(null)
@@ -103,7 +125,7 @@ export function MarginNote({ book, page, pageSource, visit, request, onHandled, 
     pending.current = null
   }, [active, page, request])
 
-  function change(fields: Partial<Note>) {
+  function change(fields: Partial<Note>, appearance = edit) {
     pending.current = null
     // Read the viewport on the first edit, before the debounced library position
     // necessarily catches up. Later edits stay attached to the original place.
@@ -123,7 +145,7 @@ export function MarginNote({ book, page, pageSource, visit, request, onHandled, 
       !next.tags?.some(Boolean)
     )
       discard(key)
-    else hold({ key, kind: 'note', draft: next }, original)
+    else hold({ key, kind: 'note', draft: next, mark: fields.source ? undefined : appearance }, original)
     refresh()
   }
 
@@ -140,7 +162,7 @@ export function MarginNote({ book, page, pageSource, visit, request, onHandled, 
       }
       // A writer can add evidence to a note on the same page. Never silently
       // move an existing idea to a different page or replace its citation.
-      const blank = !held || (!draft.id && empty && !draft.title && !draft.links?.length)
+      const blank = !held || (!draft.id && !edit && empty && !draft.title && !draft.links?.length)
       if (blank) {
         if (held) discard(key)
         select(entry?.id)
@@ -188,8 +210,8 @@ export function MarginNote({ book, page, pageSource, visit, request, onHandled, 
     }
     pending.current = note
     // If the write fails, a retry updates the in-memory note without duplicating it.
-    hold({ key, kind: 'note', draft: { ...draft, id: note.id, source: note.source } }, old)
-    write((d) => saveNote(d, old, note))
+    hold({ key, kind: 'note', draft: { ...draft, id: note.id, source: note.source }, mark: edit }, old)
+    write((d) => saveNote(d, old, note, edit))
     finishDraft(store, key, () => {
       refresh()
       select(undefined)
@@ -279,7 +301,7 @@ export function MarginNote({ book, page, pageSource, visit, request, onHandled, 
         </div>
         {source.quote && (
           <div className="reader-margin-quote">
-            <MarginQuote key={source.quote} quote={source.quote} />
+            <MarginQuote key={source.quote} quote={source.quote} mark={mark} />
             {!draft.id && !source.entryId && !source.highlightId && (
               <button
                 type="button"
@@ -300,6 +322,7 @@ export function MarginNote({ book, page, pageSource, visit, request, onHandled, 
             )}
           </div>
         )}
+        {mark && <MarkEditor mark={mark} disabled={writing} onChange={(next) => change({}, next)} />}
         <textarea
           ref={input}
           rows={4}

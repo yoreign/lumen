@@ -12,6 +12,9 @@ import {
 import { NoteCoach } from './assistant/Coach'
 import type { Split } from './assistant/guidance'
 import { Citation } from './zettel/Citation'
+import { MarkEditor } from './zettel/MarkEditor'
+import { entryMark } from './zettel/entryMark'
+import type { MarkEdit } from './marks'
 import { TopicInput } from './zettel/TopicInput'
 import { normalizeTopics } from './zettel/topics'
 import { SourceEditor } from './zettel/Sources'
@@ -43,6 +46,7 @@ const Body = lazy(async () => ({ default: (await import('./Notes')).Body }))
 
 export default function NoteForm({
   draft,
+  initialMark,
   resumeBody = false,
   mapId,
   continueFrom,
@@ -53,12 +57,13 @@ export default function NoteForm({
   onFinish,
 }: {
   draft: Partial<Note>
+  initialMark?: MarkEdit
   resumeBody?: boolean
   mapId?: string
   continueFrom?: string
   placement?: Placement
   extraction?: Extraction
-  onDraft: (draft: Partial<Note>, placement?: Placement) => void
+  onDraft: (draft: Partial<Note>, placement?: Placement, mark?: MarkEdit) => void
   onCite?: () => void
   onFinish: (savedId?: string, undo?: () => void) => void
 }) {
@@ -90,6 +95,8 @@ export default function NoteForm({
   const [split, setSplit] = useState<Split>()
   const [title, setTitle] = useState(draft.title ?? '')
   const [role, setRole] = useState<NoteRole>(continueFrom ? 'main' : (draft.role ?? 'main'))
+  const [markEdit, setMarkEdit] = useState(initialMark)
+  const mark = role === 'reference' ? entryMark(data, source, markEdit) : undefined
   const typeFields = {
     role: role === 'main' && !draft.role ? undefined : role,
     filed: role === draft.role && role !== 'main' ? draft.filed : undefined,
@@ -132,8 +139,9 @@ export default function NoteForm({
         links,
       },
       placement,
+      markEdit,
     )
-  }, [title, body, question, tags, links, source, role, placement, citations, predecessor])
+  }, [title, body, question, tags, links, source, role, placement, citations, predecessor, markEdit])
   const old = data.notes.find((n) => n.id === draft.id)
   const options = useMemo(
     () => data.notes.filter((n) => n.id !== draft.id).sort(byDate),
@@ -236,7 +244,7 @@ export default function NoteForm({
       const first = bind(d, note, parts?.first.sources ?? sourcesOf(note))
       const next = extraction
         ? saveIdea(first.library, extraction, first.claim, move, file)
-        : saveNote(first.library, old, first.claim)
+        : saveNote(first.library, old, first.claim, markEdit)
       if (!parts) return next
       const second = bind(
         next,
@@ -456,7 +464,8 @@ export default function NoteForm({
           setKeepSource={setKeepSource}
         />
       )}
-      {source && !extraction && role !== 'main' && <Citation source={source} />}
+      {source && !extraction && role !== 'main' && <Citation source={source} mark={mark} />}
+      {mark && <MarkEditor mark={mark} onChange={setMarkEdit} />}
       {!keepSource && !extraction && (
         <small className="muted">
           Saving removes this citation. Existing flashcards keep their own sources.

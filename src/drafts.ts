@@ -5,6 +5,7 @@ import { imageInfo, maxImageBytes } from './figures'
 import type { Overlay } from './context'
 import type { Store } from './store'
 import type { Note, Library } from './types'
+import type { MarkEdit } from './marks'
 import type { Flashcard, CardDraft, Figure } from './recall/types'
 import type { RecallOrigin } from './library/bookRecall'
 
@@ -21,6 +22,7 @@ type Draft = { key: string; original?: string; imageKey?: string } & (
   | {
       kind: 'note'
       draft: Partial<Note>
+      mark?: MarkEdit
       baseLinks?: string[]
       mapId?: string
       continueFrom?: string

@@ -49,18 +49,6 @@
   color: var(--page-bg);
   background: var(--reader-accent);
 }
-.reader [data-highlight='yellow'] {
-  --mark: #f9d875;
-}
-.reader [data-highlight='green'] {
-  --mark: #78dfad;
-}
-.reader [data-highlight='red'] {
-  --mark: #ff8886;
-}
-.reader [data-highlight='blue'] {
-  --mark: #82baff;
-}
 .reader ::highlight(reader-blue) {
   background-color: rgb(66 147 255 / 0.34);
 }

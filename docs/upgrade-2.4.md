@@ -17,6 +17,7 @@ Your books, notes, cards and highlights stay in your browser. The update changes
 - Open your book, visit a note, Flow or Studio and click **Library**. You should return to your page and scroll position. Click **Library** again for the shelves. The first time you update from 2.3, Lumen can use that version’s last deliberate book opening to resume reading.
 - In the book, use **h / l** for previous / next and **j / k** to scroll. Press **?** for shortcuts. **Shift+L** now cites the selected passage in an existing main note.
 - Select text and use **Shift+H** for a highlight or **u** for an underline. Choose yellow, green, red or blue. On a phone, tap **Marked** to change color. Earlier mint and rose marks appear as green and red.
+- Choose **Margin → Edit comment** on a quoted entry to change the color or switch between **Highlight** and **Underline**. Choose **None** to hide the mark and keep the reference. **Save comment** saves the text and style together.
 - Select the first excerpt and choose **Join** or press **+**. Select the second and choose **Highlight** or **Underline**. The chain in the margin connects both parts. Tap either to see the combined quotation, with an ellipsis in place of the skipped text. See [joining passages](reading.md#join-passages).
 
 ## If the update is unavailable

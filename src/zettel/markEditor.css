@@ -1,0 +1,85 @@
+[data-highlight='yellow'] {
+  --mark: #f9d875;
+}
+[data-highlight='green'] {
+  --mark: #78dfad;
+}
+[data-highlight='red'] {
+  --mark: #ff8886;
+}
+[data-highlight='blue'] {
+  --mark: #82baff;
+}
+.entry-mark-sample[data-style='highlight'] {
+  background: color-mix(in srgb, var(--mark) 36%, transparent);
+  border-radius: 2px;
+}
+.entry-mark-sample[data-style='underline'] {
+  text-decoration: underline 2px color-mix(in srgb, var(--mark) 82%, var(--ink));
+  text-underline-offset: 0.15em;
+}
+.entry-mark-editor {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 16px;
+  font-size: 12px;
+  font-weight: 550;
+}
+.entry-mark-styles {
+  display: grid;
+  flex: 1 1 226px;
+  grid-template-columns: 1fr 1fr 0.62fr;
+  border-radius: 8px;
+  background: var(--soft);
+  padding: 3px;
+  gap: 2px;
+}
+.entry-mark-styles button {
+  min-height: 30px;
+  padding-inline: 2px;
+  gap: 4px;
+  color: var(--muted);
+  border-radius: 6px;
+  white-space: nowrap;
+}
+.entry-mark-styles button:is(:hover, [aria-pressed='true']) {
+  color: var(--ink);
+}
+.entry-mark-styles button[aria-pressed='true'] {
+  background: var(--paper);
+  box-shadow:
+    var(--shadow),
+    inset 0 0 0 1px var(--line);
+}
+.entry-mark-colors {
+  flex: 1 1 192px;
+  display: flex;
+  align-items: center;
+  justify-content: space-evenly;
+}
+.entry-mark-colors > span {
+  flex: 1;
+  min-width: 48px;
+  color: var(--muted);
+  text-transform: capitalize;
+}
+.entry-mark-colors button {
+  width: 38px;
+  min-height: 34px;
+  border-radius: 7px;
+}
+.entry-mark-colors button span {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  background: var(--mark);
+  border-radius: 50%;
+  color: #152524;
+  box-shadow: inset 0 0 0 1px #0002;
+}
+.entry-mark-colors button:is(:hover, [aria-pressed='true']) span {
+  outline: 1.5px solid var(--ink);
+  outline-offset: 2px;
+}

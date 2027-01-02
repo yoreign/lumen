@@ -14,7 +14,7 @@ Choose **Settings → General → Appearance → Moonlight** or press **Ctrl+K**
 
 **Library** reopens your book where you left it. Choose **Library** again to browse all books. Press **?** in the reader for a shortcut guide. **h/l** turn pages or sections and **j/k** scroll.
 
-Each book has one **reference note**. Select text and press **Shift+H** to highlight or **u** to underline. Use **+** to [join separate passages](docs/reading.md#join-passages) in one quote. Choose yellow, green, red or blue, then write in the margin or flag the entry for your **Inbox**. Fleeting notes also arrive there. Either starting point can lead to a main note, a flashcard, or both.
+Each book has one **reference note**. Select text and press **Shift+H** to highlight or **u** to underline. Use **+** to [join separate passages](docs/reading.md#join-passages) in one quote. You can change the color and style while you [edit the margin comment](docs/reading.md#write-in-the-margin). Flag the entry to send it to your **Inbox**. Fleeting notes also arrive there. Either starting point can lead to a main note, a flashcard, or both.
 
 Write one idea in your own words. **Connections** shows how main notes branch and link. Choose entry points in a **Topic hub** or order an argument in a **structure note**. Flow invites an explanation before revealing the source. Studio keeps the outline beside your writing. Desk shows the flashcards due today.
 

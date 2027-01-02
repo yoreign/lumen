@@ -11,7 +11,9 @@ import { bookEntries, readingLog } from '../src/reader/bookLog'
 import { blank, seed } from '../src/seed'
 import { inspectBackup } from '../src/storage/verify'
 import type { Highlight, Source } from '../src/types'
+import { saveNote } from '../src/versions'
 import { deleteEntry, restoreEntry } from '../src/zettel/deletion'
+import { entryMark, renderEntryMark } from '../src/zettel/entryMark'
 import { entryForSource, saveHighlight, setFlag, setMarkVisible } from '../src/zettel/references'
 
 const {
@@ -28,6 +30,69 @@ const joined = joinPassages([third, second, first])!
 const mark: Highlight = { ...joined, id: 'joined', color: 'blue', style: 'underline' }
 const data = saveHighlight({ ...blank(), books: [book] }, mark)
 const entry = data.notes[0]
+const pencil = { color: 'red', style: 'underline', hidden: false } as const
+
+it('previews an unmarked quotation, then binds one durable mark to the saved entry', async () => {
+  const library = { ...blank(), books: [book] }
+  const draft = { ...entry, source: first, body: 'Plain comment', tags: ['one'] }
+  const plain = saveNote(library, undefined, draft)
+  const saved = plain.notes[0]
+  expect(entryMark(plain, saved.source)?.value.hidden).toBe(true)
+  const preview = renderEntryMark(entryMark(plain, saved.source, pencil)!)
+  expect(preview).toMatchObject({ ...pencil, ...first, entryId: saved.id })
+  for (const edited of [
+    saveNote(plain, saved, saved, pencil),
+    saveNote(library, undefined, draft, pencil),
+  ]) {
+    expect(edited.notes).toHaveLength(1)
+    expect(edited.highlights).toHaveLength(1)
+    const [mark] = edited.highlights
+    expect(mark.id).not.toBe(preview.id)
+    expect(mark).toMatchObject({ ...pencil, ...first, entryId: saved.id })
+    const [owner] = edited.notes
+    expect(owner.source).toEqual(fromHighlight(mark))
+    const hidden = saveNote(edited, owner, owner, { ...pencil, hidden: true })
+    expect(hidden.highlights).toEqual([{ ...mark, hidden: true }])
+    expect(hidden.notes).toEqual(edited.notes)
+    expect(hidden.noteHistory).toBeUndefined()
+    expect((await parseBackup(await exportBackup(hidden, read))).data).toEqual(hidden)
+  }
+  expect(plain.highlights).toHaveLength(0)
+  expect(saved.source?.highlightId).toBeUndefined()
+})
+
+it('restyles all parts while preserving their original citation, flag and history', async () => {
+  const idea = { ...entry, role: 'main' as const, id: 'idea', title: 'Idea' }
+  const flagged = setFlag({ ...data, notes: [entry, idea] }, entry.id, true)
+  const old = flagged.notes[0]
+  const edited = saveNote(
+    flagged,
+    old,
+    { ...old, body: 'Why this matters' },
+    { ...pencil, style: 'highlight' },
+  )
+  expect(edited.highlights).toEqual([{ ...data.highlights[0], color: 'red', style: undefined }])
+  expect(edited.notes[0]).toMatchObject({ flagged: true, source: old.source })
+  expect(edited.noteHistory).toMatchObject([{ kind: 'edit', note: old }])
+  expect(citationIndex(edited).get(mark.id)?.notes).toEqual([idea])
+  expect((await parseBackup(await exportBackup(edited, read))).data).toEqual(edited)
+  expect(data.highlights[0].style).toBe('underline')
+})
+
+it('offers style controls only for attached, matching reference passages', () => {
+  for (const source of [
+    { ...first, quote: '' },
+    { ...first, start: undefined },
+    { ...first, end: first.start },
+    { ...first, bookId: 'gone' },
+    { ...first, highlightId: mark.id },
+    { ...first, highlightId: 'stale' },
+    { ...entry.source!, entryId: 'different' },
+  ])
+    expect(entryMark(data, source)).toBeUndefined()
+  const idea = { ...entry, role: 'main' as const, id: 'idea', title: 'Idea' }
+  expect(saveNote(data, undefined, idea, pencil).highlights).toBe(data.highlights)
+})
 
 it('orders exact ranges within a book without parsing or absorbing printed ellipses', () => {
   expect(joined.quote).toBe('Start … here … later … again')
@@ -175,6 +240,11 @@ it('keeps unchanged legacy backup bytes and accepts both old and new color names
     const file = await exportBackup(saved, read)
     expect(await file.slice(0, 8).text()).toBe('LUMEN-9\n')
     const restored = await parseBackup(file)
+    const [note] = restored.data.notes
+    const current = entryMark(restored.data, note.source)!
+    expect(current.value.color).toBe(color)
+    const styled = saveNote(restored.data, note, note, { ...current.value, style: 'underline' })
+    expect(styled.highlights).toEqual([{ ...saved.highlights[0], style: 'underline' }])
     expect(await (await exportBackup(restored.data, read)).arrayBuffer()).toEqual(
       await file.arrayBuffer(),
     )

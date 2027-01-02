@@ -303,6 +303,16 @@ for (const [launcher, offline] of [
         const entry = page.locator('.reader-quote').filter({ hasText: 'An older comment' })
         await expect(entry).toHaveAttribute('data-highlight', 'green')
         await expect(entry).toContainText('The ease of recognizing')
+        const entryId = await entry.getAttribute('data-entry-id')
+        await entry.getByRole('button', { name: 'Edit comment', exact: true }).click()
+        const editor = page.getByRole('form', { name: 'Margin comment' })
+        await editor.getByRole('button', { name: 'Underline', exact: true }).click()
+        await editor.getByRole('button', { name: 'Highlight in red' }).click()
+        await button('Save comment').click()
+        await expect(entry).toHaveAttribute('data-style', 'underline')
+        await expect(entry).toHaveAttribute('data-highlight', 'red')
+        await expect(entry).toHaveAttribute('data-entry-id', entryId)
+        await expect(page.getByText(/Comment saved/)).toBeVisible()
         await button('Margin').click()
         await button('Select text').click()
         await page.keyboard.press('+')
@@ -319,6 +329,15 @@ for (const [launcher, offline] of [
         const marked = inspectBackup(readFileSync(await savedMark.path()))
         assert.equal(marked.version, 10)
         assert.equal(marked.data.highlights.length, before.data.highlights.length + 1)
+        assert.ok(
+          marked.data.highlights.some(
+            (h) =>
+              h.entryId === entryId &&
+              h.color === 'red' &&
+              h.style === 'underline' &&
+              before.data.highlights.some((old) => h.id === old.id && h.quote === old.quote),
+          ),
+        )
         assert.ok(marked.data.highlights.some((h) => h.style === 'underline' && h.parts?.length === 2))
         assert.deepEqual(marked.attachments, before.attachments)
       }

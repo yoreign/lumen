@@ -29,7 +29,7 @@ Drag across the plant example, or press **s** and wait for the passage controls.
 
 After **Shift+H**, the actions stay open. Choose **Flag for Inbox** to revisit the entry later. The [Inbox](linked-ideas.md) (**g i**) collects flagged entries and unfiled fleeting notes. **Remove flag** leaves the entry in its book. Press **Esc** or choose **Dismiss** to leave the selection. Tap a highlight later to reopen its actions.
 
-You can skip **Shift+H**. Saving a comment, a cited main note or a flashcard from selected words also keeps the passage in the book’s reference note. You can [add color later](highlights.md) by highlighting those words.
+You can skip **Shift+H**. Saving a comment, a cited main note or a flashcard from selected words also keeps the passage in the book’s reference note. You can [add color later](highlights.md) in the margin.
 
 To jot an unrelated thought, leave any text field and press **g j**. **Ctrl/⌘+Enter** saves a fleeting note in your Inbox and leaves the book open. A fleeting note has no automatic book citation.
 
@@ -49,7 +49,9 @@ Choose yellow, green, red or blue. On a phone, tap **Marked** after saving to se
 
 Press **m** on the plant example. Try “The surface can look dry while the first dose is still spreading.” Your words appear below the quotation. Choose **Show full quote** for a long passage. Focus the expanded quotation and press **End** to check the final words. The passage or linked location identifies the entry. Type `#water #feedback loops` in **Topics**. Tap a suggested tag or use **↑/↓** and **Enter**. **Full editor** gives you more room to write.
 
-- **Save comment** or **Ctrl/⌘+Enter** updates the entry. When **Comment saved** appears, press **g o** to open it.
+To change a mark, choose **Margin → Edit comment** on the entry. Under the quote, choose **Highlight** or **Underline** and a color. The quotation and the page preview your choice. **None** hides the mark and keeps the entry. A joined quotation updates every part together, leaving the gap untouched. These controls also appear in the full reference editor. They need a text selection, so a comment on a whole page or section has no color controls.
+
+- **Save comment** or **Ctrl/⌘+Enter** saves the style and text together. You can save a new style without changing the words. **Discard edits** restores the last saved comment and mark. When **Comment saved** appears, press **g o** to open it.
 - **Create flashcard** or **Ctrl/⌘+Shift+Enter** saves the comment and opens a linked flashcard. Your comment supplies the answer. You can switch to **Source quote** or rewrite the answer. Save, then press **g o** to practice without changing the review schedule.
 - **Create main note** saves your comment and starts a main note citing that entry. Try explaining why a slow tap might lead you to turn it too far. If the entry is flagged, **Save & remove flag** also clears it from your Inbox.
 

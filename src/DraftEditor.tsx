@@ -15,6 +15,7 @@ import { roleNames, roleOf } from './zettel/roles'
 import { uid } from './utils'
 import { currentOrigin } from './library/bookRecall'
 import type { Library, Source } from './types'
+import type { MarkEdit } from './marks'
 import type { Placement } from './maps/model'
 import { decodeFigure } from './figures'
 import CardForm from './recall/CardForm'
@@ -74,6 +75,11 @@ export default function DraftEditor({ overlay }: { overlay: Draft }) {
   const [{ o, origin, detached, missing }] = useState(() => openEditor(overlay, data))
   const close = () => show(null)
   const [key] = useState(() => o.resume || o.kind + '-' + (o.draft.id ?? uid()))
+  const [initialMark] = useState(() => {
+    if (o.kind !== 'note' || o.draft.role !== 'reference' || !o.resume) return
+    const held = drafts().find((d) => d.key === key)
+    return held?.kind === 'note' ? held.mark : undefined
+  })
   const needsImage = !!(o.kind === 'card' && o.resume && o.draft.figure && !o.draft.imageData)
   const [recovery, setRecovery] = useState<{ imageData?: string }>()
   useEffect(() => {
@@ -127,14 +133,14 @@ export default function DraftEditor({ overlay }: { overlay: Draft }) {
     close()
   }
   const holdNote = useCallback(
-    (draft: Partial<import('./types').Note>, placement?: Placement) => {
+    (draft: Partial<import('./types').Note>, placement?: Placement, mark?: MarkEdit) => {
       if (overlay.kind === 'note' && overlay.quick && !draft.body?.trim()) return discard(key)
       const original = draft.id ? data.notes.find((n) => n.id === draft.id) : undefined
       const intent =
         o.kind === 'note' && (!o.continueFrom || placement)
           ? { mapId: o.mapId, continueFrom: o.continueFrom, placement }
           : {}
-      hold({ key, kind: 'note', draft, ...intent, baseLinks: original?.links, origin }, original)
+      hold({ key, kind: 'note', draft, ...intent, baseLinks: original?.links, origin, mark }, original)
     },
     [key],
   )
@@ -186,6 +192,7 @@ export default function DraftEditor({ overlay }: { overlay: Draft }) {
       ) : o.kind === 'note' ? (
         <NoteForm
           draft={o.draft}
+          initialMark={initialMark}
           resumeBody={
             !!o.resume && o.draft.role === 'fleeting' && !o.draft.title?.trim() && !!o.draft.body
           }
