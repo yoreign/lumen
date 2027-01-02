@@ -186,14 +186,6 @@ export function usePosition({
     if (!active) flush()
   }, [active])
 
-  useEffect(() => {
-    window.addEventListener('pagehide', flush)
-    return () => {
-      window.removeEventListener('pagehide', flush)
-      flush()
-    }
-  }, [])
-
   function scroll() {
     const box = viewport.current
     if (!box || !loaded || loaded.page !== location.page) return
@@ -209,6 +201,32 @@ export function usePosition({
     if (horizontal > 0 && horizontal === horizontalLimit.current)
       visibleAcross.current = scrollAcross(box)
   }
+
+  // A key or click can open the margin, reflow the chapter or leave the book
+  // before the next animation frame delivers its scroll event. Read the old
+  // geometry in capture, while the original page and scroll range still exist.
+  // Keep the same debounce and preview protections as a normal scroll.
+  const beforeAction = useEffectEvent(() => {
+    if (active) scroll()
+  })
+  useLayoutEffect(() => {
+    const sync = () => beforeAction()
+    const hide = () => {
+      sync()
+      flush()
+    }
+    const controller = new AbortController()
+    const options = { capture: true, signal: controller.signal }
+    window.addEventListener('keydown', sync, options)
+    window.addEventListener('click', sync, options)
+    window.addEventListener('popstate', sync, options)
+    window.addEventListener('pagehide', hide, options)
+    return () => controller.abort()
+  }, [])
+
+  // The reader may be removed during a React commit. Wait for passive
+  // cleanup before writing its last position to the shared library.
+  useEffect(() => flush, [])
 
   function snapshot(): Place {
     const { page, focus, anchor } = location

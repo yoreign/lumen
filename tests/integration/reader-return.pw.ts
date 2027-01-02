@@ -60,6 +60,30 @@ test('Library resumes the reading position through a reference entry, Flow, Stud
   await expect(page).toHaveURL(/#library$/)
 })
 
+test('opening Margin or leaving the reader before a scroll event keeps the physical position', async ({
+  page,
+}) => {
+  await importBook(page, longEpub())
+  // A browser may deliver scroll only on its next animation frame. Send
+  // both actions in the same task, while the browser still owes that event.
+  await area(page).evaluate((el) => {
+    el.scrollTop = (el.scrollHeight - el.clientHeight) * 0.43
+    el.dispatchEvent(new KeyboardEvent('keydown', { key: 'm', bubbles: true, cancelable: true }))
+  })
+  await expect(page.getByRole('form', { name: 'Margin comment' })).toBeVisible()
+  await expect.poll(() => position(page)).toBeCloseTo(0.43, 2)
+  const flow = page.getByRole('navigation', { name: 'Workspace' }).getByRole('button', { name: 'Flow' })
+  await flow.evaluate((button) => {
+    const reader = document.querySelector('.reader-scroll')!
+    reader.scrollTop = (reader.scrollHeight - reader.clientHeight) * 0.72
+    ;(button as HTMLButtonElement).click()
+  })
+  await expect(page).toHaveURL(/#flow$/)
+  await openWorkspace(page, 'Library')
+  await ready(page)
+  await expect.poll(() => position(page)).toBeCloseTo(0.72, 2)
+})
+
 test('checking another book leaves Library alone until the preview becomes reading', async ({
   page,
 }) => {
