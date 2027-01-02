@@ -209,6 +209,23 @@ test('page-only comments have no paint controls and removing a quotation clears 
 
 test.describe('Touch', () => {
   test.use({ hasTouch: true, viewport: { width: 320, height: 568 } })
+  test('a long joined quotation stays keyboard accessible in the full editor', async ({ page }) => {
+    await read(page)
+    await button(page, 'Select text').tap()
+    await choose(page, 'ArrowDown', '+', 'ArrowDown', 'ArrowDown', 'Shift+h')
+    await button(page, 'Add comment').tap()
+    await button(form(page), 'Full editor').tap()
+    const quote = page.getByRole('dialog').locator('.source-quote p')
+    await expect(quote).toHaveAttribute('tabindex', '0')
+    await expect(quote).toContainText(' … ')
+    await expect.poll(() => quote.evaluate((el) => el.scrollHeight - el.clientHeight)).toBeGreaterThan(0)
+    await quote.press('End')
+    await expect(quote).toBeFocused()
+    await expect
+      .poll(() => quote.evaluate((el) => el.scrollHeight - el.clientHeight - el.scrollTop))
+      .toBeLessThanOrEqual(1)
+  })
+
   test('a narrow margin can underline a saved plain quotation without typing another comment', async ({
     page,
   }) => {
@@ -221,6 +238,8 @@ test.describe('Touch', () => {
     const id = await row(page).getAttribute('data-entry-id')
     await button(row(page), 'Edit comment').tap()
     const margin = form(page)
+    await expect(body(page)).toBeFocused()
+    await expect(body(page)).toBeInViewport({ ratio: 1 })
     await selected(margin, 'None')
     for (const name of [
       'Highlight',
@@ -230,6 +249,11 @@ test.describe('Touch', () => {
     ]) {
       await expect(button(margin, name)).toBeInViewport({ ratio: 1 })
     }
+    // Intersection alone doesn't catch controls behind the sticky Margin header.
+    const header = page.locator('.reader-panel > header')
+    const bottom = await header.evaluate((el) => el.getBoundingClientRect().bottom)
+    const top = await button(margin, 'Highlight').evaluate((el) => el.getBoundingClientRect().top)
+    expect(top).toBeGreaterThanOrEqual(bottom)
     await button(margin, 'Underline').tap()
     await button(margin, color('blue')).tap()
     await selected(margin, 'Underline', 'blue')

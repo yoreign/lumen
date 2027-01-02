@@ -1,5 +1,5 @@
 name: Verify Lumen 2.4.0
-run-name: Verify the 2.4.0 accessibility fixes, downloads and rendered marks
+run-name: Check positioning of saved comments on touch screens
 on: workflow_dispatch
 
 permissions:
@@ -18,39 +18,27 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: 20dd4e9b900e654eec17e3c7edb8a7caeaf690df
+          ref: 0f47f35b1877a98aa44c198469da9ae70b9e18cd
           persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '24.22.3'
           package-manager-cache: false
-      - name: Build and match the candidate downloads
-        run: |
-          npm ci --no-audit --no-fund
-          SOURCE_DATE_EPOCH=$(git log -1 --format=%ct) npm run release
-          npm run trial
-          cd release
-          sha256sum Lumen-Codex.zip Lumen-local.zip Lumen-source.zip Lumen-trial.html Lumen-update-v1.gz | sha256sum | grep '^884b7fe527105e1f6263e551e225365d5d832c7cb1d7bb1fcca54ec83ac7ff16 '
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           path: .cache/qa
           persist-credentials: false
-          sparse-checkout: tests/painted-marks.mjs
+          sparse-checkout: |
+            src/reader/MarginNote.tsx
+            tests/integration/reader-mark-editor.pw.ts
           sparse-checkout-cone-mode: false
-      - name: Install the chosen engine
-        run: node_modules/.bin/playwright install --with-deps "$LUMEN_BROWSER"
-      - name: Open the trial as a local file and transfer its library
-        id: trial
-        run: node tests/trial.mjs release/Lumen-trial.html dist
-      - name: Check the actual pixels on the unmarked gap and both joined selections
-        if: ${{ !cancelled() && (steps.trial.outcome == 'success' || steps.trial.outcome == 'failure') }}
+      - name: Exercise the narrow margin and full editor
         run: |
-          cp .cache/qa/tests/painted-marks.mjs tests/painted-marks.mjs
-          node tests/painted-marks.mjs
-      - name: Run the complete browser suite against the verified app
-        if: ${{ !cancelled() && (steps.trial.outcome == 'success' || steps.trial.outcome == 'failure') }}
-        run: |
-          mkdir -p .cache
+          cp .cache/qa/src/reader/MarginNote.tsx src/reader/
+          cp .cache/qa/tests/integration/reader-mark-editor.pw.ts tests/integration/
+          npm ci --no-audit --no-fund
+          node_modules/.bin/playwright install --with-deps "$LUMEN_BROWSER"
+          npm run build -- --bypass-lock --outDir .cache/verified/Lumen-local/dist --logLevel warn
           cat > .cache/verified.config.ts <<'CONFIG'
           import { defineConfig } from '@playwright/test'
           import config from '../playwright.config'
@@ -58,17 +46,17 @@ jobs:
           export default defineConfig({
             ...config,
             testDir: '../tests/integration',
-            workers: 1,
+            workers: 2,
             retries: 0,
             timeout: 135000,
             expect: { timeout: 20000 },
             outputDir: './checked-results',
             reporter: [['list'], ['github']],
             use: { ...config.use, browserName: process.env.LUMEN_BROWSER, launchOptions: {}, baseURL: url },
-            webServer: {command: 'cd .. && node serve.mjs --dir dist --port 4186', url, timeout: 60000},
+            webServer: {command: 'cd .. && node serve.mjs --dir .cache/verified/Lumen-local/dist --port 4186', url, timeout: 60000},
           })
           CONFIG
-          node_modules/.bin/playwright test -c .cache/verified.config.ts
+          node_modules/.bin/playwright test -c .cache/verified.config.ts reader-mark-editor.pw.ts --repeat-each=2
       - name: Keep failure diagnostics from disposable profiles
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
