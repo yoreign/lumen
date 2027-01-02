@@ -1,6 +1,8 @@
 // npm run build && node --test tests/update-journey.mjs
-// Build the next patch in a disposable tree. No network, release, tag, or
-// dependency installation is needed, and nothing runs in a user profile.
+// By default, build the next patch in a disposable tree. For release QA
+// set LUMEN_PREVIOUS_DIR to a built, trusted prior checkout. That replays
+// its own launchers with the exact gzip produced by npm run release.
+// No network, release, tag, or existing user profile is involved.
 import assert from 'node:assert/strict'
 import { before, after, test } from 'node:test'
 import { execFileSync, spawn } from 'node:child_process'
@@ -24,11 +26,14 @@ import { assetName, digest, packUpdate } from '../scripts/update-bundle.mjs'
 
 const pkg = JSON.parse(readFileSync('package.json', 'utf8'))
 const [major, minor, patch] = pkg.version.split('.')
-const next = [major, minor, Number(patch) + 1].join('.')
+const previous = process.env.LUMEN_PREVIOUS_DIR
+const base = previous
+  ? JSON.parse(readFileSync(join(previous, 'package.json'), 'utf8')).version
+  : pkg.version
+const next = previous ? pkg.version : [major, minor, Number(patch) + 1].join('.')
 let scratch, browser
-before(async () => {
-  mkdirSync('.cache', { recursive: true })
-  scratch = mkdtempSync(resolve('.cache/update-rehearsal-'))
+
+function buildPatch() {
   for (const path of [
     'vite.config.ts',
     'output/pdf/lake-feedback.pdf',
@@ -52,7 +57,13 @@ before(async () => {
     const path = join(entry.parentPath, entry.name)
     files.set(path.slice(folder.length).replaceAll('\\', '/'), readFileSync(path))
   }
-  const data = packUpdate(files, next)
+  return packUpdate(files, next)
+}
+
+before(async () => {
+  mkdirSync('.cache', { recursive: true })
+  scratch = mkdtempSync(resolve('.cache/update-rehearsal-'))
+  const data = previous ? readFileSync(join('release', assetName)) : buildPatch()
   writeFileSync(join(scratch, assetName), data)
   writeFileSync(
     join(scratch, 'test-release.json'),
@@ -106,13 +117,17 @@ for (const [launcher, offline] of [
 ])
   test(
     launcher +
-      ' preserves a saved note across an in-app upgrade, reload and server restart' +
+      ' preserves a saved note across ' +
+      base +
+      ' → ' +
+      next +
+      ', reload and server restart' +
       (offline ? ' with an offline copy' : ''),
     { timeout: 240_000 },
     async (t) => {
       const root = mkdtempSync(join(scratch, 'Lumen portable '))
       for (const file of ['dist', 'scripts', 'launch', 'serve.mjs'])
-        cpSync(file, join(root, file), { recursive: true })
+        cpSync(join(previous ?? '.', file), join(root, file), { recursive: true })
       for (const file of [assetName, 'test-release.json']) cpSync(join(scratch, file), join(root, file))
       const original = readFileSync(join(root, 'dist/index.html'))
       let server = await start(root, launcher)
@@ -128,7 +143,21 @@ for (const [launcher, offline] of [
       await page.goto(server.origin + '/#notes')
       const button = (name) => page.getByRole('button', { name, exact: true })
       const version = page.locator('meta[name=lumen-version]')
-      await expect(version).toHaveAttribute('content', pkg.version)
+      await expect(version).toHaveAttribute('content', base)
+      if (previous) {
+        // Exercise a real mark and comment created through the old reader,
+        // in addition to checking the metadata and attachment bytes below.
+        await page.goto(server.origin + '/#library')
+        await page.locator('#book-guide-0').click()
+        await button('Select text').click()
+        await page.keyboard.press('ArrowDown')
+        await button(base === '2.3.0' ? 'Highlight in mint' : 'Highlight in green').click()
+        await button('Add comment').click()
+        await page.getByRole('textbox', { name: 'Margin comment', exact: true }).fill('An older comment')
+        await button('Save comment').click()
+        await expect(page.locator('.reader-quote').filter({ hasText: 'An older comment' })).toBeVisible()
+        await page.goto(server.origin + '/#notes')
+      }
       const title = 'Keep my own notes across upgrades'
       await button('New main note').first().click()
       await page.getByRole('textbox', { name: 'Note title' }).fill(title)
@@ -169,7 +198,7 @@ for (const [launcher, offline] of [
         'Fixture release check',
         'Fixture download',
       ])
-      await expect(version).toHaveAttribute('content', pkg.version)
+      await expect(version).toHaveAttribute('content', base)
       await expect(page).toHaveURL(saved)
       // Consent to install does not imply consent to reload. Closing the
       // dialog and returning later must still allow a last local backup.
@@ -188,7 +217,7 @@ for (const [launcher, offline] of [
       if (other) {
         await button('Reload Lumen').click()
         await expect(panel).toContainText('Close the other Lumen tabs', { timeout: 90_000 })
-        await expect(version).toHaveAttribute('content', pkg.version)
+        await expect(version).toHaveAttribute('content', base)
         await other.close()
       }
       await button('Reload Lumen').click()
@@ -266,6 +295,32 @@ for (const [launcher, offline] of [
         await expect(note).toBeVisible()
         await expect(version).toHaveAttribute('content', next)
         assert.deepEqual(server.events, [])
+      }
+      if (previous) {
+        await button('Library').click()
+        await expect(page).toHaveURL(server.origin + '/#reader/guide-0')
+        await button('Margin').click()
+        const entry = page.locator('.reader-quote').filter({ hasText: 'An older comment' })
+        await expect(entry).toHaveAttribute('data-highlight', 'green')
+        await expect(entry).toContainText('The ease of recognizing')
+        await button('Margin').click()
+        await button('Select text').click()
+        await page.keyboard.press('+')
+        await page.keyboard.press('ArrowDown')
+        await page.keyboard.press('ArrowDown')
+        await page.keyboard.press('u')
+        await expect(button('Go to passage 2')).toBeVisible()
+        await page.keyboard.press('Escape')
+        await button('Settings').click()
+        const [savedMark] = await Promise.all([
+          page.waitForEvent('download'),
+          button('Export backup').click(),
+        ])
+        const marked = inspectBackup(readFileSync(await savedMark.path()))
+        assert.equal(marked.version, 10)
+        assert.equal(marked.data.highlights.length, before.data.highlights.length + 1)
+        assert.ok(marked.data.highlights.some((h) => h.style === 'underline' && h.parts?.length === 2))
+        assert.deepEqual(marked.attachments, before.attachments)
       }
       assert.deepEqual(errors, [])
     },
