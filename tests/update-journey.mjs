@@ -319,7 +319,7 @@ for (const [launcher, offline] of [
         await page.keyboard.press('ArrowDown')
         await page.keyboard.press('ArrowDown')
         await page.keyboard.press('u')
-        await expect(button('Go to passage 2')).toBeVisible()
+        await expect(page.getByRole('button', { name: /^Go to passage 2 · .+/ })).toBeVisible()
         await page.keyboard.press('Escape')
         await button('Settings').click()
         const [savedMark] = await Promise.all([

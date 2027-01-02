@@ -64,7 +64,7 @@ test('two phrases in one line share a comment, stay distinct in recall and survi
   await expect(button(page, 'Join passages')).toBeVisible()
   const { violations } = await new AxeBuilder({ page })
     .include('.reader-actions')
-    .withTags(['wcag2a', 'wcag2aa'])
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
     .analyze()
   expect(violations).toEqual([])
   for (const color of ['yellow', 'green', 'red', 'blue']) {
@@ -309,13 +309,13 @@ test('a three-part PDF mark spans pages, skips the gap and navigates to each pie
   await ready(page)
   await expect.poll(() => painted(page, 'red')).toEqual([last])
   await clickPaint(page, 'red')
-  await button(page, 'Go to passage 2').click()
+  await button(page, 'Go to passage 2 · landmarks.').click()
   await expect(page.getByLabel('Jump to page')).toHaveValue('1')
   await expect.poll(() => painted(page, 'red')).toEqual(['First page', 'landmarks.'])
   await expect.poll(() => painted(page, 'target')).toEqual(['landmarks.'])
   await clickPaint(page, 'red', 0)
   await page.keyboard.press('u')
-  await button(page, 'Go to passage 3').click()
+  await button(page, 'Go to passage 3 · ' + last).click()
   await expect.poll(() => painted(page, 'underline-red')).toEqual([last])
   await button(page, 'Margin').click()
   await expect(page.locator('.reader-quote')).toContainText('Pages 1, 2 · 3 passages')
@@ -415,7 +415,7 @@ test.describe('Touch', () => {
         await expect
           .poll(() => page.locator('.reader-scroll').evaluate((el) => el.scrollTop))
           .toBeGreaterThan(0)
-        await button(page, 'Change highlight color').tap()
+        await button(page, 'Marked, change highlight color').tap()
         await button(page, 'Highlight in red').tap()
         await expect.poll(async () => (await painted(page, 'underline-red')).length).toBe(2)
         await expect(button(page, 'Add comment')).toBeInViewport({ ratio: 1 })
@@ -435,15 +435,15 @@ test.describe('Touch', () => {
     await expect(preview(page)).toBeInViewport({ ratio: 1 })
     await button(page, 'Underline').tap()
     await expect(preview(page)).toBeInViewport({ ratio: 1 })
-    await button(page, 'Change highlight color').tap()
+    await button(page, 'Marked, change highlight color').tap()
     await expect(button(page, 'Highlight in blue')).toBeInViewport({ ratio: 1 })
     await button(page, 'Highlight in blue').tap()
     await expect.poll(async () => (await painted(page, 'underline-blue')).length).toBe(2)
     for (const name of [
-      'Go to passage 1',
-      'Go to passage 2',
+      'Go to passage 1 · Fluency and familiarity',
+      'Go to passage 2 · The ease of recognizing a sentence can mislead you about your ability to explain it.',
       'Add comment',
-      'Change highlight color',
+      'Marked, change highlight color',
       'Highlight',
       'Join passages',
     ])

@@ -118,8 +118,8 @@ export function JoinedPreview({
             {i > 0 && <b aria-hidden>…</b>}
             {visit ? (
               <button
-                title={'Go to passage ' + (i + 1) + ' · ' + part.quote}
-                aria-label={'Go to passage ' + (i + 1)}
+                title={part.quote}
+                aria-label={'Go to passage ' + (i + 1) + ' · ' + part.quote}
                 onClick={() => visit(part)}
               >
                 {part.quote}

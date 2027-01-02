@@ -374,7 +374,7 @@ export function PassageActions({
               <button
                 className="reader-already"
                 title="Change highlight color"
-                aria-label="Change highlight color"
+                aria-label="Marked, change highlight color"
                 aria-expanded={colorMenu}
                 data-highlight={mark && markColor(mark.color)}
                 onClick={() => setColorMenu(!colorMenu)}
@@ -454,7 +454,7 @@ export function PassageActions({
               {entry && <FlagEntry entry={entry} iconOnly />}
               <button
                 title={entryLabel + ' (n)'}
-                aria-label={entryLabel}
+                aria-description={entryLabel}
                 aria-keyshortcuts="N"
                 onClick={note}
               >

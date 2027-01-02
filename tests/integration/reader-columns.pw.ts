@@ -63,7 +63,7 @@ test.describe('column selection on a phone', () => {
     await expect.poll(() => selected(page)).toBe('Delta right')
     await button(page, 'Previous passage').tap()
     await expect.poll(() => selected(page)).toBe('Gamma left')
-    await button(page, 'New reference entry').tap()
+    await button(page, 'Entry editor').tap()
     await expect(page.locator('.source-quote')).toContainText('Gamma left')
     await expect(page.locator('.source-quote')).not.toContainText(/Beta|Delta/)
   })

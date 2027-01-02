@@ -464,7 +464,9 @@ export default function NoteForm({
           setKeepSource={setKeepSource}
         />
       )}
-      {source && !extraction && role !== 'main' && <Citation source={source} mark={mark} />}
+      {source && !extraction && role !== 'main' && (
+        <Citation source={source} mark={mark} scrollable={role === 'reference'} />
+      )}
       {mark && <MarkEditor mark={mark} onChange={setMarkEdit} />}
       {!keepSource && !extraction && (
         <small className="muted">
