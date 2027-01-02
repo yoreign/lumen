@@ -96,8 +96,8 @@ export function MarginNote({
   const held = drafts().find((item) => item.key === key)
   // Opening a saved entry is read-only until the reader makes an edit.
   // In particular it shouldn't register a draft that blocks removal.
-  const [selected, select] = useState<string>()
-  const selectedEntry = selected && data.notes.find((entry) => entry.id === selected)
+  const [selected, select] = useState<{ id: string; submitting?: boolean }>()
+  const selectedEntry = selected && data.notes.find((entry) => entry.id === selected.id)
   const draft = held?.kind === 'note' ? held.draft : selectedEntry || {}
   const { body = '', tags = [], source = { bookId: book.id, page, quote: '' } } = draft
   const edit = held?.kind === 'note' ? held.mark : undefined
@@ -114,7 +114,9 @@ export function MarginNote({
   const label = passagePlace(source, book.format)
   const input = useRef<HTMLTextAreaElement>(null)
   const pending = useRef<Note | null>(null)
-  const writing = !!draft.id && store.snapshot().status === 'saving'
+  // Creating the highlight, scrolling or bookmarking can all be saving when
+  // the reader starts typing. Only lock an edit this editor just submitted.
+  const writing = !!selected?.submitting && store.snapshot().status === 'saving'
   const question = draft.question?.trim() || undefined
   const empty = !body.trim() && !tags.some(Boolean) && !question
   const canSave = !!held && (!empty || !!source.quote || !!original)
@@ -157,7 +159,8 @@ export function MarginNote({
       const panel = field?.closest('.reader-panel')
       if (field && panel && document.activeElement === field) {
         panel.scrollTop = 0
-        field.scrollIntoView({ block: 'nearest' })
+        if (field.getBoundingClientRect().bottom > panel.getBoundingClientRect().bottom - 12)
+          field.scrollIntoView({ block: 'end' })
       }
       return
     }
@@ -175,7 +178,7 @@ export function MarginNote({
       const blank = !held || (!draft.id && !edit && empty && !draft.title && !draft.links?.length)
       if (blank) {
         if (held) discard(key)
-        select(entry?.id)
+        select(entry ? { id: entry.id } : undefined)
         if (!entry) hold({ key, kind: 'note', draft: { role: 'reference', source: request.source } })
         refresh()
       } else if (!entry && !draft.id && !source.quote && request.source.page === source.page)
@@ -219,12 +222,15 @@ export function MarginNote({
       updated: now,
     }
     pending.current = note
+    const submission = selected && { id: note.id, submitting: true }
+    select(submission)
     // If the write fails, a retry updates the in-memory note without duplicating it.
     hold({ key, kind: 'note', draft: { ...draft, id: note.id, source: note.source }, mark: edit }, old)
     write((d) => saveNote(d, old, note, edit))
     finishDraft(store, key, () => {
       refresh()
-      select(undefined)
+      // Don't close another entry opened while this write was pending.
+      select((current) => (current === submission ? undefined : current))
       toast('Comment saved · ' + label, { kind: 'note', id: note.id })
     })
     // Only the first attempt may move focus or open a follow-up. A retry

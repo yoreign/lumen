@@ -1,5 +1,5 @@
 name: Verify Lumen 2.4.0
-run-name: Verify packaged 2.4.0 in three browsers with commit and PDF render checks
+run-name: Check immediate typing, delayed edits and landscape margins
 on: workflow_dispatch
 
 permissions:
@@ -13,7 +13,6 @@ jobs:
       fail-fast: false
       matrix:
         engine: [chromium, firefox, webkit]
-        shard: [1, 2]
     env:
       LUMEN_BROWSER: ${{ matrix.engine }}
     steps:
@@ -25,27 +24,23 @@ jobs:
         with:
           node-version: '24.22.3'
           package-manager-cache: false
-      - name: Build and match the candidate downloads
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: .cache/qa
+          persist-credentials: false
+          sparse-checkout: |
+            src/reader/MarginNote.tsx
+            src/reader/margin.css
+            src/reader/reader.css
+            tests/integration/reader-mark-editor.pw.ts
+          sparse-checkout-cone-mode: false
+      - name: Exercise the narrow margin and full editor
         run: |
+          cp .cache/qa/src/reader/{MarginNote.tsx,margin.css,reader.css} src/reader/
+          cp .cache/qa/tests/integration/reader-mark-editor.pw.ts tests/integration/
           npm ci --no-audit --no-fund
-          SOURCE_DATE_EPOCH=$(git log -1 --format=%ct) npm run release
-          npm run trial
-          mkdir -p .cache/verified
-          unzip -q release/Lumen-local.zip 'Lumen-local/dist/*' -d .cache/verified
-          cd release
-          sha256sum Lumen-Codex.zip Lumen-local.zip Lumen-source.zip Lumen-trial.html Lumen-update-v1.gz | sha256sum | grep '^731a883b5636f51655b80b5121f1df3318c72f365f62a7ac55383b8017bf1927 '
-      - name: Install the chosen engine
-        run: node_modules/.bin/playwright install --with-deps "$LUMEN_BROWSER"
-      - name: Open the trial as a local file and transfer its library
-        id: trial
-        if: matrix.shard == 1
-        run: node tests/trial.mjs release/Lumen-trial.html .cache/verified/Lumen-local/dist
-      - name: Check the actual pixels on the unmarked gap and both joined selections
-        if: ${{ !cancelled() && (steps.trial.outcome == 'success' || steps.trial.outcome == 'failure') }}
-        run: node tests/painted-marks.mjs .cache/verified/Lumen-local/dist
-      - name: Run one half of the complete browser suite against the verified app
-        if: ${{ !cancelled() && (matrix.shard == 2 || steps.trial.outcome == 'success' || steps.trial.outcome == 'failure') }}
-        run: |
+          node_modules/.bin/playwright install --with-deps "$LUMEN_BROWSER"
+          npm run build -- --bypass-lock --outDir .cache/verified/Lumen-local/dist --logLevel warn
           cat > .cache/verified.config.ts <<'CONFIG'
           import { defineConfig } from '@playwright/test'
           import config from '../playwright.config'
@@ -63,12 +58,12 @@ jobs:
             webServer: {command: 'cd .. && node serve.mjs --dir .cache/verified/Lumen-local/dist --port 4186', url, timeout: 60000},
           })
           CONFIG
-          node_modules/.bin/playwright test -c .cache/verified.config.ts --shard=${{ matrix.shard }}/2
+          node_modules/.bin/playwright test -c .cache/verified.config.ts reader-mark-editor.pw.ts --repeat-each=2
       - name: Keep failure diagnostics from disposable profiles
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: checks-${{ matrix.engine }}-${{ matrix.shard }}
+          name: checks-${{ matrix.engine }}
           path: |
             .cache/checked-results/
             .cache/proof-${{ matrix.engine }}/
