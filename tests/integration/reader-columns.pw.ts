@@ -63,7 +63,7 @@ test.describe('column selection on a phone', () => {
     await expect.poll(() => selected(page)).toBe('Delta right')
     await button(page, 'Previous passage').tap()
     await expect.poll(() => selected(page)).toBe('Gamma left')
-    await button(page, 'New reference entry').tap()
+    await button(page, 'Entry editor').tap()
     await expect(page.locator('.source-quote')).toContainText('Gamma left')
     await expect(page.locator('.source-quote')).not.toContainText(/Beta|Delta/)
   })
@@ -86,8 +86,17 @@ test('Find and workspace search avoid both directions of a PDF gutter but still 
     await expect(page.locator('.reader-find-status')).toContainText('No matches found.')
     await expect.poll(() => marks(page, 'search')).toEqual([])
   }
-  await find.fill('photosynthesis')
-  await find.press('Enter')
+  // Deliver Enter immediately after the pasted text, before a paint. On
+  // slow frames the last search's "No matches" count used to consume it.
+  await find.evaluate(async (input: HTMLInputElement) => {
+    const value = 'photosynthesis'
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, value)
+    input.dispatchEvent(
+      new InputEvent('input', { bubbles: true, data: value, inputType: 'insertFromPaste' }),
+    )
+    await Promise.resolve()
+    input.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, cancelable: true, key: 'Enter' }))
+  })
   await expect.poll(() => marks(page, 'target')).toEqual(['photosynthesis'])
   await find.press('Escape')
   await page.keyboard.press('Control+k')

@@ -1,5 +1,5 @@
 name: Verify Lumen 2.4.0
-run-name: Check immediate typing, delayed edits and landscape margins
+run-name: Search with an immediate Enter in the reader and workspace
 on: workflow_dispatch
 
 permissions:
@@ -18,7 +18,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ba7e4f83e85134c09b835c1ba9292f491f1b68fd
+          ref: 520b4db5dc51c9dc9a1797ba1b4408fefae4ff74
           persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
@@ -29,15 +29,14 @@ jobs:
           path: .cache/qa
           persist-credentials: false
           sparse-checkout: |
-            src/reader/MarginNote.tsx
-            src/reader/margin.css
-            src/reader/reader.css
-            tests/integration/reader-mark-editor.pw.ts
+            src/reader/Find.tsx
+            tests/integration/reader-columns.pw.ts
+            tests/integration/shelf-search.pw.ts
           sparse-checkout-cone-mode: false
-      - name: Exercise the narrow margin and full editor
+      - name: Check rapid keyboard searches
         run: |
-          cp .cache/qa/src/reader/{MarginNote.tsx,margin.css,reader.css} src/reader/
-          cp .cache/qa/tests/integration/reader-mark-editor.pw.ts tests/integration/
+          cp .cache/qa/src/reader/Find.tsx src/reader/
+          cp .cache/qa/tests/integration/{reader-columns,shelf-search}.pw.ts tests/integration/
           npm ci --no-audit --no-fund
           node_modules/.bin/playwright install --with-deps "$LUMEN_BROWSER"
           npm run build -- --bypass-lock --outDir .cache/verified/Lumen-local/dist --logLevel warn
@@ -58,7 +57,7 @@ jobs:
             webServer: {command: 'cd .. && node serve.mjs --dir .cache/verified/Lumen-local/dist --port 4186', url, timeout: 60000},
           })
           CONFIG
-          node_modules/.bin/playwright test -c .cache/verified.config.ts reader-mark-editor.pw.ts --repeat-each=2
+          node_modules/.bin/playwright test -c .cache/verified.config.ts reader-columns.pw.ts reader-long.pw.ts shelf-search.pw.ts -g 'Find and workspace|phone can switch|mobile search reaches' --repeat-each=4
       - name: Keep failure diagnostics from disposable profiles
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
