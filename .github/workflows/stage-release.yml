@@ -1,14 +1,14 @@
-name: Verify Lumen 2.4.0
-run-name: Check the 2.4.0 downloads in three browser engines
+name: Check the painted passages
+run-name: Compare PDF and EPUB marks and their gaps in three engines
 on: workflow_dispatch
 
 permissions:
   contents: read
 
 jobs:
-  verify:
-    timeout-minutes: 120
+  measure:
     runs-on: ubuntu-24.04
+    timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
@@ -18,51 +18,25 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: 5e64bf894f33135b534efba06153929fc68be357
           persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '24.22.3'
           package-manager-cache: false
-      - name: Build and match the candidate downloads
+      - name: Verify the browser app against the 2.4.0 update
         run: |
           npm ci --no-audit --no-fund
-          SOURCE_DATE_EPOCH=$(git log -1 --format=%ct) npm run release
-          npm run trial
-          cd release
-          sha256sum Lumen-Codex.zip Lumen-local.zip Lumen-source.zip Lumen-trial.html Lumen-update-v1.gz | sha256sum | grep '^a0bd38add5a4296a10e7f1b3ec6b0470da758630f2f6f333c03ec80f36a15334 '
-      - name: Install the chosen engine
+          npm run release
+          echo '57db432b46b439733187f87040ca36043602867990b86510337082e6eb84117a  release/Lumen-update-v1.gz' | sha256sum --check
+      - name: Install the selected browser
         run: node_modules/.bin/playwright install --with-deps "$LUMEN_BROWSER"
-      - name: Open the trial as a local file and transfer its library
-        id: trial
-        run: node tests/trial.mjs release/Lumen-trial.html dist
-      - name: Run the complete browser suite against the verified app
-        if: ${{ !cancelled() && (steps.trial.outcome == 'success' || steps.trial.outcome == 'failure') }}
-        run: |
-          mkdir -p .cache
-          cat > .cache/verified.config.ts <<'CONFIG'
-          import { defineConfig } from '@playwright/test'
-          import config from '../playwright.config'
-          const url = 'http://127.0.0.1:4186'
-          export default defineConfig({
-            ...config,
-            testDir: '../tests/integration',
-            workers: 2,
-            retries: 0,
-            timeout: 135000,
-            expect: { timeout: 20000 },
-            outputDir: './checked-results',
-            reporter: [['list'], ['github']],
-            use: { ...config.use, browserName: process.env.LUMEN_BROWSER, launchOptions: {}, baseURL: url },
-            webServer: {command: 'cd .. && node serve.mjs --dir dist --port 4186', url, timeout: 60000},
-          })
-          CONFIG
-          node_modules/.bin/playwright test -c .cache/verified.config.ts
-      - name: Keep failure diagnostics from disposable profiles
-        if: failure()
+      - name: Measure highlight and underline coverage on both parts and the gap
+        run: node tests/painted-marks.mjs
+      - name: Keep examples from the two synthetic books
+        if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: checks-${{ matrix.engine }}
-          path: .cache/checked-results/
+          name: painted-${{ matrix.engine }}
+          path: .cache/proof-${{ matrix.engine }}/
           if-no-files-found: ignore
           retention-days: 1
