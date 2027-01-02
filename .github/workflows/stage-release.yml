@@ -1,5 +1,5 @@
 name: Verify Lumen 2.4.0
-run-name: Check the final 2.4.0 update on Windows, macOS and Linux
+run-name: Verify the public 2.4.0 release from unmodified 2.3.0 launchers on three systems
 on: workflow_dispatch
 
 permissions:
@@ -14,10 +14,6 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          ref: 5bfce37dcf209868b26becba70d0d19ab54e9e49
-          persist-credentials: false
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-        with:
           ref: e40b6447320bb1543b2b4f25e5adfe9919c145d3
           persist-credentials: false
           path: previous
@@ -25,14 +21,11 @@ jobs:
         with:
           node-version: '24.22.3'
           package-manager-cache: false
-      - name: Recreate the unmodified previous client and verify the new updater file
+      - name: Build the previous client
         run: |
-          npm ci --no-audit --no-fund
-          SOURCE_DATE_EPOCH=$(git log -1 --format=%ct) npm run release
           (cd previous && npm ci --no-audit --no-fund && npm run build)
           echo '301beffaf5eebc6b71d5013c36a6d05525862b8aed146149329be251387591b4  previous/dist/index.html' | sha256sum --check
-          echo '1505e623a0af81b6671f644f0c67978056717f23b872916165313c4b91de7df5  release/Lumen-update-v1.gz' | sha256sum --check
-          tar -cf clients.tar release/Lumen-update-v1.gz previous/{dist,launch,scripts,package.json,serve.mjs}
+          tar -cf clients.tar previous/{dist,launch,scripts,package.json,serve.mjs}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           path: clients.tar
@@ -48,10 +41,6 @@ jobs:
         platform: [windows-2025, macos-15, ubuntu-24.04]
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-        with:
-          ref: 5bfce37dcf209868b26becba70d0d19ab54e9e49
-          persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
           node-version: '24.22.3'
@@ -62,15 +51,93 @@ jobs:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
           name: clients
-      - name: Install local test dependencies in the disposable workspace
+      - name: Discover, install and verify the public update in a disposable folder
+        env:
+          LUMEN_VERIFY_RELEASE: '2.4.0'
         run: |
           tar -xf clients.tar
-          npm ci --no-audit --no-fund
-          npx playwright install --with-deps chromium
-      - name: Upgrade, reload, restart and restyle a saved passage using Node and Python
-        env:
-          LUMEN_PREVIOUS_DIR: previous
-        run: |
-          node --version
-          python3 --version
-          node --test --test-reporter=spec tests/update-journey.mjs
+          cat > public-upgrade.mjs <<'JS'
+          // Manual, isolated launcher check. The previously released code reads GitHub itself.
+          import assert from 'node:assert/strict'
+          import { spawn } from 'node:child_process'
+          import { once } from 'node:events'
+          import { createHash } from 'node:crypto'
+          import { readFileSync, cpSync, mkdtempSync } from 'node:fs'
+          import { tmpdir } from 'node:os'
+          import { resolve, join } from 'node:path'
+          import { createInterface } from 'node:readline'
+
+          const live = process.env.LUMEN_VERIFY_RELEASE === '2.4.0'
+          const previous = resolve(process.env.OLD_LUMEN || 'previous')
+          const digest = '1505e623a0af81b6671f644f0c67978056717f23b872916165313c4b91de7df5'
+          const hash = data => createHash('sha256').update(data).digest('hex')
+          const verify = async (runtime) => {
+            const root = mkdtempSync(join(tmpdir(), 'Lumen test installation '))
+            for (const filename of ['dist','scripts','serve.mjs','launch']) {
+              cpSync(join(previous, filename), join(root, filename), {recursive: true})
+            }
+            const python = runtime === 'Python'
+            let port = '0'
+            let build
+            for (const restart of (live ? [false,true] : [false])) {
+              const server = spawn(python ? 'python3' : process.execPath,
+                python ? ['-ISB','launch/serve.py'] : ['serve.mjs','--port',port],
+                {cwd:root, stdio:['ignore','pipe','inherit']})
+              try {
+                const lines = createInterface({input:server.stdout})
+                const [line] = await Promise.race([once(lines,'line'),once(server,'exit')])
+                const origin = String(line).match(/http:\/\/127\.0\.0\.1:\d+/)?.[0]
+                assert(origin, 'The local server should bind to loopback')
+                if (restart) assert.equal(new URL(origin).port, port)
+                port=new URL(origin).port
+                const request = async (action, consent) => {
+                  const res = await fetch(origin+'/api/updates'+action, {
+                    method:action?'POST':'GET',
+                    headers: {origin,'X-Lumen-Update':'1',...consent},
+                    signal:AbortSignal.timeout(160000),
+                  })
+                  assert.equal(res.status,200)
+                  const {version,state,release,hash,size,build} = await res.json()
+                  console.log(runtime,action || 'status',version,state,release||'')
+                  return {version,state,release,hash,size,build}
+                }
+                const status = await request('')
+                const index = await (await fetch(origin+'/')).text()
+                assert.equal(status.version,restart?'2.4.0':'2.3.0')
+                assert(index.includes('name="lumen-version" content="'+status.version+'"'))
+                if (!live) continue
+                if (!restart) {
+                  const update = await request('/check')
+                  assert.equal(update.state,'available')
+                  assert.equal(update.release,'2.4.0')
+                  assert.equal(update.hash,digest)
+                  assert.equal(update.size,15786189)
+                  const result = await request('/install',{'X-Lumen-Version':update.release,'X-Lumen-Digest':digest})
+                  assert.equal(result.state,'installed')
+                  assert.equal(result.version,'2.4.0')
+                  build=result.build
+                  const slot = readFileSync(join(root,'.lumen-update-v1-a'))
+                  const header=Buffer.from('LUMEN-CACHE-1 '+digest+'\n')
+                  assert(slot.subarray(0,header.length).equals(header))
+                  assert.equal(hash(slot.subarray(header.length)),digest)
+                } else {
+                  assert.equal(status.build,build)
+                  assert.equal((await request('/check')).state,'current')
+                  console.log(runtime,'installed the public 2.4.0 download and kept it after restart')
+                }
+              } finally {
+                if(server.exitCode===null && !server.signalCode){
+                  const done=once(server,'close')
+                  server.kill('SIGTERM')
+                  await done
+                }
+              }
+            }
+          }
+          const outcomes=[]
+          for (const renderer of ['Node','Python']) {
+            try { await verify(renderer) } catch(e) { console.error(e); outcomes.push(renderer) }
+          }
+          assert.deepEqual(outcomes,[])
+          JS
+          node public-upgrade.mjs
