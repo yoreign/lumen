@@ -83,6 +83,8 @@ For development, use `npm run dev` on its own origin. If you skipped install scr
 
 For browser tests, run `npx playwright install chromium` when your system lacks Chromium, then `npm run e2e`. To exercise extra engines with Playwright dependencies installed, run `LUMEN_BROWSER=firefox npm run test:browser` or `LUMEN_BROWSER=webkit npm run test:browser`. See [review notes](docs/review.md) for environment details.
 
+After building, run `node tests/painted-marks.mjs` to check the actual colors and thickness of joined highlights and underlines in EPUBs and PDFs. It compares before and after screenshots of two selected words and one skipped word in Day and Moonlight. Set `LUMEN_BROWSER=firefox` or `LUMEN_BROWSER=webkit` for the other engines.
+
 To build the optional self-contained HTML trial from source, run `npm run trial` after `npm ci`. The output is `release/Lumen-trial.html`. `node tests/trial.mjs` exercises an isolated file copy in a browser that permits local HTML. The [trial notes](docs/trial.md) cover the available engines and scope.
 
 ## Rebuild the visual guide

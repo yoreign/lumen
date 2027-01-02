@@ -162,7 +162,8 @@ mkdirSync('release', { recursive: true })
 // Reproduce all three ZIPs on a second machine without relying on its clock.
 // ZIP stores local time without a zone. Normalize only this packaging process.
 const epoch = process.env.SOURCE_DATE_EPOCH
-const mtime = epoch === undefined ? undefined : Number(epoch) * 1000
+// Reproducible builders may use Unix time zero. ZIP dates start in 1980.
+const mtime = epoch === undefined ? undefined : Math.max(Date.UTC(1980, 0, 1), Number(epoch) * 1000)
 if (mtime !== undefined) {
   assert(/^\d+$/.test(epoch) && Number.isSafeInteger(mtime), 'Invalid SOURCE_DATE_EPOCH')
   process.env.TZ = 'UTC'

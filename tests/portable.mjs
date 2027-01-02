@@ -152,10 +152,10 @@ test('an extracted source rebuild uses its file list without Git or untracked fi
 })
 
 test('the same release timestamp produces identical archive bytes in different time zones', () => {
-  function rebuild(TZ) {
+  function rebuild(TZ, epoch = '1798872497') {
     execFileSync(process.execPath, ['scripts/package.mjs'], {
       cwd: root,
-      env: { ...process.env, TZ, SOURCE_DATE_EPOCH: '1798872497' },
+      env: { ...process.env, TZ, SOURCE_DATE_EPOCH: epoch },
       timeout: 15000,
     })
     return ['Lumen-source', 'Lumen-local', 'Lumen-Codex'].map((name) =>
@@ -163,6 +163,7 @@ test('the same release timestamp produces identical archive bytes in different t
     )
   }
   assert.deepEqual(rebuild('Pacific/Honolulu'), rebuild('Asia/Tokyo'))
+  assert.deepEqual(rebuild('UTC', '0'), rebuild('UTC', '315532800'))
 })
 
 for (const python of [false, true])
