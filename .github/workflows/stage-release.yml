@@ -29,6 +29,7 @@ jobs:
           npm ci --no-audit --no-fund
           SOURCE_DATE_EPOCH=$(git log -1 --format=%ct) npm run release
           npm run trial
+          mkdir -p .cache/verified
           unzip -q release/Lumen-local.zip 'Lumen-local/dist/*' -d .cache/verified
           cd release
           sha256sum Lumen-Codex.zip Lumen-local.zip Lumen-source.zip Lumen-trial.html Lumen-update-v1.gz | sha256sum | grep '^ac920ef47206dd0675b5a561c40c584aaa644808a0bdda271ca49f8f72216822 '
