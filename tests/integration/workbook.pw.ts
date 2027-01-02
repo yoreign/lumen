@@ -14,8 +14,12 @@ const reader = (page: Page) => page.getByRole('region', { name: 'Reading area' }
 const citation = (page: Page) => page.getByRole('button', { name: /Why ice changes a lake.*p\. 2/ })
 
 async function relativeBox(item: Locator, within: Locator) {
-  const box = (await item.boundingBox())!
-  const image = (await within.boundingBox())!
+  // Closing Find resizes the PDF. Its text layer can still be hidden while
+  // the new canvas paints, even after the capture control becomes enabled.
+  await expect(item).toBeVisible()
+  await expect(within).toBeVisible()
+  const [box, image] = await Promise.all([item.boundingBox(), within.boundingBox()])
+  if (!box || !image) throw Error('Missing diagram or label bounds')
   return {
     left: (box.x - image.x) / image.width,
     top: (box.y - image.y) / image.height,

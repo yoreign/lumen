@@ -89,6 +89,9 @@ test('compact daily plan has explicit invalid, paused and unlimited states with 
   await button(page, 'All').click()
   await expect(plan(page).getByText('12 ready now')).toBeVisible()
   await button(page, 'Save plan').click()
+  // Reload as soon as the plan commits, even on a slow IndexedDB write.
+  await expect(plan(page)).toHaveCount(0)
+  await expect(hero(page).getByRole('heading')).toHaveText('12 flashcards to review')
   await page.reload()
   await expect(hero(page).getByRole('heading')).toHaveText('12 flashcards to review')
   await button(page, 'Daily review plan').click()

@@ -18,8 +18,9 @@ async function saveTopics(page: Page) {
   await tags.blur()
   await expect(tags).toHaveValue('#night sky #night shift')
   await tags.press('Control+Enter')
+  // Submitted drafts leave the badge before the write commits.
+  await expect(page.getByText('Main note saved', { exact: true })).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Finding a dark sky' })).toBeVisible()
-  // The heading appears optimistically. Wait for the write before reloading the page.
   await expect(page.locator('#new-drafts')).toHaveCount(0)
 }
 
