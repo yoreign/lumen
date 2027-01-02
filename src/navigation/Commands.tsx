@@ -42,7 +42,7 @@ export default function Commands({
   const { show } = useWorkspace()
   if (kind !== 'help') return <Palette create={kind === 'create'} focusDrafts={focusDrafts} />
   return (
-    <Modal kind={kind} dismiss={() => show(null)}>
+    <Modal kind={kind} label="Keyboard shortcuts" dismiss={() => show(null)}>
       <KeyGuide />
     </Modal>
   )

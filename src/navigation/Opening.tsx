@@ -30,7 +30,9 @@ export function Opening() {
       <small className="muted" id="lumen-start-info">
         {value === 'resume'
           ? 'Reopen your last view here, including the current book or note. Reviews return to Flashcards. '
-          : 'This choice applies to the app’s main address in this browser. '}
+          : value === 'library'
+            ? 'Resume the open book or browse all books if the reader is closed. '
+            : 'This choice applies to the app’s main address in this browser. '}
         Direct links still open their destination.
       </small>
       {error && (

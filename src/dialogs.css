@@ -553,6 +553,24 @@
   font-weight: 600;
   padding-block: 6px;
 }
+@media (max-width: 540px) {
+  .keyboard-help.stack:has(.reader-cheatsheet) {
+    gap: 9px;
+  }
+  .reader-cheatsheet .key-help > .between {
+    font-size: 12px;
+    min-height: 30px;
+    padding-block: 3px;
+    gap: 6px;
+  }
+  .reader-cheatsheet .key-help .row {
+    flex-shrink: 0;
+    gap: 3px;
+  }
+  .reader-cheatsheet kbd {
+    padding-inline: 4px;
+  }
+}
 @media (min-width: 800px) {
   .reader-cheatsheet {
     grid-template-columns: repeat(2, minmax(0, 1fr));

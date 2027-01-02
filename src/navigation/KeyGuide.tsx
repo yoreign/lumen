@@ -44,29 +44,29 @@ const navigation: Section = {
 }
 const reading: Section[] = [
   {
-    name: 'Move around',
+    name: 'Read and mark',
     keys: [
       ['Previous / next page or section', 'h / l', '← / →'],
       ['Scroll down / up', 'j / k'],
-      ['Page down / up', 'Space', 'Shift + Space'],
-      ['Find text', 'f', '/'],
-      ['Bookmark / list bookmarks', 'b', 'Shift + B'],
-      ['Focus mode', 'z'],
-      ['Show all books', 'g l'],
-      ['Dismiss or go back', 'Esc'],
-    ],
-  },
-  {
-    name: 'Work with a passage',
-    keys: [
       ['Select and move', 's', '↑ / ↓'],
       ['Extend the selection', 'Shift + ↑ / ↓'],
       ['Highlight and save a reference entry', 'Shift + H'],
       ['Underline', 'u'],
       ['Join passages', '+'],
+      ['Hide highlights, then reveal', 'r', 'Space'],
+    ],
+  },
+  {
+    name: 'Notes and navigation',
+    keys: [
       ['Add or edit a margin comment', 'm'],
       ['Open the reference entry editor', 'n'],
       ['Cite in an existing main note', 'Shift + L'],
+      ['Find text', 'f', '/'],
+      ['Bookmark / list bookmarks', 'b', 'Shift + B'],
+      ['Focus mode', 'z'],
+      ['Library', 'g l'],
+      ['Dismiss or go back', 'Esc'],
     ],
   },
 ]
@@ -83,7 +83,7 @@ const moreReading: Section = {
     ['Linked notes on this page', 'Shift + N'],
     ['Study selection in Flow', 'Shift + F'],
     ['Send selection to Studio', 'p'],
-    ['Hide highlights, then reveal', 'r', 'Space'],
+    ['Page down / up', 'Space', 'Shift + Space'],
     ['Capture a diagram', 'i'],
     ['Read PDF text in the crop', 'i then t'],
     ['Resume reading at a citation', 'Shift + R'],
@@ -302,7 +302,7 @@ function KeyList({ section, heading }: { section: Section; heading?: boolean }) 
           <span>{desc}</span>
           <span className="row">
             {binding.map((k) => (
-              <kbd key={k}>{k}</kbd>
+              <kbd key={k}>{/^[A-Z]([ /]+[A-Z])*$/.test(k) ? k.toLowerCase() : k}</kbd>
             ))}
           </span>
         </div>
@@ -317,6 +317,7 @@ export default function KeyGuide() {
   const [all, setAll] = useState(false)
   const current = page === 'library' && id.startsWith('recall:') ? bookRecall : shortcuts[page]
   const term = query.trim().toLowerCase()
+  const compact = (v: string) => v.toLowerCase().replace(/\s*\+\s*/g, '+')
   const sections = [
     current,
     navigation,
@@ -328,22 +329,38 @@ export default function KeyGuide() {
       name,
       keys: keys.filter(([label, ...bindings]) => {
         if (!term) return true
+        if (term === '+') return bindings.includes('+')
         if (term.length === 1) return bindings.some((k) => k.toLowerCase().split(/\s+/).includes(term))
-        return [name, label, ...bindings].join(' ').toLowerCase().includes(term)
+        return compact([name, label, ...bindings].join(' ')).includes(compact(term))
       }),
     }))
     .filter((s) => s.keys.length)
   const brief = page === 'reader' && !term && !all
   const visible = term || all ? matches : matches.slice(0, 1)
   return (
-    <div className="stack keyboard-help">
+    <div
+      className="stack keyboard-help"
+      onKeyDown={(e) => {
+        if (
+          e.key === '?' &&
+          !query &&
+          !e.nativeEvent.isComposing &&
+          !e.altKey &&
+          !e.ctrlKey &&
+          !e.metaKey
+        ) {
+          e.preventDefault()
+          if (!e.repeat) show(null)
+        }
+      }}
+    >
       <h2>Keyboard shortcuts</h2>
       <p className="muted">
         {page === 'reader' ? (
           <>Use lowercase letters unless Shift is shown. Shortcuts pause while you type.</>
         ) : (
           <>
-            Press <kbd>G</kbd> to see destinations, then tap a letter. Shortcuts pause while you type.
+            Press <kbd>g</kbd> to see destinations, then tap a letter. Shortcuts pause while you type.
           </>
         )}
       </p>
@@ -354,12 +371,6 @@ export default function KeyGuide() {
           placeholder="Search all shortcuts…"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === '?' && !query && !e.nativeEvent.isComposing) {
-              e.preventDefault()
-              if (!e.repeat) show(null)
-            }
-          }}
         />
         {query && (
           <button className="icon-btn" aria-label="Clear shortcut search" onClick={() => setQuery('')}>

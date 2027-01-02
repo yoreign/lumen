@@ -91,6 +91,28 @@ test('checking another book leaves Library alone until the preview becomes readi
   await expect(page.getByRole('region', { name: 'Citation preview' })).toHaveCount(0)
 })
 
+test('the Library startup preference resumes the book but a direct shelf link still opens all books', async ({
+  page,
+}) => {
+  await page.goto('/#reader/guide-0')
+  await ready(page)
+  await openWorkspace(page, 'Desk')
+  await page.getByRole('button', { name: 'Settings', exact: true }).click()
+  await page.getByLabel('Open Lumen to').selectOption('library')
+  await page.keyboard.press('Escape')
+  const reopened = await page.context().newPage()
+  await reopened.goto('/')
+  await ready(reopened)
+  await expect(reopened.getByRole('heading', { name: 'Fluency and familiarity' })).toBeVisible()
+  await reopened.goto('/#library')
+  await expect(reopened.getByRole('heading', { name: 'Library', exact: true })).toBeVisible()
+  await reopened.close()
+  const shelves = await page.context().newPage()
+  await shelves.goto('/')
+  await expect(shelves.getByRole('heading', { name: 'Library', exact: true })).toBeVisible()
+  await shelves.close()
+})
+
 test('a missing last book falls back to all books, and closing a reader releases it', async ({
   page,
 }) => {
@@ -152,6 +174,14 @@ test('the reader cheat sheet keeps a selection ready for a shifted shortcut', as
     .withTags(['wcag2a', 'wcag2aa'])
     .analyze()
   expect(violations).toEqual([])
+  const search = help.getByLabel('Find a shortcut')
+  await search.fill('Shift+H')
+  await expect(help.getByText('Highlight and save a reference entry')).toBeVisible()
+  await search.fill('+')
+  await expect(help.getByText('Join passages')).toBeVisible()
+  await expect(help.getByText('Highlight and save a reference entry')).toHaveCount(0)
+  await search.fill('')
+  await help.getByText('More reading shortcuts').click()
   await page.keyboard.press('?')
   await expect(help).toHaveCount(0)
   await expect.poll(selected).toContain('A delayed response')

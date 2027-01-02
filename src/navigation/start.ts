@@ -60,8 +60,9 @@ export function setOpening(value: string, page: Page, id: string) {
   }
 }
 
-export function opening(data: Library): Landing {
+export function opening(data: Library, readingBook?: string): Landing {
   const option = preference()
+  if (option === 'library' && readingBook) return { page: 'reader', id: readingBook }
   if (option !== 'resume') return { page: option, id: '' }
   const home = { page: 'desk', id: '' } as const
   try {

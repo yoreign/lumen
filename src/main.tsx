@@ -146,11 +146,13 @@ function App({ store, recovered }: { store: Store; recovered: Recovered[] }) {
   )
   const { run, update: updateTour, follow } = useTour()
   // Keep the same landing page when using Back to return to the plain URL.
-  const [start] = useState<Landing>(() => (trial ? { page: 'tour', id: '' } : opening(data)))
+  const reading = useReadingBook(data.books)
+  const [start] = useState<Landing>(() =>
+    trial ? { page: 'tour', id: '' } : opening(data, reading.book?.id),
+  )
   const [route, setRoute] = useState(() => getRoute(store, start))
   const [reopened, reopen] = useState(0)
   const { page, id, target, options } = route
-  const reading = useReadingBook(data.books)
   useLayoutEffect(() => {
     if (page === 'reader' && !route.checkingSource && data.books.some((b) => b.id === id))
       reading.remember(id)

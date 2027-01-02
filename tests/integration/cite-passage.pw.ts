@@ -167,7 +167,7 @@ test.describe('phone', () => {
   })
 })
 
-test('L works from a live selection and from the actions of a book search match', async ({ page }) => {
+test('Shift+L cites a reader selection and l cites a book search match', async ({ page }) => {
   await page.goto('/#reader/guide-0')
   await expect(button(page, 'Select text')).toBeEnabled()
   await page.keyboard.press('s')
