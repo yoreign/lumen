@@ -42,7 +42,7 @@ For scheduled review, use **R** on a map or **Space** at your Desk. Grade with *
 
 ## Now try your own material
 
-- Open **Library → Import book** for a PDF or DRM-free EPUB. Drag to select text or press **S** and use the arrow keys. Press **H** to add the passage to the book’s reference note. **M** opens the margin. **Ctrl+Enter** saves your comment on that same entry. Use **Flag for Inbox** for anything you want to revisit.
+- Open **Library → Import book** for a PDF or DRM-free EPUB. Drag to select text or press **S** and use the arrow keys. Press **Shift+H** to add the passage to the book’s reference note. **M** opens the margin. **Ctrl+Enter** saves your comment on that same entry. Use **Flag for Inbox** for anything you want to revisit.
 - For a term or formula, press **C** on the selection. From a margin draft, use **Ctrl+Shift+Enter** to save it and start a flashcard. **Ctrl+.** cycles through available ideas. **Ctrl+Shift+.** applies one. Check both sides, save the flashcard and press **G O** to practice.
 - Capture a passing thought with **G J**. Open **G I** for the Inbox. On a fleeting note or flagged entry, use **Create main note** or **Create flashcard**. Choose **File fleeting note** or **Remove flag** when you’re done. On a main note, **T** adds it to a map.
 - Open **G A** for your maps. On a step, **B** continues the idea or creates a branch. **U** finds possible links. Try **By meaning**, read the candidates and decide whether you can explain a connection. Describe a link, then use **Shift+Enter** to place a linked idea from outside this map. **G M** opens Connections.

@@ -4,6 +4,8 @@ The [printable keyboard guide](../output/pdf/lumen-keyboard-guide.pdf) has one g
 
 The sidebar shows your current workspace. On a phone or tablet, open the menu at the top left. **Esc** closes it. On a larger screen you can collapse the sidebar to icons. Lumen remembers this preference in this browser. Use **Tab** to see each icon’s label. After you choose a destination with the keyboard, the next **Tab** moves into its controls.
 
+**Library** (**g l**) reopens your current book at your reading position, including after a trip to a note, Flow or Studio. Choose it again from the book to browse the shelves. For a direct route to the shelves from anywhere, search for **All books** with **Ctrl/⌘+K**. A citation preview keeps your original book until you start reading from the preview.
+
 **All notes** includes the three types of notes. When you open a note from a list, Inbox or a tag, the sidebar keeps that selection as you browse. Use the search field at the top to search the whole library. The search inside a list filters that list.
 
 **Flow** in the sidebar opens individual practice. Choose **Think** on a map or **Practice pair** in its Studio outline to work with a pair. Use the activities in **Study guide** to practice with its selected starting note.
@@ -23,7 +25,7 @@ Press **G** once and take your time. The destination menu stays open until you c
 
 Press **Ctrl/⌘ + K** to [search and act on a result](search.md). Try `note: retrieval`, **Shift + Enter**, then **M** to show an idea on the map. Or type `> review` and press **Enter** for the daily queue.
 
-The single-letter commands pause while you’re writing. Use **Tab** and **Shift + Tab** to move through controls. In a [book](reading.md), try **J/K** to move, **S** to select a passage, then **H** to highlight, **M** to comment, **N** for the reference entry editor, **X** for a main note or **C** for a flashcard. During a [review](cards.md), try to recall an answer, press **Space** to check, then **1–4** to grade it. A second **Space** means Good.
+The single-letter commands pause while you’re writing. Use **Tab** and **Shift + Tab** to move through controls. In a [book](reading.md), use **h/l** for previous and next, **j/k** to scroll and **s** to select text. Use **Shift+H** to highlight, **u** to underline and **+** to join passages. **Shift+L** cites a passage in an existing main note. Press **?** for a compact reading guide and press it again to resume. During a [review](cards.md), try to recall an answer, press **Space** to check, then **1–4** to grade it. A second **Space** means Good.
 
 In **Tags** or **Topics**, type `#` to see tags from your current library. Keep typing to narrow the list. Tap a suggestion or use **↑/↓** and **Enter**. **Esc** dismisses suggestions. Separate topics with another hashtag or a comma. For example, `#Physics #Direct Current #physics` becomes `#physics #direct current`. Quotes, comments and Topic hub names keep their original capitalization.
 

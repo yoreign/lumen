@@ -1,9 +1,10 @@
 # Keeping large libraries portable
 
-Lumen 2.2 reads `.lumen` formats 1 through 9. Full and recovery exports choose a compatible format for the records they contain. Books and card images follow the metadata and have separate size limits. Keep several copies private. The file is unencrypted and CRC-32 detects accidental damage.
+Lumen 2.4 reads `.lumen` formats 1 through 10. Full and recovery exports choose a compatible format for the records they contain. Books and card images follow the metadata and have separate size limits. Keep several copies private. The file is unencrypted and CRC-32 detects accidental damage.
 
 | Contents | Export format |
 | --- | --- |
+| Joined passages, underline styles or green, red and blue color values, including in history and recovery copies | 10 |
 | Ordered sources, entry links, flags, related flashcards, main note placement, structure note visibility or deleted reference entries | 9 |
 | An explicit note type, filing decision or named map, including note fields in history | 8 |
 | A custom question in an unfinished Flow session, with no later fields | 7 |
@@ -16,7 +17,7 @@ The database has its own [upgrade rules](database-upgrade.md). Restoring a file 
 
 Six permitted 23 MiB Markdown imports can exceed the old limit. An import budget alone cannot reserve space for future writing and reviews. A synthetic review with two UUIDs, deck “Mathematics” and a 13-digit timestamp encoded to 178 bytes. By arithmetic, 100,000 such reviews occupy 17.07 MiB with delimiters.
 
-The writer validates one record at a time and groups normalized JSON fragments. It counts escaped UTF-8 bytes and checks each emitted Blob's size. The same payloads can form a single JSON document or a series of frames. The legacy reader parses one JSON document, then replaces its records with validated rows in place. Formats 6 through 9 decode one frame at a time.
+The writer validates one record at a time and groups normalized JSON fragments. It counts escaped UTF-8 bytes and checks each emitted Blob's size. The same payloads can form a single JSON document or a series of frames. The legacy reader parses one JSON document, then replaces its records with validated rows in place. Formats 6 through 10 decode one frame at a time.
 
 ## Format 6
 
@@ -59,3 +60,11 @@ A successful estimate cannot guarantee readable attachments, free disk or suffic
 ## Verification
 
 `npm test -- --maxWorkers=1 tests/archive.test.ts tests/structure-backup.test.ts tests/empty-backup.test.ts` checks boundaries, corruption, recovery, map and note history round trips, and byte comparisons after reopening a library. The tests use small thresholds for format 6 and valid checksums for malformed frames.
+
+## Format 10
+
+The header is `LUMEN-10\n`. Read the complete decimal version up to the newline before the frame count. The remaining frame layout, field codes, attachment order and CRC-32 follow format 9. An export only requires format 10 when it contains one or more of the new fields or color values.
+
+- A joined source has two to 32 ordered, non-overlapping `parts` from one book. Each part contains the page or section number, start and end offsets in the original text and the exact selected quotation. The parent locator points to the first part. Its display quote joins the parts with a space, an ellipsis and a space. The offsets determine what gets painted, so ellipses in the original book remain ordinary text.
+- An underline stores `style: "underline"` on the mark. A filled highlight omits the field. New color values are `green`, `red` and `blue`. Yellow and the older `mint` and `rose` values remain valid. Merely opening an older library leaves its saved marks intact.
+- A mark and its reference entry share the same parts. Ordered citations, cards, Studio items, Flow, previous versions and deleted entries retain joined sources. An older header carrying these fields fails validation.

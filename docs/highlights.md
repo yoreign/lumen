@@ -1,26 +1,28 @@
 # Turn a highlight into an idea
 
-While [reading](reading.md), select text and press **H**. The passage is now an entry in the [book’s reference note](book-notebook.md), even without a comment. Press **M** to add your observation to the same entry. **Flag for Inbox** sets it aside for later.
+While [reading](reading.md), select text and press **Shift+H** for a filled highlight or **u** for an underline. The passage is now an entry in the [book’s reference note](book-notebook.md), even without a comment. Press **m** to add your observation to the same entry. **Flag for Inbox** sets it aside for later.
 
-To change the color, tap the highlight and choose a swatch. On a phone, open **Marked** to see the color names. Recoloring keeps your comment and flag on the same entry.
+Choose **Join** (**+**) after selecting the first excerpt to [join passages](reading.md#join-passages) into one entry. Lumen leaves out the words between them and puts an ellipsis in the quote.
+
+To change the color, tap the highlight and choose yellow, green, red or blue. On a phone, open **Marked** to see the color names. Recoloring keeps your comment and flag on the same entry.
 
 ## A short pass after reading
 
-1. Press **G L** for **Library**. Choose a shelf or filter the books, then press **H**. **Highlights** gathers visible marks from every matching book, including later pages of results.
-2. Choose **No main note or flashcard**. Move with **J/K** or **↑/↓**. On a phone, tap **List** to choose a passage. Choose **Show full passage** for a long quotation.
+1. Choose **Library** (**g l**). If your book reopens, choose **Library** again to see the shelves. Choose a shelf or filter the books, then press **h**. **Highlights** gathers visible marks from every matching book, including later pages of results.
+2. Choose **No main note or flashcard**. Move with **j/k** or **↑/↓**. On a phone, tap **List** to choose a passage. Choose **Show full passage** for a long quotation.
 3. Press **Enter** or choose **Check source**. Scroll within the page or section and press **Esc** to return without changing your reading place. **Read from here**, a page turn or a jump [resumes normal reading](reading.md#check-a-citation-without-losing-your-place).
-4. In **Highlights**, press **N** to create a main note or **C** to create a flashcard. For the plant example in _Living Systems_, explain why a dry surface can mislead you. Or ask what happens when you water twice in quick succession. The flashcard starts with the quotation on the back. Rewrite it in your own words.
+4. In **Highlights**, press **n** to create a main note or **c** to create a flashcard. For the plant example in _Living Systems_, explain why a dry surface can mislead you. Or ask what happens when you water twice in quick succession. The flashcard starts with the quotation on the back. Rewrite it in your own words.
 5. Save with **Ctrl/⌘+Enter**. The next unused highlight takes its place. Choose **All highlights** to find the original mark, its linked main notes, flashcards and Studio pins. **Open reference entry** takes you to the comment and flag in the book’s reference note.
 
-**N** depends on where you are. In the reader, **N** edits the reference entry and **X** creates a main note. In **Library → Highlights**, **N** creates a main note.
+**n** depends on where you are. In the reader, **n** edits the reference entry and **x** creates a main note. In **Library → Highlights**, **n** creates a main note.
 
-Use **Shift+F** to explain a passage from memory in [Flow](flow.md) or **P** to pin it as evidence in [Studio](studio.md).
+Use **Shift+F** to explain a passage from memory in [Flow](flow.md) or **p** to pin it as evidence in [Studio](studio.md).
 
-**/** searches the quotation, book title, author or color. Press **Enter** in the field to focus a match and **Enter** again to check the source. **Esc** in the field clears the search. From the passage, **H** or **Esc** returns to the books.
+**/** searches the quotation, book title, author or color. You can also search for `underline`. Press **Enter** in the field to focus a match and **Enter** again to check the source. **Esc** in the field clears the search. From the passage, **h** or **Esc** returns to the books.
 
 ## Add a source to an idea you already have
 
-Press **L** or choose **Cite in existing main note**. Search by title. A main note can already have other sources. Lumen leaves out main notes that already cite this passage.
+Press **l** in the Highlights list, **Shift+L** in the reader, or choose **Cite in existing main note**. Search by title. A main note can already have other sources. Lumen leaves out main notes that already cite this passage.
 
 Use **↑/↓** and **Enter** to inspect a match. Read the quotation alongside your wording before choosing **Attach citation**. **Change main note** goes back and **Esc** cancels. If you see **Resume main note**, finish the pending edit first.
 

@@ -12,7 +12,7 @@ Three details from that exercise now have regression checks.
 
 1. After a margin save, **G O** opens the reference or starts practice on the new card. Test both topic and comment focus, a narrow notebook drawer, storage failure and an intervening edit.
 2. **Describe and link** opens the relationship that was just made. A link can refer to a note outside this map. **Shift+Enter** adds that note deliberately.
-3. **H** keeps the marked passage ready for a question or an observation. The test delays the database write, then checks the exported card against the exact highlight ID and both text offsets. Related cases cover a different notebook row, a longer selection with the same starting words and selecting halfway through a long book on a phone.
+3. **Shift+H** keeps the marked passage ready for a question or an observation. The test delays the database write, then checks the exported card against the exact highlight ID and both text offsets. Related cases cover a different notebook row, a longer selection with the same starting words and selecting halfway through a long book on a phone.
 
 ## Follow-up on the six changes in 1.3
 

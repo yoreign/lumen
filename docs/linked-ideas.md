@@ -4,7 +4,7 @@ Suppose you marked the plant example in _Living Systems_. The author describes w
 
 ## Fill the inbox
 
-- **Reference entry.** In the [reader](reading.md), select text and press **H**. The highlight is already an entry in the [book’s reference note](book-notebook.md). Press **M** to add a margin comment to that entry or **N** to open the entry editor. Save with **Ctrl/⌘+Enter**. Choose **Flag for Inbox** if you want to revisit it there.
+- **Reference entry.** In the [reader](reading.md), select text and press **Shift+H** or **u**. The highlight is already an entry in the [book’s reference note](book-notebook.md). Press **M** to add a margin comment to that entry or **N** to open the entry editor. Save with **Ctrl/⌘+Enter**. Choose **Flag for Inbox** if you want to revisit it there.
 - **Fleeting note.** Press **G J** or choose **New fleeting note** from the **New** menu. Jot your question and press **Ctrl/⌘+Enter**. The first line supplies the title. This shortcut saves a thought without a book citation, even while reading.
 
 **Inbox** (**G I**) contains flagged reference entries and unfiled fleeting notes. On a reference entry, **F** adds or removes its flag. On a fleeting note, **F** files it or returns it to the Inbox. Either way, the original remains in **Reference notes** or **Fleeting notes**, with its links and flashcards.

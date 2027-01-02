@@ -12,7 +12,9 @@ Choose **Settings → General → Appearance → Moonlight** or press **Ctrl+K**
 
 [Read the method](docs/method.md) · [Explore Connections](docs/connections.md) · [Build a map and write from it](docs/maps.md) · [Understand the optional models](docs/models.md)
 
-Each book has one **reference note**. Highlight a passage to save an entry, then write in the margin or flag it for your **Inbox**. Fleeting notes also arrive there. Either starting point can lead to a main note, a flashcard, or both.
+**Library** reopens your book where you left it. Choose **Library** again to browse all books. Press **?** in the reader for a shortcut guide. **h/l** turn pages or sections and **j/k** scroll.
+
+Each book has one **reference note**. Select text and press **Shift+H** to highlight or **u** to underline. Use **+** to [join separate passages](docs/reading.md#join-passages) in one quote. Choose yellow, green, red or blue, then write in the margin or flag the entry for your **Inbox**. Fleeting notes also arrive there. Either starting point can lead to a main note, a flashcard, or both.
 
 Write one idea in your own words. **Connections** shows how main notes branch and link. Choose entry points in a **Topic hub** or order an argument in a **structure note**. Flow invites an explanation before revealing the source. Studio keeps the outline beside your writing. Desk shows the flashcards due today.
 
@@ -58,7 +60,7 @@ Use the same hostname, port and browser profile on each visit. The HTML trial an
 
 ## Update from Lumen
 
-Starting with the local 2.3.0 launcher, open **Settings → Updates → Check for updates**. You can back up first, install a compatible stable build, and reload when ready. Lumen checks GitHub only on request. Keep the same browser profile and address. See [in-app updates and recovery](docs/app-updates.md).
+[Upgrading from 2.3.0 to 2.4.0?](docs/upgrade-2.4.md) Starting with the local 2.3.0 launcher, open **Settings → Updates → Check for updates**. You can back up first, install a compatible stable build, and reload when ready. Lumen checks GitHub only on request. Keep the same browser profile and address. See [in-app updates and recovery](docs/app-updates.md).
 
 ## Build from source
 

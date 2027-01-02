@@ -4,7 +4,7 @@ Opening Lumen upgrades your browser library in place. **Keep using the same brow
 
 ## Updating from the app
 
-When **Settings → Updates** is available, follow [the in-app update steps](app-updates.md). The local launcher can install compatible browser builds without a rebuild. The steps below also apply when switching from an older launcher.
+For Lumen 2.3.0, see [updating to 2.4.0](upgrade-2.4.md). When **Settings → Updates** is available, follow [the in-app update steps](app-updates.md). The local launcher can install compatible browser builds without a rebuild. The steps below also apply when switching from an older launcher.
 
 ## Before opening the new release
 
@@ -22,11 +22,13 @@ When **Settings → Updates** is available, follow [the in-app update steps](app
 
 ## Compatibility details
 
+Lumen 2.4 uses **IndexedDB version 7**. Upgrading from 2.3 leaves the existing stores, records, book files and attachments in place. A version 6 client can’t write to the upgraded library. This protects joined quotations, underlines and the new colors. Lumen displays earlier mint and rose marks as green and red without rewriting your quotations.
+
 Lumen 2.2.1 lowercases and deduplicates topic tags when opening an earlier library or restoring a backup. This update covers saved notes, earlier versions and recoverable entries. It preserves the words in quotations, comments and titles, along with named decks and Topic hubs. Your current tags supply autocomplete suggestions.
 
 Lumen 2.2 uses IndexedDB version 6. A library at version 2, 3, 4 or 5 keeps its stores, block keys and attachment bytes in place. Once it completes, the browser rejects attempts to open database versions 1 through 5 with `VersionError`. This prevents older apps from dropping new source links, branching IDs, Inbox flags or deleted reference entries. The saved library is never cleared during an upgrade. Earlier independent highlights appear in the book’s reference note.
 
-Backup versions are independent. Reference entry links, ordered sources, main note placement, structure note visibility and saved recovery copies require [backup format 9](archive-design.md#format-9). A named map or an explicit note type or filing decision needs at least format 8. An older note version in history can also require format 8. A custom question in an unfinished Flow session requires at least format 7. A library without these fields can still export an earlier format after the database upgrade.
+Backup versions are independent. Joined passages, underline styles and new color values require [backup format 10](archive-design.md#format-10). Reference entry links, ordered sources, main note placement, structure note visibility and saved recovery copies require [backup format 9](archive-design.md#format-9). A named map or an explicit note type or filing decision needs at least format 8. An older note version in history can also require format 8. A custom question in an unfinished Flow session requires at least format 7. A library without these fields can still export an earlier format after the database upgrade.
 
 An upgrade adds the missing stores for version 1. The first successful load converts its manifest and removes the old row in a single transaction. An interrupted conversion leaves the original manifest for a retry. An incomplete schema aborts the upgrade. A missing revision alongside surviving data stops initialization.
 

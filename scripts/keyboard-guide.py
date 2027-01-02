@@ -149,7 +149,7 @@ class Sheet:
     def paths(self):
         self.header("Ten-minute study guide", "When should I close the book?", 1)
         self.instruction(L, 126,
-                         "Press *G* then *T* for the *Study guide*. With examples loaded, choose *Read the passage*.",
+                         "Press *g* then *t* for the *Study guide*. With examples loaded, choose *Read the passage*.",
                          size=11.65)
         self.step(1, 2, "cover-0", (.5, .81), RUST, "Read the passage",
                   "What changes when the musician puts the score away?",
@@ -157,15 +157,15 @@ class Sheet:
                   "Compare the score with the diagram example in *Fluency and familiarity*.")
         self.step(2, 1, "atlas", (.5, .5), PLUM, "Follow a structure note",
                   "Why might a familiar diagram be hard to draw from memory?",
-                  "Choose *Add sample structure note*. Press *L* to inspect the backlink",
-                  "from *Retrieval practice*. Press *F* to take these two ideas into Flow.")
+                  "Choose *Add sample structure note*. Press *l* to inspect the backlink",
+                  "from *Retrieval practice*. Press *f* to take these two ideas into Flow.")
         self.step(3, 3, "moon", (.5, .09), BLUE, "Explain the pair in Flow",
                   "How can a recall attempt reveal a gap in your understanding?",
                   "Press *Space* to write. Use *Ctrl + Enter* to compare. Refine your explanation.",
                   "Keep *Main note*. You can tick *Also make a flashcard*. Choose *Save main note*.")
         self.step(4, 3, "crane", (.55, .48), GREEN, "Write in Studio",
                   "When will you close the book, and what will you check afterward?",
-                  "Press *W* for Studio, then *W* to write. Press *Ctrl + Enter* for *Save synthesis*.",
+                  "Press *w* for Studio, then *w* to write. Press *Ctrl + Enter* for *Save synthesis*.",
                   "Check the answer and choose *Save main note and flashcard*.")
         self.step(5, 1, "valley", (.82, .5), RUST, "Practice one flashcard",
                   "What can you recall before you reveal the answer?",
@@ -197,7 +197,7 @@ class Sheet:
     def shortcuts(self):
         self.header("Quick reference", "Keyboard shortcuts", 2)
         self.text(L, 125,
-                  "Use letters outside text fields. Press G, then a destination letter. "
+                  "Use lowercase unless Shift is shown. Press g, then a destination key. "
                   "On Mac, use Cmd instead of Ctrl.", SANS, 10.5, BODY, limit=R-L)
         self.rect(L, 139, R-L, 78, CLOUD, 8)
         places = [
@@ -207,21 +207,21 @@ class Sheet:
         ]
         for i, (letter, name) in enumerate(places):
             x, y = 47 + (i%5)*104.2, 156 + (i//5)*22
-            self.key(x, y, "G "+letter, GREEN, "#DFECE6", 9.3, 16)
+            self.key(x, y, "g "+letter.lower(), GREEN, "#DFECE6", 9.3, 16)
             self.text(x+32, y+3.4, name, SANS, 10, INK, limit=67)
 
         self.group(L, 243, "Reading", [
-            ("J / K", "Scroll forward or back"),
-            ("Left / Right", "Turn page or section"),
-            ("S, Up / Down", "Select a passage, Shift extends"),
-            ("H / B", "Highlight (entry) or bookmark"),
-            ("M / N", "Comment or edit reference entry"),
-            ("X / C", "Create main note or flashcard"),
+            ("h / l", "Previous or next page / section"),
+            ("j / k", "Scroll down or up"),
+            ("s, Up / Down", "Select text, hold Shift to extend"),
+            ("Shift + H / u", "Highlight or underline"),
+            ("+", "Hold text to join another passage"),
+            ("m / Shift + L", "Comment or cite in a main note"),
         ], RUST)
         self.group(321, 243, "Notes and flashcards", [
             ("[[", "Link a title while writing"),
-            ("X", "Develop or extract an idea"),
-            ("T", "Add a main note to a map"),
+            ("x", "Develop or extract an idea"),
+            ("t", "Add a main note to a map"),
             ("Ctrl + .", "Next flashcard suggestion"),
             ("Ctrl + Shift + .", "Use the flashcard suggestion"),
             ("Ctrl + Enter", "Save a note or flashcard"),
@@ -229,33 +229,33 @@ class Sheet:
         self.group(L, 378, "Connections", [
             ("Arrows", "Move between ideas"),
             ("Shift + Arrows", "Follow connected ideas"),
-            ("B / L", "Branch or connect main notes"),
-            ("Y / X", "Label or explain a link"),
-            ("Q / I", "Recall links or create flashcard"),
+            ("b / l", "Branch or connect main notes"),
+            ("y / x", "Label or explain a link"),
+            ("q / i", "Recall links or create flashcard"),
             ("0", "Fit the graph to the screen"),
         ], PLUM)
         self.group(321, 378, "Map steps", [
-            ("J / K", "Select the next or previous step"),
-            ("L / Enter", "See links or follow one"),
-            ("U / B", "Find links or continue a thought"),
-            ("V", "Switch diagram and outline"),
-            ("F / W", "Think in Flow or open Studio"),
-            ("R / Shift + R", "Review flashcards or practice"),
+            ("j / k", "Select the next or previous step"),
+            ("l / Enter", "See links or follow one"),
+            ("u / b", "Find links or continue a thought"),
+            ("v", "Switch diagram and outline"),
+            ("f / w", "Think in Flow or open Studio"),
+            ("r / Shift + R", "Review flashcards or practice"),
         ], PLUM)
         self.group(L, 513, "Flow and Studio", [
             ("Space", "Start solo Flow or hide the note"),
             ("Ctrl + Enter", "Check or save a Flow response"),
-            ("W", "Write your synthesis in Studio"),
-            ("V", "Show the outline or evidence"),
+            ("w", "Write your synthesis in Studio"),
+            ("v", "Show the outline or evidence"),
             ("Space", "Hide or reveal Studio sources"),
             ("Ctrl + Enter", "Check or submit in Studio"),
         ], BLUE)
         self.group(321, 513, "Desk and review", [
-            ("D", "Set the daily plan on Desk"),
-            ("Space / R", "Start daily review from Desk"),
-            ("T", "Type an answer from memory"),
+            ("d", "Set the daily plan on Desk"),
+            ("Space / r", "Start daily review from Desk"),
+            ("t", "Type an answer from memory"),
             ("Space / Enter", "Reveal, then rate Good"),
-            ("Z", "Undo a rating or burial"),
+            ("z", "Undo a rating or burial"),
             ("Esc", "End the session"),
         ], GREEN)
 
@@ -273,7 +273,7 @@ class Sheet:
             self.text(x, 693, details, SANS, 10.25, INK, limit=128)
         self.text(L, 722, "Review saves grades and sets due dates. Practice is ungraded and leaves due dates unchanged.",
                   LABEL, 10.5, INK, limit=R-L)
-        self.finish("Press ? for help in the current view. Ctrl + K searches your library and commands.")
+        self.finish("Press ? for shortcuts in the current view. Ctrl + K searches your library and commands.")
 
     def write(self):
         self.paths()

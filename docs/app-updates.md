@@ -1,5 +1,7 @@
 # Update Lumen in place
 
+[Upgrading from 2.3.0? Follow the 2.4.0 walkthrough.](upgrade-2.4.md)
+
 Use **Settings → Updates** or press **Ctrl+K** or **⌘K**, search for **App updates** and press **Enter**. This works in the built local edition on `http://127.0.0.1:4173/` with the Node or Python launcher from 2.3.0 or later.
 
 1. Finish editing, including drafts under **New**. Finish or leave any active review. Close other Lumen windows after saving their work.
@@ -36,4 +38,6 @@ Use a clean checkout and the [source build instructions](portable.md#for-develop
 
 Run `node --test tests/update-bundle.mjs tests/updates.mjs tests/update-journey.mjs` with Node 24, Python 3 and Chromium available. The rehearsal builds a second version in a temporary directory. It checks both launchers, with offline access enabled on both and a separate online-only run on Node. It exports backups before installation, after reopening Settings and after reloading the page. It compares the saved library and attachment bytes, then restarts the server. The offline runs also damage a disposable update and verify that an in-app repair restores the exact original bytes. The tests never use an existing browser profile or a real release.
 
-For a compatible stable GitHub release, attach that exact gzip file under its original name to the matching tag, such as `v2.3.1` for version `2.3.1`. Check that the release asset's SHA-256 digest matches the packaging output. Only offer this format for app builds compatible with the existing launchers. A release requiring launcher changes should omit this asset and explain the migration in its release notes.
+To test the exact upgrade from the previous release, also run `LUMEN_PREVIOUS_DIR=/path/to/previous-checkout node --test tests/update-journey.mjs` after `npm run release`. Use a trusted previous source checkout with a built `dist` folder. The rehearsal uses its app and both launchers with the current `release/Lumen-update-v1.gz` and a local test feed. It checks a saved mark and margin comment from the old release, then creates and exports a joined underline after upgrading.
+
+For a compatible stable GitHub release, attach that exact gzip file under its original name to the matching tag, such as `v2.4.0` for version `2.4.0`. Check that the release asset's SHA-256 digest matches the packaging output. Only offer this format for app builds compatible with the existing launchers. A release requiring launcher changes should omit this asset and explain the migration in its release notes.

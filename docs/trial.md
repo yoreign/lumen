@@ -11,7 +11,7 @@ The trial opens in **Moonlight**. To try another theme, use **Backup options →
 3. Press **W** for Studio. Write from the outline and choose **Save synthesis**. Shorten the review answer and choose **Save main note and flashcard**. The main note keeps your whole draft.
 4. Choose **Open source map → Practice** to rehearse the flashcards without changing their due dates. The [ten-minute guide](try-lumen.md) gives prompts for each step.
 
-To try your own passage, select a sentence in the reader and press **H**. The highlight becomes an entry in the [book’s reference note](book-notebook.md). Choose **Flag for Inbox** to revisit it later or press **M** to add a comment.
+To try your own passage, select a sentence in the reader and press **Shift+H**. The highlight becomes an entry in the [book’s reference note](book-notebook.md). Choose **Flag for Inbox** to revisit it later or press **M** to add a comment.
 
 ## Practice with one main note
 
