@@ -114,7 +114,12 @@ test('a phone can switch past the page cap and discard old results, even with lo
   await expect(dialog(page)).not.toContainText('Volume')
   await expect(dialog(page)).not.toContainText('Living Systems')
   await shelf(page).selectOption({ label: 'Other' })
-  await search(page).fill('note: Feedback loops')
+  // Type while the new shelf is scanning. A bulk fill immediately after
+  // changing the native picker can miss the WebKit text field.
+  await search(page).focus()
+  await search(page).selectText()
+  await search(page).pressSequentially('note: Feedback loops')
+  await expect(search(page)).toHaveValue('note: Feedback loops')
   await search(page).press('Enter')
   await expect(page.getByRole('heading', { name: 'Feedback loops' })).toBeVisible()
 })

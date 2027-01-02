@@ -86,8 +86,17 @@ test('Find and workspace search avoid both directions of a PDF gutter but still 
     await expect(page.locator('.reader-find-status')).toContainText('No matches found.')
     await expect.poll(() => marks(page, 'search')).toEqual([])
   }
-  await find.fill('photosynthesis')
-  await find.press('Enter')
+  // Deliver Enter immediately after the pasted text, before a paint. On
+  // slow frames the last search's "No matches" count used to consume it.
+  await find.evaluate(async (input: HTMLInputElement) => {
+    const value = 'photosynthesis'
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, value)
+    input.dispatchEvent(
+      new InputEvent('input', { bubbles: true, data: value, inputType: 'insertFromPaste' }),
+    )
+    await Promise.resolve()
+    input.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, cancelable: true, key: 'Enter' }))
+  })
   await expect.poll(() => marks(page, 'target')).toEqual(['photosynthesis'])
   await find.press('Escape')
   await page.keyboard.press('Control+k')

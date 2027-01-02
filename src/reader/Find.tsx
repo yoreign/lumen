@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Search } from 'lucide-react'
 import type { Source } from '../types'
 import type { ReadingDocument } from './document'
@@ -21,12 +21,14 @@ export function useBookSearch(doc: ReadingDocument | undefined, bookId: string, 
   const [loading, load] = useState(false)
   const [error, fail] = useState(false)
   const task = useRef<AbortSignal | null>(null)
-  useEffect(() => {
+  // Replace the previous matches before the next keystroke. Enter can
+  // follow a paste before a passive effect has reset the old result count.
+  useLayoutEffect(() => {
     setBatch(undefined)
     select(-1)
     fail(false)
   }, [search])
-  useEffect(() => {
+  useLayoutEffect(() => {
     load(false)
     report(search?.snapshot())
     if (!open || !search) return
