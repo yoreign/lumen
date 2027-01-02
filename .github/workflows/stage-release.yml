@@ -1,79 +1,68 @@
-name: Stage a Lumen release
+name: Verify Lumen 2.4.0
+run-name: Check the 2.4.0 downloads in three browser engines
+on: workflow_dispatch
 
-# Maintainers run this by hand for an existing draft. Publishing is a separate step.
-on:
-  workflow_dispatch:
-    inputs:
-      draft:
-        description: Numeric ID of the empty draft targeting this commit
-        required: true
-        type: string
-      checksum:
-        description: SHA-256 of the five locally verified checksums (see docs/app-updates.md)
-        required: true
-        type: string
-
-permissions: {}
+permissions:
+  contents: read
 
 jobs:
-  package:
-    if: github.ref == 'refs/heads/main'
+  verify:
+    timeout-minutes: 120
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
-    permissions:
-      contents: read
-    outputs:
-      version: ${{ steps.build.outputs.version }}
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, firefox, webkit]
+    env:
+      LUMEN_BROWSER: ${{ matrix.engine }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: 5e64bf894f33135b534efba06153929fc68be357
           persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '24.22.3'
           package-manager-cache: false
-      - id: build
-        name: Rebuild the source, local editions, trial and updater
+      - name: Build and match the candidate downloads
         run: |
-          echo "version=$(jq -r .version package.json)" >> "$GITHUB_OUTPUT"
           npm ci --no-audit --no-fund
           SOURCE_DATE_EPOCH=$(git log -1 --format=%ct) npm run release
           npm run trial
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: lumen
-          path: release/Lumen-*
-          if-no-files-found: error
-          compression-level: 0
-          retention-days: 1
-
-  stage:
-    needs: package
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
-    permissions:
-      contents: write
-    steps:
-      # Keep the write token out of the checkout, dependencies and build.
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: lumen
-          path: release
-      - name: Compare every byte with the tested downloads and attach to the draft
-        working-directory: release
-        env:
-          GH_TOKEN: ${{ github.token }}
-          DRAFT: ${{ inputs.draft }}
-          CHECKSUM: ${{ inputs.checksum }}
-          VERSION: ${{ needs.package.outputs.version }}
-        shell: bash
+          cd release
+          sha256sum Lumen-Codex.zip Lumen-local.zip Lumen-source.zip Lumen-trial.html Lumen-update-v1.gz | sha256sum | grep '^a0bd38add5a4296a10e7f1b3ec6b0470da758630f2f6f333c03ec80f36a15334 '
+      - name: Install the chosen engine
+        run: node_modules/.bin/playwright install --with-deps "$LUMEN_BROWSER"
+      - name: Open the trial as a local file and transfer its library
+        id: trial
+        run: node tests/trial.mjs release/Lumen-trial.html dist
+      - name: Run the complete browser suite against the verified app
+        if: ${{ !cancelled() && (steps.trial.outcome == 'success' || steps.trial.outcome == 'failure') }}
         run: |
-          [[ $DRAFT =~ ^[0-9]+$ && $VERSION =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
-          files=(Lumen-Codex.zip Lumen-local.zip Lumen-source.zip Lumen-trial.html Lumen-update-v1.gz)
-          sha256sum "${files[@]}" | tee "$RUNNER_TEMP/checksums"
-          [[ $(sha256sum "$RUNNER_TEMP/checksums" | cut -d' ' -f1) == "$CHECKSUM" ]]
-          gh api "repos/$GITHUB_REPOSITORY/releases/$DRAFT" |
-            jq -e --arg tag "v$VERSION" --arg sha "$GITHUB_SHA" '
-              .draft == true and .prerelease == false and .tag_name == $tag and
-              .target_commitish == $sha and (.assets | length == 0)'
-          gh release upload "v$VERSION" --repo "$GITHUB_REPOSITORY" "${files[@]}"
+          mkdir -p .cache
+          cat > .cache/verified.config.ts <<'CONFIG'
+          import { defineConfig } from '@playwright/test'
+          import config from '../playwright.config'
+          const url = 'http://127.0.0.1:4186'
+          export default defineConfig({
+            ...config,
+            testDir: '../tests/integration',
+            workers: 2,
+            retries: 0,
+            timeout: 135000,
+            expect: { timeout: 20000 },
+            outputDir: './checked-results',
+            reporter: [['list'], ['github']],
+            use: { ...config.use, browserName: process.env.LUMEN_BROWSER, launchOptions: {}, baseURL: url },
+            webServer: {command: 'cd .. && node serve.mjs --dir dist --port 4186', url, timeout: 60000},
+          })
+          CONFIG
+          node_modules/.bin/playwright test -c .cache/verified.config.ts
+      - name: Keep failure diagnostics from disposable profiles
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: checks-${{ matrix.engine }}
+          path: .cache/checked-results/
+          if-no-files-found: ignore
+          retention-days: 1
