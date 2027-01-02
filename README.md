@@ -60,7 +60,7 @@ Use the same hostname, port and browser profile on each visit. The HTML trial an
 
 ## Update from Lumen
 
-[Upgrading from 2.3.0 to 2.4.0?](docs/upgrade-2.4.md) Starting with the local 2.3.0 launcher, open **Settings → Updates → Check for updates**. You can back up first, install a compatible stable build, and reload when ready. Lumen checks GitHub only on request. Keep the same browser profile and address. See [in-app updates and recovery](docs/app-updates.md).
+To [upgrade from 2.3.0 to 2.4.0](docs/upgrade-2.4.md), leave your local launcher running and open **Settings → Updates → Check for updates**. You can back up first, install a compatible stable build, and reload when ready. Lumen checks GitHub only on request. Keep the same browser profile and address. See the [printable upgrade guide](output/pdf/lumen-2.4-upgrade.pdf) and [update recovery steps](docs/app-updates.md).
 
 ## Build from source
 

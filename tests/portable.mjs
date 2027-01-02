@@ -56,6 +56,7 @@ before(() => {
     'docs/upgrade-2.4.md',
     'output/pdf/lake-feedback.pdf',
     'output/pdf/lumen-keyboard-guide.pdf',
+    'output/pdf/lumen-2.4-upgrade.pdf',
     'README.md',
     'src/main.tsx',
     'package-lock.json',
@@ -108,6 +109,7 @@ test('portable archive keeps the launchers executable and omits working files', 
     'docs/portable.md',
     'output/pdf/lake-feedback.pdf',
     'output/pdf/lumen-keyboard-guide.pdf',
+    'output/pdf/lumen-2.4-upgrade.pdf',
   ])
     assert.ok(files['Lumen-local/' + path], path)
   assert.ok(statSync(join(local, 'Start Lumen.command')).mode & 0o100)

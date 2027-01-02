@@ -18,6 +18,7 @@ const shared = new Set([
   'THIRD-PARTY.txt',
   'output/pdf/lake-feedback.pdf',
   'output/pdf/lumen-keyboard-guide.pdf',
+  'output/pdf/lumen-2.4-upgrade.pdf',
   'serve.mjs',
   'scripts/codex.mjs',
   'scripts/check-local.mjs',

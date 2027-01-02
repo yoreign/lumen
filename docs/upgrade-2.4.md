@@ -1,5 +1,7 @@
 # Update Lumen 2.3.0 to 2.4.0
 
+[Print the two-page upgrade and reading guide](../output/pdf/lumen-2.4-upgrade.pdf) to follow the update screens and keep the reader shortcuts handy.
+
 If your local client already shows **2.3.0** in Settings, you can update it in place. Leave the Python or Node launcher running. Use the same browser profile and address throughout. The usual address is `http://127.0.0.1:4173/`. A different port or switching from `127.0.0.1` to `localhost` opens separate browser storage.
 
 ## Install the update
@@ -7,7 +9,7 @@ If your local client already shows **2.3.0** in Settings, you can update it in p
 1. Finish your drafts under **New**, save your work and finish or leave active reviews. Close any other Lumen tabs and app windows.
 2. Choose **Settings → Updates → Check for updates**. Look for **Lumen 2.4.0**.
 3. Choose **Back up first**. Keep the dated `.lumen` file private, outside the app folder. In **Settings → Backups → Verify backup and check storage → Choose backup**, select that file. Use **Compare with library** to check the saved records and attachments. If the check fails, [resolve the backup issue](backup.md) before updating.
-4. Return to **Updates** and choose **Install update**. If needed, check again to see the install button. Once installed, choose **Reload Lumen** and leave Settings open until the page reloads. An offline copy can take a little longer to refresh.
+4. Once you see **Exact match**, close the verification window. Reopen **Settings → Updates → Check for updates**, then choose **Install update**. When 2.4.0 is installed, choose **Reload Lumen**. Leave Settings open until the page reloads. It’s normal for the version badge to show 2.3.0 until then. An offline copy can take a little longer to refresh.
 5. Confirm **Lumen 2.4.0** in Settings and open a familiar book, note and card. Your saved library upgrades automatically. Keep the pre-update backup. **Restore backup** replaces your library and is unnecessary for a normal update.
 
 Your books, notes, cards and highlights stay in your browser. The update changes the app files served by this launcher. The [library upgrade](database-upgrade.md) prevents 2.3.0 and older apps from writing to the upgraded library. Keep using the newer version.
