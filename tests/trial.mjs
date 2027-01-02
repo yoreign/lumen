@@ -299,7 +299,7 @@ try {
   await expect(button('Select text')).toBeEnabled()
   await key('s')
   await expect(page.getByRole('group', { name: 'Passage actions' })).toBeVisible()
-  await key('h')
+  await key('Shift+h')
   await expect(page.getByText(/Saved to this book’s reference note/)).toBeVisible()
   await key('n')
   await expect(page.getByRole('textbox', { name: 'Note title' })).toHaveCount(0)

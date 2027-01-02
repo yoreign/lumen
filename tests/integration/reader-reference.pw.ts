@@ -91,7 +91,7 @@ test('a highlight can have topics without a comment or a second reference entry'
   const quote = 'Stars are visible after dusk.'
   await read(page, epubFixture())
   await select(area(page).getByText(quote, { exact: true }))
-  await page.keyboard.press('h')
+  await page.keyboard.press('Shift+h')
   await expect(page.getByText(/Saved to this book’s reference note/)).toBeVisible()
   await button(actions(page), 'Add comment').click()
   await expect(comment(page)).toHaveValue('')
@@ -128,7 +128,7 @@ for (const format of ['epub', 'pdf'] as const) {
       const quote = format === 'pdf' ? 'Letters become landmarks.' : 'Stars are visible after dusk.'
       const text = area(page).getByText(quote, { exact: true })
       await select(text)
-      await page.keyboard.press('h')
+      await page.keyboard.press('Shift+h')
       await expect(page.getByText(/Saved to this book’s reference note/)).toBeVisible()
       await button(actions(page), 'Flag for Inbox').click()
       await button(actions(page), 'Highlight in mint').click()
@@ -208,7 +208,7 @@ test('two identical passages and a page comment have independent identities in t
   await expect(paragraphs).toHaveCount(66)
   for (const idx of [0, 1]) {
     await select(paragraphs.nth(idx))
-    await page.keyboard.press('h')
+    await page.keyboard.press('Shift+h')
     await expect(button(actions(page), 'Flag for Inbox')).toBeVisible()
     if (idx === 1) await button(actions(page), 'Flag for Inbox').click()
     await page.keyboard.press('Escape')

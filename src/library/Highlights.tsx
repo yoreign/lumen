@@ -391,7 +391,7 @@ export function Highlights({
                 <h2>{example ? 'No highlights here yet' : 'No matching books'}</h2>
                 <p>
                   {example
-                    ? 'Select a passage in the reader and press H or choose a highlight color.'
+                    ? 'Select a passage in the reader and press Shift+H or choose a highlight color.'
                     : 'Adjust the filters to include more books.'}
                 </p>
                 {example ? (

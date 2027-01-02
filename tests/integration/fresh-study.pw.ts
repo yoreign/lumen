@@ -135,7 +135,7 @@ test('Start fresh clears old study work once, then keeps a graded passage throug
       await page.keyboard.press('s')
       await expect(page.getByRole('group', { name: 'Passage actions' })).toBeVisible()
       await page.keyboard.press('ArrowDown')
-      await page.keyboard.press('h')
+      await page.keyboard.press('Shift+h')
       await expect(page.getByText('Saved to this book’s reference note')).toBeVisible()
       await page.keyboard.press('m')
       await field(page, 'Margin comment').fill(comment)

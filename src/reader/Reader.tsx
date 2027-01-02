@@ -309,6 +309,7 @@ function OpenBook(props: ReaderProps) {
   }, [loaded, page, location.focus, panel, active])
 
   useEffect(() => {
+    if (props.helpOpen) return
     if (!active || !loaded) {
       cursor.current = undefined
       setClip(undefined)
@@ -348,13 +349,22 @@ function OpenBook(props: ReaderProps) {
     document.addEventListener('focusin', focusOutside)
     // PDF.js can expose selectable spans before the canvas finishes painting.
     // Catch selections made while this page was still rendering.
+    // Help focuses its own search field, which can collapse the native
+    // selection. Recreate it before handing passage shortcuts back.
+    if (clip && !clip.source.highlightId && canSelect && !liveSelection()) {
+      const range = loaded.index.locate(clip.source)
+      if (range) {
+        window.getSelection()?.removeAllRanges()
+        window.getSelection()?.addRange(range)
+      }
+    }
     select()
     return () => {
       document.removeEventListener('selectionchange', select)
       document.removeEventListener('pointerdown', outside)
       document.removeEventListener('focusin', focusOutside)
     }
-  }, [active, loaded, page, book.id, compactTools, canSelect])
+  }, [active, props.helpOpen, loaded, page, book.id, compactTools, canSelect])
 
   // During a PDF drag the native selection can briefly span the entire
   // page. Wait for the final endpoint before placing actions so they can't
@@ -558,7 +568,9 @@ function OpenBook(props: ReaderProps) {
 
   useStudyKeys(active && !capture, (e) => {
     if (['Shift', 'Control', 'Meta', 'Alt'].includes(e.key)) return
-    const key = e.key.toLowerCase()
+    // Preserve letter case. Some keyboard layouts report the unshifted
+    // letter alongside Shift, while Caps Lock can produce uppercase alone.
+    const key = e.key.length > 1 ? e.key.toLowerCase() : e.shiftKey ? e.key.toUpperCase() : e.key
     const waiting = pendingSelection.current === location
     if (key !== 's') pendingSelection.current = undefined
     if (e.metaKey || e.ctrlKey || e.altKey) return
@@ -580,9 +592,7 @@ function OpenBook(props: ReaderProps) {
     // a passage that hasn't appeared yet or silently create a page-only note.
     if (
       waiting &&
-      (['arrowup', 'arrowdown', 'h', 'm', 'l', 'p', 'c', 'x'].includes(key) ||
-        (key === 'n' && !e.shiftKey) ||
-        (key === 'f' && e.shiftKey)) &&
+      ['arrowup', 'arrowdown', 'H', 'm', 'L', 'p', 'c', 'x', 'n', 'F', 'u', '+'].includes(key) &&
       !liveSelection()
     ) {
       pendingSelection.current = location
@@ -603,7 +613,8 @@ function OpenBook(props: ReaderProps) {
         const place = [...bookmarks].sort(byPosition)[Number(key) - 1]
         if (place) jump(place)
       })
-    else if (key === 'b') press(() => (e.shiftKey ? toggle('bookmarks') : toggleBookmark()))
+    else if (key === 'b') press(toggleBookmark)
+    else if (key === 'B') press(() => toggle('bookmarks'))
     else if (key === 's')
       press(() => {
         if (loaded?.page === page) chooseText()
@@ -615,15 +626,15 @@ function OpenBook(props: ReaderProps) {
     else if (key === 'z') press(focus)
     else if (key === 'm') press(() => create('margin'))
     else if (key === 'x' && (clip || liveSelection())) press(() => create('main'))
-    else if (key === 'n' && e.shiftKey) press(linkedNotes)
-    else if (key === 'l' && (clip || liveSelection())) press(() => create('cite'))
+    else if (key === 'N') press(linkedNotes)
+    else if (key === 'L' && (clip || liveSelection())) press(() => create('cite'))
     else if (key === 'p' && (clip || liveSelection())) press(() => create('pin'))
-    else if (key === 'f' && e.shiftKey)
+    else if (key === 'F')
       press(() => {
         if (clip || liveSelection()) create('study')
         else setNotice('Select text to study in Flow.')
       })
-    else if (key === 'r' && e.shiftKey && checking) press(readHere)
+    else if (key === 'R' && checking) press(readHere)
     else if ((key === 'r' && canMask) || (key === ' ' && hidden.size)) press(recall)
     else if (key === 'f' || key === '/') press(() => toggle('search'))
     else if (key === 'a')
@@ -632,11 +643,16 @@ function OpenBook(props: ReaderProps) {
         setChoices(undefined)
         setPreferences((prev) => !prev)
       })
-    else if (key === 'arrowleft' || key === '[') press(() => visit({ page: page - 1 }))
-    else if (key === 'arrowright' || key === ']') press(() => visit({ page: page + 1 }))
+    else if (key === 'h' || key === 'arrowleft' || key === '[') press(() => visit({ page: page - 1 }))
+    else if (key === 'l' || key === 'arrowright' || key === ']') press(() => visit({ page: page + 1 }))
     else if (key === 'k' || key === 'j') press(() => scrollBy(key === 'k' ? -1 : 1, 0.26))
     else if (key === ' ') press(() => scrollBy(e.shiftKey ? -1 : 1))
-    else if (key === 'h' && (clip || liveSelection())) press(() => highlight('yellow'))
+    else if (key === 'H')
+      press(() =>
+        clip || liveSelection()
+          ? highlight('yellow')
+          : setNotice('Select text to highlight. Press s to start.'),
+      )
     else if (key === 'n' || key === 'c') press(() => create(key === 'n' ? 'note' : 'card'))
   })
 
@@ -820,9 +836,12 @@ function OpenBook(props: ReaderProps) {
             ref={viewport}
             tabIndex={0}
             aria-label="Reading area"
-            aria-keyshortcuts={'S H M N X C P Shift+N Shift+F I , .' + (checking ? ' Shift+R' : '')}
+            aria-keyshortcuts={
+              'H J K L S Shift+H Shift+L M N X C P Shift+N Shift+F I , . ?' +
+              (checking ? ' Shift+R' : '')
+            }
             aria-describedby={checking ? 'reader-check-place' : undefined}
-            aria-description="Comma goes back after a jump, period goes forward. S selects a passage or opens the crop on a scanned page. Use up and down to move. Hold Shift to extend. H highlights and saves a reference entry, N opens the reference entry editor, Shift+N lists linked notes here, M adds a comment, X creates a main note, C creates a flashcard, P sends the passage to Studio and Shift+F studies a selection in Flow. I captures a diagram. In PDF capture, T reads printed English."
+            aria-description="Use h and l for previous and next, j and k to scroll, and ? for shortcuts. Comma goes back after a jump, period goes forward. S selects a passage or opens the crop on a scanned page. Use up and down to move. Hold Shift to extend. Shift+H highlights and saves a reference entry, Shift+L cites it in an existing main note, N opens the reference entry editor, Shift+N lists linked notes here, M adds a comment, X creates a main note, C creates a flashcard, P sends the passage to Studio and Shift+F studies a selection in Flow. I captures a diagram. In PDF capture, T reads printed English."
             role="region"
             onScroll={() => {
               scroll()
@@ -957,7 +976,8 @@ function OpenBook(props: ReaderProps) {
             <button
               className="icon-btn"
               aria-label={'Previous ' + label.toLowerCase()}
-              title={checking ? 'Previous (←) · Updates your reading place' : 'Previous (←)'}
+              aria-keyshortcuts="H ArrowLeft"
+              title={'Previous (h or ←)' + (checking ? ' · Updates your reading place' : '')}
               disabled={page <= 1}
               onClick={() => visit({ page: page - 1 })}
             >
@@ -967,7 +987,8 @@ function OpenBook(props: ReaderProps) {
             <button
               className="icon-btn"
               aria-label={'Next ' + label.toLowerCase()}
-              title={checking ? 'Next (→) · Updates your reading place' : 'Next (→)'}
+              aria-keyshortcuts="L ArrowRight"
+              title={'Next (l or →)' + (checking ? ' · Updates your reading place' : '')}
               disabled={page >= pages}
               onClick={() => visit({ page: page + 1 })}
             >

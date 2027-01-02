@@ -82,6 +82,7 @@ export interface ReaderProps {
   onClose: () => void
   target?: Source & { fraction?: number }
   checkingSource?: boolean
+  helpOpen?: boolean
   active: boolean
 }
 

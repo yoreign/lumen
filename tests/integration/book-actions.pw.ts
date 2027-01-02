@@ -32,7 +32,7 @@ test('one saved highlight supplies a fact, a reference and a linked main claim w
   await expect(page.getByRole('group', { name: 'Passage actions' })).toBeVisible()
   await page.keyboard.press('ArrowDown')
   await expect.poll(() => page.evaluate(() => window.getSelection()?.toString().trim())).toBe(quote)
-  await page.keyboard.press('h')
+  await page.keyboard.press('Shift+h')
   await expect(button(page, 'Hide highlights')).toBeVisible()
   // A notebook action must cite the row even when the reader is on another section.
   await button(page, 'Next section').click()

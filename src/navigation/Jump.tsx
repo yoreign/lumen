@@ -43,7 +43,7 @@ const places = [
 // The picker mounts immediately so a fast second key is just as reliable
 // on a cold start. Delay only its paint to avoid flashing during a chord.
 export default function Jump({ recent }: { recent: () => void }) {
-  const { go, show, page } = useWorkspace()
+  const { go, visitLibrary, show, page } = useWorkspace()
   const root = useRef<HTMLDialogElement>(null)
   useLayoutEffect(() => {
     const dialog = root.current!
@@ -54,6 +54,7 @@ export default function Jump({ recent }: { recent: () => void }) {
     if (place === 'timer') show({ kind: 'timer' })
     else if (place === 'jot') show(jot())
     else if (place === 'inbox') go('notes', 'inbox:')
+    else if (place === 'library') visitLibrary()
     else if (place === 'recent') {
       show(null)
       recent()

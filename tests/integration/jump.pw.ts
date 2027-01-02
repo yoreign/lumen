@@ -104,7 +104,7 @@ test('go to and contextual help are accessible by keyboard at phone width', asyn
     .locator('.between')
     .filter({ hasText: 'Highlight and save a reference entry' })
   await expect(highlight).toBeVisible()
-  await expect(highlight.locator('kbd')).toHaveText('H')
+  await expect(highlight.locator('kbd')).toHaveText('Shift + H')
   await input.fill('asdsdds')
   await expect(dialog.getByText(/No match/)).toBeVisible()
   await dialog.getByRole('button', { name: 'Clear shortcut search' }).click()

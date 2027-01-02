@@ -172,7 +172,7 @@ test('L works from a live selection and from the actions of a book search match'
   await expect(button(page, 'Select text')).toBeEnabled()
   await page.keyboard.press('s')
   await expect(page.getByRole('group', { name: 'Passage actions' })).toBeVisible()
-  await page.keyboard.press('l')
+  await page.keyboard.press('Shift+l')
   await expect(search(page)).toBeFocused()
   await expect(dialog(page)).toContainText('Fluency and familiarity')
   await page.keyboard.press('Escape')

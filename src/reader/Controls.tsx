@@ -356,7 +356,11 @@ export function PassageActions({
               <Check size={16} /> Marked
             </span>
           ) : (
-            <button title="Highlight (H)" onClick={() => highlight('yellow')}>
+            <button
+              title="Highlight (Shift+H)"
+              aria-keyshortcuts="Shift+H"
+              onClick={() => highlight('yellow')}
+            >
               <Highlighter size={16} /> <span>Highlight</span>
             </button>
           )}

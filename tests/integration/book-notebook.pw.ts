@@ -150,7 +150,7 @@ test('the PDF notebook exports cited text and returns to both a bookmark and a h
     selection.addRange(range)
   })
   await expect(page.getByRole('group', { name: 'Passage actions' })).toBeVisible()
-  await page.keyboard.press('h')
+  await page.keyboard.press('Shift+h')
   await expect(page.getByText(/Saved to this book’s reference note/)).toBeVisible()
   await page.keyboard.press('n')
   await expect(page.getByLabel('Comment', { exact: true })).toBeFocused()

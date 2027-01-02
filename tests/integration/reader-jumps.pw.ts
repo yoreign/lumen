@@ -195,7 +195,7 @@ test('only local PDF links navigate and linked notes, native selection and captu
   await page.keyboard.press(',')
   await expect.poll(() => marks(page, 'note')).toEqual(['Open the diagram'])
   await page.keyboard.press('s')
-  await page.keyboard.press('h')
+  await page.keyboard.press('Shift+h')
   await expect.poll(() => marks(page, 'yellow')).toEqual(['See the worked example'])
   await page.keyboard.press('r')
   await expect(links).toHaveCount(0)

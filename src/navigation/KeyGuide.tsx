@@ -42,6 +42,54 @@ const navigation: Section = {
     ['Keyboard shortcuts', '?'],
   ],
 }
+const reading: Section[] = [
+  {
+    name: 'Move around',
+    keys: [
+      ['Previous / next page or section', 'h / l', '← / →'],
+      ['Scroll down / up', 'j / k'],
+      ['Page down / up', 'Space', 'Shift + Space'],
+      ['Find text', 'f', '/'],
+      ['Bookmark / list bookmarks', 'b', 'Shift + B'],
+      ['Focus mode', 'z'],
+      ['Show all books', 'g l'],
+      ['Dismiss or go back', 'Esc'],
+    ],
+  },
+  {
+    name: 'Work with a passage',
+    keys: [
+      ['Select and move', 's', '↑ / ↓'],
+      ['Extend the selection', 'Shift + ↑ / ↓'],
+      ['Highlight and save a reference entry', 'Shift + H'],
+      ['Underline', 'u'],
+      ['Join passages', '+'],
+      ['Add or edit a margin comment', 'm'],
+      ['Open the reference entry editor', 'n'],
+      ['Cite in an existing main note', 'Shift + L'],
+    ],
+  },
+]
+const moreReading: Section = {
+  name: 'More reading shortcuts',
+  keys: [
+    ['Display settings', 'a'],
+    ['Jump to bookmark', '1–9'],
+    ['Back or forward after a jump', ',', '.'],
+    ['Create a main note from a selection', 'x'],
+    ['Create a flashcard', 'c'],
+    ['Save a margin comment', save],
+    ['Save a comment and create a flashcard', modifierKey + ' + Shift + Enter'],
+    ['Linked notes on this page', 'Shift + N'],
+    ['Study selection in Flow', 'Shift + F'],
+    ['Send selection to Studio', 'p'],
+    ['Hide highlights, then reveal', 'r', 'Space'],
+    ['Capture a diagram', 'i'],
+    ['Read PDF text in the crop', 'i then t'],
+    ['Resume reading at a citation', 'Shift + R'],
+  ],
+}
+
 const shortcuts: Record<Page, Section> = {
   desk: {
     name: 'Desk',
@@ -54,34 +102,7 @@ const shortcuts: Record<Page, Section> = {
   },
   reader: {
     name: 'Reading',
-    keys: [
-      ['Scroll forward or back', 'J / K', 'Space'],
-      ['Turn page or section', '← / →'],
-      ['Find text', 'F', '/'],
-      ['Display settings', 'A'],
-      ['Toggle focus mode', 'Z'],
-      ['Bookmark or show bookmarks', 'B', 'Shift + B'],
-      ['Jump to bookmark', '1–9'],
-      ['Save a comment and create a flashcard', modifierKey + ' + Shift + Enter'],
-      ['Back or forward after a jump', ',', '.'],
-      ['Select a passage and move', 'S', '↑ / ↓'],
-      ['Extend the selection', 'Shift + ↑ / ↓'],
-      ['Highlight and save a reference entry', 'H'],
-      ['Open the reference entry editor', 'N'],
-      ['Create a main note from a selection', 'X'],
-      ['Create a flashcard', 'C'],
-      ['Cite selection in an existing main note', 'L'],
-      ['Add or edit a margin comment', 'M'],
-      ['Save a margin comment', modifierKey + ' + Enter'],
-      ['Linked notes on this page', 'Shift + N'],
-      ['Study selection in Flow', 'Shift + F'],
-      ['Send selection to Studio', 'P'],
-      ['Hide highlights, then reveal', 'R', 'Space'],
-      ['Capture a diagram', 'I'],
-      ['Read PDF text in the crop', 'I then T'],
-      ['Resume reading at a citation', 'Shift + R'],
-      ['Return', 'Esc'],
-    ],
+    keys: [...reading.flatMap((s) => s.keys), ...moreReading.keys],
   },
   library: {
     name: 'Library',
@@ -272,6 +293,24 @@ const bookRecall: Section = {
   ],
 }
 
+function KeyList({ section, heading }: { section: Section; heading?: boolean }) {
+  return (
+    <section className="key-help">
+      {heading && <h3>{section.name}</h3>}
+      {section.keys.map(([desc, ...binding]) => (
+        <div key={desc} className="between">
+          <span>{desc}</span>
+          <span className="row">
+            {binding.map((k) => (
+              <kbd key={k}>{k}</kbd>
+            ))}
+          </span>
+        </div>
+      ))}
+    </section>
+  )
+}
+
 export default function KeyGuide() {
   const { page, id, show } = useWorkspace()
   const [query, setQuery] = useState('')
@@ -294,12 +333,19 @@ export default function KeyGuide() {
       }),
     }))
     .filter((s) => s.keys.length)
+  const brief = page === 'reader' && !term && !all
   const visible = term || all ? matches : matches.slice(0, 1)
   return (
     <div className="stack keyboard-help">
       <h2>Keyboard shortcuts</h2>
       <p className="muted">
-        Press <kbd>G</kbd> to see destinations, then tap a letter. Shortcuts pause while you type.
+        {page === 'reader' ? (
+          <>Use lowercase letters unless Shift is shown. Shortcuts pause while you type.</>
+        ) : (
+          <>
+            Press <kbd>G</kbd> to see destinations, then tap a letter. Shortcuts pause while you type.
+          </>
+        )}
       </p>
       <label className="shortcut-search">
         <Search size={16} />
@@ -308,6 +354,12 @@ export default function KeyGuide() {
           placeholder="Search all shortcuts…"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === '?' && !query && !e.nativeEvent.isComposing) {
+              e.preventDefault()
+              if (!e.repeat) show(null)
+            }
+          }}
         />
         {query && (
           <button className="icon-btn" aria-label="Clear shortcut search" onClick={() => setQuery('')}>
@@ -332,21 +384,21 @@ export default function KeyGuide() {
             : 'No match. Try “flashcard”, “zoom” or a single key.'}
         </small>
       )}
-      {visible.map(({ name, keys }) => (
-        <section key={name} className="key-help">
-          {(term || all) && <h3>{name}</h3>}
-          {keys.map(([desc, ...binding]) => (
-            <div key={desc} className="between">
-              <span>{desc}</span>
-              <span className="row">
-                {binding.map((k) => (
-                  <kbd key={k}>{k}</kbd>
-                ))}
-              </span>
-            </div>
+      {brief ? (
+        <div className="reader-cheatsheet">
+          {reading.map((section) => (
+            <KeyList key={section.name} section={section} heading />
           ))}
-        </section>
-      ))}
+          <details>
+            <summary>{moreReading.name}</summary>
+            <KeyList section={moreReading} />
+          </details>
+        </div>
+      ) : (
+        visible.map((section) => (
+          <KeyList key={section.name} section={section} heading={!!term || all} />
+        ))
+      )}
       <button className="inline-action" onClick={() => show({ kind: 'guide' })}>
         <BookOpen size={17} /> Ten-minute guide <ArrowRight size={15} />
       </button>

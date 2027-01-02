@@ -87,7 +87,7 @@ function PathTip({ path }: { path: Path }) {
   }, [visible, active, follow])
   if (!visible) return null
   const text = reading
-    ? 'Select a line with S. Press H to highlight, M to comment, X for a main note or C for a flashcard.'
+    ? 'Select a line with S. Press Shift+H to highlight, M to comment, X for a main note or C for a flashcard.'
     : note
       ? 'Compare the reader’s idea with the quote. Try it alongside five other notes.'
       : board?.hidden

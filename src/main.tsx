@@ -56,6 +56,7 @@ import Commands from './navigation/Commands'
 import DraftEditor from './DraftEditor'
 import CitePassage from './library/CitePassage'
 import { noteList } from './navigation/notes'
+import { useReadingBook } from './navigation/reading'
 import { opening, remember, type Landing } from './navigation/start'
 import { visit, visitHash, pushVisit, updateVisit, type Visit } from './navigation/visit'
 import { TourProvider, useTour, practiceFor } from './tour/run'
@@ -149,6 +150,12 @@ function App({ store, recovered }: { store: Store; recovered: Recovered[] }) {
   const [route, setRoute] = useState(() => getRoute(store, start))
   const [reopened, reopen] = useState(0)
   const { page, id, target, options } = route
+  const reading = useReadingBook(data.books)
+  useLayoutEffect(() => {
+    if (page === 'reader' && !route.checkingSource && data.books.some((b) => b.id === id))
+      reading.remember(id)
+    else if (page === 'library' && !id) reading.remember('')
+  }, [page, id, route.checkingSource])
   useEffect(() => {
     if (!route.checkingSource) remember(page, id)
   }, [page, id, route.checkingSource])
@@ -414,6 +421,7 @@ function App({ store, recovered }: { store: Store; recovered: Recovered[] }) {
       toast((added === 1 ? 'Added to library' : added + ' books added to library') + warning)
       return
     }
+    if (kind === 'fresh' || kind === 'backup') reading.remember('')
     if (kind === 'fresh') {
       clearStudyDrafts()
       clearInterrupted()
@@ -462,6 +470,16 @@ function App({ store, recovered }: { store: Store; recovered: Recovered[] }) {
     id,
     plan,
     go,
+    visitLibrary() {
+      // Only workspace navigation resumes a book. Explicit shelf links,
+      // imports, book recall and browser history keep their own destinations.
+      if (reading.book && page !== 'reader' && page !== 'library') {
+        navigate('reader', reading.book.id)
+        return 'reader'
+      }
+      go('library')
+      return 'library'
+    },
     openNote,
     openSource,
     studyPassage: (source) => enterFlow(undefined, source),
@@ -697,6 +715,7 @@ function App({ store, recovered }: { store: Store; recovered: Recovered[] }) {
             getBlob={store.getBlob}
             target={target}
             checkingSource={route.checkingSource}
+            helpOpen={overlay?.kind === 'help'}
             highlights={data.highlights}
             onBookmarks={(bookmarks) =>
               write((d) => ({
@@ -706,8 +725,13 @@ function App({ store, recovered }: { store: Store; recovered: Recovered[] }) {
             }
             onPosition={(page, fraction) => {
               // The saved position takes over after a citation jump, even within a chapter.
-              if (target && history.state?.key === route.key && visit().target?.bookId === id)
+              if (target && history.state?.key === route.key && visit().target?.bookId === id) {
                 updateVisit({ target: undefined, checkingSource: undefined })
+                if (route.checkingSource) {
+                  reading.remember(id)
+                  remember('reader', id)
+                }
+              }
               write((d) => {
                 const b = d.books.find((b) => b.id === id)
                 if (!b || (b.page === page && b.fraction === fraction)) return d
@@ -748,7 +772,10 @@ function App({ store, recovered }: { store: Store; recovered: Recovered[] }) {
               card({ source: entry ? entrySource(entry) : source, deck: book.title })
             }}
             openNote={openNote}
-            onClose={() => back('library')}
+            onClose={() => {
+              if (!visit().checkingSource) reading.remember('')
+              back('library')
+            }}
           />
         ) : (
           <div className="empty-state">

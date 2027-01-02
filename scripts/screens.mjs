@@ -117,7 +117,7 @@ try {
     if (sentence !== 'A musician following a score may feel secure until the score disappears.')
       throw Error('The phone selection did not isolate the intended sentence.')
   })
-  await key('h')
+  await key('Shift+h')
   await p.getByText(/Saved to this book’s reference note/).waitFor()
   await p
     .getByRole('group', { name: 'Passage actions' })

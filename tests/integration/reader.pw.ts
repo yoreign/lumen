@@ -128,7 +128,7 @@ test('reader imports a PDF, retains highlights across zoom and reload, handles s
   await expect(area(page).locator('canvas')).toBeVisible()
   const text = area(page).getByText(quote)
   await select(text)
-  await page.keyboard.press('h')
+  await page.keyboard.press('Shift+h')
   await expect.poll(() => highlightText(page, 'yellow')).toEqual([quote])
   await page.keyboard.press('a')
   await button(page, 'Zoom in').click()

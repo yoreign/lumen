@@ -101,6 +101,7 @@ export function Sidebar({ list, compact, toggle, drawer, close }: Props) {
     page,
     data,
     go,
+    visitLibrary,
     show,
     plan: { cards: due },
   } = useWorkspace()
@@ -150,6 +151,7 @@ export function Sidebar({ list, compact, toggle, drawer, close }: Props) {
   }
   function visit(event: MouseEvent, page: Page, id?: string) {
     dismiss()
+    if (page === 'library') return focusDestination(event, visitLibrary())
     go(page, id)
     focusDestination(event, page)
   }
@@ -194,7 +196,7 @@ export function Sidebar({ list, compact, toggle, drawer, close }: Props) {
                   <button
                     key={target ?? p}
                     onClick={(event) => visit(event, p, target)}
-                    title={label}
+                    title={p === 'library' && page === 'reader' ? 'Library · Show all books' : label}
                     aria-current={current(item) ? 'page' : undefined}
                   >
                     <Icon size={18} />

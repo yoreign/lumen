@@ -43,7 +43,7 @@ test('S separates aligned PDF columns and keeps the right-hand highlight at its 
   await page.keyboard.press('ArrowUp')
   await page.keyboard.press('ArrowUp')
   await expect.poll(() => selected(page)).toBe('Beta right')
-  await page.keyboard.press('h')
+  await page.keyboard.press('Shift+h')
   await expect.poll(() => marks(page, 'yellow')).toEqual(['Beta right'])
   await page.keyboard.press('a')
   await button(page, 'Zoom in').click()

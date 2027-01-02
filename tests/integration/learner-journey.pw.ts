@@ -76,7 +76,7 @@ test('a PDF annotation becomes a reviewed card, mapped argument and recoverable 
     await p.keyboard.press('s')
     await expect(p.getByRole('group', { name: 'Passage actions' })).toBeVisible()
     await p.keyboard.press('ArrowDown')
-    await p.keyboard.press('h')
+    await p.keyboard.press('Shift+h')
     await expect(p.getByText(/Saved to this book’s reference note/)).toBeVisible()
     await button(p, 'Margin').click()
     await button(p, 'Edit reference entry').click()

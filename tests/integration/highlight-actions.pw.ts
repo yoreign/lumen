@@ -50,7 +50,7 @@ async function checkSource(p: Page, record: 'note' | 'card') {
 test('H then C retains the exact passage before the highlight finishes saving', async ({ page }) => {
   await choose(page)
   await withBlockedWrite(page, async () => {
-    await page.keyboard.press('h')
+    await page.keyboard.press('Shift+h')
     await page.keyboard.press('c')
     await expect(field(page, 'Back')).toHaveValue(quote)
   })
@@ -64,8 +64,8 @@ test('H then C retains the exact passage before the highlight finishes saving', 
 test('a second H keeps one reference entry available for a margin comment', async ({ page }) => {
   await choose(page)
   await withBlockedWrite(page, async () => {
-    await page.keyboard.press('h')
-    await page.keyboard.press('h')
+    await page.keyboard.press('Shift+h')
+    await page.keyboard.press('Shift+h')
     await expect(actions(page)).toContainText('Marked')
     await expect(actions(page).getByRole('button', { name: 'Add comment' })).toBeVisible()
     await expect(page.getByText('Saved to this book’s reference note')).toHaveCount(0)
@@ -83,7 +83,7 @@ test('Escape during a pending save releases the highlighted source for subsequen
 }) => {
   await choose(page)
   await withBlockedWrite(page, async () => {
-    await page.keyboard.press('h')
+    await page.keyboard.press('Shift+h')
     await expect(actions(page)).toContainText('Marked')
     await page.keyboard.press('Escape')
     await expect(actions(page)).toHaveCount(0)
@@ -111,7 +111,7 @@ test('moving focus to a saved note gives its card shortcut priority over a previ
   await expect
     .poll(() => page.evaluate(() => getSelection()?.toString().trim()))
     .toContain('Water a dry plant')
-  await page.keyboard.press('h')
+  await page.keyboard.press('Shift+h')
   await expect(actions(page)).toContainText('Marked')
   const row = page.locator('.reader-linked').filter({ hasText: 'Check what has already happened' })
   await row.focus()
@@ -144,7 +144,7 @@ test('an unfinished draft warns when a longer highlight starts at the same word'
   await expect
     .poll(() => page.evaluate(() => getSelection()?.toString().trim()))
     .toMatch(/^A delayed response[\s\S]*Water a dry plant/)
-  await page.keyboard.press('h')
+  await page.keyboard.press('Shift+h')
   await page.keyboard.press('m')
   await expect(
     page.getByText('Resuming your draft at Section 2. Save it before adding a new passage.'),

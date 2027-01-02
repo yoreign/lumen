@@ -128,7 +128,7 @@ test('pointer crop supports moving, corner resizing and retry without duplicatin
   await open(page)
   await page.keyboard.press('s')
   await expect(page.getByRole('group', { name: 'Passage actions' })).toBeVisible()
-  await page.keyboard.press('h')
+  await page.keyboard.press('Shift+h')
   const highlights = () =>
     page.evaluate(() =>
       [...(CSS.highlights.get('reader-yellow') || [])].map((range) => range.toString()),

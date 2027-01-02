@@ -100,7 +100,7 @@ test('Flow can begin with a saved highlight, filter study material and retain a 
   await expect(page.getByRole('button', { name: 'Select text' })).toBeVisible()
   await page.keyboard.press('s')
   await page.keyboard.press('ArrowDown')
-  await page.keyboard.press('h')
+  await page.keyboard.press('Shift+h')
   await page.getByRole('button', { name: 'Flow', exact: true }).click()
   await page.getByRole('button', { name: 'Use a reference entry' }).click()
   const search = page.getByRole('textbox', { name: 'Search study material' })

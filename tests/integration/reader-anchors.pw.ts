@@ -96,7 +96,7 @@ test('shared note links coexist with highlight actions, hide for recall and resp
   await page.keyboard.press('Control+Enter')
   await expect(page.getByLabel('Note title')).toHaveCount(0)
   await page.keyboard.press('s')
-  await page.keyboard.press('h')
+  await page.keyboard.press('Shift+h')
   await expect.poll(() => marks(page, 'yellow')).toEqual([quote])
   const { x, y } = await point(page)
   await page.mouse.click(x, y)

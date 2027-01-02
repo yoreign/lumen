@@ -28,7 +28,7 @@ async function mark(p: Page, text: Locator) {
     selection.addRange(range)
   })
   await expect(p.getByRole('group', { name: 'Passage actions' })).toBeVisible()
-  await p.keyboard.press('h')
+  await p.keyboard.press('Shift+h')
   await expect(p.getByText('Saved to this book’s reference note')).toBeVisible()
 }
 

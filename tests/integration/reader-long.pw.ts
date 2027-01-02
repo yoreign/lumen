@@ -140,7 +140,7 @@ test('scrolling away releases a keyboard passage and S starts near the current l
   await page.keyboard.press('Shift+ArrowDown')
   await expect.poll(selected).toMatch(/^Observation 3\d.*Observation 3\d.*morning\.$/)
   const extended = await selected()
-  await page.keyboard.press('h')
+  await page.keyboard.press('Shift+h')
   await expect(page.getByText(/Saved to this book’s reference note/)).toBeVisible()
   await notebook(page)
   await page
